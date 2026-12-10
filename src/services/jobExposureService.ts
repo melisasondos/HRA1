@@ -1,0 +1,311 @@
+import {
+  ExposureComplexItem,
+  ExposureUnitItem,
+  ExposureJobItem,
+  ExposureJobActivity,
+  JobCohraWorksheetData,
+  HsePdfPreviewResponse,
+  HsePdfPreviewJobItem,
+  HsePdfCommitReport,
+} from '../types';
+import { apiFetch } from './authService';
+
+export interface ExposureHierarchyPayload {
+  complexes: ExposureComplexItem[];
+  units: ExposureUnitItem[];
+  jobs: ExposureJobItem[];
+}
+
+export async function fetchExposureHierarchy(): Promise<ExposureHierarchyPayload> {
+  const res = await apiFetch('/api/exposure-management');
+  if (!res.ok) throw new Error('خطا در دریافت داده‌های مدیریت مواجهه مشاغل');
+  return res.json();
+}
+
+export async function createExposureComplex(data: Partial<ExposureComplexItem>): Promise<ExposureComplexItem> {
+  const res = await apiFetch('/api/exposure-management/complexes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در ایجاد مجتمع');
+  return json.complex;
+}
+
+export async function updateExposureComplex(id: string, data: Partial<ExposureComplexItem>): Promise<ExposureComplexItem> {
+  const res = await apiFetch(`/api/exposure-management/complexes/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در ویرایش مجتمع');
+  return json.complex;
+}
+
+export async function deleteExposureComplex(id: string): Promise<void> {
+  const res = await apiFetch(`/api/exposure-management/complexes/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.error || 'خطا در حذف مجتمع');
+  }
+}
+
+export async function createExposureUnit(data: Partial<ExposureUnitItem>): Promise<ExposureUnitItem> {
+  const res = await apiFetch('/api/exposure-management/units', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در ایجاد واحد');
+  return json.unit;
+}
+
+export async function updateExposureUnit(id: string, data: Partial<ExposureUnitItem>): Promise<ExposureUnitItem> {
+  const res = await apiFetch(`/api/exposure-management/units/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در ویرایش واحد');
+  return json.unit;
+}
+
+export async function deleteExposureUnit(id: string): Promise<void> {
+  const res = await apiFetch(`/api/exposure-management/units/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.error || 'خطا در حذف واحد');
+  }
+}
+
+export async function createExposureJob(data: Partial<ExposureJobItem>): Promise<ExposureJobItem> {
+  const res = await apiFetch('/api/exposure-management/jobs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در ثبت شغل');
+  return json.job;
+}
+
+export async function updateExposureJob(id: string, data: Partial<ExposureJobItem>): Promise<ExposureJobItem> {
+  const res = await apiFetch(`/api/exposure-management/jobs/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در ویرایش شغل و مشخصات مواجهه');
+  return json.job;
+}
+
+export async function saveJobActivitiesAndCohra(
+  id: string,
+  activities: ExposureJobActivity[],
+  cohraWorksheet: JobCohraWorksheetData
+): Promise<ExposureJobItem> {
+  return updateExposureJob(id, { activities, cohraWorksheet });
+}
+
+export async function deleteExposureJob(id: string): Promise<void> {
+  const res = await apiFetch(`/api/exposure-management/jobs/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.error || 'خطا در حذف شغل');
+  }
+}
+
+export interface ExcelImportRow {
+  complex: string;
+  unit: string;
+  jobTitle: string;
+  roleType?: string;
+  workType?: string;
+  workerCount?: number;
+  segGroup?: string;
+  exposureAgents?: string[];
+  exposureDurationHours?: string;
+  existingControls?: string;
+  exposureNotes?: string;
+}
+
+export async function importExposureExcelRows(
+  rows: ExcelImportRow[],
+  mode: 'merge' | 'replace' = 'merge'
+): Promise<ExposureHierarchyPayload & { importedJobsCount: number }> {
+  const res = await apiFetch('/api/exposure-management/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rows, mode }),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در ورود اطلاعات از اکسل');
+  return json;
+}
+
+export interface HsePdfUploadPayload {
+  fileId: string;
+  fileName: string;
+  base64Data: string;
+  mimeType: string;
+}
+
+export interface HsePdfTargetResolutionResponse {
+  complexId: string;
+  complexName: string;
+  unitResolution: HsePdfPreviewResponse['unitResolution'];
+  existingJobsCount: number;
+}
+
+export interface HsePdfSingleExtractResponse {
+  complexId: string;
+  complexName: string;
+  unitResolution: HsePdfPreviewResponse['unitResolution'];
+  splitByDash: boolean;
+  item: HsePdfPreviewJobItem;
+}
+
+export class HsePdfApiError extends Error {
+  public readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'HsePdfApiError';
+    this.status = status;
+  }
+}
+
+export async function resolveHsePdfTarget(params: {
+  complexIdOrName: string;
+  unitName: string;
+}): Promise<HsePdfTargetResolutionResponse> {
+  const res = await apiFetch('/api/exposure-management/pdf-import/resolve-target', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new HsePdfApiError(json.error || 'خطا در بررسی مجتمع و واحد مقصد', res.status);
+  }
+  return json as HsePdfTargetResolutionResponse;
+}
+
+export async function extractSingleHsePdf(params: {
+  complexIdOrName: string;
+  unitName: string;
+  splitByDash: boolean;
+  file: HsePdfUploadPayload;
+}): Promise<HsePdfSingleExtractResponse> {
+  const res = await apiFetch('/api/exposure-management/pdf-import/extract-single', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new HsePdfApiError(
+      json.error || `خطا در استخراج فایل «${params.file.fileName}»`,
+      res.status
+    );
+  }
+  return json as HsePdfSingleExtractResponse;
+}
+
+export async function previewHsePdfImport(params: {
+  complexIdOrName: string;
+  unitName: string;
+  splitByDash: boolean;
+  files: HsePdfUploadPayload[];
+}): Promise<HsePdfPreviewResponse> {
+  const res = await apiFetch('/api/exposure-management/pdf-import/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'خطا در پیش‌نمایش فایل‌های شناسنامه PDF');
+  return json as HsePdfPreviewResponse;
+}
+
+export async function commitHsePdfImport(params: {
+  complexId: string;
+  unitResolutionMode: 'use_existing' | 'create_new';
+  existingUnitId?: string;
+  newUnitName?: string;
+  splitByDash: boolean;
+  items: HsePdfPreviewJobItem[];
+}): Promise<HsePdfCommitReport> {
+  const res = await apiFetch('/api/exposure-management/pdf-import/commit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'خطا در ثبت نهایی شناسنامه‌های PDF');
+  return json.report as HsePdfCommitReport;
+}
+
+function escapeCsvCell(value: unknown): string {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function buildHsePdfReportCsv(report: HsePdfCommitReport): string {
+  const headers = [
+    'نام فایل',
+    'عنوان شغل',
+    'وضعیت عملیات',
+    'تعداد فعالیت ذخیره شده',
+    'مواجهه اضافه شده',
+    'مواجهه بروز شده',
+    'موارد نیازمند بازبینی',
+    'پرچم‌ها',
+    'عوامل سفارشی خارج از فهرست',
+    'پیام خطا',
+  ];
+
+  const actionLabel = (a: string) => {
+    switch (a) {
+      case 'created':
+        return 'شغل جدید ایجاد شد';
+      case 'updated':
+        return 'شغل موجود بروزرسانی شد';
+      case 'skipped':
+        return 'رد شد';
+      case 'failed':
+        return 'ناموفق';
+      default:
+        return a;
+    }
+  };
+
+  const rows = report.itemReports.map((r) => [
+    r.fileName,
+    r.jobTitle,
+    actionLabel(r.action),
+    r.activitiesSaved,
+    r.exposuresAdded,
+    r.exposuresUpdated,
+    r.reviewItemsCount,
+    r.flags.join(' | '),
+    r.customAgents.map((c) => `${c.category}:${c.agentName}`).join(' | '),
+    r.errorMessage || '',
+  ]);
+
+  const lines = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(','));
+  return '\uFEFF' + lines.join('\r\n');
+}

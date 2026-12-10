@@ -1,0 +1,99 @@
+[
+  {
+    "id": "REC-001",
+    "workerId": "W-1102",
+    "workerName": "سید مهدی کاظمی",
+    "createdAt": "۱۴۰۵/۰۸/۰۲ ۱۰:۳۰",
+    "unit": "واحد الفین و پلیمریزاسیون",
+    "jobTitle": "متصدی پالت‌چینی و بارگیری کیسه",
+    "taskName": "حمل دستی کیسه‌های ۲۵ کیلوگرمی پلیمر به ارتفاع ۱.۴ متر",
+    "assessorName": "مهندس بهداشت حرفه‌ای پتروشیمی بندر امام",
+    "methodName": "معادله بلند کردن بار نایوش (NIOSH Lifting Equation)",
+    "chapterNumber": 9,
+    "hazardCategory": "ergonomic",
+    "inputs": { "loadWeight": 25, "H": 45, "V": 30, "D": 110, "A": 60, "F": 6 },
+    "results": {
+      "score": "LI: 2.78 (RWL: 8.98 kg)",
+      "riskLevel": "بالا",
+      "actionPriority": "اقدام فوری مهندسی",
+      "recommendedControls": [
+        "کاهش وزن بسته‌بندی یا استقرار ربات پالت‌چین خودکار",
+        "تعبیه میز گردان هیدرولیک با تنظیم ارتفاع سطح کار",
+        "حذف پیچش تنه با زاویه ۶۰ درجه"
+      ]
+    },
+    "alarpStatus": "غیرقابل تحمل"
+  },
+  {
+    "id": "REC-002",
+    "workerId": "W-1088",
+    "workerName": "حسین احمدی",
+    "createdAt": "۱۴۰۵/۰۸/۰۲ ۱۴:۱۵",
+    "unit": "واحد بازیافت و تفکیک آروماتیک",
+    "jobTitle": "تکنسین نمونه‌برداری فرآیند",
+    "taskName": "نمونه‌گیری دستی از جریان بنزن و اتیل‌بنزن",
+    "assessorName": "کارشناس ارشد بهداشت صنعتی پتروشیمی بندر امام",
+    "methodName": "ارزیابی کمی ریسک سرطان و نسبت خطر EPA (فصل ۵)",
+    "chapterNumber": 5,
+    "hazardCategory": "chemical",
+    "inputs": { "chemical": "بنزن", "concentration": "100 ug/m3", "ED": 25, "EF": 225 },
+    "results": {
+      "score": "ریسک سرطان: 2.86e-5 (بنزن) | HQ: 0.57 (اتیل‌بنزن)",
+      "riskLevel": "متوسط",
+      "actionPriority": "اقدام اصلاحی جهت دستیابی به ALARP",
+      "recommendedControls": [
+        "نصب نمونه‌گیرهای حلقه بسته (Closed Loop Sampler) فاقد نشتی",
+        "پایش بیولوژیکی اسید ترانس ترانس موکونیک در پایان شیفت"
+      ]
+    },
+    "alarpStatus": "قابل تحمل"
+  },
+  {
+    "id": "REC-003",
+    "workerId": "W-1095",
+    "workerName": "علی مرادی",
+    "createdAt": "۱۴۰۵/۰۸/۰۱ ۰۹:۰۰",
+    "unit": "کمپرسورخانه گاز سوخت",
+    "jobTitle": "مکانیک ارشد تعمیرات ماشین‌آلات دوار",
+    "taskName": "تعمیر و روانکاری توربوکمپرسورهای پرصدا",
+    "assessorName": "کارشناس پایش عوامل فیزیکی پتروشیمی بندر امام",
+    "methodName": "ارزیابی صدای کوتاه‌مدت WSH سنگاپور (فصل ۸)",
+    "chapterNumber": 8,
+    "hazardCategory": "physical",
+    "inputs": { "dba": 96, "hours": 4, "ECR": 3 },
+    "results": {
+      "score": "RR: 3.7 (نمره تراز: ۴)",
+      "riskLevel": "بالا",
+      "actionPriority": "اولویت اقدام فوری",
+      "recommendedControls": [
+        "نصب محفظه اکوستیک با کاهش حداقل ۲۰ دسی‌بل",
+        "محدود کردن زمان مجاز حضور در سالن به کمتر از ۱.۵ ساعت"
+      ]
+    },
+    "alarpStatus": "غیرقابل تحمل"
+  },
+  {
+    "id": "REC-004",
+    "workerId": "W-1042",
+    "workerName": "رضا کریمی",
+    "createdAt": "۱۴۰۵/۰۸/۰۱ ۱۶:۴۵",
+    "unit": "واحد الفین و پلیمریزاسیون",
+    "jobTitle": "متصدی کوره و بویلر الفین",
+    "taskName": "پایش شعله کوره و پایش تنش حرارتی نوبت‌کاری ۱۲ ساعته",
+    "assessorName": "تیم بهداشت حرفه‌ای و طب کار",
+    "methodName": "ابزار استرس شغلی HSE و شاخص‌های ترکیبی",
+    "chapterNumber": 10,
+    "hazardCategory": "psychosocial",
+    "inputs": { "demands": 4.1, "control": 2.0, "emotionalExhaustion": 35 },
+    "results": {
+      "score": "تقاضا در صدک ۹۰ | خستگی عاطفی ۳۵ (بحرانی)",
+      "riskLevel": "خیلی بالا",
+      "actionPriority": "مداخله فوری ساختار شیفت و مدیریت آلارم",
+      "recommendedControls": [
+        "پیاده‌سازی استاندارد مدیریت آلارم EEMUA 191 برای حذف خستگی هشدار",
+        "اصلاح برنامه گردش شیفت به الگوی ۲-۲-۳ با زمان استراحت کافی"
+      ]
+    },
+    "alarpStatus": "غیرقابل تحمل"
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "W-1042",
+    "nationalCode": "1810234567",
+    "name": "رضا کریمی",
+    "unit": "واحد الفین و پلیمریزاسیون",
+    "jobTitle": "متصدی کوره و بویلر الفین",
+    "jobDescription": "پایش مستمر دمپر و شعله کوره، نمونه‌گیری دوره‌ای هیدروکربن و بازرسی تجهیزات احتراق",
+    "hireDate": "۱۳۹۰/۰۴/۱۵",
+    "phone": "۰۹۱۲۳۴۵۶۷۸۹",
+    "email": "r.karimi@bipc.ir",
+    "age": 38,
+    "workYears": 14,
+    "audiogramLeft": [15, 15, 20, 25, 45, 35, 20],
+    "audiogramRight": [15, 20, 20, 30, 50, 40, 25],
+    "spirometry": { "fvc": 92, "fev1": 88, "ratio": 82 },
+    "biologicalMonitoring": {
+      "chemical": "بنزن",
+      "biomarker": "اسید ترانس‌ترانس موکونیک",
+      "value": "420 ug/g Cr (حد مجاز: 500)",
+      "status": "هشدار"
+    },
+    "fitnessStatus": "مشروط با محدودیت شغلی",
+    "examDate": "۱۴۰۵/۰۷/۱۵"
+  },
+  {
+    "id": "W-1088",
+    "nationalCode": "1810987654",
+    "name": "حسین احمدی",
+    "unit": "واحد بازیافت و تفکیک آروماتیک",
+    "jobTitle": "تکنسین نمونه‌برداری آروماتیک",
+    "jobDescription": "نمونه‌گیری دستی از جریان بنزن و زایلین، انتقال بطری‌های شیشه‌ای و کنترل دمای کندانسور",
+    "hireDate": "۱۳۹۶/۰۶/۱۰",
+    "phone": "۰۹۱۶۱۱۱۴۳۲۱",
+    "email": "h.ahmadi@bipc.ir",
+    "age": 32,
+    "workYears": 8,
+    "audiogramLeft": [10, 10, 15, 15, 20, 15, 15],
+    "audiogramRight": [10, 15, 15, 15, 25, 20, 15],
+    "spirometry": { "fvc": 96, "fev1": 94, "ratio": 86 },
+    "biologicalMonitoring": {
+      "chemical": "بنزن",
+      "biomarker": "اسید ترانس‌ترانس موکونیک",
+      "value": "180 ug/g Cr",
+      "status": "نرمال"
+    },
+    "fitnessStatus": "مناسب برای کار (Fit)",
+    "examDate": "۱۴۰۵/۰۷/۲۰"
+  },
+  {
+    "id": "W-1095",
+    "nationalCode": "1810654321",
+    "name": "علی مرادی",
+    "unit": "کمپرسورخانه گاز سوخت",
+    "jobTitle": "مکانیک ارشد ماشین‌آلات دوار",
+    "jobDescription": "روانکاری توربوکمپرسورها، پایش ارتعاشات و تعویض بلبرینگ‌های دور بالا",
+    "hireDate": "۱۳۹۲/۰۲/۱۸",
+    "phone": "۰۹۱۶۳۳۳۸۸۷۷",
+    "email": "a.moradi@bipc.ir",
+    "age": 41,
+    "workYears": 12,
+    "audiogramLeft": [20, 25, 30, 45, 55, 45, 35],
+    "audiogramRight": [20, 20, 35, 50, 60, 50, 40],
+    "spirometry": { "fvc": 90, "fev1": 85, "ratio": 80 },
+    "biologicalMonitoring": {
+      "chemical": "روغن‌های سنتتیک و حلال‌ها",
+      "biomarker": "متابولیت‌های آلیفاتیک",
+      "value": "نرمال (زیر حد تشخیص)",
+      "status": "نرمال"
+    },
+    "fitnessStatus": "مشروط با محدودیت شغلی",
+    "examDate": "۱۴۰۵/۰۶/۲۵"
+  },
+  {
+    "id": "W-1102",
+    "nationalCode": "1810776655",
+    "name": "سید مهدی کاظمی",
+    "unit": "واحد الفین و پلیمریزاسیون",
+    "jobTitle": "متصدی پالت‌چینی و بارگیری کیسه",
+    "jobDescription": "حمل دستی کیسه‌های ۲۵ کیلوگرمی پلی‌اتیلن سنگین و چیدمان پالت‌های صادراتی",
+    "hireDate": "۱۳۹۸/۱۱/۰۱",
+    "phone": "۰۹۳۵۱۲۳۴۵۶۷",
+    "email": "m.kazemi@bipc.ir",
+    "age": 29,
+    "workYears": 6,
+    "audiogramLeft": [10, 10, 15, 20, 25, 20, 15],
+    "audiogramRight": [15, 10, 15, 20, 25, 20, 15],
+    "spirometry": { "fvc": 98, "fev1": 95, "ratio": 88 },
+    "biologicalMonitoring": {
+      "chemical": "گردوغبار پلیمری",
+      "biomarker": "پایش غیرتهاجمی",
+      "value": "شاخص تنفسی نرمال",
+      "status": "نرمال"
+    },
+    "fitnessStatus": "مناسب برای کار (Fit)",
+    "examDate": "۱۴۰۵/۰۸/۰۱"
+  }
+]

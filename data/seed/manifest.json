@@ -1,0 +1,2535 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-10T22:11:57.318Z",
+  "totalTables": 33,
+  "totalRows": 19651,
+  "totalCompressedBytes": 1309691,
+  "totalUncompressedBytes": 18585904,
+  "tables": [
+    {
+      "table": "companies",
+      "file": "companies.json.gz",
+      "rowCount": 5,
+      "compressedBytes": 880,
+      "uncompressedBytes": 2232,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "industry_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "doc_prefix",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_default",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "departments",
+      "file": "departments.json.gz",
+      "rowCount": 7,
+      "compressedBytes": 1088,
+      "uncompressedBytes": 2883,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "company_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "supervisor",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "location",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "employee_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "jobs",
+      "file": "jobs.json.gz",
+      "rowCount": 7,
+      "compressedBytes": 1282,
+      "uncompressedBytes": 3471,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "company_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "shift_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "worker_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "activities",
+      "file": "activities.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "company_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "task_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "seg_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "seg_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "seg_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "frequency",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "duration_minutes",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "segs",
+      "file": "segs.json.gz",
+      "rowCount": 6,
+      "compressedBytes": 1223,
+      "uncompressedBytes": 3331,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "company_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_ids",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "job_titles",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "member_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "risk_profile",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "workflow_cases",
+      "file": "workflow_cases.json.gz",
+      "rowCount": 3,
+      "compressedBytes": 4554,
+      "uncompressedBytes": 14430,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "company_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "case_number",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "current_step",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "target_selection",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "hazard_identification",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "selected_method",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "data_and_measurements",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "risk_calculation",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "ai_assistance",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "specialist_approval",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "action_execution",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "reassessment",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "history",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "roles",
+      "file": "roles.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "allowed_tabs",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "permissions",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "is_system",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "users",
+      "file": "users.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "username",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "password_hash",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "full_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "email",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "phone",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "role_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_active",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "harmful_agents",
+      "file": "harmful_agents.json.gz",
+      "rowCount": 13,
+      "compressedBytes": 8974,
+      "uncompressedBytes": 32145,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "english_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "cas_or_standard",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "oel_limit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "exposure_route",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "default_causes",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "default_consequences",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "default_sop_controls",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "default_ppe_controls",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "default_other_controls",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "default_legal_requirements",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "default_recommendations",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "reference_chapter",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "jha_forms",
+      "file": "jha_forms.json.gz",
+      "rowCount": 2,
+      "compressedBytes": 3340,
+      "uncompressedBytes": 11639,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "document_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "organization_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "organization_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "department_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "task_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "task_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "task_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "seg_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "seg_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "seg_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "assessor_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "assessment_date",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "hazards",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "reference_values",
+      "file": "reference_values.json.gz",
+      "rowCount": 2,
+      "compressedBytes": 509,
+      "uncompressedBytes": 1377,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "action_limit",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "oel",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "approved_date",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "approved_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "niosh_reference_tables",
+      "file": "niosh_reference_tables.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "table_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "approved_date",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "approved_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "csv_text",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "rows_json",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "risk_levels",
+      "file": "risk_levels.json.gz",
+      "rowCount": 4,
+      "compressedBytes": 248,
+      "uncompressedBytes": 452,
+      "columns": [
+        {
+          "columnName": "rank",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "label_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "label_en",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "color_hex",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "sort_order",
+          "udtName": "int4",
+          "dataType": "integer"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "dim_date",
+      "file": "dim_date.json.gz",
+      "rowCount": 3652,
+      "compressedBytes": 45508,
+      "uncompressedBytes": 1253013,
+      "columns": [
+        {
+          "columnName": "date_key",
+          "udtName": "date",
+          "dataType": "date"
+        },
+        {
+          "columnName": "gregorian_year",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "gregorian_month",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "gregorian_day",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "jalali_date",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "jalali_year",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "jalali_month",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "jalali_day",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "jalali_month_name_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "jalali_season_number",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "jalali_season_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "jalali_year_month",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "exposure_complexes",
+      "file": "exposure_complexes.json.gz",
+      "rowCount": 10,
+      "compressedBytes": 391,
+      "uncompressedBytes": 1155,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "theme_color",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "exposure_units",
+      "file": "exposure_units.json.gz",
+      "rowCount": 179,
+      "compressedBytes": 2924,
+      "uncompressedBytes": 22157,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "exposure_jobs",
+      "file": "exposure_jobs.json.gz",
+      "rowCount": 1323,
+      "compressedBytes": 34217,
+      "uncompressedBytes": 1046044,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "role_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "work_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "worker_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "official_workers",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "contractor_workers",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "subcontractor_workers",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "daily_work_hours",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "seg_group",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "exposure_duration_hours",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "existing_controls",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "exposure_notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "exposure_job_activities",
+      "file": "exposure_job_activities.json.gz",
+      "rowCount": 663,
+      "compressedBytes": 84742,
+      "uncompressedBytes": 1266348,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "task_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "frequency",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "duration_minutes",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_tag",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "import_flags",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "metadata",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "exposure_activity_exposures",
+      "file": "exposure_activity_exposures.json.gz",
+      "rowCount": 6347,
+      "compressedBytes": 209276,
+      "uncompressedBytes": 6045115,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "activity_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "category",
+          "udtName": "hazard_category",
+          "dataType": "USER-DEFINED"
+        },
+        {
+          "columnName": "catalog_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "agent_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "normalized_agent_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit_of_measure",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_or_details",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "consequence",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "exposure_duration_text",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "exposure_duration_hours",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "exposure_amount",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "oel_limit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "evaluation_text",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "existing_controls",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "required_controls",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "needs_review",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "is_custom_agent",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "metadata",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "risk_assessments",
+      "file": "risk_assessments.json.gz",
+      "rowCount": 627,
+      "compressedBytes": 37270,
+      "uncompressedBytes": 542656,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "version",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "assessment_date",
+          "udtName": "date",
+          "dataType": "date"
+        },
+        {
+          "columnName": "assessment_date_jalali",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "shift_hours",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "seg_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "worker_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "status",
+          "udtName": "assessment_status",
+          "dataType": "USER-DEFINED"
+        },
+        {
+          "columnName": "prepared_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "reviewed_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "approved_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "training_courses",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "source_hash",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_demo",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "risk_factor_results",
+      "file": "risk_factor_results.json.gz",
+      "rowCount": 6029,
+      "compressedBytes": 112499,
+      "uncompressedBytes": 4589266,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "assessment_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "category",
+          "udtName": "hazard_category",
+          "dataType": "USER-DEFINED"
+        },
+        {
+          "columnName": "factor_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "measured_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "measured_text",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "oel",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "al",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "unit_of_measure",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "initial_er",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "initial_hr",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "initial_score",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "initial_level_rank",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "residual_er",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "residual_hr",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "residual_score",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "residual_level_rank",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "hazard_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "hazard_group",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "consequence",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "recommended_controls",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_demo",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "control_rule",
+      "file": "control_rule.json.gz",
+      "rowCount": 6,
+      "compressedBytes": 1399,
+      "uncompressedBytes": 3950,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "condition_json",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "message_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "kind",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "applies_to",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_active",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "corrective_actions",
+      "file": "corrective_actions.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "company_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "chapter_number",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "chapter_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "hazard_category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "hazard_source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "control_level",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "responsible_party",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "target_timeline",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "estimated_cost",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "risk_reduction_percent",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "alarp_impact",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "reference_standard",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "initial_risk_score",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "residual_risk_score",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "disproportion_factor",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "ai_rationale",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_assessment_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_result_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "due_date",
+          "udtName": "date",
+          "dataType": "date"
+        },
+        {
+          "columnName": "completed_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "status_label",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_demo",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "scope_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "scope_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "control_level_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "responsible_role",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "due_date_auto",
+          "udtName": "date",
+          "dataType": "date"
+        },
+        {
+          "columnName": "approved_by_role",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "approved_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "action_risk_link",
+      "file": "action_risk_link.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "action_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_result_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "note",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "residual_risk",
+      "file": "residual_risk.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "action_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_result_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "er",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "hr",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "score",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "level_rank",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "alarp_warning",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "measured_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "audit_log",
+      "file": "audit_log.json.gz",
+      "rowCount": 22,
+      "compressedBytes": 1537,
+      "uncompressedBytes": 8567,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "entity",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "entity_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "action",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "actor_role",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "before_json",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "after_json",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "origin",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "action_suggestion",
+      "file": "action_suggestion.json.gz",
+      "rowCount": 57,
+      "compressedBytes": 7649,
+      "uncompressedBytes": 87740,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "run_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "target_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_result_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "target_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "control_level_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "suggested_scope_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "chunk_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "chapter_number",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "reference_status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "er_reduction",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "hr_reduction",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "feasibility",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "speed",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "relative_cost",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "rationale",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "rule_warnings_json",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "forbidden_by_rules",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "model_version",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "llm_status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "rag_query",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "mcdm_weight",
+      "file": "mcdm_weight.json.gz",
+      "rowCount": 6,
+      "compressedBytes": 409,
+      "uncompressedBytes": 1187,
+      "columns": [
+        {
+          "columnName": "criterion_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "label_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "direction",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "weight",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "sort_order",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "updated_by_role",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "bi_api_tokens",
+      "file": "bi_api_tokens.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "token_prefix",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "token_hash",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_active",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "last_used_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "revoked_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "book_chapters",
+      "file": "book_chapters.json.gz",
+      "rowCount": 16,
+      "compressedBytes": 757,
+      "uncompressedBytes": 3914,
+      "columns": [
+        {
+          "columnName": "chapter_number",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "chunk_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "book_chunks",
+      "file": "book_chunks.json.gz",
+      "rowCount": 664,
+      "compressedBytes": 748706,
+      "uncompressedBytes": 3642708,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "book_version",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "is_archived",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "chunk_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "chapter_number",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "chapter_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "section_label",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "section_path",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "section_paths",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "section_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "level",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "kind",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "book_page",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "page_kind",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "section_page",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "has_image",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "context_hint",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "chunk_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "label",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "caption",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "ordinal_start",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "ordinal_end",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "content",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "normalized_content",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "content_hash",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "embedding_model",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "embedding_dims",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "embedding",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "token_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "search_tsv",
+          "udtName": "tsvector",
+          "dataType": "tsvector"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "rag_search_settings",
+      "file": "rag_search_settings.json.gz",
+      "rowCount": 1,
+      "compressedBytes": 111,
+      "uncompressedBytes": 106,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "uncertain_min_score",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "found_min_score",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "rag_query_logs",
+      "file": "rag_query_logs.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "query_text",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "chapter_filter",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "retrieval_mode",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "top_score",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "result_state",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "feedback",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    }
+  ]
+}
