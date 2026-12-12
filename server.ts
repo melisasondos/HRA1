@@ -66,6 +66,7 @@ import {
   getOrGenerateAgentGroupSuggestions,
   getOrGenerateRiskRowSuggestions,
   importControlActionLibraryJson,
+  listControlActionAgents,
   listControlActionLibrary,
   listControlLevelReductionDefaults,
   rankActionsForAgentGroup,
@@ -183,6 +184,8 @@ async function startServer() {
         'residual_risk',
         'audit_log',
         'control_level_reduction_defaults',
+        'control_action_agent',
+        'control_action_alias',
         'control_action_library',
         'action_suggestion',
         'mcdm_weight',
@@ -802,6 +805,16 @@ async function startServer() {
   );
 
   // Offline Curated Control Action Library & Reduction Defaults APIs
+  app.get('/api/corrective-actions/library/agents', async (_req: Request, res: Response) => {
+    try {
+      const agents = await listControlActionAgents();
+      res.json({ success: true, agents });
+    } catch (err: unknown) {
+      console.error('Error listing control action agents:', err);
+      res.status(500).json({ error: 'خطا در دریافت فهرست عوامل کتابخانه اقدامات' });
+    }
+  });
+
   app.get('/api/corrective-actions/library', async (req: Request, res: Response) => {
     try {
       const items = await listControlActionLibrary({
@@ -843,9 +856,9 @@ async function startServer() {
     async (req: Request, res: Response) => {
       try {
         const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
-        const rawItems = Array.isArray(req.body) ? req.body : req.body?.items;
+        const body = req.body;
         const report = await importControlActionLibraryJson({
-          items: rawItems,
+          payload: body,
           actorRole,
         });
         res.json({ success: true, ...report });
@@ -895,7 +908,9 @@ async function startServer() {
           return res.status(400).json({ error: 'شناسه ردیف کتابخانه معتبر نیست.' });
         }
         const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
-        const status = req.body?.status === 'draft' ? 'draft' : 'active';
+        const rawStatus = String(req.body?.status || '').trim().toLowerCase();
+        const status: 'active' | 'draft' | 'inactive' =
+          rawStatus === 'inactive' ? 'inactive' : rawStatus === 'draft' ? 'draft' : 'active';
         const item = await toggleControlActionLibraryStatus({
           id,
           status,

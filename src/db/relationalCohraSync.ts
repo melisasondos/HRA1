@@ -962,11 +962,38 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       );
     `);
 
+    // 6h-pre. Offline Curated Control Action Agents & Aliases (incremental migration)
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS control_action_agent (
+        key TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        canonical_name TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_control_action_agent_category
+        ON control_action_agent(category);
+
+      CREATE TABLE IF NOT EXISTS control_action_alias (
+        id SERIAL PRIMARY KEY,
+        alias_raw TEXT NOT NULL,
+        alias_norm TEXT NOT NULL,
+        agent_key TEXT NOT NULL REFERENCES control_action_agent(key) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_control_action_alias_agent_raw UNIQUE (agent_key, alias_raw)
+      );
+      CREATE INDEX IF NOT EXISTS idx_control_action_alias_norm
+        ON control_action_alias(alias_norm);
+      CREATE INDEX IF NOT EXISTS idx_control_action_alias_agent_key
+        ON control_action_alias(agent_key);
+    `);
+
     // 6h. Offline Curated Control Action Library
     await executeSql(`
       CREATE TABLE IF NOT EXISTS control_action_library (
         id SERIAL PRIMARY KEY,
         category TEXT NOT NULL,
+        agent_key TEXT REFERENCES control_action_agent(key) ON DELETE SET NULL,
         factor_key TEXT,
         factor_name TEXT,
         title TEXT NOT NULL,
@@ -985,10 +1012,14 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE control_action_library
+        ADD COLUMN IF NOT EXISTS agent_key TEXT REFERENCES control_action_agent(key) ON DELETE SET NULL;
       CREATE INDEX IF NOT EXISTS idx_control_action_library_cat_status
         ON control_action_library(category, status);
       CREATE INDEX IF NOT EXISTS idx_control_action_library_factor
         ON control_action_library(factor_key, factor_name);
+      CREATE INDEX IF NOT EXISTS idx_control_action_library_agent_key
+        ON control_action_library(agent_key);
     `);
 
     // 6i. Editable Default Risk Reduction & Criteria Table per Control Hierarchy Level

@@ -4,14 +4,13 @@ import {
   BarChart3,
   BookOpen,
   CheckCircle2,
-  ClipboardList,
+  FileText,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
   ShieldAlert,
   Sliders,
-  Sparkles,
 } from 'lucide-react';
 import type {
   ActionSuggestionCandidate,
@@ -246,7 +245,7 @@ export const SuggestionsAndMcdmPanel: React.FC<SuggestionsAndMcdmPanelProps> = (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
+              <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
               <h3 className="text-xs font-black text-slate-900">
                 اقدام‌های اصلاحی پیشنهادی (
                 {(data?.items.length || 0).toLocaleString('fa-IR')} مورد — وضعیت اولیه: پیشنهادی)
@@ -299,7 +298,7 @@ export const SuggestionsAndMcdmPanel: React.FC<SuggestionsAndMcdmPanelProps> = (
                             ) : item.sourceType === 'rule' ? (
                               <ShieldAlert className="w-3 h-3 shrink-0" />
                             ) : (
-                              <ClipboardList className="w-3 h-3 shrink-0" />
+                              <FileText className="w-3 h-3 shrink-0" />
                             )}
                             <span>منشأ: {sourceText}</span>
                           </span>

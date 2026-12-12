@@ -51,7 +51,7 @@ export const TopPriorityQueue: React.FC<TopPriorityQueueProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              رتبه‌بندی ترکیبی MCDM (آزمایشی)
+              رتبه‌بندی چندمعیاره
             </button>
           </div>
 

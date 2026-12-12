@@ -1,30 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Wrench, 
-  Sparkles, 
-  BrainCircuit, 
   TrendingDown, 
-  Layers, 
-  DollarSign, 
-  ShieldCheck, 
   CheckCircle2, 
   Clock, 
   AlertTriangle, 
   Search, 
   Plus, 
   Printer, 
-  Scale, 
-  Activity, 
-  FileCheck2, 
   BookOpen, 
   Trash2, 
   RefreshCw,
   Sliders,
-  ChevronDown,
-  Info,
-  CheckSquare,
-  Building2,
-  FileSpreadsheet,
+  SlidersHorizontal,
+  MoreHorizontal,
+  HelpCircle,
+  FilterX,
+  FileText,
+  Save,
+  RotateCcw,
   ShieldAlert,
   History,
   Link2,
@@ -41,9 +34,9 @@ import {
   ControlRuleRecord,
   ControlRuleViolation,
   CorrectiveActionItem,
-  CorrectiveActionScopeType,
   CorrectiveActionStatusCode,
-  HazardCategory,
+  McdmCriterionKey,
+  McdmWeightsConfig,
   RiskMapResponse,
   RiskRowDetailResponse,
   TopPriorityMethod,
@@ -52,6 +45,7 @@ import {
 import {
   AgentGroupsQueryFilters,
   CorrectiveActionApiError,
+  CreateCorrectiveActionRequest,
   fetchCorrectiveActions,
   createCorrectiveActionApi,
   updateCorrectiveActionApi,
@@ -60,15 +54,20 @@ import {
   deleteCorrectiveActionApi,
   fetchControlRulesApi,
   updateControlRuleApi,
-  fetchRiskRowsForLinkingApi,
   fetchCorrectiveAuditLogsApi,
   fetchRiskMapApi,
   fetchTopPriorityRiskRowsApi,
   fetchAgentRiskGroupsApi,
   fetchRiskRowDetailApi,
-  requestAiCorrectiveActionRecommendation
+  fetchMcdmWeightsApi,
+  updateMcdmWeightsApi
 } from '../services/storageService';
-import { getInMemoryAuthToken } from '../services/authService';
+import { getInMemoryAuthToken, getStoredSession } from '../services/authService';
+import {
+  DEFAULT_MCDM_WEIGHTS,
+  MCDM_CRITERIA_META,
+  normalizeMcdmWeights,
+} from '../services/mcdmEngine';
 import { RiskMapGrid, type ActiveRiskMapFilter } from './corrective-actions/RiskMapGrid';
 import { TopPriorityQueue } from './corrective-actions/TopPriorityQueue';
 import {
@@ -79,66 +78,62 @@ import { RiskRowDetailView } from './corrective-actions/RiskRowDetailView';
 import { SuggestionsAndMcdmPanel } from './corrective-actions/SuggestionsAndMcdmPanel';
 import { LibraryAndDefaultsModal } from './corrective-actions/LibraryAndDefaultsModal';
 import {
+  CreateCorrectiveActionModal,
+  type CreateModalEntryContext,
+} from './corrective-actions/CreateCorrectiveActionModal';
+import {
   BOOK_16_CHAPTERS_CORPUS
 } from '../services/offlineAiHraEngine';
-import {
-  ComboSelectInput,
-  MultiPresetTextarea,
-  PETRO_UNIT_PRESETS,
-  MEASURED_LEVEL_PRESETS,
-  HAZARD_SOURCE_PRESETS,
-  CAP_TITLE_PRESETS,
-  CAP_DESCRIPTION_PRESETS,
-  DEADLINE_PRESETS
-} from './PresetInputControls';
 
 const CONTROL_LEVEL_OPTIONS: ReadonlyArray<{
   code: ControlHierarchyCode;
   labelFa: ControlHierarchyType;
+  shortLabelFa: string;
   dropdownLabel: string;
 }> = [
   {
     code: 'eliminate',
     labelFa: 'حذف خطر (Elimination)',
+    shortLabelFa: 'حذف خطر',
     dropdownLabel: '۱. حذف خطر (Elimination - اثربخشی ۱۰۰٪)',
   },
   {
     code: 'substitute',
     labelFa: 'جایگزینی (Substitution)',
+    shortLabelFa: 'جایگزینی',
     dropdownLabel: '۲. جایگزینی (Substitution - اثربخشی ۹۰٪)',
   },
   {
     code: 'engineering',
     labelFa: 'کنترل‌های مهندسی و فنی (Engineering)',
+    shortLabelFa: 'کنترل مهندسی',
     dropdownLabel: '۳. کنترل‌های مهندسی و فنی (Engineering - اثربخشی ۸۰٪)',
   },
   {
     code: 'administrative',
     labelFa: 'کنترل‌های مدیریتی و اجرایی (Administrative)',
+    shortLabelFa: 'کنترل مدیریتی',
     dropdownLabel: '۴. کنترل‌های مدیریتی و اجرایی (Administrative - اثربخشی ۵۰٪)',
   },
   {
     code: 'ppe',
     labelFa: 'تجهیزات حفاظت فردی (PPE)',
+    shortLabelFa: 'تجهیزات حفاظت فردی',
     dropdownLabel: '۵. تجهیزات حفاظت فردی (PPE - اثربخشی ۳۰٪)',
   },
   {
     code: 'monitoring',
     labelFa: 'پایش و اندازه‌گیری (Monitoring)',
+    shortLabelFa: 'پایش و اندازه‌گیری',
     dropdownLabel: '۶. پایش و اندازه‌گیری (Monitoring)',
   },
 ];
 
-const ROLE_OPTIONS: ReadonlyArray<{ code: string; labelFa: string }> = [
-  { code: 'hse_manager', labelFa: 'رئیس امور HSE' },
-  { code: 'hse_expert', labelFa: 'کارشناس HSE' },
-  { code: 'occupational_hygienist', labelFa: 'ارزیاب بهداشت حرفه‌ای' },
-  { code: 'unit_manager', labelFa: 'مدیر واحد' },
-  { code: 'unit_supervisor', labelFa: 'سرپرست واحد' },
-  { code: 'maintenance_engineering', labelFa: 'واحد تعمیرات و مهندسی نگهداری' },
-  { code: 'process_engineering', labelFa: 'مهندسی فرآیند و پروژه‌ها' },
-  { code: 'occupational_physician', labelFa: 'طب کار' },
-];
+const ALLOWED_WEIGHT_EDITOR_ROLES = new Set([
+  'admin',
+  'hse_manager',
+  'occupational_hygienist',
+]);
 
 const STATUS_LABELS_FA: Record<CorrectiveActionStatusCode, string> = {
   proposed: 'پیشنهادی',
@@ -161,26 +156,6 @@ function computeResidualPreview(er: number, hr: number): {
   return { score, alarpWarning: score > 2, levelLabelFa };
 }
 
-type LinkingRiskRow = {
-  factorResultId: number;
-  jobId: string;
-  jobTitle: string;
-  unitId: string;
-  unitName: string;
-  complexId: string;
-  complexName: string;
-  category: string;
-  factorName: string;
-  initialEr: number | null;
-  initialHr: number | null;
-  initialScore: number | null;
-  initialLevelRank: number;
-  initialLevelFa: string;
-  measuredValue: number | null;
-  oel: number | null;
-  unitOfMeasure: string | null;
-};
-
 export const CorrectiveActionsHub: React.FC = () => {
   const [actions, setActions] = useState<CorrectiveActionItem[]>([]);
   const [selectedChapter, setSelectedChapter] = useState<number | 'all'>('all');
@@ -198,28 +173,41 @@ export const CorrectiveActionsHub: React.FC = () => {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
 
-  // Modals
+  // Modals & Popovers
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [editingActionId, setEditingActionId] = useState<string | null>(null);
-  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [addModalContext, setAddModalContext] = useState<CreateModalEntryContext | null>(null);
   const [isStandardsModalOpen, setIsStandardsModalOpen] = useState(false);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
   const [isLibraryModalOpen, setIsLibraryModalOpen] = useState(false);
-  const [isAiGenerating, setIsAiGenerating] = useState(false);
-  const [aiGeneratedResult, setAiGeneratedResult] = useState<CorrectiveActionItem | null>(null);
+  const [isWeightsModalOpen, setIsWeightsModalOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
 
-  // Linking Data (Scope & Risk Rows)
-  const [riskRowsForLinking, setRiskRowsForLinking] = useState<LinkingRiskRow[]>([]);
-  const [complexes, setComplexes] = useState<Array<{ id: string; name: string }>>([]);
-  const [units, setUnits] = useState<Array<{ id: string; complexId: string; name: string }>>([]);
-  const [jobs, setJobs] = useState<Array<{ id: string; unitId: string; complexId: string; title: string }>>([]);
-  const [riskRowSearch, setRiskRowSearch] = useState('');
-  const [selectedFactorResultIds, setSelectedFactorResultIds] = useState<number[]>([]);
+  const moreMenuRef = React.useRef<HTMLDivElement | null>(null);
+  const helpPopoverRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Ranking Weights Modal State (for authorized roles)
+  const sessionUser = getStoredSession();
+  const canEditWeights = Boolean(
+    sessionUser && ALLOWED_WEIGHT_EDITOR_ROLES.has(sessionUser.roleKey)
+  );
+  const [weightsConfig, setWeightsConfig] = useState<McdmWeightsConfig | null>(null);
+  const [draftWeights, setDraftWeights] = useState<Record<McdmCriterionKey, number>>(
+    DEFAULT_MCDM_WEIGHTS
+  );
+  const [isLoadingWeights, setIsLoadingWeights] = useState(false);
+  const [isSavingWeights, setIsSavingWeights] = useState(false);
+  const [weightsModalFeedback, setWeightsModalFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Phase B State: Risk Map, Top 10 Priorities, Agent Groups, Risk Row Detail, Joint Action
   const [riskMap, setRiskMap] = useState<RiskMapResponse | null>(null);
   const [isLoadingRiskMap, setIsLoadingRiskMap] = useState(false);
+  const [highRiskWithoutActionCount, setHighRiskWithoutActionCount] = useState<number | null>(null);
   const [topPriorities, setTopPriorities] = useState<TopPriorityRiskResponse | null>(null);
   const [topPriorityMethod, setTopPriorityMethod] = useState<TopPriorityMethod>('simple');
   const [isLoadingTopPriorities, setIsLoadingTopPriorities] = useState(false);
@@ -236,9 +224,6 @@ export const CorrectiveActionsHub: React.FC = () => {
   const [selectedRiskRowId, setSelectedRiskRowId] = useState<number | null>(null);
   const [selectedRiskRowDetail, setSelectedRiskRowDetail] = useState<RiskRowDetailResponse | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
-  const [jointActionConfig, setJointActionConfig] = useState<
-    (JointActionTriggerPayload & { selectionMode: 'all_filtered' | 'manual' }) | null
-  >(null);
   const [jointAiTarget, setJointAiTarget] = useState<JointActionTriggerPayload | null>(null);
   const [jointAiTab, setJointAiTab] = useState<'suggestions' | 'ranking'>('suggestions');
   const agentGroupsSectionRef = React.useRef<HTMLDivElement | null>(null);
@@ -256,44 +241,6 @@ export const CorrectiveActionsHub: React.FC = () => {
   const [residualDrafts, setResidualDrafts] = useState<
     Record<string, { er: number; hr: number; source: 'expert' | 'measurement'; notes: string; factorResultId?: number | null }>
   >({});
-
-  // AI Recommendation Input State
-  const [aiInput, setAiInput] = useState({
-    hazardCategory: 'chemical' as HazardCategory,
-    chapterNumber: 5,
-    unit: 'واحد بازیافت و تفکیک آروماتیک',
-    jobTitle: 'تکنسین نمونه‌برداری و پایش فرآیند',
-    hazardSource: 'تماس تنفسی و پوستی با بخارات بنزن و اتیل‌بنزن در هنگام نمونه‌گیری باز',
-    measuredLevel: '120 ug/m³ (فراتر از حد مجاز TLV-TWA)',
-    currentControls: 'استفاده مقطعی از ماسک نیم‌صورت فیلتردار (بدون کنترل مهندسی در منبع)'
-  });
-
-  // Manual Add/Edit Form State
-  const [newAction, setNewAction] = useState<Partial<CorrectiveActionItem>>({
-    chapterNumber: 1,
-    chapterTitle: 'فصل ۱: روش نیمه کمی سنگاپور (MOM)',
-    hazardCategory: 'chemical',
-    hazardSource: '',
-    controlLevel: 'کنترل‌های مهندسی و فنی (Engineering)',
-    controlLevelCode: 'engineering',
-    scopeType: 'job',
-    scopeId: '',
-    title: '',
-    description: '',
-    responsibleRole: 'hse_expert',
-    responsibleParty: 'کارشناس HSE',
-    targetTimeline: '',
-    estimatedCost: 'متوسط (سرمایه‌ای محدود)',
-    riskReductionPercent: 85,
-    alarpImpact: 'دستیابی به محدوده ALARP با کنترل پایدار',
-    status: 'پیشنهادی',
-    statusCode: 'proposed',
-    referenceStandard: 'کتاب دکتر مهدی جهانگیری و دستورالعمل BIPC-PR-03-10',
-    initialRiskScore: 'ریسک اولیه بالا (سطح ۴)',
-    residualRiskScore: '',
-    disproportionFactor: '2.5 : 1 (توجیه‌پذیر)',
-    aiRationale: ''
-  });
 
   // Load from PostgreSQL API
   const loadActions = async () => {
@@ -339,9 +286,29 @@ export const CorrectiveActionsHub: React.FC = () => {
     }
   };
 
+  const loadHighRiskWithoutActionCount = async () => {
+    if (!getInMemoryAuthToken()) return;
+    try {
+      const res = await fetchAgentRiskGroupsApi({
+        riskLevel: 'high',
+        withoutActionOnly: true,
+        page: 1,
+        pageSize: 5,
+      });
+      setHighRiskWithoutActionCount(res.totalMatchingRows);
+    } catch (e) {
+      if (e instanceof CorrectiveActionApiError && e.status === 401) return;
+      console.error('Failed to load high risk without action count:', e);
+    }
+  };
+
   const refreshPhaseBViews = async (activeDetailId?: number | null) => {
     setAgentGroupsRefreshKey((k) => k + 1);
-    await Promise.all([loadTopPriorities(topPriorityMethod), loadRiskMap()]);
+    await Promise.all([
+      loadTopPriorities(topPriorityMethod),
+      loadRiskMap(),
+      loadHighRiskWithoutActionCount(),
+    ]);
     const targetDetailId = activeDetailId !== undefined ? activeDetailId : selectedRiskRowId;
     if (targetDetailId) {
       try {
@@ -350,18 +317,6 @@ export const CorrectiveActionsHub: React.FC = () => {
       } catch (e) {
         console.error('Failed to refresh risk row detail:', e);
       }
-    }
-  };
-
-  const loadLinkingContext = async (search?: string) => {
-    try {
-      const data = await fetchRiskRowsForLinkingApi(search);
-      setRiskRowsForLinking(data.riskRows);
-      setComplexes(data.complexes);
-      setUnits(data.units);
-      setJobs(data.jobs);
-    } catch (e) {
-      console.error('Failed to load linking data:', e);
     }
   };
 
@@ -383,12 +338,55 @@ export const CorrectiveActionsHub: React.FC = () => {
     }
   };
 
+  const openWeightsModal = async () => {
+    setIsWeightsModalOpen(true);
+    setWeightsModalFeedback(null);
+    setIsLoadingWeights(true);
+    try {
+      const cfg = await fetchMcdmWeightsApi();
+      setWeightsConfig(cfg);
+      setDraftWeights(cfg.weights);
+    } catch (e: unknown) {
+      setWeightsModalFeedback({
+        type: 'error',
+        message: e instanceof Error ? e.message : 'خطا در دریافت وزن‌های رتبه‌بندی',
+      });
+    } finally {
+      setIsLoadingWeights(false);
+    }
+  };
+
   useEffect(() => {
     if (!getInMemoryAuthToken()) return;
     loadActions();
     loadRiskMap();
     loadTopPriorities();
+    loadHighRiskWithoutActionCount();
   }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (isMoreMenuOpen && moreMenuRef.current && !moreMenuRef.current.contains(target)) {
+        setIsMoreMenuOpen(false);
+      }
+      if (isHelpOpen && helpPopoverRef.current && !helpPopoverRef.current.contains(target)) {
+        setIsHelpOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMoreMenuOpen(false);
+        setIsHelpOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isMoreMenuOpen, isHelpOpen]);
 
   useEffect(() => {
     if (!getInMemoryAuthToken()) return;
@@ -470,121 +468,19 @@ export const CorrectiveActionsHub: React.FC = () => {
   };
 
   const openCreateModal = () => {
-    setEditingActionId(null);
-    setJointActionConfig(null);
-    setSelectedFactorResultIds([]);
-    setRiskRowSearch('');
-    setNewAction({
-      chapterNumber: 1,
-      chapterTitle: 'فصل ۱: روش نیمه کمی سنگاپور (MOM)',
-      hazardCategory: 'chemical',
-      hazardSource: '',
-      controlLevel: 'کنترل‌های مهندسی و فنی (Engineering)',
-      controlLevelCode: 'engineering',
-      scopeType: 'job',
-      scopeId: '',
-      title: '',
-      description: '',
-      responsibleRole: 'hse_expert',
-      responsibleParty: 'کارشناس HSE',
-      targetTimeline: '',
-      estimatedCost: 'متوسط (سرمایه‌ای محدود)',
-      riskReductionPercent: 85,
-      alarpImpact: 'دستیابی به محدوده ALARP با کنترل پایدار',
-      status: 'پیشنهادی',
-      statusCode: 'proposed',
-      referenceStandard: 'کتاب دکتر مهدی جهانگیری و دستورالعمل BIPC-PR-03-10',
-      initialRiskScore: '',
-      residualRiskScore: '',
-      disproportionFactor: '',
-      aiRationale: ''
-    });
-    loadLinkingContext();
+    setAddModalContext({ mode: 'create_unlocked' });
     setIsAddModalOpen(true);
-  };
-
-  const buildSuggestionPrefill = (prefillSuggestion?: ActionSuggestionCandidate) => {
-    if (!prefillSuggestion) return {};
-    const matchedOpt = CONTROL_LEVEL_OPTIONS.find(
-      (o) => o.code === prefillSuggestion.controlLevelCode
-    );
-    const chapterNum =
-      prefillSuggestion.sourceType === 'book' &&
-      prefillSuggestion.referenceStatus === 'verified' &&
-      prefillSuggestion.chapterNumber
-        ? prefillSuggestion.chapterNumber
-        : 1;
-    const chapterTitle =
-      BOOK_16_CHAPTERS_CORPUS[chapterNum]?.title
-        ? `فصل ${chapterNum}: ${BOOK_16_CHAPTERS_CORPUS[chapterNum].title}`
-        : `فصل ${chapterNum}`;
-    const refText =
-      prefillSuggestion.sourceType === 'book' &&
-      prefillSuggestion.referenceStatus === 'verified' &&
-      prefillSuggestion.chunkId &&
-      prefillSuggestion.chapterNumber
-        ? `کتاب مرجع دکتر جهانگیری — فصل ${prefillSuggestion.chapterNumber}، قطعه #${prefillSuggestion.chunkId}`
-        : prefillSuggestion.sourceType === 'rule'
-        ? 'قاعده الزامی سلسله‌مراتب کنترل (PetroHRA)'
-        : 'شناسنامه‌ی شغل و مواجهه (PetroHRA)';
-    const reductionPct = Math.min(95, Math.max(15, Math.round(prefillSuggestion.erReduction * 22 + 20)));
-    return {
-      chapterNumber: chapterNum,
-      chapterTitle,
-      controlLevelCode: matchedOpt?.code || prefillSuggestion.controlLevelCode || 'engineering',
-      controlLevel: matchedOpt?.labelFa || prefillSuggestion.controlLevelLabelFa,
-      title: prefillSuggestion.title,
-      description: prefillSuggestion.description,
-      riskReductionPercent: reductionPct,
-      referenceStandard: refText,
-      aiRationale: prefillSuggestion.rationale,
-    };
   };
 
   const openCreateModalForRiskRow = (
     detail: RiskRowDetailResponse,
     prefillSuggestion?: ActionSuggestionCandidate
   ) => {
-    const rr = detail.riskRow;
-    const prefill = buildSuggestionPrefill(prefillSuggestion);
-    const chosenScopeType = prefillSuggestion?.suggestedScopeType || 'job';
-    const chosenScopeId =
-      chosenScopeType === 'complex'
-        ? rr.complexId
-        : chosenScopeType === 'unit'
-        ? rr.unitId
-        : rr.jobId;
-    setEditingActionId(null);
-    setJointActionConfig(null);
-    setSelectedFactorResultIds([rr.factorResultId]);
-    setRiskRowSearch(rr.factorName);
-    setNewAction({
-      chapterNumber: 1,
-      chapterTitle: 'فصل ۱: روش نیمه کمی سنگاپور (MOM)',
-      hazardCategory: rr.category as HazardCategory,
-      hazardSource: `${rr.factorName} — ${rr.jobTitle} (${rr.unitName})`,
-      controlLevel: 'کنترل‌های مهندسی و فنی (Engineering)',
-      controlLevelCode: 'engineering',
-      scopeType: chosenScopeType,
-      scopeId: chosenScopeId,
-      title: '',
-      description: '',
-      responsibleRole: 'hse_expert',
-      responsibleParty: 'کارشناس HSE',
-      targetTimeline: '',
-      estimatedCost: 'متوسط (سرمایه‌ای محدود)',
-      riskReductionPercent: 85,
-      alarpImpact: 'دستیابی به محدوده ALARP با کنترل پایدار',
-      status: 'پیشنهادی',
-      statusCode: 'proposed',
-      referenceStandard: 'کتاب دکتر مهدی جهانگیری و دستورالعمل BIPC-PR-03-10',
-      initialRiskScore: `R = ${rr.initialScore ?? rr.initialLevelRank} (${rr.initialLevelFa})`,
-      residualRiskScore: '',
-      disproportionFactor: '',
-      aiRationale: '',
-      ...prefill,
+    setAddModalContext({
+      mode: 'create_risk_row',
+      detail,
+      prefillSuggestion,
     });
-    loadLinkingContext(rr.factorName);
     setIsAddModalOpen(true);
   };
 
@@ -592,61 +488,19 @@ export const CorrectiveActionsHub: React.FC = () => {
     payload: JointActionTriggerPayload,
     prefillSuggestion?: ActionSuggestionCandidate
   ) => {
-    const prefill = buildSuggestionPrefill(prefillSuggestion);
-    setEditingActionId(null);
-    setJointActionConfig({
-      ...payload,
-      selectionMode: payload.manuallySelectedFactorIds.length > 0 ? 'manual' : 'all_filtered',
+    setAddModalContext({
+      mode: 'create_agent_group',
+      jointPayload: payload,
+      prefillSuggestion,
     });
-    setSelectedFactorResultIds(payload.manuallySelectedFactorIds);
-    setRiskRowSearch(payload.factorName);
-    setNewAction({
-      chapterNumber: 1,
-      chapterTitle: 'فصل ۱: روش نیمه کمی سنگاپور (MOM)',
-      hazardCategory: payload.category as HazardCategory,
-      hazardSource: payload.factorName,
-      controlLevel: 'کنترل‌های مهندسی و فنی (Engineering)',
-      controlLevelCode: 'engineering',
-      scopeType: payload.suggestedScope.scopeType,
-      scopeId: payload.suggestedScope.scopeId || '',
-      title: `اقدام کنترلی مشترک برای عامل «${payload.factorName}»`,
-      description: '',
-      responsibleRole: 'hse_expert',
-      responsibleParty: 'کارشناس HSE',
-      targetTimeline: '',
-      estimatedCost: 'متوسط (سرمایه‌ای محدود)',
-      riskReductionPercent: 85,
-      alarpImpact: 'دستیابی به محدوده ALARP برای کل ردیف‌های متصل',
-      status: 'پیشنهادی',
-      statusCode: 'proposed',
-      referenceStandard: 'کتاب دکتر مهدی جهانگیری و دستورالعمل BIPC-PR-03-10',
-      initialRiskScore: '',
-      residualRiskScore: '',
-      disproportionFactor: '',
-      aiRationale: '',
-      ...prefill,
-    });
-    loadLinkingContext(payload.factorName);
     setIsAddModalOpen(true);
   };
 
   const openEditModal = (action: CorrectiveActionItem) => {
-    setEditingActionId(action.id);
-    setJointActionConfig(null);
-    setSelectedFactorResultIds(
-      (action.links || [])
-        .map((l) => l.factorResultId)
-        .filter((id): id is number => typeof id === 'number' && id > 0)
-    );
-    setRiskRowSearch('');
-    setNewAction({
-      ...action,
-      controlLevelCode: action.controlLevelCode || 'engineering',
-      scopeType: action.scopeType || 'job',
-      scopeId: action.scopeId || action.jobId || '',
-      responsibleRole: action.responsibleRole || 'hse_expert',
+    setAddModalContext({
+      mode: 'edit',
+      action,
     });
-    loadLinkingContext();
     setIsAddModalOpen(true);
   };
 
@@ -745,121 +599,36 @@ export const CorrectiveActionsHub: React.FC = () => {
     }
   };
 
-  // Submit Manual Action (Create or Edit)
-  const handleManualSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAction.title || !newAction.hazardSource) {
-      setFeedbackBanner({
-        type: 'error',
-        message: 'لطفاً عنوان اقدام اصلاحی و منبع خطر را وارد نمایید.',
-      });
-      return;
-    }
-
+  // Submit Create or Edit Action in PostgreSQL
+  const handleManualSubmit = async (
+    payload: CreateCorrectiveActionRequest,
+    editingId: string | null
+  ) => {
     setFeedbackBanner(null);
-    try {
-      const useAllFilteredJoint =
-        !editingActionId &&
-        jointActionConfig !== null &&
-        jointActionConfig.selectionMode === 'all_filtered';
-
-      const payload = {
-        ...newAction,
-        factorResultIds: useAllFilteredJoint ? [] : selectedFactorResultIds,
-        scopeType: (newAction.scopeType || 'job') as CorrectiveActionScopeType,
-        scopeId: newAction.scopeId || null,
-        responsibleRole: newAction.responsibleRole || 'hse_expert',
-        ...(useAllFilteredJoint
-          ? {
-              selectAllFilteredForAgent: {
-                factorName: jointActionConfig.factorName,
-                category: jointActionConfig.category,
-                filters: jointActionConfig.activeFilters,
-              },
-            }
-          : {}),
-      };
-      if (editingActionId) {
-        const updated = await updateCorrectiveActionApi(editingActionId, payload);
-        setActions(prev => prev.map(a => a.id === editingActionId ? updated : a));
-        setFeedbackBanner({
-          type: 'success',
-          message: `اقدام اصلاحی ${editingActionId} با موفقیت بروزرسانی شد.`,
-        });
-      } else {
-        const created = await createCorrectiveActionApi({
-          ...payload,
-          statusCode: 'proposed',
-        });
-        setActions(prev => [created, ...prev]);
-        const linkedCount = created.links?.length || 0;
-        setFeedbackBanner({
-          type: 'success',
-          message: `اقدام اصلاحی ${created.id} با وضعیت «پیشنهادی»${linkedCount > 0 ? ` و اتصال به ${linkedCount.toLocaleString('fa-IR')} ردیف ریسک` : ''} و مهلت خودکار ${created.dueDateAuto || '—'} ثبت شد.`,
-        });
-      }
-      setIsAddModalOpen(false);
-      setJointActionConfig(null);
-      refreshPhaseBViews();
-    } catch (err: unknown) {
-      setFeedbackBanner({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'خطا در ثبت اقدام اصلاحی',
-      });
-    }
-  };
-
-  // Run AI Recommendation Engine (Offline Model)
-  const handleRunAiRecommendation = async () => {
-    setIsAiGenerating(true);
-    setAiGeneratedResult(null);
-    try {
-      const rec = await requestAiCorrectiveActionRecommendation({
-        hazardCategory: aiInput.hazardCategory,
-        chapterNumber: Number(aiInput.chapterNumber),
-        hazardSource: aiInput.hazardSource,
-        measuredLevel: aiInput.measuredLevel,
-        unit: aiInput.unit,
-        jobTitle: aiInput.jobTitle,
-        currentControls: aiInput.currentControls
-      });
-      setAiGeneratedResult(rec);
-    } catch (e) {
-      console.error('Offline AI Recommendation failed:', e);
-      setFeedbackBanner({
-        type: 'error',
-        message: 'خطا در اجرای الگوریتم هوش مصنوعی آفلاین',
-      });
-    } finally {
-      setIsAiGenerating(false);
-    }
-  };
-
-  // Save AI Generated Action to Local Server Hard Drive
-  const handleSaveAiRecommendation = async () => {
-    if (!aiGeneratedResult) return;
-    try {
-      const created = await createCorrectiveActionApi({
-        ...aiGeneratedResult,
-        statusCode: 'proposed',
-        status: 'پیشنهادی',
-        responsibleRole: 'hse_expert',
-        scopeType: 'job',
-      });
-      setActions(prev => [created, ...prev]);
-      setIsAiModalOpen(false);
-      setAiGeneratedResult(null);
+    if (editingId) {
+      const updated = await updateCorrectiveActionApi(editingId, payload);
+      setActions((prev) => prev.map((a) => (a.id === editingId ? updated : a)));
       setFeedbackBanner({
         type: 'success',
-        message: `اقدام پیشنهادی ${created.id} با وضعیت «پیشنهادی» ذخیره شد.`,
+        message: `اقدام اصلاحی ${editingId} با موفقیت بروزرسانی شد.`,
       });
-      refreshPhaseBViews();
-    } catch (e: unknown) {
+    } else {
+      const created = await createCorrectiveActionApi({
+        ...payload,
+        statusCode: 'proposed',
+      });
+      setActions((prev) => [created, ...prev]);
+      const linkedCount = created.links?.length || 0;
       setFeedbackBanner({
-        type: 'error',
-        message: e instanceof Error ? e.message : 'خطا در ذخیره اقدام هوشمند',
+        type: 'success',
+        message: `اقدام اصلاحی ${created.id} با وضعیت «پیشنهادی»${
+          linkedCount > 0 ? ` و اتصال به ${linkedCount.toLocaleString('fa-IR')} ردیف ریسک` : ''
+        } و مهلت خودکار ${created.dueDateAuto || '—'} ثبت شد.`,
       });
     }
+    setIsAddModalOpen(false);
+    setAddModalContext(null);
+    refreshPhaseBViews();
   };
 
   // Filtered Actions
@@ -879,51 +648,361 @@ export const CorrectiveActionsHub: React.FC = () => {
     });
   }, [actions, selectedChapter, selectedControlLevel, selectedStatus, searchTerm]);
 
-  // Strategic KPI Metrics
-  const totalCount = actions.length;
-  const completedCount = actions.filter(a => a.statusCode === 'done' || a.status === 'انجام‌شده' || a.status === 'تکمیل‌شده').length;
-  const inProgressCount = actions.filter(a => a.statusCode === 'in_progress' || a.status === 'در حال اجرا').length;
-  const approvedOrProposedCount = actions.filter(a => a.statusCode === 'approved' || a.statusCode === 'proposed').length;
-  const avgReduction = Math.round(actions.reduce((acc, a) => acc + (a.riskReductionPercent || 80), 0) / (actions.length || 1));
+  // Compact KPI Metrics (Ordered by Priority)
+  const pendingApprovalCount = actions.filter(
+    (a) => (a.statusCode || 'proposed') === 'proposed' || (!a.statusCode && a.status === 'پیشنهادی')
+  ).length;
+  const inProgressCount = actions.filter(
+    (a) => a.statusCode === 'in_progress' || a.status === 'در حال اجرا'
+  ).length;
+  const completedCount = actions.filter(
+    (a) => a.statusCode === 'done' || a.status === 'انجام‌شده' || a.status === 'تکمیل‌شده'
+  ).length;
+
+  const doneWithResidualActions = useMemo(
+    () =>
+      actions.filter(
+        (a) =>
+          (a.statusCode === 'done' || a.status === 'انجام‌شده' || a.status === 'تکمیل‌شده') &&
+          Array.isArray(a.residualRisks) &&
+          a.residualRisks.length > 0
+      ),
+    [actions]
+  );
+
+  const avgDoneEffectiveness = useMemo(() => {
+    if (doneWithResidualActions.length === 0) return null;
+    const sum = doneWithResidualActions.reduce((acc, a) => {
+      const initialR = a.links?.[0]?.initialScore ?? null;
+      const latestResScore = a.residualRisks?.[0]?.score ?? null;
+      if (initialR && initialR > 0 && latestResScore !== null && latestResScore !== undefined) {
+        const pct = Math.max(
+          0,
+          Math.min(100, Math.round(((initialR - latestResScore) / initialR) * 100))
+        );
+        return acc + pct;
+      }
+      return acc + (a.riskReductionPercent || 0);
+    }, 0);
+    return Math.round(sum / doneWithResidualActions.length);
+  }, [doneWithResidualActions]);
+
+  const normalizedModalWeights = useMemo(
+    () => normalizeMcdmWeights(draftWeights),
+    [draftWeights]
+  );
+
+  const hasActiveToolbarFilters =
+    searchTerm.trim() !== '' ||
+    selectedStatus !== 'all' ||
+    selectedControlLevel !== 'all' ||
+    selectedChapter !== 'all';
+
+  const activeToolbarFilterLabels = useMemo(() => {
+    const labels: string[] = [];
+    if (searchTerm.trim() !== '') {
+      labels.push(`جست‌وجو: «${searchTerm.trim()}»`);
+    }
+    if (selectedStatus !== 'all') {
+      const statusFa =
+        STATUS_LABELS_FA[selectedStatus as CorrectiveActionStatusCode] || selectedStatus;
+      labels.push(`وضعیت: ${statusFa}`);
+    }
+    if (selectedControlLevel !== 'all') {
+      const lvl = CONTROL_LEVEL_OPTIONS.find((o) => o.labelFa === selectedControlLevel);
+      labels.push(`سطح کنترل: ${lvl?.shortLabelFa || selectedControlLevel}`);
+    }
+    if (selectedChapter !== 'all') {
+      labels.push(
+        selectedChapter === 0
+          ? 'فصل: خارج از کتاب'
+          : `فصل ${selectedChapter.toLocaleString('fa-IR')}`
+      );
+    }
+    return labels;
+  }, [searchTerm, selectedStatus, selectedControlLevel, selectedChapter]);
+
+  const handleClearToolbarFilters = () => {
+    setSearchTerm('');
+    setSelectedStatus('all');
+    setSelectedControlLevel('all');
+    setSelectedChapter('all');
+  };
+
+  const handleFilterHighRiskWithoutAction = () => {
+    setSelectedRiskRowId(null);
+    setSelectedRiskRowDetail(null);
+    setActiveMapFilter(null);
+    setAgentFilters((prev) => ({
+      ...prev,
+      riskLevel: 'high',
+      withoutActionOnly: true,
+      page: 1,
+    }));
+    window.setTimeout(() => {
+      agentGroupsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
+
+  const isHighRiskWithoutActionActive =
+    agentFilters.riskLevel === 'high' && Boolean(agentFilters.withoutActionOnly);
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-12 text-right text-xs">
-      
-      {/* Strategic Header & Research Objectives Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-indigo-500/20 relative overflow-hidden">
-        <div className="relative z-10 space-y-4">
-          <h1 className="text-xl sm:text-2xl font-black text-white leading-snug">
-            تعیین و اولویت‌بندی هوشمند اقدامات اصلاحی بهداشت حرفه‌ای و ارگونومی (CAP Engine)
-          </h1>
-          
-          <p className="text-xs text-slate-300 max-w-4xl leading-relaxed">
-            این سامانه بر پایه تحلیل داده‌های مواجهه‌های شغلی و عوامل زیان‌آور بهداشتی در صنایع پتروشیمی (BIPC)، امکان شناسایی دقیق، کاهش وابستگی به قضاوت صرف انسانی، تخصیص بهینه منابع کنترلی (CAPEX/OPEX) بر پایه نسبت عدم تناسب فاحش (Gross Disproportion) و ارتقای نظام تصمیم‌گیری را فراهم می‌سازد.
-          </p>
+    <div className="space-y-4 animate-fadeIn pb-12 text-right text-xs overflow-x-clip">
+      {/* 1) Compact One-Line Light Header */}
+      <header className="bg-white rounded-2xl border border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          {/* Right Side: Title + Help (?) Popover + 1-line Subtitle */}
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 relative" ref={helpPopoverRef}>
+              <h1 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+                اقدامات اصلاحی
+              </h1>
+              <button
+                type="button"
+                onClick={() => setIsHelpOpen((prev) => !prev)}
+                aria-expanded={isHelpOpen}
+                aria-label="راهنمای صفحه اقدامات اصلاحی"
+                title="راهنمای صفحه"
+                className="w-6 h-6 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+              </button>
 
-          {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 text-center">
-            <div className="bg-white/10 rounded-2xl p-3 border border-white/10 backdrop-blur-sm">
-              <span className="text-[11px] text-slate-300 block">کل اقدامات اصلاحی</span>
-              <span className="text-xl font-black font-mono text-white mt-1 block">{totalCount}</span>
+              {isHelpOpen && (
+                <div
+                  role="dialog"
+                  aria-label="راهنمای صفحه اقدامات اصلاحی"
+                  className="absolute right-0 top-full mt-2 z-40 w-72 sm:w-80 p-3 rounded-xl bg-white border border-slate-200 shadow-lg text-[11px] text-slate-700 leading-relaxed"
+                >
+                  اقدام‌های پیشنهادی پس از بررسی قواعد کنترلی و تأیید کارشناس وارد اجرا می‌شوند؛ پس از تکمیل، ریسک باقی‌مانده برای کنترل اثربخشی ثبت می‌گردد.
+                </div>
+              )}
             </div>
-            <div className="bg-white/10 rounded-2xl p-3 border border-white/10 backdrop-blur-sm">
-              <span className="text-[11px] text-emerald-300 block">انجام‌شده</span>
-              <span className="text-xl font-black font-mono text-emerald-400 mt-1 block">{completedCount}</span>
-            </div>
-            <div className="bg-white/10 rounded-2xl p-3 border border-white/10 backdrop-blur-sm">
-              <span className="text-[11px] text-amber-300 block">در حال اجرا</span>
-              <span className="text-xl font-black font-mono text-amber-300 mt-1 block">{inProgressCount}</span>
-            </div>
-            <div className="bg-white/10 rounded-2xl p-3 border border-white/10 backdrop-blur-sm">
-              <span className="text-[11px] text-indigo-300 block">پیشنهادی / تأییدشده</span>
-              <span className="text-xl font-black font-mono text-indigo-300 mt-1 block">{approvedOrProposedCount}</span>
-            </div>
-            <div className="bg-white/10 rounded-2xl p-3 border border-white/10 backdrop-blur-sm col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-cyan-300 block">میانگین اثربخشی کاهش ریسک</span>
-              <span className="text-xl font-black font-mono text-cyan-300 mt-1 block">{avgReduction}٪</span>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              اولویت‌بندی و پیگیری اقدامات کنترل ریسک بهداشت حرفه‌ای و ارگونومی
+            </p>
+          </div>
+
+          {/* Left Side: Primary Green Action Button + More Menu */}
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>ثبت اقدام جدید</span>
+            </button>
+
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                aria-expanded={isMoreMenuOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <MoreHorizontal className="w-4 h-4 shrink-0" />
+                <span>بیشتر</span>
+              </button>
+
+              {isMoreMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full mt-2 z-40 w-56 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 text-xs text-slate-800"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      loadRules();
+                      setIsRulesModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-right hover:bg-slate-50 font-medium cursor-pointer"
+                  >
+                    <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>قواعد کنترلی</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      setIsLibraryModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-right hover:bg-slate-50 font-medium cursor-pointer"
+                  >
+                    <Sliders className="w-4 h-4 text-cyan-700 shrink-0" />
+                    <span>کتابخانه‌ی اقدامات</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      setIsStandardsModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-right hover:bg-slate-50 font-medium cursor-pointer"
+                  >
+                    <BookOpen className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>مرجع کتاب</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      loadAuditLogs();
+                      setIsAuditModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-right hover:bg-slate-50 font-medium cursor-pointer"
+                  >
+                    <History className="w-4 h-4 text-slate-600 shrink-0" />
+                    <span>لاگ ممیزی</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      window.print();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-right hover:bg-slate-50 font-medium cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4 text-slate-600 shrink-0" />
+                    <span>گزارش ممیزی (چاپ)</span>
+                  </button>
+
+                  {canEditWeights && (
+                    <>
+                      <div className="my-1 border-t border-slate-100" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
+                          openWeightsModal();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-right hover:bg-slate-50 font-medium cursor-pointer"
+                      >
+                        <SlidersHorizontal className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <span>تنظیم وزن‌های رتبه‌بندی</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
+      </header>
+
+      {/* 2) Compact Stat Cards Row (Light Surface, Ordered by Importance) */}
+      <div
+        className={
+          avgDoneEffectiveness !== null
+            ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5'
+            : 'grid grid-cols-2 lg:grid-cols-4 gap-2.5'
+        }
+      >
+        <button
+          type="button"
+          onClick={handleFilterHighRiskWithoutAction}
+          className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-right transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+            isHighRiskWithoutActionActive
+              ? 'bg-rose-50 border-rose-400 ring-1 ring-rose-300'
+              : 'bg-rose-50/70 border-rose-200 hover:bg-rose-50'
+          }`}
+          title="کلیک برای فیلتر فهرست روی ریسک بالا و خیلی بالا بدون اقدام"
+        >
+          <div className="min-w-0 space-y-0.5">
+            <span className="text-[11px] font-bold text-rose-900 block leading-snug">
+              ریسک سطح ۴ و ۵ بدون اقدام
+            </span>
+            <span className="text-[10px] text-rose-700 block">
+              فیلتر نیازمند اقدام
+            </span>
+          </div>
+          <span className="text-lg font-black text-rose-700 tabular-nums shrink-0">
+            {highRiskWithoutActionCount !== null
+              ? highRiskWithoutActionCount.toLocaleString('fa-IR')
+              : '—'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setSelectedStatus((prev) => (prev === 'proposed' ? 'all' : 'proposed'))
+          }
+          className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-right transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+            selectedStatus === 'proposed'
+              ? 'bg-amber-50/70 border-amber-300'
+              : 'bg-white border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <span className="text-[11px] font-bold text-slate-700 leading-snug">
+            در انتظار تأیید
+          </span>
+          <span className="text-lg font-black text-amber-700 tabular-nums shrink-0">
+            {pendingApprovalCount.toLocaleString('fa-IR')}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setSelectedStatus((prev) => (prev === 'in_progress' ? 'all' : 'in_progress'))
+          }
+          className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-right transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+            selectedStatus === 'in_progress'
+              ? 'bg-indigo-50/70 border-indigo-300'
+              : 'bg-white border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <span className="text-[11px] font-bold text-slate-700 leading-snug">
+            در حال اجرا
+          </span>
+          <span className="text-lg font-black text-indigo-700 tabular-nums shrink-0">
+            {inProgressCount.toLocaleString('fa-IR')}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setSelectedStatus((prev) => (prev === 'done' ? 'all' : 'done'))
+          }
+          className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-right transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+            selectedStatus === 'done'
+              ? 'bg-emerald-50/70 border-emerald-300'
+              : 'bg-white border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <span className="text-[11px] font-bold text-slate-700 leading-snug">
+            انجام‌شده
+          </span>
+          <span className="text-lg font-black text-emerald-700 tabular-nums shrink-0">
+            {completedCount.toLocaleString('fa-IR')}
+          </span>
+        </button>
+
+        {avgDoneEffectiveness !== null && (
+          <div className="col-span-2 sm:col-span-1 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-right">
+            <span className="text-[11px] font-bold text-slate-700 leading-snug">
+              میانگین اثربخشی کاهش ریسک
+            </span>
+            <span className="text-lg font-black text-emerald-700 tabular-nums shrink-0">
+              {avgDoneEffectiveness.toLocaleString('fa-IR')}٪
+            </span>
+          </div>
+        )}
       </div>
 
       {feedbackBanner && (
@@ -967,206 +1046,145 @@ export const CorrectiveActionsHub: React.FC = () => {
         </div>
       )}
 
-      {/* Action Control Panel */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          
-          {/* Search Input */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="جستجو در عنوان اقدام، منبع مواجهه شغلی، واحد عملیاتی یا استاندارد مرجع..."
-              className="w-full pr-9 pl-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
+      {/* 3) Single-Line Toolbar: Search + Refresh + Status + Control Level + More Filters */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs space-y-2.5">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+          {/* Search Input (wider) + Refresh Icon Button */}
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="جست‌وجو در عنوان اقدام، منبع مواجهه، واحد یا شرح..."
+                aria-label="جست‌وجو در اقدامات اصلاحی"
+                className="w-full pr-9 pl-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
 
-          {/* Action Trigger Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
-            
-            {/* Rules Inspector Button */}
-            <button
-              onClick={() => {
-                loadRules();
-                setIsRulesModalOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-black text-xs transition-colors cursor-pointer"
-              title="مشاهده و تنظیم قواعد الزامی سلسله‌مراتب کنترل (control_rule)"
-            >
-              <ShieldAlert className="w-4 h-4 text-amber-700" />
-              <span>قواعد کنترلی</span>
-            </button>
-
-            {/* Library & Defaults Manager Button */}
             <button
               type="button"
-              onClick={() => setIsLibraryModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-950 font-black text-xs transition-colors cursor-pointer"
-              title="مدیریت کتابخانه اقدامات کنترلی، ورود گروهی JSON و جدول کاهش ریسک پیش‌فرض"
-            >
-              <Sliders className="w-4 h-4 text-cyan-700" />
-              <span>مدیریت کتابخانه اقدامات و پیش‌فرض سطوح</span>
-            </button>
-
-            {/* Audit Log Inspector Button */}
-            <button
               onClick={() => {
-                loadAuditLogs();
-                setIsAuditModalOpen(true);
+                loadActions();
+                loadHighRiskWithoutActionCount();
               }}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
-              title="تاریخچه تغییرات و تأییدها (audit_log)"
-            >
-              <History className="w-4 h-4 text-slate-700" />
-              <span>لاگ ممیزی</span>
-            </button>
-
-            {/* Offline Standards & Training Inspector Button */}
-            <button
-              onClick={() => setIsStandardsModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-black text-xs transition-colors cursor-pointer"
-              title="مشاهده استانداردها، معادلات ریاضی و اعتبارسنجی ۱۶ فصل کتاب دکتر جهانگیری"
-            >
-              <BookOpen className="w-4 h-4 text-indigo-700" />
-              <span>استانداردهای ۱۶ فصل (مدل آفلاین)</span>
-            </button>
-
-            {/* AI Recommendation Trigger Button */}
-            <button
-              onClick={() => setIsAiModalOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-black text-xs shadow-md shadow-indigo-600/25 transition-all cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4 text-amber-300" />
-              <span>پیشنهاد هوشمند اقدام اصلاحی (AI)</span>
-            </button>
-
-            {/* Manual New Action */}
-            <button
-              onClick={openCreateModal}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>ثبت اقدام جدید</span>
-            </button>
-
-            {/* Print Official Dossier */}
-            <button
-              onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
-              title="چاپ کارنامه رسمی اقدامات اصلاحی و پاسخگویی به ممیزی‌ها"
-            >
-              <Printer className="w-4 h-4 text-slate-600" />
-              <span className="hidden sm:inline">گزارش ممیزی</span>
-            </button>
-
-            <button
-              onClick={loadActions}
               disabled={isLoading}
-              className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600"
-              title="بارگذاری مجدد از دیتابیس"
+              aria-label="تازه‌سازی"
+              title="تازه‌سازی فهرست"
+              className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
+
+          {/* Inline Filters + More Filter Toggle */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              aria-label="فیلتر وضعیت"
+              className="w-full sm:w-36 py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800"
+            >
+              <option value="all">وضعیت: همه</option>
+              <option value="proposed">پیشنهادی</option>
+              <option value="approved">تأییدشده</option>
+              <option value="in_progress">در حال اجرا</option>
+              <option value="done">انجام‌شده</option>
+              <option value="rejected">تأییدنشده</option>
+            </select>
+
+            <select
+              value={selectedControlLevel}
+              onChange={(e) => setSelectedControlLevel(e.target.value as ControlHierarchyType | 'all')}
+              aria-label="فیلتر سطح کنترل"
+              className="w-full sm:w-44 py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800"
+            >
+              <option value="all">سطح کنترل: همه</option>
+              {CONTROL_LEVEL_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.labelFa}>
+                  {opt.shortLabelFa}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setIsMoreFiltersOpen((prev) => !prev)}
+              aria-expanded={isMoreFiltersOpen}
+              className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isMoreFiltersOpen || selectedChapter !== 'all'
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
+                  : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>فیلتر بیشتر</span>
+            </button>
+          </div>
         </div>
 
-        {/* Filter Dropdowns */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
-          <div>
-            <label className="block text-slate-600 font-bold mb-1">فیلتر بر اساس فصل کتاب مرجع (۱۶ فصل دکتر جهانگیری):</label>
-            <select
-              value={selectedChapter}
-              onChange={(e) => setSelectedChapter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-              className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800"
+        {/* Collapsible More Filters Drawer (Closed by Default): Reference Book Chapter */}
+        {isMoreFiltersOpen && (
+          <div className="pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+            <label
+              htmlFor="chapter-filter-select"
+              className="text-slate-600 font-bold shrink-0"
             >
-              <option value="all">همه فصول ۱۶ گانه کتاب مرجع</option>
-              <option value="0">خارج از کتاب (مرجع استاندارد / سازمانی)</option>
+              فصل کتاب مرجع:
+            </label>
+            <select
+              id="chapter-filter-select"
+              value={selectedChapter}
+              onChange={(e) =>
+                setSelectedChapter(e.target.value === 'all' ? 'all' : Number(e.target.value))
+              }
+              className="w-full sm:max-w-md py-2 px-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 text-xs"
+            >
+              <option value="all">همه فصول کتاب مرجع</option>
+              <option value="0">خارج از کتاب (مرجع استاندارد سازمانی)</option>
               <option value="1">فصل ۱: روش نیمه کمی سنگاپور (MOM)</option>
               <option value="2">فصل ۲: خطرات بهداشتی مواد شیمیایی (COSHH)</option>
-              <option value="3">فصل ۳: روش شیمیایی استرالیا (Safe Work)</option>
+              <option value="3">فصل ۳: روش شیمیایی استرالیا</option>
               <option value="4">فصل ۴: روش فازی شیمیایی</option>
-              <option value="5">فصل ۵: روش کمی سرطان و نسبت خطر EPA</option>
+              <option value="5">فصل ۵: روش کمی سرطان و نسبت خطر</option>
               <option value="6">فصل ۶: ارزیابی ریسک تنش حرارتی (WBGT)</option>
               <option value="7">فصل ۷: ارزیابی ارتعاش دست-بازو و کل بدن</option>
-              <option value="8">فصل ۸: ارزیابی صدای صنعتی (WSH & ISO 1999)</option>
+              <option value="8">فصل ۸: ارزیابی صدای صنعتی</option>
               <option value="9">فصل ۹: معادله بلند کردن بار نایوش (NIOSH)</option>
               <option value="10">فصل ۱۰: روش ارگونومی REBA</option>
               <option value="11">فصل ۱۱: روش ارگونومی RULA</option>
               <option value="12">فصل ۱۲: روش سریع QEC</option>
               <option value="13">فصل ۱۳: عوامل بیولوژیکی و لژیونلا</option>
-              <option value="14">فصل ۱۴: استرس شغلی HSE و روانی-اجتماعی</option>
-              <option value="15">فصل ۱۵: روش جامع COHRA مجتمع</option>
-              <option value="16">فصل ۱۶: خطای انسانی و Petro-HRA</option>
+              <option value="14">فصل ۱۴: استرس شغلی و روانی-اجتماعی</option>
+              <option value="15">فصل ۱۵: روش جامع COHRA</option>
+              <option value="16">فصل ۱۶: خطای انسانی و ارزیابی قابلیت اطمینان</option>
             </select>
           </div>
+        )}
 
-          <div>
-            <label className="block text-slate-600 font-bold mb-1">سطح سلسله‌مراتب کنترل ریسک (۶ سطح):</label>
-            <select
-              value={selectedControlLevel}
-              onChange={(e) => setSelectedControlLevel(e.target.value as any)}
-              className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800"
-            >
-              <option value="all">همه سطوح کنترل (۶ گانه)</option>
-              {CONTROL_LEVEL_OPTIONS.map((opt) => (
-                <option key={opt.code} value={opt.labelFa}>
-                  {opt.dropdownLabel}
-                </option>
+        {/* Active Filter Indicator + Clear Filter */}
+        {hasActiveToolbarFilters && (
+          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5 text-slate-600">
+              <span className="font-bold text-indigo-800">فیلتر فعال:</span>
+              {activeToolbarFilterLabels.map((lbl, idx) => (
+                <React.Fragment key={lbl}>
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <span className="text-slate-800 font-medium">{lbl}</span>
+                </React.Fragment>
               ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-slate-600 font-bold mb-1">وضعیت گردش کار و تأیید:</label>
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800"
+            </div>
+            <button
+              type="button"
+              onClick={handleClearToolbarFilters}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer whitespace-nowrap"
             >
-              <option value="all">همه وضعیت‌ها</option>
-              <option value="proposed">پیشنهادی (Proposed)</option>
-              <option value="approved">تأییدشده (Approved)</option>
-              <option value="in_progress">در حال اجرا (In Progress)</option>
-              <option value="done">انجام‌شده (Done)</option>
-              <option value="rejected">تأییدنشده (Rejected)</option>
-            </select>
+              <FilterX className="w-3.5 h-3.5" />
+              <span>پاک کردن فیلتر</span>
+            </button>
           </div>
-        </div>
-      </div>
-
-      {/* Strategic Research Pillars Card */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <Scale className="w-4 h-4 text-indigo-700" />
-            <h3 className="font-black text-xs text-indigo-950">کاهش وابستگی به قضاوت انسانی</h3>
-          </div>
-          <p className="text-[11px] text-indigo-900 leading-relaxed">
-            استفاده از الگوریتم‌های هوش مصنوعی و مدل‌های ریاضیاتی (EPA، ISO 1999، NIOSH RNLE) جهت حذف سوگیری‌های سلیقه‌ای ارزیابان و تعیین قطعی اولویت‌ها.
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-emerald-700" />
-            <h3 className="font-black text-xs text-emerald-950">تخصیص بهینه منابع کنترلی (ROSI)</h3>
-          </div>
-          <p className="text-[11px] text-emerald-900 leading-relaxed">
-            محاسبه ضریب عدم تناسب فاحش (Gross Disproportion) و بازگشت سرمایه ایمنی جهت توجیه فنی و اقتصادی پروژه‌های سرمایه‌ای به هیئت مدیره.
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <FileCheck2 className="w-4 h-4 text-amber-700" />
-            <h3 className="font-black text-xs text-amber-950">بهبود مستمر و پاسخگویی نظارتی</h3>
-          </div>
-          <p className="text-[11px] text-amber-900 leading-relaxed">
-            مستندسازی نظام‌مند اقدامات با قابلیت ردیابی در PostgreSQL، انطباق کامل با ماده ۹۲ قانون کار و الزامات نظارتی وزارت نفت و شرکت ملی صنایع پتروشیمی.
-          </p>
-        </div>
+        )}
       </div>
 
       {selectedRiskRowId !== null ? (
@@ -1624,636 +1642,228 @@ export const CorrectiveActionsHub: React.FC = () => {
       )}
 
       {/* ========================================================= */}
-      {/* MODAL 1: AI-POWERED CORRECTIVE ACTION RECOMMENDATION (OFFLINE MODEL) */}
+      {/* MODAL 1: RANKING WEIGHTS SETTINGS (Authorized Roles Only) */}
       {/* ========================================================= */}
-      {isAiModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            
-            <div className="flex items-center justify-between border-b pb-3">
+      {isWeightsModalOpen && canEditWeights && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-indigo-600" />
+                <SlidersHorizontal className="w-5 h-5 text-indigo-600" />
                 <h2 className="text-base font-black text-slate-900">
-                  دستیار هوشمند استنتاج اقدامات اصلاحی (مدل ۱۰۰٪ آفلاین)
+                  تنظیم وزن‌های رتبه‌بندی
                 </h2>
               </div>
               <button
-                onClick={() => setIsAiModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold text-sm"
+                type="button"
+                onClick={() => setIsWeightsModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold text-sm cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-200/80 text-[11px]">
-              <div className="flex items-center gap-1.5 text-indigo-950 font-bold">
-                <BrainCircuit className="w-4 h-4 text-indigo-600" />
-                <span>حالت مدل: اجرای ۱۰۰٪ آفلاین بر روی سرور محلی (بدون وابستگی به اینترنت)</span>
+            {isLoadingWeights ? (
+              <div className="p-6 text-center text-slate-500 text-xs">
+                در حال بارگذاری وزن معیارها...
               </div>
-              <span className="font-mono text-[10px] bg-indigo-600 text-white font-bold px-2 py-0.5 rounded-full">
-                آموزش‌دیده بر اساس ۱۶ فصل دکتر جهانگیری
-              </span>
-            </div>
+            ) : (
+              <div className="space-y-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                  <span>وزن ۶ معیار تصمیم‌گیری (مجموع وزن‌ها به‌صورت خودکار روی ۱۰۰٪ تنظیم می‌شود):</span>
+                  {weightsConfig?.updatedByRole && (
+                    <span className="font-mono text-slate-500">
+                      آخرین ذخیره: {weightsConfig.updatedByRole}
+                    </span>
+                  )}
+                </div>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">دسته عامل زیان‌آور بهداشتی:</label>
-                  <select
-                    value={aiInput.hazardCategory}
-                    onChange={(e) => setAiInput({ ...aiInput, hazardCategory: e.target.value as any })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {MCDM_CRITERIA_META.map((meta) => {
+                    const weightVal = normalizedModalWeights[meta.key] ?? 0;
+                    const pct = Math.round(weightVal * 100);
+                    return (
+                      <div
+                        key={meta.key}
+                        className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-bold text-slate-800">{meta.labelFa}</span>
+                          <span className="font-mono font-black text-indigo-700 tabular-nums">
+                            {pct.toLocaleString('fa-IR')}٪
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={80}
+                          step={1}
+                          value={pct}
+                          onChange={(e) => {
+                            setWeightsModalFeedback(null);
+                            const clamped = Math.max(0, Math.min(100, Number(e.target.value))) / 100;
+                            setDraftWeights(
+                              normalizeMcdmWeights({ ...draftWeights, [meta.key]: clamped })
+                            );
+                          }}
+                          className="w-full accent-indigo-600 cursor-pointer"
+                          aria-label={meta.labelFa}
+                        />
+                        <span className="text-[10px] text-slate-500 block">
+                          {meta.direction === 'cost' ? 'معیار هزینه (کمتر بهتر)' : 'معیار سود (بیشتر بهتر)'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {weightsModalFeedback && (
+                  <div
+                    className={`p-2.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 ${
+                      weightsModalFeedback.type === 'success'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-rose-50 border-rose-200 text-rose-900'
+                    }`}
                   >
-                    <option value="chemical">عوامل شیمیایی (بنزن، گازها، حلال‌ها، نانومواد)</option>
-                    <option value="physical">عوامل فیزیکی (صدا، تنش حرارتی، ارتعاش)</option>
-                    <option value="ergonomic">ارگونومی و بیومکانیک (معادله نایوش، RULA/REBA، حمل بار)</option>
-                    <option value="biological">عوامل بیولوژیکی (لژیونلا، کولینگ تاور، پساب)</option>
-                    <option value="psychosocial">عوامل روانی-اجتماعی (استرس HSE-MS و فرسودگی مسلش)</option>
-                    <option value="comprehensive">ارزیابی جامع HRA و پیاده‌سازی اصل ALARP</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">فصل مبنایی کتاب مرجع دکتر مهدی جهانگیری:</label>
-                  <select
-                    value={aiInput.chapterNumber}
-                    onChange={(e) => setAiInput({ ...aiInput, chapterNumber: Number(e.target.value) })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  >
-                    {Object.values(BOOK_16_CHAPTERS_CORPUS).map((c) => (
-                      <option key={c.chapterNumber} value={c.chapterNumber}>
-                        فصل {c.chapterNumber}: {c.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Chapter Mathematical Standard Preview */}
-              {BOOK_16_CHAPTERS_CORPUS[aiInput.chapterNumber] && (
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
-                  <div className="flex items-center justify-between text-slate-700 font-bold">
-                    <span>فرمول و استاندارد مرجع حاکم:</span>
-                    <span className="font-mono text-indigo-700 text-[10px]">{BOOK_16_CHAPTERS_CORPUS[aiInput.chapterNumber].primaryMethod}</span>
-                  </div>
-                  <div className="font-mono text-slate-900 bg-white p-1.5 rounded-lg border border-slate-200 text-[10px] dir-ltr text-left">
-                    {BOOK_16_CHAPTERS_CORPUS[aiInput.chapterNumber].quantitativeFormula}
-                  </div>
-                  <div className="text-[10px] text-slate-500">
-                    آستانه پذیرش: <strong>{BOOK_16_CHAPTERS_CORPUS[aiInput.chapterNumber].acceptableThreshold}</strong>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">واحد فرآیندی / عملیاتی (انتخاب یا تایپ):</label>
-                  <ComboSelectInput
-                    value={aiInput.unit}
-                    onChange={(val) => setAiInput({ ...aiInput, unit: val })}
-                    options={PETRO_UNIT_PRESETS}
-                    placeholder="انتخاب یا تایپ نام واحد..."
-                    inputClassName="bg-slate-50 font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">تراز مواجهه اندازه‌گیری‌شده (انتخاب یا تایپ):</label>
-                  <ComboSelectInput
-                    value={aiInput.measuredLevel}
-                    onChange={(val) => setAiInput({ ...aiInput, measuredLevel: val })}
-                    options={MEASURED_LEVEL_PRESETS}
-                    currentCategory={aiInput.hazardCategory === 'comprehensive' ? undefined : (aiInput.hazardCategory as any)}
-                    placeholder="مثال: 96 dBA یا 100 ug/m3 یا LI: 2.8"
-                    inputClassName="bg-slate-50 font-mono font-bold"
-                  />
-                </div>
-              </div>
-
-              <MultiPresetTextarea
-                label="شرح منبع خطر و سناریوی مواجهه شغلی (انتخاب یا تایپ):"
-                value={aiInput.hazardSource}
-                onChange={(val) => setAiInput({ ...aiInput, hazardSource: val })}
-                options={HAZARD_SOURCE_PRESETS}
-                currentCategory={aiInput.hazardCategory === 'comprehensive' ? undefined : (aiInput.hazardCategory as any)}
-                rows={2}
-                placeholder="از لیست آماده انتخاب کنید یا سناریوی مواجهه را تایپ نمایید..."
-                textareaClassName="bg-slate-50 text-xs"
-              />
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={handleRunAiRecommendation}
-                  disabled={isAiGenerating}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md transition-all cursor-pointer"
-                >
-                  {isAiGenerating ? <RefreshCw className="w-4 h-4 animate-spin text-amber-300" /> : <Sparkles className="w-4 h-4 text-amber-300" />}
-                  <span>اجرای استنتاج هوش مصنوعی آفلاین</span>
-                </button>
-              </div>
-            </div>
-
-            {/* AI Generated Result Preview */}
-            {aiGeneratedResult && (
-              <div className="p-4 rounded-2xl bg-indigo-50/90 border border-indigo-200 space-y-3 animate-fadeIn">
-                <div className="flex items-center justify-between border-b border-indigo-200 pb-2">
-                  <span className="font-black text-xs text-indigo-950 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>پیشنهاد استنتاج‌شده توسط مدل آفلاین:</span>
-                  </span>
-                  <span className="font-mono text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-                    {aiGeneratedResult.riskReductionPercent}٪ کاهش ریسک
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="inline-block px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-bold">
-                    {aiGeneratedResult.controlLevel}
-                  </div>
-                  <h3 className="font-black text-xs text-slate-900 mt-1">{aiGeneratedResult.title}</h3>
-                  <p className="text-[11px] text-slate-700 leading-relaxed">{aiGeneratedResult.description}</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-[10px] bg-white/70 p-2 rounded-xl border border-indigo-100">
-                  <div>
-                    <span className="text-slate-500 font-bold">ریسک اولیه: </span>
-                    <span className="font-mono text-rose-700 font-black">{aiGeneratedResult.initialRiskScore}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 font-bold">ریسک ثانویه ALARP: </span>
-                    <span className="font-mono text-emerald-700 font-black">{aiGeneratedResult.residualRiskScore}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 font-bold">نسبت عدم تناسب (GDR): </span>
-                    <span className="font-mono text-amber-800 font-black">{aiGeneratedResult.disproportionFactor}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 font-bold">بودجه مورد نیاز: </span>
-                    <span className="font-bold text-slate-800">{aiGeneratedResult.estimatedCost}</span>
-                  </div>
-                </div>
-
-                {aiGeneratedResult.dalySaved && (
-                  <div className="flex items-center justify-between text-[10px] bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-emerald-950 font-medium">
-                    <span>شاخص سلامت نجات‌یافته: <strong>{aiGeneratedResult.dalySaved}</strong></span>
-                    <span>{aiGeneratedResult.annualCostSavingEstimate}</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{weightsModalFeedback.message}</span>
                   </div>
                 )}
 
-                <div className="p-2.5 rounded-xl bg-white/90 border border-indigo-100 text-[11px] text-indigo-900 space-y-1">
-                  <strong className="block text-indigo-950">استدلال علمی هوش مصنوعی و بهینه‌سازی منابع (AI Rationale):</strong>
-                  <p className="leading-relaxed">{aiGeneratedResult.aiRationale}</p>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
                   <button
-                    onClick={handleSaveAiRecommendation}
-                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md cursor-pointer"
+                    type="button"
+                    onClick={() => {
+                      setDraftWeights({ ...DEFAULT_MCDM_WEIGHTS });
+                      setWeightsModalFeedback(null);
+                    }}
+                    className="flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>تأیید و ذخیره در هارد محلی سرور (Local Server Disk)</span>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>بازنشانی پیش‌فرض</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingWeights}
+                    onClick={async () => {
+                      setIsSavingWeights(true);
+                      setWeightsModalFeedback(null);
+                      try {
+                        const updated = await updateMcdmWeightsApi(normalizedModalWeights);
+                        setWeightsConfig(updated);
+                        setDraftWeights(updated.weights);
+                        setWeightsModalFeedback({
+                          type: 'success',
+                          message: 'وزن معیارها ذخیره شد و در لاگ ممیزی ثبت گردید.',
+                        });
+                        loadTopPriorities(topPriorityMethod);
+                      } catch (e: unknown) {
+                        setWeightsModalFeedback({
+                          type: 'error',
+                          message: e instanceof Error ? e.message : 'خطا در ذخیره وزن معیارها',
+                        });
+                      } finally {
+                        setIsSavingWeights(false);
+                      }
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{isSavingWeights ? 'در حال ذخیره...' : 'ذخیره وزن‌ها'}</span>
                   </button>
                 </div>
               </div>
             )}
-
           </div>
         </div>
       )}
 
       {/* ========================================================= */}
-      {/* MODAL 2: MANUAL ADD / EDIT ACTION */}
+      {/* MODAL 2: RISK-FIRST CREATE / EDIT ACTION */}
       {/* ========================================================= */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-emerald-600" />
-                <span>{editingActionId ? `ویرایش اقدام اصلاحی (${editingActionId})` : 'ثبت اقدام اصلاحی جدید (وضعیت اولیه: پیشنهادی)'}</span>
-              </h2>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleManualSubmit} className="space-y-3">
-              {jointActionConfig && !editingActionId && (
-                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs">
-                  <div className="font-black text-emerald-950">
-                    ثبت اقدام مشترک برای عامل «{jointActionConfig.factorName}»
-                  </div>
-                  <div className="flex flex-wrap items-center gap-4 text-[11px]">
-                    <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-800">
-                      <input
-                        type="radio"
-                        name="jointSelectionMode"
-                        checked={jointActionConfig.selectionMode === 'all_filtered'}
-                        onChange={() =>
-                          setJointActionConfig((prev) =>
-                            prev ? { ...prev, selectionMode: 'all_filtered' } : prev
-                          )
-                        }
-                      />
-                      <span>
-                        همه‌ی ردیف‌های فیلترشده‌ی این عامل (
-                        {jointActionConfig.totalMatchingRows.toLocaleString('fa-IR')} ردیف)
-                      </span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-800">
-                      <input
-                        type="radio"
-                        name="jointSelectionMode"
-                        checked={jointActionConfig.selectionMode === 'manual'}
-                        onChange={() =>
-                          setJointActionConfig((prev) =>
-                            prev ? { ...prev, selectionMode: 'manual' } : prev
-                          )
-                        }
-                      />
-                      <span>
-                        انتخاب دستی ردیف‌ها (
-                        {selectedFactorResultIds.length.toLocaleString('fa-IR')} ردیف)
-                      </span>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">فصل کتاب مرجع دکتر جهانگیری:</label>
-                  <select
-                    value={newAction.chapterNumber}
-                    onChange={(e) => {
-                      const num = Number(e.target.value);
-                      const title = BOOK_16_CHAPTERS_CORPUS[num]?.title || `فصل ${num}`;
-                      setNewAction({
-                        ...newAction,
-                        chapterNumber: num,
-                        chapterTitle: `فصل ${num}: ${title}`
-                      });
-                    }}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  >
-                    {Object.values(BOOK_16_CHAPTERS_CORPUS).map((c) => (
-                      <option key={c.chapterNumber} value={c.chapterNumber}>
-                        فصل {c.chapterNumber}: {c.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">سطح سلسله‌مراتب کنترل (۶ سطح):</label>
-                  <select
-                    value={newAction.controlLevelCode || 'engineering'}
-                    onChange={(e) => {
-                      const found = CONTROL_LEVEL_OPTIONS.find((o) => o.code === e.target.value);
-                      setNewAction({
-                        ...newAction,
-                        controlLevelCode: (found?.code || 'engineering') as ControlHierarchyCode,
-                        controlLevel: found?.labelFa || 'کنترل‌های مهندسی و فنی (Engineering)',
-                      });
-                    }}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  >
-                    {CONTROL_LEVEL_OPTIONS.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.dropdownLabel}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Scope & Multi-Risk Linking */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">دامنه اقدام اصلاحی:</label>
-                  <select
-                    value={newAction.scopeType || 'job'}
-                    onChange={(e) =>
-                      setNewAction({
-                        ...newAction,
-                        scopeType: e.target.value as CorrectiveActionScopeType,
-                        scopeId: '',
-                      })
-                    }
-                    className="w-full p-2 rounded-xl border border-slate-200 bg-white font-bold"
-                  >
-                    <option value="job">شغل (Job)</option>
-                    <option value="unit">واحد (Unit)</option>
-                    <option value="complex">مجتمع (Complex)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">انتخاب شغل / واحد / مجتمع هدف:</label>
-                  <select
-                    value={newAction.scopeId || ''}
-                    onChange={(e) => setNewAction({ ...newAction, scopeId: e.target.value })}
-                    className="w-full p-2 rounded-xl border border-slate-200 bg-white font-bold"
-                  >
-                    <option value="">انتخاب کنید...</option>
-                    {(newAction.scopeType || 'job') === 'complex' &&
-                      complexes.map((c) => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    {newAction.scopeType === 'unit' &&
-                      units.map((u) => (
-                        <option key={u.id} value={u.id}>{u.name}</option>
-                      ))}
-                    {(newAction.scopeType || 'job') === 'job' &&
-                      jobs.map((j) => (
-                        <option key={j.id} value={j.id}>{j.title}</option>
-                      ))}
-                  </select>
-                </div>
-
-                <div className="sm:col-span-2 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-slate-700 font-bold">
-                      اتصال به یک یا چند ردیف ریسک (شغل × عامل) — انتخاب‌شده: {selectedFactorResultIds.length}
-                    </label>
-                    <input
-                      type="text"
-                      value={riskRowSearch}
-                      onChange={(e) => {
-                        setRiskRowSearch(e.target.value);
-                        loadLinkingContext(e.target.value);
-                      }}
-                      placeholder="جستجو در ردیف‌های ریسک..."
-                      className="px-3 py-1 rounded-lg border border-slate-200 bg-white text-[11px]"
-                    />
-                  </div>
-                  <div className="max-h-36 overflow-y-auto bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
-                    {riskRowsForLinking.length === 0 ? (
-                      <div className="p-2 text-slate-400 text-[11px]">ردیف ریسکی یافت نشد.</div>
-                    ) : (
-                      riskRowsForLinking.slice(0, 40).map((rr) => {
-                        const checked = selectedFactorResultIds.includes(rr.factorResultId);
-                        return (
-                          <label
-                            key={rr.factorResultId}
-                            className="flex items-center justify-between gap-2 p-2 hover:bg-indigo-50/50 cursor-pointer text-[11px]"
-                          >
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setSelectedFactorResultIds((prev) => [...prev, rr.factorResultId]);
-                                    if (!newAction.hazardSource) {
-                                      setNewAction((prev) => ({
-                                        ...prev,
-                                        hazardSource: rr.factorName,
-                                        hazardCategory: (rr.category as HazardCategory) || prev.hazardCategory,
-                                        scopeId: prev.scopeId || (prev.scopeType === 'unit' ? rr.unitId : prev.scopeType === 'complex' ? rr.complexId : rr.jobId),
-                                      }));
-                                    }
-                                  } else {
-                                    setSelectedFactorResultIds((prev) =>
-                                      prev.filter((id) => id !== rr.factorResultId)
-                                    );
-                                  }
-                                }}
-                              />
-                              <span className="font-bold text-slate-800">{rr.factorName}</span>
-                              <span className="text-slate-500">({rr.jobTitle} — {rr.unitName})</span>
-                            </div>
-                            <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                              R={rr.initialScore ?? rr.initialLevelRank}
-                              {rr.measuredValue !== null && rr.oel !== null ? ` | ${rr.measuredValue}/${rr.oel}` : ''}
-                            </span>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">منبع خطر و عامل زیان‌آور شغلی (انتخاب یا تایپ):</label>
-                <ComboSelectInput
-                  required
-                  value={newAction.hazardSource || ''}
-                  onChange={(val) => setNewAction({ ...newAction, hazardSource: val })}
-                  options={HAZARD_SOURCE_PRESETS}
-                  placeholder="مثال: نشت بخارات آروماتیک در هنگام نمونه‌گیری"
-                  inputClassName="bg-slate-50"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold mb-1">عنوان اقدام اصلاحی (انتخاب یا تایپ):</label>
-                <ComboSelectInput
-                  required
-                  value={newAction.title || ''}
-                  onChange={(val) => setNewAction({ ...newAction, title: val })}
-                  options={CAP_TITLE_PRESETS}
-                  placeholder="مثال: نصب سامانه Closed Loop و ایزولاسیون منبع"
-                  inputClassName="bg-slate-50 font-bold"
-                />
-              </div>
-
-              <MultiPresetTextarea
-                label="شرح مشخصات فنی و مداخله کنترلی (انتخاب یا تایپ):"
-                value={newAction.description || ''}
-                onChange={(val) => setNewAction({ ...newAction, description: val })}
-                options={CAP_DESCRIPTION_PRESETS}
-                hideCategoryFilter
-                rows={3}
-                placeholder="از لیست آماده انتخاب کنید یا شرح فنی اقدام را تایپ نمایید..."
-                textareaClassName="bg-slate-50 text-xs"
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">نقش مسئول اجرا (بدون نام شخص):</label>
-                  <select
-                    value={newAction.responsibleRole || 'hse_expert'}
-                    onChange={(e) => {
-                      const role = ROLE_OPTIONS.find((r) => r.code === e.target.value);
-                      setNewAction({
-                        ...newAction,
-                        responsibleRole: role?.code || 'hse_expert',
-                        responsibleParty: role?.labelFa || 'کارشناس HSE',
-                      });
-                    }}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  >
-                    {ROLE_OPTIONS.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.labelFa}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">مهلت دستی (اختیاری — در صورت خالی بودن خودکار محاسبه می‌شود):</label>
-                  <ComboSelectInput
-                    value={newAction.targetTimeline || ''}
-                    onChange={(val) => setNewAction({ ...newAction, targetTimeline: val })}
-                    options={DEADLINE_PRESETS}
-                    placeholder="مثال: 2026-06-01 یا ۱۴۰۵/۰۴/۱۰"
-                    inputClassName="bg-slate-50 font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">درصد کاهش ریسک تخمینی:</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={newAction.riskReductionPercent}
-                    onChange={(e) => setNewAction({ ...newAction, riskReductionPercent: Number(e.target.value) })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
-                >
-                  انصراف
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-md cursor-pointer"
-                >
-                  {editingActionId ? 'ذخیره تغییرات' : 'ثبت اقدام با وضعیت پیشنهادی'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <CreateCorrectiveActionModal
+        isOpen={isAddModalOpen}
+        context={addModalContext}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setAddModalContext(null);
+        }}
+        onSubmitAction={handleManualSubmit}
+      />
 
       {/* ========================================================= */}
-      {/* MODAL 3: 16 CHAPTERS STANDARDS & OFFLINE MODEL INSPECTOR */}
+      {/* MODAL 3: BOOK REFERENCE (16 CHAPTERS) */}
       {/* ========================================================= */}
       {isStandardsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
             
-            <div className="flex items-center justify-between border-b pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-indigo-700" />
                 <h2 className="text-base font-black text-slate-900">
-                  شناسنامه استانداردهای ۱۶ فصل کتاب مرجع و احراز اصالت مدل هوش مصنوعی آفلاین
+                  مرجع کتاب — استانداردها و معادلات ۱۶ فصل بهداشت حرفه‌ای و ارگونومی
                 </h2>
               </div>
               <button
                 onClick={() => setIsStandardsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold text-sm"
+                className="text-slate-400 hover:text-slate-600 font-bold text-sm cursor-pointer"
               >
                 ✕
               </button>
-            </div>
-
-            {/* Model Offline Badge */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-gradient-to-r from-slate-900 to-indigo-950 p-4 rounded-2xl text-white">
-              <div className="border-l border-white/10 pl-2">
-                <span className="text-[10px] text-slate-300 block">عنوان مدل:</span>
-                <strong className="text-xs font-mono text-emerald-400">PetroHRA-Offline-V2</strong>
-              </div>
-              <div className="border-l border-white/10 pl-2">
-                <span className="text-[10px] text-slate-300 block">مرجع آموزشی:</span>
-                <strong className="text-xs text-white">۱۶ فصل کتاب دکتر مهدی جهانگیری</strong>
-              </div>
-              <div className="border-l border-white/10 pl-2">
-                <span className="text-[10px] text-slate-300 block">محل استقرار دیتابیس:</span>
-                <strong className="text-xs text-amber-300 font-mono">Local Server Hard Disk</strong>
-              </div>
-              <div>
-                <span className="text-[10px] text-slate-300 block">وضعیت شبکه:</span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded-full mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  ۱۰۰٪ آفلاین (بدون نیاز به اینترنت)
-                </span>
-              </div>
             </div>
 
             {/* Chapter Browser List */}
             <div className="space-y-3">
               <h3 className="font-bold text-xs text-slate-800">
-                ماتریس تطابق الگوریتم‌های هوش مصنوعی با استانداردهای فصول ۱۶ گانه:
+                فهرست روش‌ها و استانداردهای فصول ۱۶ گانه کتاب مرجع:
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {Object.values(BOOK_16_CHAPTERS_CORPUS).map((ch) => (
                   <div 
                     key={ch.chapterNumber}
-                    className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-indigo-50/50 hover:border-indigo-200 transition-all space-y-2 text-[11px]"
+                    className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-indigo-50/40 hover:border-indigo-200 transition-all space-y-2 text-[11px]"
                   >
                     <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
                       <span className="font-black text-slate-900">
-                        فصل {ch.chapterNumber}: {ch.title}
+                        فصل {ch.chapterNumber.toLocaleString('fa-IR')}: {ch.title}
                       </span>
-                      <span className="font-mono text-[9px] bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-bold">
-                        {ch.decisionRuleCount} قانون تصمیم
+                      <span className="text-[10px] text-slate-500 font-bold tabular-nums">
+                        {ch.decisionRuleCount.toLocaleString('fa-IR')} قاعده
                       </span>
                     </div>
 
                     <div className="space-y-1">
                       <div>
-                        <span className="text-slate-500 font-bold block text-[10px]">روش استاندارد ارزیابی:</span>
+                        <span className="text-slate-500 font-bold block text-[10px]">روش ارزیابی:</span>
                         <span className="text-indigo-950 font-semibold">{ch.primaryMethod}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 font-bold block text-[10px]">معادله ریاضی / الگوریتم کمی:</span>
+                        <span className="text-slate-500 font-bold block text-[10px]">معادله یا الگوریتم:</span>
                         <code className="text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 block dir-ltr text-left font-mono text-[10px]">
                           {ch.quantitativeFormula}
                         </code>
                       </div>
                       <div className="text-[10px] text-slate-600">
-                        آستانه پذیرش استاندارد: <strong className="text-emerald-700">{ch.acceptableThreshold}</strong>
+                        آستانه پذیرش: <strong className="text-emerald-700">{ch.acceptableThreshold}</strong>
                       </div>
                     </div>
 
-                    <div className="pt-1.5 border-t border-slate-200 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-500">
-                        تمرکز کنترل: <strong>{ch.hierarchyFocus.split('/')[0]}</strong>
-                      </span>
-                      <button
-                        onClick={() => {
-                          setAiInput({
-                            ...aiInput,
-                            chapterNumber: ch.chapterNumber,
-                            hazardCategory: ch.category as any,
-                            hazardSource: `مواجهه شغلی بر مبنای استاندارد ${ch.primaryMethod}`
-                          });
-                          setIsStandardsModalOpen(false);
-                          setIsAiModalOpen(true);
-                        }}
-                        className="text-[10px] font-black text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 hover:bg-indigo-50 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                      >
-                        تست استنتاج با این فصل ←
-                      </button>
+                    <div className="pt-1.5 border-t border-slate-200 text-[10px] text-slate-500">
+                      تمرکز کنترل: <strong>{ch.hierarchyFocus.split('/')[0]}</strong>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="flex justify-end pt-3 border-t">
+            <div className="flex justify-end pt-3 border-t border-slate-200">
               <button
                 onClick={() => setIsStandardsModalOpen(false)}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs"
+                className="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer"
               >
-                بستن شناسنامه
+                بستن
               </button>
             </div>
 
@@ -2439,7 +2049,7 @@ export const CorrectiveActionsHub: React.FC = () => {
       )}
 
       {/* ========================================================= */}
-      {/* MODAL 6: JOINT AGENT AI SUGGESTIONS & MCDM RANKING (Phase C) */}
+      {/* MODAL 6: JOINT AGENT SUGGESTIONS & RANKING */}
       {/* ========================================================= */}
       {jointAiTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
@@ -2447,9 +2057,9 @@ export const CorrectiveActionsHub: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-indigo-600" />
+                  <FileText className="w-5 h-5 text-indigo-600" />
                   <h2 className="text-base font-black text-slate-900">
-                    پیشنهاد و رتبه‌بندی هوشمند برای عامل «{jointAiTarget.factorName}»
+                    پیشنهاد اقدام و رتبه‌بندی برای عامل «{jointAiTarget.factorName}»
                   </h2>
                 </div>
                 <p className="text-[11px] text-slate-500">

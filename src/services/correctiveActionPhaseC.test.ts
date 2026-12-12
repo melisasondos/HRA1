@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import {
@@ -32,11 +34,14 @@ import {
   getOrGenerateAgentGroupSuggestions,
   getOrGenerateRiskRowSuggestions,
   importControlActionLibraryJson,
+  listControlActionAgents,
   listControlActionLibrary,
   listControlLevelReductionDefaults,
   matchLibraryCandidatesForRisk,
+  normalizeLibraryAgentName,
   rankActionsForRiskRow,
   resetSuggestionRateLimitForTest,
+  resolveAgentForRiskFactor,
   retrieveBookChunksForSuggestion,
   toggleControlActionLibraryStatus,
   updateControlActionLibraryItem,
@@ -680,3 +685,135 @@ test('Phase C Offline DB integration: library, defaults, FTS top-3, RBAC, audit_
     await closeDbConnections();
   }
 });
+
+test('Phase C Offline: structured control-action-library JSON import, idempotency, normalization, cross-category & fallback', async () => {
+  await closeDbConnections();
+  global._pgliteClient = new PGlite({ extensions: { pg_trgm } });
+  global._drizzleDbInstance = undefined;
+  resetRelationalSchemaReadyForTest();
+  resetSuggestionRateLimitForTest();
+
+  try {
+    await initLocalPostgresDatabase();
+    await ensureBookRagSchema();
+    await ensureRelationalCohraSchema();
+
+    const beforeSeedRows = await listControlActionLibrary();
+    assert.equal(beforeSeedRows.filter((r) => r.status === 'active').length, 35);
+
+    const jsonPath = path.resolve(process.cwd(), 'public/assets/aistudio/control-action-library_2bed7e09.json');
+    const payload = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+
+    // First import: deactivates 35 legacy seed rows, imports 45 agents, 138 aliases, 166 active actions
+    const firstImport = await importControlActionLibraryJson({
+      payload,
+      actorRole: 'admin',
+    });
+    assert.equal(firstImport.agentsUpserted, 45);
+    assert.equal(firstImport.aliasesSynced, 138);
+    assert.equal(firstImport.legacyDeactivated, 35);
+    assert.equal(firstImport.inserted, 166);
+    assert.equal(firstImport.updated, 0);
+
+    const agents = await listControlActionAgents();
+    assert.equal(agents.length, 45);
+    const totalAliases = agents.reduce((sum, a) => sum + a.aliases.length, 0);
+    assert.equal(totalAliases, 138);
+
+    const allLibraryAfterFirst = await listControlActionLibrary();
+    const activeAfterFirst = allLibraryAfterFirst.filter((r) => r.status === 'active');
+    const inactiveAfterFirst = allLibraryAfterFirst.filter((r) => r.status === 'inactive');
+    assert.equal(activeAfterFirst.length, 166);
+    assert.equal(inactiveAfterFirst.length, 35);
+    assert.equal(allLibraryAfterFirst.length, 201);
+
+    // Second import (idempotency): 0 inserted, 166 updated, 0 legacyDeactivated, no duplicates
+    const secondImport = await importControlActionLibraryJson({
+      payload,
+      actorRole: 'admin',
+    });
+    assert.equal(secondImport.agentsUpserted, 45);
+    assert.equal(secondImport.inserted, 0);
+    assert.equal(secondImport.updated, 166);
+    assert.equal(secondImport.legacyDeactivated, 0);
+
+    const allLibraryAfterSecond = await listControlActionLibrary();
+    assert.equal(allLibraryAfterSecond.filter((r) => r.status === 'active').length, 166);
+    assert.equal(allLibraryAfterSecond.filter((r) => r.status === 'inactive').length, 35);
+    assert.equal(allLibraryAfterSecond.length, 201);
+
+    // Normalization check
+    assert.equal(
+      normalizeLibraryAgentName('اسيد‌سولفوريک (H2SO4)'),
+      normalizeLibraryAgentName('اسید سولفوریک h2so4')
+    );
+
+    // Different spellings of Sulfuric Acid resolve to chem_h2so4
+    for (const variant of ['H2SO4', 'h2so4', 'اسید سولفوریک', 'اسيد سولفوريک']) {
+      const res = await resolveAgentForRiskFactor(variant, 'chemical');
+      assert.ok(res, `Expected resolution for ${variant}`);
+      assert.equal(res.agentKey, 'chem_h2so4');
+      assert.equal(res.matchMode, 'exact_alias');
+      const matched = await matchLibraryCandidatesForRisk(
+        baseCtx({
+          factorKey: 'chem_h2so4_test',
+          factorName: variant,
+          category: 'chemical',
+        })
+      );
+      assert.ok(matched.length >= 1);
+      assert.ok(matched.every((m) => m.sourceType === 'library'));
+    }
+
+    // Cross-category match: "بنزن" recorded under "physical" resolves to chem_benzene
+    const crossRes = await resolveAgentForRiskFactor('بنزن', 'physical');
+    assert.ok(crossRes);
+    assert.equal(crossRes.agentKey, 'chem_benzene');
+    assert.equal(crossRes.agentCategory, 'chemical');
+    assert.equal(crossRes.matchMode, 'exact_alias');
+    const crossMatches = await matchLibraryCandidatesForRisk(
+      baseCtx({
+        factorKey: 'phys_benzene_misclassified',
+        factorName: 'بنزن',
+        category: 'physical',
+      })
+    );
+    assert.ok(crossMatches.length >= 1);
+    assert.ok(crossMatches.some((m) => m.rationale.includes('بنزن')));
+
+    // Inclusion match (>= 4 chars) picks longest alias_norm
+    const inclusionRes = await resolveAgentForRiskFactor('بخارات غلیظ اسید سولفوریک صنعتی', 'chemical');
+    assert.ok(inclusionRes);
+    assert.equal(inclusionRes.agentKey, 'chem_h2so4');
+    assert.equal(inclusionRes.matchMode, 'inclusion_alias');
+
+    // Short (< 4 chars) unmapped name does NOT false-match via inclusion; falls back to category generic
+    const shortRes = await resolveAgentForRiskFactor('n', 'psychosocial');
+    assert.ok(shortRes);
+    assert.equal(shortRes.agentKey, 'psy_gen');
+    assert.equal(shortRes.matchMode, 'category_generic');
+
+    const lmpRes = await resolveAgentForRiskFactor('LMP', 'chemical');
+    assert.ok(lmpRes);
+    assert.equal(lmpRes.agentKey, 'chem_gen');
+    assert.equal(lmpRes.matchMode, 'category_generic');
+
+    // Unknown factor falls back to generic agent of its category
+    const unknownRes = await resolveAgentForRiskFactor('ماده آزمایشی کاملاً ناشناخته', 'ergonomic');
+    assert.ok(unknownRes);
+    assert.equal(unknownRes.agentKey, 'erg_gen');
+    assert.equal(unknownRes.matchMode, 'category_generic');
+    const unknownMatches = await matchLibraryCandidatesForRisk(
+      baseCtx({
+        factorKey: 'erg_unknown_test',
+        factorName: 'ماده آزمایشی کاملاً ناشناخته',
+        category: 'ergonomic',
+      })
+    );
+    assert.ok(unknownMatches.length >= 1);
+  } finally {
+    resetSuggestionRateLimitForTest();
+    await closeDbConnections();
+  }
+});
+

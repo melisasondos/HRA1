@@ -374,9 +374,20 @@ export interface McdmWeightsConfig {
   updatedByRole: string | null;
 }
 
+export type ControlActionLibraryStatus = 'active' | 'draft' | 'inactive';
+
+export interface ControlActionAgentRecord {
+  key: string;
+  category: FiveHazardCategory;
+  canonicalName: string;
+  aliases: string[];
+}
+
 export interface ControlActionLibraryItem {
   id: number;
   category: FiveHazardCategory;
+  agentKey: string | null;
+  agentCanonicalName?: string | null;
   factorKey: string | null;
   factorName: string | null;
   title: string;
@@ -391,7 +402,7 @@ export interface ControlActionLibraryItem {
   relativeCost: number;
   referenceChapter: number | null;
   referenceChunkId: number | null;
-  status: 'active' | 'draft';
+  status: ControlActionLibraryStatus;
   updatedByRole: string | null;
   createdAt: string;
   updatedAt: string;
@@ -399,6 +410,7 @@ export interface ControlActionLibraryItem {
 
 export interface ControlActionLibraryInput {
   category: FiveHazardCategory;
+  agentKey?: string | null;
   factorKey?: string | null;
   factorName?: string | null;
   title: string;
@@ -412,7 +424,7 @@ export interface ControlActionLibraryInput {
   relativeCost?: number;
   referenceChapter?: number | null;
   referenceChunkId?: number | null;
-  status?: 'active' | 'draft';
+  status?: ControlActionLibraryStatus;
 }
 
 export interface ControlLevelReductionDefaultItem {

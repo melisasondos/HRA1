@@ -16,6 +16,7 @@ import {
 import type {
   ControlActionLibraryInput,
   ControlActionLibraryItem,
+  ControlActionLibraryStatus,
   ControlHierarchyCode,
   ControlLevelReductionDefaultItem,
   CorrectiveActionScopeType,
@@ -126,7 +127,7 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
 
   // Filters
   const [categoryFilter, setCategoryFilter] = useState<'all' | FiveHazardCategory>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | ControlActionLibraryStatus>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   // Form Add/Edit
@@ -177,6 +178,8 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
           item.title,
           item.description,
           item.factorName || 'عمومی دسته',
+          item.agentCanonicalName || '',
+          item.agentKey || '',
           item.factorKey || '',
           item.controlLevelLabelFa,
         ]
@@ -311,21 +314,31 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
     setFeedback(null);
     try {
       const parsed = JSON.parse(importJsonText);
+      const isStructured =
+        parsed &&
+        typeof parsed === 'object' &&
+        !Array.isArray(parsed) &&
+        Array.isArray((parsed as { agents?: unknown[] }).agents) &&
+        Array.isArray((parsed as { actions?: unknown[] }).actions);
       const rawItems = Array.isArray(parsed)
         ? parsed
         : parsed && typeof parsed === 'object' && Array.isArray((parsed as { items?: unknown[] }).items)
         ? (parsed as { items: unknown[] }).items
         : null;
-      if (!rawItems || rawItems.length === 0) {
-        throw new Error('ساختار JSON باید یک آرایه غیرخالی یا شیء دارای کلید items باشد.');
+      if (!isStructured && (!rawItems || rawItems.length === 0)) {
+        throw new Error(
+          'ساختار JSON باید دارای کلیدهای agents و actions یا آرایه‌ی غیرخالی (یا کلید items) باشد.'
+        );
       }
-      const res = await importControlActionLibraryJsonApi(rawItems);
+      const res = await importControlActionLibraryJsonApi(isStructured ? parsed : rawItems);
       await loadAll();
       setShowImportPanel(false);
       setImportJsonText('');
       setFeedback({
         type: 'success',
-        message: `ورود گروهی با موفقیت انجام شد: ${res.inserted.toLocaleString('fa-IR')} مورد جدید و ${res.updated.toLocaleString('fa-IR')} مورد به‌روزرسانی شده.`,
+        message: isStructured
+          ? `ورود گروهی با موفقیت انجام شد: ${res.agentsUpserted.toLocaleString('fa-IR')} عامل، ${res.aliasesSynced.toLocaleString('fa-IR')} نام مترادف، ${res.inserted.toLocaleString('fa-IR')} اقدام جدید، ${res.updated.toLocaleString('fa-IR')} به‌روزرسانی و ${res.legacyDeactivated.toLocaleString('fa-IR')} اقدام قدیمی غیرفعال شد.`
+          : `ورود گروهی با موفقیت انجام شد: ${res.inserted.toLocaleString('fa-IR')} مورد جدید و ${res.updated.toLocaleString('fa-IR')} مورد به‌روزرسانی شده.`,
       });
       onChanged?.();
     } catch (err: unknown) {
@@ -487,12 +500,13 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
                 </select>
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'draft')}
+                  onChange={(e) => setStatusFilter(e.target.value as 'all' | ControlActionLibraryStatus)}
                   className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
                 >
                   <option value="all">همه وضعیت‌ها</option>
                   <option value="active">فعال</option>
                   <option value="draft">پیش‌نویس</option>
+                  <option value="inactive">غیرفعال (قدیمی)</option>
                 </select>
               </div>
 
@@ -797,13 +811,19 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
                       onChange={(e) =>
                         setFormState({
                           ...formState,
-                          status: e.target.value === 'draft' ? 'draft' : 'active',
+                          status:
+                            e.target.value === 'inactive'
+                              ? 'inactive'
+                              : e.target.value === 'draft'
+                              ? 'draft'
+                              : 'active',
                         })
                       }
                       className="w-full p-1.5 rounded-lg border border-slate-200 bg-white font-bold"
                     >
                       <option value="active">فعال (Active)</option>
                       <option value="draft">پیش‌نویس (Draft)</option>
+                      <option value="inactive">غیرفعال (Inactive)</option>
                     </select>
                   </div>
                 </div>
@@ -847,7 +867,7 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
                     <div
                       key={item.id}
                       className={`p-3.5 text-xs space-y-1.5 ${
-                        item.status === 'draft' ? 'bg-slate-50 opacity-80' : 'bg-white'
+                        item.status !== 'active' ? 'bg-slate-50 opacity-75' : 'bg-white'
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -857,8 +877,13 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
                               {catLabel}
                             </span>
                             <span className="px-2 py-0.5 rounded-lg bg-cyan-50 border border-cyan-200 font-bold text-cyan-900">
-                              {item.factorName ? item.factorName : 'عمومی دسته'}
+                              {item.agentCanonicalName || item.factorName || 'عمومی دسته'}
                             </span>
+                            {item.agentKey && (
+                              <span className="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 font-mono text-[10px] text-slate-600">
+                                {item.agentKey}
+                              </span>
+                            )}
                             <span className="px-2 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 font-bold text-indigo-900">
                               {item.controlLevelLabelFa}
                             </span>
@@ -866,10 +891,16 @@ export const LibraryAndDefaultsModal: React.FC<LibraryAndDefaultsModalProps> = (
                               className={`px-2 py-0.5 rounded-lg border font-bold ${
                                 item.status === 'active'
                                   ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                  : item.status === 'inactive'
+                                  ? 'bg-rose-50 border-rose-200 text-rose-800'
                                   : 'bg-slate-200 border-slate-300 text-slate-700'
                               }`}
                             >
-                              {item.status === 'active' ? 'فعال' : 'پیش‌نویس'}
+                              {item.status === 'active'
+                                ? 'فعال'
+                                : item.status === 'inactive'
+                                ? 'غیرفعال'
+                                : 'پیش‌نویس'}
                             </span>
                             {item.referenceChapter && (
                               <span className="text-slate-500 font-mono">

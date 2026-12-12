@@ -129,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const isDashboard = activeTab === 'dashboard' && !isCategoryView;
 
   return (
-    <header className="w-full bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-40 shadow-md">
+    <header className="w-full bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-40 shadow-md print:hidden">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-2 min-h-16 py-1.5">
           

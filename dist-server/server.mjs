@@ -49603,9 +49603,34 @@ async function ensureRelationalCohraSchema() {
       );
     `);
     await executeSql(`
+      CREATE TABLE IF NOT EXISTS control_action_agent (
+        key TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        canonical_name TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_control_action_agent_category
+        ON control_action_agent(category);
+
+      CREATE TABLE IF NOT EXISTS control_action_alias (
+        id SERIAL PRIMARY KEY,
+        alias_raw TEXT NOT NULL,
+        alias_norm TEXT NOT NULL,
+        agent_key TEXT NOT NULL REFERENCES control_action_agent(key) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_control_action_alias_agent_raw UNIQUE (agent_key, alias_raw)
+      );
+      CREATE INDEX IF NOT EXISTS idx_control_action_alias_norm
+        ON control_action_alias(alias_norm);
+      CREATE INDEX IF NOT EXISTS idx_control_action_alias_agent_key
+        ON control_action_alias(agent_key);
+    `);
+    await executeSql(`
       CREATE TABLE IF NOT EXISTS control_action_library (
         id SERIAL PRIMARY KEY,
         category TEXT NOT NULL,
+        agent_key TEXT REFERENCES control_action_agent(key) ON DELETE SET NULL,
         factor_key TEXT,
         factor_name TEXT,
         title TEXT NOT NULL,
@@ -49624,10 +49649,14 @@ async function ensureRelationalCohraSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE control_action_library
+        ADD COLUMN IF NOT EXISTS agent_key TEXT REFERENCES control_action_agent(key) ON DELETE SET NULL;
       CREATE INDEX IF NOT EXISTS idx_control_action_library_cat_status
         ON control_action_library(category, status);
       CREATE INDEX IF NOT EXISTS idx_control_action_library_factor
         ON control_action_library(factor_key, factor_name);
+      CREATE INDEX IF NOT EXISTS idx_control_action_library_agent_key
+        ON control_action_library(agent_key);
     `);
     await executeSql(`
       CREATE TABLE IF NOT EXISTS control_level_reduction_defaults (
@@ -69945,6 +69974,9 @@ async function ensureReady3() {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
 }
+function normalizeLibraryAgentName(val) {
+  return String(val || "").replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/[\u200c\u200e\u200f\s]/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+}
 function normalizeTextKey(val) {
   return val.replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/[\u200c\u200f]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
@@ -70102,11 +70134,26 @@ async function updateControlLevelReductionDefaults(params) {
   await checkpointDatabase();
   return afterItems;
 }
+var GENERIC_AGENT_KEY_BY_CATEGORY = {
+  physical: "phys_gen",
+  chemical: "chem_gen",
+  ergonomic: "erg_gen",
+  biological: "bio_gen",
+  psychosocial: "psy_gen"
+};
+function normalizeLibraryStatus(raw) {
+  const s5 = String(raw || "").trim().toLowerCase();
+  if (s5 === "inactive") return "inactive";
+  if (s5 === "draft") return "draft";
+  return "active";
+}
 function mapLibraryRow(r2) {
   const levelCode = normalizeControlLevelCode(r2.control_level_code, r2.title);
   return {
     id: Number(r2.id),
     category: normalizeCategory(r2.category) ?? "physical",
+    agentKey: r2.agent_key || null,
+    agentCanonicalName: r2.agent_canonical_name ?? null,
     factorKey: r2.factor_key || null,
     factorName: r2.factor_name || null,
     title: r2.title,
@@ -70121,7 +70168,7 @@ function mapLibraryRow(r2) {
     relativeCost: Number(r2.relative_cost),
     referenceChapter: r2.reference_chapter !== null ? Number(r2.reference_chapter) : null,
     referenceChunkId: r2.reference_chunk_id !== null ? Number(r2.reference_chunk_id) : null,
-    status: r2.status === "draft" ? "draft" : "active",
+    status: normalizeLibraryStatus(r2.status),
     updatedByRole: r2.updated_by_role || null,
     createdAt: r2.created_at,
     updatedAt: r2.updated_at
@@ -70151,7 +70198,8 @@ function validateAndSanitizeLibraryInput(raw, defaultsMap) {
     updatedByRole: null,
     updatedAt: null
   };
-  const factorKey = typeof raw.factorKey === "string" && raw.factorKey.trim() ? raw.factorKey.trim() : null;
+  const agentKey = typeof raw.agentKey === "string" && raw.agentKey.trim() ? raw.agentKey.trim() : null;
+  const factorKey = typeof raw.factorKey === "string" && raw.factorKey.trim() ? raw.factorKey.trim() : agentKey;
   const factorName = typeof raw.factorName === "string" && raw.factorName.trim() ? raw.factorName.trim() : null;
   const refChapRaw = raw.referenceChapter !== void 0 && raw.referenceChapter !== null && raw.referenceChapter !== "" ? Number(raw.referenceChapter) : null;
   const referenceChapter = refChapRaw !== null && Number.isInteger(refChapRaw) && refChapRaw >= 1 && refChapRaw <= 16 ? refChapRaw : null;
@@ -70159,6 +70207,7 @@ function validateAndSanitizeLibraryInput(raw, defaultsMap) {
   const referenceChunkId = refChunkRaw !== null && Number.isInteger(refChunkRaw) && refChunkRaw > 0 ? refChunkRaw : null;
   return {
     category,
+    agentKey,
     factorKey,
     factorName,
     title,
@@ -70172,8 +70221,33 @@ function validateAndSanitizeLibraryInput(raw, defaultsMap) {
     relativeCost: raw.relativeCost !== void 0 && raw.relativeCost !== null ? clampInt(raw.relativeCost, 1, 5, levelDefault.relativeCost) : levelDefault.relativeCost,
     referenceChapter,
     referenceChunkId,
-    status: raw.status === "draft" ? "draft" : "active"
+    status: normalizeLibraryStatus(raw.status)
   };
+}
+async function listControlActionAgents() {
+  await ensureReady3();
+  const agentRows = await executeSql(`
+    SELECT key, category, canonical_name
+    FROM control_action_agent
+    ORDER BY category ASC, key ASC;
+  `);
+  const aliasRows = await executeSql(`
+    SELECT agent_key, alias_raw
+    FROM control_action_alias
+    ORDER BY id ASC;
+  `);
+  const aliasByAgent = /* @__PURE__ */ new Map();
+  for (const al of aliasRows) {
+    const list = aliasByAgent.get(al.agent_key) || [];
+    list.push(al.alias_raw);
+    aliasByAgent.set(al.agent_key, list);
+  }
+  return agentRows.map((a3) => ({
+    key: a3.key,
+    category: normalizeCategory(a3.category) ?? "chemical",
+    canonicalName: a3.canonical_name,
+    aliases: aliasByAgent.get(a3.key) || []
+  }));
 }
 async function listControlActionLibrary(filters) {
   await ensureReady3();
@@ -70182,16 +70256,16 @@ async function listControlActionLibrary(filters) {
   let idx = 1;
   const cat = filters?.category && filters.category !== "all" ? normalizeCategory(filters.category) : null;
   if (cat) {
-    where.push(`category = $${idx++}`);
+    where.push(`l.category = $${idx++}`);
     params.push(cat);
   }
-  if (filters?.status === "active" || filters?.status === "draft") {
-    where.push(`status = $${idx++}`);
+  if (filters?.status === "active" || filters?.status === "draft" || filters?.status === "inactive") {
+    where.push(`l.status = $${idx++}`);
     params.push(filters.status);
   }
   if (filters?.search && filters.search.trim()) {
     where.push(
-      `(title ILIKE $${idx} OR description ILIKE $${idx} OR COALESCE(factor_name, '') ILIKE $${idx} OR COALESCE(factor_key, '') ILIKE $${idx})`
+      `(l.title ILIKE $${idx} OR l.description ILIKE $${idx} OR COALESCE(l.factor_name, '') ILIKE $${idx} OR COALESCE(l.factor_key, '') ILIKE $${idx} OR COALESCE(l.agent_key, '') ILIKE $${idx} OR COALESCE(a.canonical_name, '') ILIKE $${idx})`
     );
     params.push(`%${filters.search.trim()}%`);
     idx++;
@@ -70199,10 +70273,17 @@ async function listControlActionLibrary(filters) {
   const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
   const rows = await executeSql(
     `
-    SELECT *
-    FROM control_action_library
+    SELECT l.*, a.canonical_name AS agent_canonical_name
+    FROM control_action_library l
+    LEFT JOIN control_action_agent a ON a.key = l.agent_key
     ${whereSql}
-    ORDER BY category ASC, factor_name NULLS LAST, er_reduction DESC, id ASC;
+    ORDER BY
+      CASE WHEN l.status = 'active' THEN 0 WHEN l.status = 'draft' THEN 1 ELSE 2 END ASC,
+      l.category ASC,
+      l.agent_key ASC NULLS LAST,
+      l.factor_name NULLS LAST,
+      l.er_reduction DESC,
+      l.id ASC;
     `,
     params
   );
@@ -70217,21 +70298,22 @@ async function createControlActionLibraryItem(params) {
   const inserted = await executeSql(
     `
     INSERT INTO control_action_library (
-      category, factor_key, factor_name, title, description,
+      category, agent_key, factor_key, factor_name, title, description,
       control_level_code, suggested_scope_type, er_reduction, hr_reduction,
       feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
       status, updated_by_role, created_at, updated_at
     )
     VALUES (
-      $1, $2, $3, $4, $5,
-      $6, $7, $8, $9,
-      $10, $11, $12, $13, $14,
-      $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      $1, $2, $3, $4, $5, $6,
+      $7, $8, $9, $10,
+      $11, $12, $13, $14, $15,
+      $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )
     RETURNING *;
     `,
     [
       clean.category,
+      clean.agentKey,
       clean.factorKey,
       clean.factorName,
       clean.title,
@@ -70277,6 +70359,7 @@ async function updateControlActionLibraryItem(params) {
   const clean = validateAndSanitizeLibraryInput(
     {
       category: params.updates.category ?? before.category,
+      agentKey: params.updates.agentKey !== void 0 ? params.updates.agentKey : before.agentKey,
       factorKey: params.updates.factorKey !== void 0 ? params.updates.factorKey : before.factorKey,
       factorName: params.updates.factorName !== void 0 ? params.updates.factorName : before.factorName,
       title: params.updates.title ?? before.title,
@@ -70298,21 +70381,22 @@ async function updateControlActionLibraryItem(params) {
     `
     UPDATE control_action_library
     SET category = $2,
-        factor_key = $3,
-        factor_name = $4,
-        title = $5,
-        description = $6,
-        control_level_code = $7,
-        suggested_scope_type = $8,
-        er_reduction = $9,
-        hr_reduction = $10,
-        feasibility = $11,
-        speed = $12,
-        relative_cost = $13,
-        reference_chapter = $14,
-        reference_chunk_id = $15,
-        status = $16,
-        updated_by_role = $17,
+        agent_key = $3,
+        factor_key = $4,
+        factor_name = $5,
+        title = $6,
+        description = $7,
+        control_level_code = $8,
+        suggested_scope_type = $9,
+        er_reduction = $10,
+        hr_reduction = $11,
+        feasibility = $12,
+        speed = $13,
+        relative_cost = $14,
+        reference_chapter = $15,
+        reference_chunk_id = $16,
+        status = $17,
+        updated_by_role = $18,
         updated_at = CURRENT_TIMESTAMP
     WHERE id = $1
     RETURNING *;
@@ -70320,6 +70404,7 @@ async function updateControlActionLibraryItem(params) {
     [
       params.id,
       clean.category,
+      clean.agentKey,
       clean.factorKey,
       clean.factorName,
       clean.title,
@@ -70353,22 +70438,274 @@ async function updateControlActionLibraryItem(params) {
 async function toggleControlActionLibraryStatus(params) {
   return updateControlActionLibraryItem({
     id: params.id,
-    updates: { status: params.status === "draft" ? "draft" : "active" },
+    updates: { status: normalizeLibraryStatus(params.status) },
     actorRole: params.actorRole
   });
 }
 async function importControlActionLibraryJson(params) {
   await ensureReady3();
   requireAllowedEditorRole(params.actorRole);
-  if (!Array.isArray(params.items) || params.items.length === 0) {
-    throw new CorrectiveActionWorkflowError("\u0622\u0631\u0627\u06CC\u0647 JSON \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u062E\u0627\u0644\u06CC \u06CC\u0627 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.", 400);
-  }
-  if (params.items.length > 500) {
-    throw new CorrectiveActionWorkflowError("\u062D\u062F\u0627\u06A9\u062B\u0631 \u06F5\u06F0\u06F0 \u0631\u062F\u06CC\u0641 \u062F\u0631 \u0647\u0631 \u0648\u0631\u0648\u062F \u06AF\u0631\u0648\u0647\u06CC \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", 400);
-  }
+  const rawSource = params.payload !== void 0 ? params.payload : params.items;
+  const wrappedStructured = rawSource && typeof rawSource === "object" && !Array.isArray(rawSource) && Array.isArray(rawSource.agents) && Array.isArray(rawSource.actions) ? rawSource : null;
   const defaults2 = await listControlLevelReductionDefaults();
   const defaultsMap = new Map(defaults2.map((d5) => [d5.controlLevelCode, d5]));
-  const sanitizedItems = params.items.map((raw, idx) => {
+  if (wrappedStructured) {
+    if (wrappedStructured.agents.length === 0 || wrappedStructured.actions.length === 0) {
+      throw new CorrectiveActionWorkflowError(
+        "\u0641\u0627\u06CC\u0644 \u0633\u0627\u062E\u062A\u0627\u0631\u06CC\u0627\u0641\u062A\u0647 \u0628\u0627\u06CC\u062F \u062F\u0627\u0631\u0627\u06CC \u0622\u0631\u0627\u06CC\u0647\u200C\u0647\u0627\u06CC \u063A\u06CC\u0631\u062E\u0627\u0644\u06CC agents \u0648 actions \u0628\u0627\u0634\u062F.",
+        400
+      );
+    }
+    if (wrappedStructured.actions.length > 2e3) {
+      throw new CorrectiveActionWorkflowError("\u062D\u062F\u0627\u06A9\u062B\u0631 \u06F2\u06F0\u06F0\u06F0 \u0631\u062F\u06CC\u0641 \u0627\u0642\u062F\u0627\u0645 \u062F\u0631 \u0647\u0631 \u0648\u0631\u0648\u062F \u06AF\u0631\u0648\u0647\u06CC \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", 400);
+    }
+    const parsedAgents = wrappedStructured.agents.map((raw, idx) => {
+      if (!raw || typeof raw !== "object") {
+        throw new CorrectiveActionWorkflowError(`\u0639\u0627\u0645\u0644 \u0634\u0645\u0627\u0631\u0647 ${idx + 1} \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.`, 400);
+      }
+      const obj = raw;
+      const key = typeof obj.key === "string" ? obj.key.trim() : "";
+      const category = normalizeCategory(obj.category);
+      const canonicalName = typeof (obj.canonical_name ?? obj.canonicalName) === "string" ? String(obj.canonical_name ?? obj.canonicalName).trim() : "";
+      if (!key || !category || !canonicalName) {
+        throw new CorrectiveActionWorkflowError(
+          `\u0639\u0627\u0645\u0644 \u0634\u0645\u0627\u0631\u0647 ${idx + 1} \u0628\u0627\u06CC\u062F \u062F\u0627\u0631\u0627\u06CC key\u060C category \u0648 canonical_name \u0645\u0639\u062A\u0628\u0631 \u0628\u0627\u0634\u062F.`,
+          400
+        );
+      }
+      const rawAliases = Array.isArray(obj.aliases) ? obj.aliases : [];
+      const seenRaw = /* @__PURE__ */ new Set();
+      const aliases = [];
+      for (const al of rawAliases) {
+        if (typeof al !== "string") continue;
+        const aliasRaw = al.trim();
+        const aliasNorm = normalizeLibraryAgentName(aliasRaw);
+        if (!aliasRaw || !aliasNorm || seenRaw.has(aliasRaw)) continue;
+        seenRaw.add(aliasRaw);
+        aliases.push({ raw: aliasRaw, norm: aliasNorm });
+      }
+      return { key, category, canonicalName, aliases };
+    });
+    const agentByKey = new Map(parsedAgents.map((a3) => [a3.key, a3]));
+    const sanitizedActions = wrappedStructured.actions.map((raw, idx) => {
+      if (!raw || typeof raw !== "object") {
+        throw new CorrectiveActionWorkflowError(`\u0627\u0642\u062F\u0627\u0645 \u0634\u0645\u0627\u0631\u0647 ${idx + 1} \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.`, 400);
+      }
+      const obj = raw;
+      const agentKey = typeof (obj.agent_key ?? obj.agentKey) === "string" ? String(obj.agent_key ?? obj.agentKey).trim() : "";
+      const agent = agentByKey.get(agentKey);
+      if (!agent) {
+        throw new CorrectiveActionWorkflowError(
+          `\u0627\u0642\u062F\u0627\u0645 \u0634\u0645\u0627\u0631\u0647 ${idx + 1}: \u0639\u0627\u0645\u0644 \u0628\u0627 \u06A9\u0644\u06CC\u062F \xAB${agentKey}\xBB \u062F\u0631 \u0641\u0647\u0631\u0633\u062A agents \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`,
+          400
+        );
+      }
+      try {
+        return validateAndSanitizeLibraryInput(
+          {
+            category: agent.category,
+            agentKey: agent.key,
+            factorKey: agent.key,
+            factorName: agent.canonicalName,
+            title: obj.title,
+            description: obj.description,
+            controlLevelCode: obj.controlLevelCode ?? obj.control_level_code,
+            suggestedScopeType: obj.suggestedScopeType ?? obj.suggested_scope_type ?? "job",
+            erReduction: obj.erReduction ?? obj.er_reduction,
+            hrReduction: obj.hrReduction ?? obj.hr_reduction,
+            feasibility: obj.feasibility,
+            speed: obj.speed,
+            relativeCost: obj.relativeCost ?? obj.relative_cost,
+            referenceChapter: obj.referenceChapter ?? obj.reference_chapter,
+            referenceChunkId: obj.referenceChunkId ?? obj.reference_chunk_id,
+            status: obj.status ?? "active"
+          },
+          defaultsMap
+        );
+      } catch (err2) {
+        const msg = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627\u06CC \u0627\u0639\u062A\u0628\u0627\u0631\u0633\u0646\u062C\u06CC";
+        throw new CorrectiveActionWorkflowError(`\u0627\u0642\u062F\u0627\u0645 \u0634\u0645\u0627\u0631\u0647 ${idx + 1}: ${msg}`, 400);
+      }
+    });
+    let agentsUpserted = 0;
+    let aliasesSynced = 0;
+    let legacyDeactivated = 0;
+    let insertedCount2 = 0;
+    let updatedCount2 = 0;
+    const savedItems2 = [];
+    await withDbTransaction(async (run2) => {
+      for (const ag of parsedAgents) {
+        await run2(
+          `
+          INSERT INTO control_action_agent (key, category, canonical_name, created_at, updated_at)
+          VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ON CONFLICT (key) DO UPDATE SET
+            category = EXCLUDED.category,
+            canonical_name = EXCLUDED.canonical_name,
+            updated_at = CURRENT_TIMESTAMP;
+          `,
+          [ag.key, ag.category, ag.canonicalName]
+        );
+        agentsUpserted++;
+        await run2(`DELETE FROM control_action_alias WHERE agent_key = $1;`, [ag.key]);
+        for (const al of ag.aliases) {
+          await run2(
+            `
+            INSERT INTO control_action_alias (alias_raw, alias_norm, agent_key)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (agent_key, alias_raw) DO UPDATE SET
+              alias_norm = EXCLUDED.alias_norm;
+            `,
+            [al.raw, al.norm, ag.key]
+          );
+          aliasesSynced++;
+        }
+      }
+      const deactivatedRows = await run2(
+        `
+        UPDATE control_action_library
+        SET status = 'inactive',
+            updated_by_role = $1,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE agent_key IS NULL
+          AND status = 'active'
+        RETURNING id;
+        `,
+        [params.actorRole]
+      );
+      legacyDeactivated = deactivatedRows.length;
+      for (const clean of sanitizedActions) {
+        const existing = await run2(
+          `
+          SELECT *
+          FROM control_action_library
+          WHERE agent_key = $1
+            AND LOWER(TRIM(title)) = LOWER(TRIM($2))
+          LIMIT 1;
+          `,
+          [clean.agentKey, clean.title]
+        );
+        if (existing.length > 0) {
+          const upd = await run2(
+            `
+            UPDATE control_action_library
+            SET category = $2,
+                factor_key = $3,
+                factor_name = $4,
+                title = $5,
+                description = $6,
+                control_level_code = $7,
+                suggested_scope_type = $8,
+                er_reduction = $9,
+                hr_reduction = $10,
+                feasibility = $11,
+                speed = $12,
+                relative_cost = $13,
+                reference_chapter = $14,
+                reference_chunk_id = $15,
+                status = $16,
+                updated_by_role = $17,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            RETURNING *;
+            `,
+            [
+              existing[0].id,
+              clean.category,
+              clean.factorKey,
+              clean.factorName,
+              clean.title,
+              clean.description,
+              clean.controlLevelCode,
+              clean.suggestedScopeType,
+              clean.erReduction,
+              clean.hrReduction,
+              clean.feasibility,
+              clean.speed,
+              clean.relativeCost,
+              clean.referenceChapter,
+              clean.referenceChunkId,
+              clean.status,
+              params.actorRole
+            ]
+          );
+          updatedCount2++;
+          savedItems2.push(mapLibraryRow(upd[0]));
+        } else {
+          const ins = await run2(
+            `
+            INSERT INTO control_action_library (
+              category, agent_key, factor_key, factor_name, title, description,
+              control_level_code, suggested_scope_type, er_reduction, hr_reduction,
+              feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
+              status, updated_by_role, created_at, updated_at
+            )
+            VALUES (
+              $1, $2, $3, $4, $5, $6,
+              $7, $8, $9, $10,
+              $11, $12, $13, $14, $15,
+              $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            )
+            RETURNING *;
+            `,
+            [
+              clean.category,
+              clean.agentKey,
+              clean.factorKey,
+              clean.factorName,
+              clean.title,
+              clean.description,
+              clean.controlLevelCode,
+              clean.suggestedScopeType,
+              clean.erReduction,
+              clean.hrReduction,
+              clean.feasibility,
+              clean.speed,
+              clean.relativeCost,
+              clean.referenceChapter,
+              clean.referenceChunkId,
+              clean.status,
+              params.actorRole
+            ]
+          );
+          insertedCount2++;
+          savedItems2.push(mapLibraryRow(ins[0]));
+        }
+      }
+    });
+    await recordAuditLog({
+      entity: "control_action_library",
+      entityId: "bulk_import_structured",
+      action: "bulk_import",
+      actorRole: params.actorRole,
+      afterJson: {
+        agentsUpserted,
+        aliasesSynced,
+        legacyDeactivated,
+        inserted: insertedCount2,
+        updated: updatedCount2,
+        total: sanitizedActions.length
+      },
+      origin: "human"
+    });
+    await checkpointDatabase();
+    return {
+      inserted: insertedCount2,
+      updated: updatedCount2,
+      agentsUpserted,
+      aliasesSynced,
+      legacyDeactivated,
+      items: savedItems2
+    };
+  }
+  const flatItems = Array.isArray(rawSource) ? rawSource : rawSource && typeof rawSource === "object" && Array.isArray(rawSource.items) ? rawSource.items : null;
+  if (!flatItems || flatItems.length === 0) {
+    throw new CorrectiveActionWorkflowError("\u0622\u0631\u0627\u06CC\u0647 \u06CC\u0627 \u0633\u0627\u062E\u062A\u0627\u0631 JSON \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u062E\u0627\u0644\u06CC \u06CC\u0627 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.", 400);
+  }
+  if (flatItems.length > 500) {
+    throw new CorrectiveActionWorkflowError("\u062D\u062F\u0627\u06A9\u062B\u0631 \u06F5\u06F0\u06F0 \u0631\u062F\u06CC\u0641 \u062F\u0631 \u0647\u0631 \u0648\u0631\u0648\u062F \u06AF\u0631\u0648\u0647\u06CC \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", 400);
+  }
+  const sanitizedItems = flatItems.map((raw, idx) => {
     if (!raw || typeof raw !== "object") {
       throw new CorrectiveActionWorkflowError(`\u0631\u062F\u06CC\u0641 \u0634\u0645\u0627\u0631\u0647 ${idx + 1} \u062F\u0631 \u0641\u0627\u06CC\u0644 JSON \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.`, 400);
     }
@@ -70377,6 +70714,7 @@ async function importControlActionLibraryJson(params) {
       return validateAndSanitizeLibraryInput(
         {
           category: obj.category,
+          agentKey: obj.agentKey ?? obj.agent_key ?? null,
           factorKey: obj.factorKey ?? obj.factor_key ?? null,
           factorName: obj.factorName ?? obj.factor_name ?? null,
           title: obj.title,
@@ -70404,15 +70742,25 @@ async function importControlActionLibraryJson(params) {
   const savedItems = [];
   await withDbTransaction(async (run2) => {
     for (const clean of sanitizedItems) {
-      const existing = await run2(
+      const existing = clean.agentKey ? await run2(
         `
-        SELECT *
-        FROM control_action_library
-        WHERE category = $1
-          AND COALESCE(factor_name, '') = COALESCE($2, '')
-          AND LOWER(TRIM(title)) = LOWER(TRIM($3))
-        LIMIT 1;
-        `,
+            SELECT *
+            FROM control_action_library
+            WHERE agent_key = $1
+              AND LOWER(TRIM(title)) = LOWER(TRIM($2))
+            LIMIT 1;
+            `,
+        [clean.agentKey, clean.title]
+      ) : await run2(
+        `
+            SELECT *
+            FROM control_action_library
+            WHERE agent_key IS NULL
+              AND category = $1
+              AND COALESCE(factor_name, '') = COALESCE($2, '')
+              AND LOWER(TRIM(title)) = LOWER(TRIM($3))
+            LIMIT 1;
+            `,
         [clean.category, clean.factorName, clean.title]
       );
       if (existing.length > 0) {
@@ -70459,21 +70807,22 @@ async function importControlActionLibraryJson(params) {
         const ins = await run2(
           `
           INSERT INTO control_action_library (
-            category, factor_key, factor_name, title, description,
+            category, agent_key, factor_key, factor_name, title, description,
             control_level_code, suggested_scope_type, er_reduction, hr_reduction,
             feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
             status, updated_by_role, created_at, updated_at
           )
           VALUES (
-            $1, $2, $3, $4, $5,
-            $6, $7, $8, $9,
-            $10, $11, $12, $13, $14,
-            $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            $1, $2, $3, $4, $5, $6,
+            $7, $8, $9, $10,
+            $11, $12, $13, $14, $15,
+            $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
           )
           RETURNING *;
           `,
           [
             clean.category,
+            clean.agentKey,
             clean.factorKey,
             clean.factorName,
             clean.title,
@@ -70512,8 +70861,91 @@ async function importControlActionLibraryJson(params) {
   return {
     inserted: insertedCount,
     updated: updatedCount,
+    agentsUpserted: 0,
+    aliasesSynced: 0,
+    legacyDeactivated: 0,
     items: savedItems
   };
+}
+function resolveAgentFromLists(factorName, rowCategory, agents, aliases) {
+  if (agents.length === 0) return null;
+  const agentByKey = new Map(
+    agents.map((a3) => [
+      a3.key,
+      {
+        key: a3.key,
+        category: normalizeCategory(a3.category) ?? rowCategory,
+        canonicalName: a3.canonical_name
+      }
+    ])
+  );
+  const normInput = normalizeLibraryAgentName(factorName);
+  if (normInput) {
+    const exactMatch = aliases.find((a3) => a3.alias_norm === normInput);
+    if (exactMatch) {
+      const ag = agentByKey.get(exactMatch.agent_key);
+      if (ag) {
+        return {
+          agentKey: ag.key,
+          canonicalName: ag.canonicalName,
+          agentCategory: ag.category,
+          matchMode: "exact_alias",
+          matchedAlias: exactMatch.alias_raw
+        };
+      }
+    }
+  }
+  if (normInput.length >= 4) {
+    const inclusionHits = aliases.filter(
+      (a3) => a3.alias_norm.length >= 4 && (normInput.includes(a3.alias_norm) || a3.alias_norm.includes(normInput))
+    );
+    if (inclusionHits.length > 0) {
+      inclusionHits.sort((a3, b4) => {
+        if (b4.alias_norm.length !== a3.alias_norm.length) {
+          return b4.alias_norm.length - a3.alias_norm.length;
+        }
+        const aContains = normInput.includes(a3.alias_norm) ? 0 : 1;
+        const bContains = normInput.includes(b4.alias_norm) ? 0 : 1;
+        if (aContains !== bContains) return aContains - bContains;
+        return a3.agent_key.localeCompare(b4.agent_key);
+      });
+      const best = inclusionHits[0];
+      const ag = agentByKey.get(best.agent_key);
+      if (ag) {
+        return {
+          agentKey: ag.key,
+          canonicalName: ag.canonicalName,
+          agentCategory: ag.category,
+          matchMode: "inclusion_alias",
+          matchedAlias: best.alias_raw
+        };
+      }
+    }
+  }
+  const fallbackKey = GENERIC_AGENT_KEY_BY_CATEGORY[rowCategory] || "chem_gen";
+  const fallbackAgent = agentByKey.get(fallbackKey);
+  if (fallbackAgent) {
+    return {
+      agentKey: fallbackAgent.key,
+      canonicalName: fallbackAgent.canonicalName,
+      agentCategory: fallbackAgent.category,
+      matchMode: "category_generic",
+      matchedAlias: null
+    };
+  }
+  return null;
+}
+async function resolveAgentForRiskFactor(factorName, rowCategory) {
+  await ensureReady3();
+  const [agents, aliases] = await Promise.all([
+    executeSql(
+      `SELECT key, category, canonical_name FROM control_action_agent ORDER BY key ASC;`
+    ),
+    executeSql(
+      `SELECT alias_raw, alias_norm, agent_key FROM control_action_alias ORDER BY id ASC;`
+    )
+  ]);
+  return resolveAgentFromLists(factorName, rowCategory, agents, aliases);
 }
 function buildRagQueryForRisk(ctx) {
   const catLabel = CATEGORY_LABEL_FA3[ctx.category] || "\u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC";
@@ -70530,43 +70962,81 @@ function buildRagQueryForRisk(ctx) {
   return parts.filter(Boolean).join(" ").slice(0, 220);
 }
 async function matchLibraryCandidatesForRisk(ctx) {
-  const rows = await executeSql(
-    `
-    SELECT *
-    FROM control_action_library
-    WHERE status = 'active'
-      AND category = $1
-    ORDER BY factor_name NULLS LAST, er_reduction DESC, hr_reduction DESC, id ASC;
-    `,
-    [ctx.category]
+  const resolved = await resolveAgentForRiskFactor(
+    ctx.factorName || ctx.factorKey || "",
+    ctx.category
   );
-  if (rows.length === 0) return [];
-  const targetFullKey = normalizeTextKey(ctx.factorKey || "");
-  const targetShortKey = normalizeTextKey(
-    ctx.factorKey.includes("::") ? ctx.factorKey.split("::").slice(1).join("::") : ctx.factorKey
-  );
-  const targetFactorName = normalizeTextKey(ctx.factorName || "");
-  const isFactorSpecificMatch = (row) => {
-    const rKey = normalizeTextKey(row.factor_key || "");
-    const rShortKey = normalizeTextKey(
-      (row.factor_key || "").includes("::") ? (row.factor_key || "").split("::").slice(1).join("::") : row.factor_key || ""
+  let selectedRows = [];
+  let isSpecificMatch = false;
+  if (resolved) {
+    selectedRows = await executeSql(
+      `
+      SELECT l.*, a.canonical_name AS agent_canonical_name
+      FROM control_action_library l
+      LEFT JOIN control_action_agent a ON a.key = l.agent_key
+      WHERE l.status = 'active'
+        AND l.agent_key = $1
+      ORDER BY l.er_reduction DESC, l.hr_reduction DESC, l.id ASC;
+      `,
+      [resolved.agentKey]
     );
-    const rName = normalizeTextKey(row.factor_name || "");
-    if (!rKey && !rName) return false;
-    if (rKey && (rKey === targetFullKey || rShortKey && rShortKey === targetShortKey)) {
-      return true;
+    isSpecificMatch = resolved.matchMode !== "category_generic";
+    if (selectedRows.length === 0 && resolved.matchMode !== "category_generic") {
+      const genericKey = GENERIC_AGENT_KEY_BY_CATEGORY[ctx.category] || "chem_gen";
+      selectedRows = await executeSql(
+        `
+        SELECT l.*, a.canonical_name AS agent_canonical_name
+        FROM control_action_library l
+        LEFT JOIN control_action_agent a ON a.key = l.agent_key
+        WHERE l.status = 'active'
+          AND l.agent_key = $1
+        ORDER BY l.er_reduction DESC, l.hr_reduction DESC, l.id ASC;
+        `,
+        [genericKey]
+      );
+      isSpecificMatch = false;
     }
-    if (rName && targetFactorName) {
-      if (rName === targetFactorName) return true;
-      if (rName.length >= 3 && targetFactorName.includes(rName) || targetFactorName.length >= 3 && rName.includes(targetFactorName)) {
+  } else {
+    const rows = await executeSql(
+      `
+      SELECT *
+      FROM control_action_library
+      WHERE status = 'active'
+        AND category = $1
+      ORDER BY factor_name NULLS LAST, er_reduction DESC, hr_reduction DESC, id ASC;
+      `,
+      [ctx.category]
+    );
+    if (rows.length === 0) return [];
+    const targetFullKey = normalizeTextKey(ctx.factorKey || "");
+    const targetShortKey = normalizeTextKey(
+      ctx.factorKey.includes("::") ? ctx.factorKey.split("::").slice(1).join("::") : ctx.factorKey
+    );
+    const targetFactorName = normalizeTextKey(ctx.factorName || "");
+    const isFactorSpecificMatch = (row) => {
+      const rKey = normalizeTextKey(row.factor_key || "");
+      const rShortKey = normalizeTextKey(
+        (row.factor_key || "").includes("::") ? (row.factor_key || "").split("::").slice(1).join("::") : row.factor_key || ""
+      );
+      const rName = normalizeTextKey(row.factor_name || "");
+      if (!rKey && !rName) return false;
+      if (rKey && (rKey === targetFullKey || rShortKey && rShortKey === targetShortKey)) {
         return true;
       }
-    }
-    return false;
-  };
-  const specificRows = rows.filter(isFactorSpecificMatch);
-  const genericRows = rows.filter((r2) => !r2.factor_key && !r2.factor_name);
-  const selectedRows = specificRows.length > 0 ? specificRows : genericRows;
+      if (rName && targetFactorName) {
+        if (rName === targetFactorName) return true;
+        if (rName.length >= 3 && targetFactorName.includes(rName) || targetFactorName.length >= 3 && rName.includes(targetFactorName)) {
+          return true;
+        }
+      }
+      return false;
+    };
+    const specificRows = rows.filter(isFactorSpecificMatch);
+    const genericRows = rows.filter((r2) => !r2.factor_key && !r2.factor_name);
+    selectedRows = specificRows.length > 0 ? specificRows : genericRows;
+    isSpecificMatch = specificRows.length > 0;
+  }
+  if (selectedRows.length === 0) return [];
   const chunkIds = selectedRows.map((r2) => r2.reference_chunk_id).filter((id) => id !== null && id > 0);
   const verifiedChunkMap = /* @__PURE__ */ new Map();
   if (chunkIds.length > 0) {
@@ -70582,6 +71052,8 @@ async function matchLibraryCandidatesForRisk(ctx) {
     const mapped = mapLibraryRow(r2);
     const hasVerifiedChunk = mapped.referenceChunkId !== null && verifiedChunkMap.has(mapped.referenceChunkId);
     const chapterNumber = hasVerifiedChunk ? verifiedChunkMap.get(mapped.referenceChunkId) : mapped.referenceChapter;
+    const agentLabel = resolved?.canonicalName || mapped.factorName || ctx.factorName;
+    const rationale = isSpecificMatch ? `\u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u0627\u0632 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647\u200C\u06CC \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0628\u0631\u0627\u06CC \xAB${agentLabel}\xBB${resolved?.matchedAlias && resolved.matchedAlias !== ctx.factorName ? ` (\u062A\u0637\u0628\u06CC\u0642 \u0628\u0627 \u0639\u0646\u0648\u0627\u0646 \xAB${resolved.matchedAlias}\xBB)` : ""}${chapterNumber ? ` (\u0627\u0631\u062C\u0627\u0639 \u0628\u0647 \u0641\u0635\u0644 ${chapterNumber.toLocaleString("fa-IR")})` : ""}.` : `\u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0639\u0645\u0648\u0645\u06CC \u062F\u0633\u062A\u0647 \xAB${CATEGORY_LABEL_FA3[ctx.category]}\xBB \u0627\u0632 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647\u200C\u06CC \u0627\u0642\u062F\u0627\u0645\u0627\u062A (\u062F\u0631 \u0646\u0628\u0648\u062F \u0639\u0627\u0645\u0644 \u0627\u062E\u062A\u0635\u0627\u0635\u06CC \u0628\u0631\u0627\u06CC \xAB${ctx.factorName}\xBB).`;
     return {
       id: `lib-${mapped.id}`,
       targetType: ctx.targetType,
@@ -70595,14 +71067,14 @@ async function matchLibraryCandidatesForRisk(ctx) {
       sourceLabelFa: SOURCE_LABEL_FA.library,
       chunkId: hasVerifiedChunk ? mapped.referenceChunkId : null,
       chapterNumber: chapterNumber ?? null,
-      referenceStatus: hasVerifiedChunk ? "verified" : mapped.referenceChapter ? "not_applicable" : "not_applicable",
+      referenceStatus: hasVerifiedChunk ? "verified" : "not_applicable",
       erReduction: mapped.erReduction,
       hrReduction: mapped.hrReduction,
       feasibility: mapped.feasibility,
       speed: mapped.speed,
       relativeCost: mapped.relativeCost,
       coverageCount: ctx.coverageCount,
-      rationale: specificRows.length > 0 ? `\u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u0627\u0632 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647\u200C\u06CC \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0628\u0631\u0627\u06CC \xAB${ctx.factorName}\xBB${chapterNumber ? ` (\u0627\u0631\u062C\u0627\u0639 \u0628\u0647 \u0641\u0635\u0644 ${chapterNumber.toLocaleString("fa-IR")})` : ""}.` : `\u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0639\u0645\u0648\u0645\u06CC \u062F\u0633\u062A\u0647 \xAB${CATEGORY_LABEL_FA3[ctx.category]}\xBB \u0627\u0632 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647\u200C\u06CC \u0627\u0642\u062F\u0627\u0645\u0627\u062A (\u062F\u0631 \u0646\u0628\u0648\u062F \u0631\u062F\u06CC\u0641 \u0627\u062E\u062A\u0635\u0627\u0635\u06CC \u0628\u0631\u0627\u06CC \u0639\u0627\u0645\u0644).`,
+      rationale,
       ruleWarnings: [],
       forbiddenByRules: false
     };
@@ -73897,6 +74369,8 @@ async function startServer() {
         "residual_risk",
         "audit_log",
         "control_level_reduction_defaults",
+        "control_action_agent",
+        "control_action_alias",
         "control_action_library",
         "action_suggestion",
         "mcdm_weight",
@@ -74442,6 +74916,15 @@ async function startServer() {
       }
     }
   );
+  app.get("/api/corrective-actions/library/agents", async (_req, res) => {
+    try {
+      const agents = await listControlActionAgents();
+      res.json({ success: true, agents });
+    } catch (err2) {
+      console.error("Error listing control action agents:", err2);
+      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0647\u0631\u0633\u062A \u0639\u0648\u0627\u0645\u0644 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A" });
+    }
+  });
   app.get("/api/corrective-actions/library", async (req, res) => {
     try {
       const items = await listControlActionLibrary({
@@ -74481,9 +74964,9 @@ async function startServer() {
     async (req, res) => {
       try {
         const actorRole = req.authContext?.roleKey || "system";
-        const rawItems = Array.isArray(req.body) ? req.body : req.body?.items;
+        const body2 = req.body;
         const report = await importControlActionLibraryJson({
-          items: rawItems,
+          payload: body2,
           actorRole
         });
         res.json({ success: true, ...report });
@@ -74531,7 +75014,8 @@ async function startServer() {
           return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
         }
         const actorRole = req.authContext?.roleKey || "system";
-        const status = req.body?.status === "draft" ? "draft" : "active";
+        const rawStatus = String(req.body?.status || "").trim().toLowerCase();
+        const status = rawStatus === "inactive" ? "inactive" : rawStatus === "draft" ? "draft" : "active";
         const item = await toggleControlActionLibraryStatus({
           id,
           status,

@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "createdAt": "2026-12-11T00:01:22.491Z",
-  "totalTables": 35,
-  "totalRows": 19613,
-  "totalCompressedBytes": 1306531,
-  "totalUncompressedBytes": 18518493,
+  "createdAt": "2026-12-12T03:44:06.422Z",
+  "totalTables": 37,
+  "totalRows": 20043,
+  "totalCompressedBytes": 1329452,
+  "totalUncompressedBytes": 18754968,
   "tables": [
     {
       "table": "companies",
       "file": "companies.json.gz",
       "rowCount": 5,
-      "compressedBytes": 880,
-      "uncompressedBytes": 2232,
+      "compressedBytes": 820,
+      "uncompressedBytes": 2088,
       "columns": [
         {
           "columnName": "id",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4558,
+      "compressedBytes": 4557,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8979,
+      "compressedBytes": 8977,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -639,7 +639,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3344,
+      "compressedBytes": 3343,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -1948,9 +1948,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 24,
+      "compressedBytes": 1667,
+      "uncompressedBytes": 9202,
       "columns": [
         {
           "columnName": "id",
@@ -2006,7 +2006,7 @@
       "table": "control_level_reduction_defaults",
       "file": "control_level_reduction_defaults.json.gz",
       "rowCount": 6,
-      "compressedBytes": 448,
+      "compressedBytes": 451,
       "uncompressedBytes": 1453,
       "columns": [
         {
@@ -2063,11 +2063,83 @@
       "serialColumns": []
     },
     {
+      "table": "control_action_agent",
+      "file": "control_action_agent.json.gz",
+      "rowCount": 45,
+      "compressedBytes": 1201,
+      "uncompressedBytes": 7851,
+      "columns": [
+        {
+          "columnName": "key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "canonical_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "control_action_alias",
+      "file": "control_action_alias.json.gz",
+      "rowCount": 138,
+      "compressedBytes": 3346,
+      "uncompressedBytes": 21609,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "alias_raw",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "alias_norm",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "agent_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
       "table": "control_action_library",
       "file": "control_action_library.json.gz",
-      "rowCount": 35,
-      "compressedBytes": 5521,
-      "uncompressedBytes": 27439,
+      "rowCount": 201,
+      "compressedBytes": 14684,
+      "uncompressedBytes": 137660,
       "columns": [
         {
           "columnName": "id",
@@ -2163,6 +2235,11 @@
           "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "agent_key",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": [
@@ -2172,9 +2249,9 @@
     {
       "table": "action_suggestion",
       "file": "action_suggestion.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 57,
+      "compressedBytes": 7649,
+      "uncompressedBytes": 87740,
       "columns": [
         {
           "columnName": "id",

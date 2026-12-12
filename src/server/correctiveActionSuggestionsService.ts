@@ -23,8 +23,10 @@ import {
 } from '../services/mcdmEngine.ts';
 import type {
   ActionSuggestionCandidate,
+  ControlActionAgentRecord,
   ControlActionLibraryInput,
   ControlActionLibraryItem,
+  ControlActionLibraryStatus,
   ControlHierarchyCode,
   ControlLevelReductionDefaultItem,
   ControlRuleRecord,
@@ -130,6 +132,21 @@ async function ensureReady(): Promise<void> {
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
+}
+
+/**
+ * Normalizes agent/factor names for deterministic library matching:
+ * - Unifies Arabic Yeh/Alef Maksura -> ی and Kaf -> ک
+ * - Strips ZWNJ, directional marks, whitespace, and punctuation/symbols
+ * - Lowercases Latin characters
+ */
+export function normalizeLibraryAgentName(val: string): string {
+  return String(val || '')
+    .replace(/[\u064a\u0649]/g, 'ی')
+    .replace(/\u0643/g, 'ک')
+    .replace(/[\u200c\u200e\u200f\s]/g, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+    .toLowerCase();
 }
 
 function normalizeTextKey(val: string): string {
@@ -382,6 +399,8 @@ export async function updateControlLevelReductionDefaults(params: {
 interface LibraryDbRow extends SqlRow {
   id: number;
   category: string;
+  agent_key: string | null;
+  agent_canonical_name?: string | null;
   factor_key: string | null;
   factor_name: string | null;
   title: string;
@@ -401,11 +420,28 @@ interface LibraryDbRow extends SqlRow {
   updated_at: string;
 }
 
+const GENERIC_AGENT_KEY_BY_CATEGORY: Record<FiveHazardCategory, string> = {
+  physical: 'phys_gen',
+  chemical: 'chem_gen',
+  ergonomic: 'erg_gen',
+  biological: 'bio_gen',
+  psychosocial: 'psy_gen',
+};
+
+function normalizeLibraryStatus(raw: unknown): ControlActionLibraryStatus {
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'inactive') return 'inactive';
+  if (s === 'draft') return 'draft';
+  return 'active';
+}
+
 function mapLibraryRow(r: LibraryDbRow): ControlActionLibraryItem {
   const levelCode = normalizeControlLevelCode(r.control_level_code, r.title);
   return {
     id: Number(r.id),
     category: normalizeCategory(r.category) ?? 'physical',
+    agentKey: r.agent_key || null,
+    agentCanonicalName: r.agent_canonical_name ?? null,
     factorKey: r.factor_key || null,
     factorName: r.factor_name || null,
     title: r.title,
@@ -420,7 +456,7 @@ function mapLibraryRow(r: LibraryDbRow): ControlActionLibraryItem {
     relativeCost: Number(r.relative_cost),
     referenceChapter: r.reference_chapter !== null ? Number(r.reference_chapter) : null,
     referenceChunkId: r.reference_chunk_id !== null ? Number(r.reference_chunk_id) : null,
-    status: r.status === 'draft' ? 'draft' : 'active',
+    status: normalizeLibraryStatus(r.status),
     updatedByRole: r.updated_by_role || null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -432,6 +468,7 @@ function validateAndSanitizeLibraryInput(
   defaultsMap: Map<ControlHierarchyCode, ControlLevelReductionDefaultItem>
 ): {
   category: FiveHazardCategory;
+  agentKey: string | null;
   factorKey: string | null;
   factorName: string | null;
   title: string;
@@ -445,7 +482,7 @@ function validateAndSanitizeLibraryInput(
   relativeCost: number;
   referenceChapter: number | null;
   referenceChunkId: number | null;
-  status: 'active' | 'draft';
+  status: ControlActionLibraryStatus;
 } {
   const category = normalizeCategory(raw.category);
   if (!category) {
@@ -477,8 +514,10 @@ function validateAndSanitizeLibraryInput(
       updatedAt: null,
     } as ControlLevelReductionDefaultItem);
 
+  const agentKey =
+    typeof raw.agentKey === 'string' && raw.agentKey.trim() ? raw.agentKey.trim() : null;
   const factorKey =
-    typeof raw.factorKey === 'string' && raw.factorKey.trim() ? raw.factorKey.trim() : null;
+    typeof raw.factorKey === 'string' && raw.factorKey.trim() ? raw.factorKey.trim() : agentKey;
   const factorName =
     typeof raw.factorName === 'string' && raw.factorName.trim() ? raw.factorName.trim() : null;
 
@@ -500,6 +539,7 @@ function validateAndSanitizeLibraryInput(
 
   return {
     category,
+    agentKey,
     factorKey,
     factorName,
     title,
@@ -528,8 +568,44 @@ function validateAndSanitizeLibraryInput(
         : levelDefault.relativeCost,
     referenceChapter,
     referenceChunkId,
-    status: raw.status === 'draft' ? 'draft' : 'active',
+    status: normalizeLibraryStatus(raw.status),
   };
+}
+
+export async function listControlActionAgents(): Promise<ControlActionAgentRecord[]> {
+  await ensureReady();
+  const agentRows = await executeSql<{
+    key: string;
+    category: string;
+    canonical_name: string;
+  }>(`
+    SELECT key, category, canonical_name
+    FROM control_action_agent
+    ORDER BY category ASC, key ASC;
+  `);
+
+  const aliasRows = await executeSql<{
+    agent_key: string;
+    alias_raw: string;
+  }>(`
+    SELECT agent_key, alias_raw
+    FROM control_action_alias
+    ORDER BY id ASC;
+  `);
+
+  const aliasByAgent = new Map<string, string[]>();
+  for (const al of aliasRows) {
+    const list = aliasByAgent.get(al.agent_key) || [];
+    list.push(al.alias_raw);
+    aliasByAgent.set(al.agent_key, list);
+  }
+
+  return agentRows.map((a) => ({
+    key: a.key,
+    category: normalizeCategory(a.category) ?? 'chemical',
+    canonicalName: a.canonical_name,
+    aliases: aliasByAgent.get(a.key) || [],
+  }));
 }
 
 export async function listControlActionLibrary(filters?: {
@@ -544,16 +620,16 @@ export async function listControlActionLibrary(filters?: {
 
   const cat = filters?.category && filters.category !== 'all' ? normalizeCategory(filters.category) : null;
   if (cat) {
-    where.push(`category = $${idx++}`);
+    where.push(`l.category = $${idx++}`);
     params.push(cat);
   }
-  if (filters?.status === 'active' || filters?.status === 'draft') {
-    where.push(`status = $${idx++}`);
+  if (filters?.status === 'active' || filters?.status === 'draft' || filters?.status === 'inactive') {
+    where.push(`l.status = $${idx++}`);
     params.push(filters.status);
   }
   if (filters?.search && filters.search.trim()) {
     where.push(
-      `(title ILIKE $${idx} OR description ILIKE $${idx} OR COALESCE(factor_name, '') ILIKE $${idx} OR COALESCE(factor_key, '') ILIKE $${idx})`
+      `(l.title ILIKE $${idx} OR l.description ILIKE $${idx} OR COALESCE(l.factor_name, '') ILIKE $${idx} OR COALESCE(l.factor_key, '') ILIKE $${idx} OR COALESCE(l.agent_key, '') ILIKE $${idx} OR COALESCE(a.canonical_name, '') ILIKE $${idx})`
     );
     params.push(`%${filters.search.trim()}%`);
     idx++;
@@ -562,10 +638,17 @@ export async function listControlActionLibrary(filters?: {
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   const rows = await executeSql<LibraryDbRow>(
     `
-    SELECT *
-    FROM control_action_library
+    SELECT l.*, a.canonical_name AS agent_canonical_name
+    FROM control_action_library l
+    LEFT JOIN control_action_agent a ON a.key = l.agent_key
     ${whereSql}
-    ORDER BY category ASC, factor_name NULLS LAST, er_reduction DESC, id ASC;
+    ORDER BY
+      CASE WHEN l.status = 'active' THEN 0 WHEN l.status = 'draft' THEN 1 ELSE 2 END ASC,
+      l.category ASC,
+      l.agent_key ASC NULLS LAST,
+      l.factor_name NULLS LAST,
+      l.er_reduction DESC,
+      l.id ASC;
     `,
     params
   );
@@ -587,21 +670,22 @@ export async function createControlActionLibraryItem(params: {
   const inserted = await executeSql<LibraryDbRow>(
     `
     INSERT INTO control_action_library (
-      category, factor_key, factor_name, title, description,
+      category, agent_key, factor_key, factor_name, title, description,
       control_level_code, suggested_scope_type, er_reduction, hr_reduction,
       feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
       status, updated_by_role, created_at, updated_at
     )
     VALUES (
-      $1, $2, $3, $4, $5,
-      $6, $7, $8, $9,
-      $10, $11, $12, $13, $14,
-      $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      $1, $2, $3, $4, $5, $6,
+      $7, $8, $9, $10,
+      $11, $12, $13, $14, $15,
+      $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )
     RETURNING *;
     `,
     [
       clean.category,
+      clean.agentKey,
       clean.factorKey,
       clean.factorName,
       clean.title,
@@ -655,6 +739,8 @@ export async function updateControlActionLibraryItem(params: {
   const clean = validateAndSanitizeLibraryInput(
     {
       category: params.updates.category ?? before.category,
+      agentKey:
+        params.updates.agentKey !== undefined ? params.updates.agentKey : before.agentKey,
       factorKey:
         params.updates.factorKey !== undefined ? params.updates.factorKey : before.factorKey,
       factorName:
@@ -685,21 +771,22 @@ export async function updateControlActionLibraryItem(params: {
     `
     UPDATE control_action_library
     SET category = $2,
-        factor_key = $3,
-        factor_name = $4,
-        title = $5,
-        description = $6,
-        control_level_code = $7,
-        suggested_scope_type = $8,
-        er_reduction = $9,
-        hr_reduction = $10,
-        feasibility = $11,
-        speed = $12,
-        relative_cost = $13,
-        reference_chapter = $14,
-        reference_chunk_id = $15,
-        status = $16,
-        updated_by_role = $17,
+        agent_key = $3,
+        factor_key = $4,
+        factor_name = $5,
+        title = $6,
+        description = $7,
+        control_level_code = $8,
+        suggested_scope_type = $9,
+        er_reduction = $10,
+        hr_reduction = $11,
+        feasibility = $12,
+        speed = $13,
+        relative_cost = $14,
+        reference_chapter = $15,
+        reference_chunk_id = $16,
+        status = $17,
+        updated_by_role = $18,
         updated_at = CURRENT_TIMESTAMP
     WHERE id = $1
     RETURNING *;
@@ -707,6 +794,7 @@ export async function updateControlActionLibraryItem(params: {
     [
       params.id,
       clean.category,
+      clean.agentKey,
       clean.factorKey,
       clean.factorName,
       clean.title,
@@ -741,34 +829,329 @@ export async function updateControlActionLibraryItem(params: {
 
 export async function toggleControlActionLibraryStatus(params: {
   id: number;
-  status: 'active' | 'draft';
+  status: ControlActionLibraryStatus;
   actorRole: string;
 }): Promise<ControlActionLibraryItem> {
   return updateControlActionLibraryItem({
     id: params.id,
-    updates: { status: params.status === 'draft' ? 'draft' : 'active' },
+    updates: { status: normalizeLibraryStatus(params.status) },
     actorRole: params.actorRole,
   });
 }
 
 export async function importControlActionLibraryJson(params: {
-  items: unknown;
+  items?: unknown;
+  payload?: unknown;
   actorRole: string;
-}): Promise<{ inserted: number; updated: number; items: ControlActionLibraryItem[] }> {
+}): Promise<{
+  inserted: number;
+  updated: number;
+  agentsUpserted: number;
+  aliasesSynced: number;
+  legacyDeactivated: number;
+  items: ControlActionLibraryItem[];
+}> {
   await ensureReady();
   requireAllowedEditorRole(params.actorRole);
 
-  if (!Array.isArray(params.items) || params.items.length === 0) {
-    throw new CorrectiveActionWorkflowError('آرایه JSON کتابخانه خالی یا نامعتبر است.', 400);
-  }
-  if (params.items.length > 500) {
-    throw new CorrectiveActionWorkflowError('حداکثر ۵۰۰ ردیف در هر ورود گروهی مجاز است.', 400);
-  }
+  const rawSource = params.payload !== undefined ? params.payload : params.items;
+  const wrappedStructured =
+    rawSource &&
+    typeof rawSource === 'object' &&
+    !Array.isArray(rawSource) &&
+    Array.isArray((rawSource as Record<string, unknown>).agents) &&
+    Array.isArray((rawSource as Record<string, unknown>).actions)
+      ? (rawSource as { agents: unknown[]; actions: unknown[] })
+      : null;
 
   const defaults = await listControlLevelReductionDefaults();
   const defaultsMap = new Map(defaults.map((d) => [d.controlLevelCode, d]));
 
-  const sanitizedItems = params.items.map((raw, idx) => {
+  if (wrappedStructured) {
+    if (wrappedStructured.agents.length === 0 || wrappedStructured.actions.length === 0) {
+      throw new CorrectiveActionWorkflowError(
+        'فایل ساختاریافته باید دارای آرایه‌های غیرخالی agents و actions باشد.',
+        400
+      );
+    }
+    if (wrappedStructured.actions.length > 2000) {
+      throw new CorrectiveActionWorkflowError('حداکثر ۲۰۰۰ ردیف اقدام در هر ورود گروهی مجاز است.', 400);
+    }
+
+    const parsedAgents = wrappedStructured.agents.map((raw, idx) => {
+      if (!raw || typeof raw !== 'object') {
+        throw new CorrectiveActionWorkflowError(`عامل شماره ${idx + 1} معتبر نیست.`, 400);
+      }
+      const obj = raw as Record<string, unknown>;
+      const key = typeof obj.key === 'string' ? obj.key.trim() : '';
+      const category = normalizeCategory(obj.category);
+      const canonicalName =
+        typeof (obj.canonical_name ?? obj.canonicalName) === 'string'
+          ? String(obj.canonical_name ?? obj.canonicalName).trim()
+          : '';
+      if (!key || !category || !canonicalName) {
+        throw new CorrectiveActionWorkflowError(
+          `عامل شماره ${idx + 1} باید دارای key، category و canonical_name معتبر باشد.`,
+          400
+        );
+      }
+      const rawAliases = Array.isArray(obj.aliases) ? obj.aliases : [];
+      const seenRaw = new Set<string>();
+      const aliases: Array<{ raw: string; norm: string }> = [];
+      for (const al of rawAliases) {
+        if (typeof al !== 'string') continue;
+        const aliasRaw = al.trim();
+        const aliasNorm = normalizeLibraryAgentName(aliasRaw);
+        if (!aliasRaw || !aliasNorm || seenRaw.has(aliasRaw)) continue;
+        seenRaw.add(aliasRaw);
+        aliases.push({ raw: aliasRaw, norm: aliasNorm });
+      }
+      return { key, category, canonicalName, aliases };
+    });
+
+    const agentByKey = new Map(parsedAgents.map((a) => [a.key, a]));
+
+    const sanitizedActions = wrappedStructured.actions.map((raw, idx) => {
+      if (!raw || typeof raw !== 'object') {
+        throw new CorrectiveActionWorkflowError(`اقدام شماره ${idx + 1} معتبر نیست.`, 400);
+      }
+      const obj = raw as Record<string, unknown>;
+      const agentKey =
+        typeof (obj.agent_key ?? obj.agentKey) === 'string'
+          ? String(obj.agent_key ?? obj.agentKey).trim()
+          : '';
+      const agent = agentByKey.get(agentKey);
+      if (!agent) {
+        throw new CorrectiveActionWorkflowError(
+          `اقدام شماره ${idx + 1}: عامل با کلید «${agentKey}» در فهرست agents یافت نشد.`,
+          400
+        );
+      }
+      try {
+        return validateAndSanitizeLibraryInput(
+          {
+            category: agent.category,
+            agentKey: agent.key,
+            factorKey: agent.key,
+            factorName: agent.canonicalName,
+            title: obj.title as string,
+            description: obj.description as string,
+            controlLevelCode: (obj.controlLevelCode ?? obj.control_level_code) as ControlHierarchyCode,
+            suggestedScopeType: (obj.suggestedScopeType ??
+              obj.suggested_scope_type ??
+              'job') as CorrectiveActionScopeType,
+            erReduction: (obj.erReduction ?? obj.er_reduction) as number | undefined,
+            hrReduction: (obj.hrReduction ?? obj.hr_reduction) as number | undefined,
+            feasibility: obj.feasibility as number | undefined,
+            speed: obj.speed as number | undefined,
+            relativeCost: (obj.relativeCost ?? obj.relative_cost) as number | undefined,
+            referenceChapter: (obj.referenceChapter ?? obj.reference_chapter) as number | null | undefined,
+            referenceChunkId: (obj.referenceChunkId ?? obj.reference_chunk_id) as number | null | undefined,
+            status: (obj.status as ControlActionLibraryStatus | undefined) ?? 'active',
+          },
+          defaultsMap
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'خطای اعتبارسنجی';
+        throw new CorrectiveActionWorkflowError(`اقدام شماره ${idx + 1}: ${msg}`, 400);
+      }
+    });
+
+    let agentsUpserted = 0;
+    let aliasesSynced = 0;
+    let legacyDeactivated = 0;
+    let insertedCount = 0;
+    let updatedCount = 0;
+    const savedItems: ControlActionLibraryItem[] = [];
+
+    await withDbTransaction(async (run) => {
+      for (const ag of parsedAgents) {
+        await run(
+          `
+          INSERT INTO control_action_agent (key, category, canonical_name, created_at, updated_at)
+          VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ON CONFLICT (key) DO UPDATE SET
+            category = EXCLUDED.category,
+            canonical_name = EXCLUDED.canonical_name,
+            updated_at = CURRENT_TIMESTAMP;
+          `,
+          [ag.key, ag.category, ag.canonicalName]
+        );
+        agentsUpserted++;
+
+        await run(`DELETE FROM control_action_alias WHERE agent_key = $1;`, [ag.key]);
+        for (const al of ag.aliases) {
+          await run(
+            `
+            INSERT INTO control_action_alias (alias_raw, alias_norm, agent_key)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (agent_key, alias_raw) DO UPDATE SET
+              alias_norm = EXCLUDED.alias_norm;
+            `,
+            [al.raw, al.norm, ag.key]
+          );
+          aliasesSynced++;
+        }
+      }
+
+      // Deactivate legacy unlinked seed actions without deleting historical records
+      const deactivatedRows = await run<{ id: number }>(
+        `
+        UPDATE control_action_library
+        SET status = 'inactive',
+            updated_by_role = $1,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE agent_key IS NULL
+          AND status = 'active'
+        RETURNING id;
+        `,
+        [params.actorRole]
+      );
+      legacyDeactivated = deactivatedRows.length;
+
+      for (const clean of sanitizedActions) {
+        const existing = await run<LibraryDbRow>(
+          `
+          SELECT *
+          FROM control_action_library
+          WHERE agent_key = $1
+            AND LOWER(TRIM(title)) = LOWER(TRIM($2))
+          LIMIT 1;
+          `,
+          [clean.agentKey, clean.title]
+        );
+
+        if (existing.length > 0) {
+          const upd = await run<LibraryDbRow>(
+            `
+            UPDATE control_action_library
+            SET category = $2,
+                factor_key = $3,
+                factor_name = $4,
+                title = $5,
+                description = $6,
+                control_level_code = $7,
+                suggested_scope_type = $8,
+                er_reduction = $9,
+                hr_reduction = $10,
+                feasibility = $11,
+                speed = $12,
+                relative_cost = $13,
+                reference_chapter = $14,
+                reference_chunk_id = $15,
+                status = $16,
+                updated_by_role = $17,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            RETURNING *;
+            `,
+            [
+              existing[0].id,
+              clean.category,
+              clean.factorKey,
+              clean.factorName,
+              clean.title,
+              clean.description,
+              clean.controlLevelCode,
+              clean.suggestedScopeType,
+              clean.erReduction,
+              clean.hrReduction,
+              clean.feasibility,
+              clean.speed,
+              clean.relativeCost,
+              clean.referenceChapter,
+              clean.referenceChunkId,
+              clean.status,
+              params.actorRole,
+            ]
+          );
+          updatedCount++;
+          savedItems.push(mapLibraryRow(upd[0]));
+        } else {
+          const ins = await run<LibraryDbRow>(
+            `
+            INSERT INTO control_action_library (
+              category, agent_key, factor_key, factor_name, title, description,
+              control_level_code, suggested_scope_type, er_reduction, hr_reduction,
+              feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
+              status, updated_by_role, created_at, updated_at
+            )
+            VALUES (
+              $1, $2, $3, $4, $5, $6,
+              $7, $8, $9, $10,
+              $11, $12, $13, $14, $15,
+              $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            )
+            RETURNING *;
+            `,
+            [
+              clean.category,
+              clean.agentKey,
+              clean.factorKey,
+              clean.factorName,
+              clean.title,
+              clean.description,
+              clean.controlLevelCode,
+              clean.suggestedScopeType,
+              clean.erReduction,
+              clean.hrReduction,
+              clean.feasibility,
+              clean.speed,
+              clean.relativeCost,
+              clean.referenceChapter,
+              clean.referenceChunkId,
+              clean.status,
+              params.actorRole,
+            ]
+          );
+          insertedCount++;
+          savedItems.push(mapLibraryRow(ins[0]));
+        }
+      }
+    });
+
+    await recordAuditLog({
+      entity: 'control_action_library',
+      entityId: 'bulk_import_structured',
+      action: 'bulk_import',
+      actorRole: params.actorRole,
+      afterJson: {
+        agentsUpserted,
+        aliasesSynced,
+        legacyDeactivated,
+        inserted: insertedCount,
+        updated: updatedCount,
+        total: sanitizedActions.length,
+      },
+      origin: 'human',
+    });
+    await checkpointDatabase();
+
+    return {
+      inserted: insertedCount,
+      updated: updatedCount,
+      agentsUpserted,
+      aliasesSynced,
+      legacyDeactivated,
+      items: savedItems,
+    };
+  }
+
+  // Legacy flat-array import mode ([...] or { items: [...] })
+  const flatItems = Array.isArray(rawSource)
+    ? rawSource
+    : rawSource && typeof rawSource === 'object' && Array.isArray((rawSource as { items?: unknown[] }).items)
+    ? (rawSource as { items: unknown[] }).items
+    : null;
+
+  if (!flatItems || flatItems.length === 0) {
+    throw new CorrectiveActionWorkflowError('آرایه یا ساختار JSON کتابخانه خالی یا نامعتبر است.', 400);
+  }
+  if (flatItems.length > 500) {
+    throw new CorrectiveActionWorkflowError('حداکثر ۵۰۰ ردیف در هر ورود گروهی مجاز است.', 400);
+  }
+
+  const sanitizedItems = flatItems.map((raw, idx) => {
     if (!raw || typeof raw !== 'object') {
       throw new CorrectiveActionWorkflowError(`ردیف شماره ${idx + 1} در فایل JSON معتبر نیست.`, 400);
     }
@@ -777,6 +1160,7 @@ export async function importControlActionLibraryJson(params: {
       return validateAndSanitizeLibraryInput(
         {
           category: obj.category as FiveHazardCategory,
+          agentKey: (obj.agentKey ?? obj.agent_key ?? null) as string | null,
           factorKey: (obj.factorKey ?? obj.factor_key ?? null) as string | null,
           factorName: (obj.factorName ?? obj.factor_name ?? null) as string | null,
           title: obj.title as string,
@@ -792,7 +1176,7 @@ export async function importControlActionLibraryJson(params: {
           relativeCost: (obj.relativeCost ?? obj.relative_cost) as number | undefined,
           referenceChapter: (obj.referenceChapter ?? obj.reference_chapter) as number | null | undefined,
           referenceChunkId: (obj.referenceChunkId ?? obj.reference_chunk_id) as number | null | undefined,
-          status: obj.status as 'active' | 'draft' | undefined,
+          status: obj.status as ControlActionLibraryStatus | undefined,
         },
         defaultsMap
       );
@@ -808,17 +1192,29 @@ export async function importControlActionLibraryJson(params: {
 
   await withDbTransaction(async (run) => {
     for (const clean of sanitizedItems) {
-      const existing = await run<LibraryDbRow>(
-        `
-        SELECT *
-        FROM control_action_library
-        WHERE category = $1
-          AND COALESCE(factor_name, '') = COALESCE($2, '')
-          AND LOWER(TRIM(title)) = LOWER(TRIM($3))
-        LIMIT 1;
-        `,
-        [clean.category, clean.factorName, clean.title]
-      );
+      const existing = clean.agentKey
+        ? await run<LibraryDbRow>(
+            `
+            SELECT *
+            FROM control_action_library
+            WHERE agent_key = $1
+              AND LOWER(TRIM(title)) = LOWER(TRIM($2))
+            LIMIT 1;
+            `,
+            [clean.agentKey, clean.title]
+          )
+        : await run<LibraryDbRow>(
+            `
+            SELECT *
+            FROM control_action_library
+            WHERE agent_key IS NULL
+              AND category = $1
+              AND COALESCE(factor_name, '') = COALESCE($2, '')
+              AND LOWER(TRIM(title)) = LOWER(TRIM($3))
+            LIMIT 1;
+            `,
+            [clean.category, clean.factorName, clean.title]
+          );
 
       if (existing.length > 0) {
         const upd = await run<LibraryDbRow>(
@@ -864,21 +1260,22 @@ export async function importControlActionLibraryJson(params: {
         const ins = await run<LibraryDbRow>(
           `
           INSERT INTO control_action_library (
-            category, factor_key, factor_name, title, description,
+            category, agent_key, factor_key, factor_name, title, description,
             control_level_code, suggested_scope_type, er_reduction, hr_reduction,
             feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
             status, updated_by_role, created_at, updated_at
           )
           VALUES (
-            $1, $2, $3, $4, $5,
-            $6, $7, $8, $9,
-            $10, $11, $12, $13, $14,
-            $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            $1, $2, $3, $4, $5, $6,
+            $7, $8, $9, $10,
+            $11, $12, $13, $14, $15,
+            $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
           )
           RETURNING *;
           `,
           [
             clean.category,
+            clean.agentKey,
             clean.factorKey,
             clean.factorName,
             clean.title,
@@ -919,13 +1316,125 @@ export async function importControlActionLibraryJson(params: {
   return {
     inserted: insertedCount,
     updated: updatedCount,
+    agentsUpserted: 0,
+    aliasesSynced: 0,
+    legacyDeactivated: 0,
     items: savedItems,
   };
 }
 
 // =========================================================================
-// OFFLINE SUGGESTION GENERATION (LIBRARY + RULES + PROFILE + LOCAL BOOK FTS)
+// AGENT / ALIAS RESOLUTION & OFFLINE SUGGESTION GENERATION
 // =========================================================================
+
+export interface AgentResolutionResult {
+  agentKey: string;
+  canonicalName: string;
+  agentCategory: FiveHazardCategory;
+  matchMode: 'exact_alias' | 'inclusion_alias' | 'category_generic';
+  matchedAlias: string | null;
+}
+
+export function resolveAgentFromLists(
+  factorName: string,
+  rowCategory: FiveHazardCategory,
+  agents: ReadonlyArray<{ key: string; category: string; canonical_name: string }>,
+  aliases: ReadonlyArray<{ alias_raw: string; alias_norm: string; agent_key: string }>
+): AgentResolutionResult | null {
+  if (agents.length === 0) return null;
+
+  const agentByKey = new Map(
+    agents.map((a) => [
+      a.key,
+      {
+        key: a.key,
+        category: (normalizeCategory(a.category) ?? rowCategory) as FiveHazardCategory,
+        canonicalName: a.canonical_name,
+      },
+    ])
+  );
+
+  const normInput = normalizeLibraryAgentName(factorName);
+
+  // 1. Exact alias_norm match (category-independent)
+  if (normInput) {
+    const exactMatch = aliases.find((a) => a.alias_norm === normInput);
+    if (exactMatch) {
+      const ag = agentByKey.get(exactMatch.agent_key);
+      if (ag) {
+        return {
+          agentKey: ag.key,
+          canonicalName: ag.canonicalName,
+          agentCategory: ag.category,
+          matchMode: 'exact_alias',
+          matchedAlias: exactMatch.alias_raw,
+        };
+      }
+    }
+  }
+
+  // 2. Substring inclusion match ONLY for normalized input >= 4 chars, preferring longest alias_norm
+  if (normInput.length >= 4) {
+    const inclusionHits = aliases.filter(
+      (a) =>
+        a.alias_norm.length >= 4 &&
+        (normInput.includes(a.alias_norm) || a.alias_norm.includes(normInput))
+    );
+    if (inclusionHits.length > 0) {
+      inclusionHits.sort((a, b) => {
+        if (b.alias_norm.length !== a.alias_norm.length) {
+          return b.alias_norm.length - a.alias_norm.length;
+        }
+        const aContains = normInput.includes(a.alias_norm) ? 0 : 1;
+        const bContains = normInput.includes(b.alias_norm) ? 0 : 1;
+        if (aContains !== bContains) return aContains - bContains;
+        return a.agent_key.localeCompare(b.agent_key);
+      });
+      const best = inclusionHits[0];
+      const ag = agentByKey.get(best.agent_key);
+      if (ag) {
+        return {
+          agentKey: ag.key,
+          canonicalName: ag.canonicalName,
+          agentCategory: ag.category,
+          matchMode: 'inclusion_alias',
+          matchedAlias: best.alias_raw,
+        };
+      }
+    }
+  }
+
+  // 3. Generic fallback for the risk row's category
+  const fallbackKey = GENERIC_AGENT_KEY_BY_CATEGORY[rowCategory] || 'chem_gen';
+  const fallbackAgent = agentByKey.get(fallbackKey);
+  if (fallbackAgent) {
+    return {
+      agentKey: fallbackAgent.key,
+      canonicalName: fallbackAgent.canonicalName,
+      agentCategory: fallbackAgent.category,
+      matchMode: 'category_generic',
+      matchedAlias: null,
+    };
+  }
+
+  return null;
+}
+
+export async function resolveAgentForRiskFactor(
+  factorName: string,
+  rowCategory: FiveHazardCategory
+): Promise<AgentResolutionResult | null> {
+  await ensureReady();
+  const [agents, aliases] = await Promise.all([
+    executeSql<{ key: string; category: string; canonical_name: string }>(
+      `SELECT key, category, canonical_name FROM control_action_agent ORDER BY key ASC;`
+    ),
+    executeSql<{ alias_raw: string; alias_norm: string; agent_key: string }>(
+      `SELECT alias_raw, alias_norm, agent_key FROM control_action_alias ORDER BY id ASC;`
+    ),
+  ]);
+  return resolveAgentFromLists(factorName, rowCategory, agents, aliases);
+}
 
 /**
  * Pure RAG query builder for local FTS/BM25 `book_chunks` retrieval.
@@ -953,61 +1462,106 @@ export function buildRagQueryForRisk(ctx: {
 }
 
 /**
- * Matches curated actions from `control_action_library` for target factor;
- * falls back to category-wide generic rows (`factor_key IS NULL AND factor_name IS NULL`)
- * if no factor-specific rows exist.
+ * Matches curated actions from `control_action_library`:
+ * 1) Uses `control_action_agent` + `control_action_alias` (exact -> inclusion >=4 -> category generic),
+ *    independent of the risk row's recorded category.
+ * 2) Falls back to legacy flat matching only when no agent definitions exist yet.
  */
 export async function matchLibraryCandidatesForRisk(
   ctx: RiskSuggestionInputContext
 ): Promise<ActionSuggestionCandidate[]> {
-  const rows = await executeSql<LibraryDbRow>(
-    `
-    SELECT *
-    FROM control_action_library
-    WHERE status = 'active'
-      AND category = $1
-    ORDER BY factor_name NULLS LAST, er_reduction DESC, hr_reduction DESC, id ASC;
-    `,
-    [ctx.category]
+  const resolved = await resolveAgentForRiskFactor(
+    ctx.factorName || ctx.factorKey || '',
+    ctx.category
   );
 
-  if (rows.length === 0) return [];
+  let selectedRows: LibraryDbRow[] = [];
+  let isSpecificMatch = false;
 
-  const targetFullKey = normalizeTextKey(ctx.factorKey || '');
-  const targetShortKey = normalizeTextKey(
-    ctx.factorKey.includes('::') ? ctx.factorKey.split('::').slice(1).join('::') : ctx.factorKey
-  );
-  const targetFactorName = normalizeTextKey(ctx.factorName || '');
-
-  const isFactorSpecificMatch = (row: LibraryDbRow): boolean => {
-    const rKey = normalizeTextKey(row.factor_key || '');
-    const rShortKey = normalizeTextKey(
-      (row.factor_key || '').includes('::')
-        ? (row.factor_key || '').split('::').slice(1).join('::')
-        : row.factor_key || ''
+  if (resolved) {
+    selectedRows = await executeSql<LibraryDbRow>(
+      `
+      SELECT l.*, a.canonical_name AS agent_canonical_name
+      FROM control_action_library l
+      LEFT JOIN control_action_agent a ON a.key = l.agent_key
+      WHERE l.status = 'active'
+        AND l.agent_key = $1
+      ORDER BY l.er_reduction DESC, l.hr_reduction DESC, l.id ASC;
+      `,
+      [resolved.agentKey]
     );
-    const rName = normalizeTextKey(row.factor_name || '');
+    isSpecificMatch = resolved.matchMode !== 'category_generic';
 
-    if (!rKey && !rName) return false;
-
-    if (rKey && (rKey === targetFullKey || (rShortKey && rShortKey === targetShortKey))) {
-      return true;
+    // If matched agent has no active actions at all, fall back to category generic active rows
+    if (selectedRows.length === 0 && resolved.matchMode !== 'category_generic') {
+      const genericKey = GENERIC_AGENT_KEY_BY_CATEGORY[ctx.category] || 'chem_gen';
+      selectedRows = await executeSql<LibraryDbRow>(
+        `
+        SELECT l.*, a.canonical_name AS agent_canonical_name
+        FROM control_action_library l
+        LEFT JOIN control_action_agent a ON a.key = l.agent_key
+        WHERE l.status = 'active'
+          AND l.agent_key = $1
+        ORDER BY l.er_reduction DESC, l.hr_reduction DESC, l.id ASC;
+        `,
+        [genericKey]
+      );
+      isSpecificMatch = false;
     }
-    if (rName && targetFactorName) {
-      if (rName === targetFactorName) return true;
-      if (
-        (rName.length >= 3 && targetFactorName.includes(rName)) ||
-        (targetFactorName.length >= 3 && rName.includes(targetFactorName))
-      ) {
+  } else {
+    // Legacy flat mode fallback (when control_action_agent is empty)
+    const rows = await executeSql<LibraryDbRow>(
+      `
+      SELECT *
+      FROM control_action_library
+      WHERE status = 'active'
+        AND category = $1
+      ORDER BY factor_name NULLS LAST, er_reduction DESC, hr_reduction DESC, id ASC;
+      `,
+      [ctx.category]
+    );
+
+    if (rows.length === 0) return [];
+
+    const targetFullKey = normalizeTextKey(ctx.factorKey || '');
+    const targetShortKey = normalizeTextKey(
+      ctx.factorKey.includes('::') ? ctx.factorKey.split('::').slice(1).join('::') : ctx.factorKey
+    );
+    const targetFactorName = normalizeTextKey(ctx.factorName || '');
+
+    const isFactorSpecificMatch = (row: LibraryDbRow): boolean => {
+      const rKey = normalizeTextKey(row.factor_key || '');
+      const rShortKey = normalizeTextKey(
+        (row.factor_key || '').includes('::')
+          ? (row.factor_key || '').split('::').slice(1).join('::')
+          : row.factor_key || ''
+      );
+      const rName = normalizeTextKey(row.factor_name || '');
+
+      if (!rKey && !rName) return false;
+
+      if (rKey && (rKey === targetFullKey || (rShortKey && rShortKey === targetShortKey))) {
         return true;
       }
-    }
-    return false;
-  };
+      if (rName && targetFactorName) {
+        if (rName === targetFactorName) return true;
+        if (
+          (rName.length >= 3 && targetFactorName.includes(rName)) ||
+          (targetFactorName.length >= 3 && rName.includes(targetFactorName))
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
 
-  const specificRows = rows.filter(isFactorSpecificMatch);
-  const genericRows = rows.filter((r) => !r.factor_key && !r.factor_name);
-  const selectedRows = specificRows.length > 0 ? specificRows : genericRows;
+    const specificRows = rows.filter(isFactorSpecificMatch);
+    const genericRows = rows.filter((r) => !r.factor_key && !r.factor_name);
+    selectedRows = specificRows.length > 0 ? specificRows : genericRows;
+    isSpecificMatch = specificRows.length > 0;
+  }
+
+  if (selectedRows.length === 0) return [];
 
   // Verify any explicit reference_chunk_id against non-archived book_chunks
   const chunkIds = selectedRows
@@ -1032,6 +1586,15 @@ export async function matchLibraryCandidatesForRisk(
       ? verifiedChunkMap.get(mapped.referenceChunkId!)!
       : mapped.referenceChapter;
 
+    const agentLabel = resolved?.canonicalName || mapped.factorName || ctx.factorName;
+    const rationale = isSpecificMatch
+      ? `پیشنهاد استاندارد از کتابخانه‌ی اقدامات برای «${agentLabel}»${
+          resolved?.matchedAlias && resolved.matchedAlias !== ctx.factorName
+            ? ` (تطبیق با عنوان «${resolved.matchedAlias}»)`
+            : ''
+        }${chapterNumber ? ` (ارجاع به فصل ${chapterNumber.toLocaleString('fa-IR')})` : ''}.`
+      : `پیشنهاد عمومی دسته «${CATEGORY_LABEL_FA[ctx.category]}» از کتابخانه‌ی اقدامات (در نبود عامل اختصاصی برای «${ctx.factorName}»).`;
+
     return {
       id: `lib-${mapped.id}`,
       targetType: ctx.targetType,
@@ -1045,23 +1608,14 @@ export async function matchLibraryCandidatesForRisk(
       sourceLabelFa: SOURCE_LABEL_FA.library,
       chunkId: hasVerifiedChunk ? mapped.referenceChunkId : null,
       chapterNumber: chapterNumber ?? null,
-      referenceStatus: hasVerifiedChunk
-        ? 'verified'
-        : mapped.referenceChapter
-        ? 'not_applicable'
-        : 'not_applicable',
+      referenceStatus: hasVerifiedChunk ? 'verified' : 'not_applicable',
       erReduction: mapped.erReduction,
       hrReduction: mapped.hrReduction,
       feasibility: mapped.feasibility,
       speed: mapped.speed,
       relativeCost: mapped.relativeCost,
       coverageCount: ctx.coverageCount,
-      rationale:
-        specificRows.length > 0
-          ? `پیشنهاد استاندارد از کتابخانه‌ی اقدامات برای «${ctx.factorName}»${
-              chapterNumber ? ` (ارجاع به فصل ${chapterNumber.toLocaleString('fa-IR')})` : ''
-            }.`
-          : `پیشنهاد عمومی دسته «${CATEGORY_LABEL_FA[ctx.category]}» از کتابخانه‌ی اقدامات (در نبود ردیف اختصاصی برای عامل).`,
+      rationale,
       ruleWarnings: [],
       forbiddenByRules: false,
     };

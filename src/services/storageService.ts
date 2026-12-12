@@ -501,6 +501,19 @@ export async function updateMcdmWeightsApi(
   return data.config;
 }
 
+export async function fetchControlActionAgentsApi(): Promise<
+  import('../types').ControlActionAgentRecord[]
+> {
+  const res = await apiFetch('/api/corrective-actions/library/agents');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(
+      data.error || 'خطا در دریافت فهرست عوامل کتابخانه اقدامات'
+    );
+  }
+  return Array.isArray(data.agents) ? data.agents : [];
+}
+
 export async function fetchControlActionLibraryApi(filters?: {
   category?: string;
   status?: string;
@@ -552,7 +565,7 @@ export async function updateControlActionLibraryApi(
 
 export async function toggleControlActionLibraryStatusApi(
   id: number,
-  status: 'active' | 'draft'
+  status: import('../types').ControlActionLibraryStatus
 ): Promise<import('../types').ControlActionLibraryItem> {
   const res = await apiFetch(`/api/corrective-actions/library/${id}/status`, {
     method: 'PATCH',
@@ -567,12 +580,20 @@ export async function toggleControlActionLibraryStatusApi(
 }
 
 export async function importControlActionLibraryJsonApi(
-  items: unknown[]
-): Promise<{ inserted: number; updated: number; items: import('../types').ControlActionLibraryItem[] }> {
+  payload: unknown
+): Promise<{
+  inserted: number;
+  updated: number;
+  agentsUpserted: number;
+  aliasesSynced: number;
+  legacyDeactivated: number;
+  items: import('../types').ControlActionLibraryItem[];
+}> {
+  const body = Array.isArray(payload) ? { items: payload } : payload;
   const res = await apiFetch('/api/corrective-actions/library/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items }),
+    body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

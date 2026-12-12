@@ -45,6 +45,8 @@ export const TABLE_SEED_ORDER: readonly string[] = [
   'residual_risk',
   'audit_log',
   'control_level_reduction_defaults',
+  'control_action_agent',
+  'control_action_alias',
   'control_action_library',
   'action_suggestion',
   'mcdm_weight',

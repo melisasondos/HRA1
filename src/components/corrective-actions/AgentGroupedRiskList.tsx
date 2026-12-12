@@ -9,7 +9,7 @@ import {
   Users,
   CheckCircle2,
   FilterX,
-  Sparkles,
+  FileText,
 } from 'lucide-react';
 import type {
   AgentGroupRowsResponse,
@@ -406,8 +406,8 @@ export const AgentGroupedRiskList: React.FC<AgentGroupedRiskListProps> = ({
                             onClick={() => handleOpenJointAiPanel(group)}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-black text-[11px] cursor-pointer whitespace-nowrap"
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                            <span>پیشنهاد و رتبه‌بندی هوشمند</span>
+                            <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                            <span>پیشنهاد اقدام</span>
                           </button>
                         )}
                         <button
