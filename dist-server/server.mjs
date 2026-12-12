@@ -67833,28 +67833,18 @@ async function getAnalyticsDrilldown(params) {
   };
 }
 
-// src/server/correctiveActionsPhaseBService.ts
+// src/server/homeSummaryService.ts
 init_db2();
 init_postgresLocal();
 init_relationalCohraSync();
-init_correctiveActionRulesEngine();
 
-// src/services/riskPriorityRanking.ts
-var TOP_PRIORITY_SORT_LABEL_FA = "\u0645\u0631\u062A\u0628\u200C\u0633\u0627\u0632\u06CC \u0628\u0631 \u0627\u0633\u0627\u0633 \u0633\u0637\u062D \u0631\u06CC\u0633\u06A9\u060C \u062A\u0639\u062F\u0627\u062F \u0627\u0641\u0631\u0627\u062F \u062F\u0631 \u0645\u0639\u0631\u0636 \u0648 \u0646\u0633\u0628\u062A \u0628\u0647 \u062D\u062F \u0645\u062C\u0627\u0632";
-function getTopPrioritySqlOrderClause(alias = "fr") {
-  const p6 = alias ? `${alias}.` : "";
-  return `
-    ${p6}initial_level_rank DESC,
-    COALESCE(LEAST(${p6}initial_score, 5), ${p6}initial_level_rank::numeric) DESC,
-    COALESCE(${p6}worker_count, 0) DESC,
-    CASE
-      WHEN ${p6}oel IS NOT NULL AND ${p6}oel > 0 AND ${p6}measured_value IS NOT NULL
-        THEN (${p6}measured_value / ${p6}oel)
-      ELSE 0
-    END DESC,
-    ${p6}factor_result_id ASC
-  `.trim();
-}
+// src/server/correctiveActionSuggestionsService.ts
+init_db2();
+init_postgresLocal();
+init_relationalCohraSync();
+init_bookIngestor();
+init_correctiveActionRulesEngine();
+import crypto6 from "crypto";
 
 // src/services/mcdmEngine.ts
 var MCDM_CRITERIA_META = [
@@ -68203,6 +68193,705 @@ init_postgresLocal();
 init_relationalCohraSync();
 init_jalaliDate();
 init_correctiveActionRulesEngine();
+
+// src/server/correctiveActionsPhaseBService.ts
+init_db2();
+init_postgresLocal();
+init_relationalCohraSync();
+init_correctiveActionRulesEngine();
+
+// src/services/riskPriorityRanking.ts
+var TOP_PRIORITY_SORT_LABEL_FA = "\u0645\u0631\u062A\u0628\u200C\u0633\u0627\u0632\u06CC \u0628\u0631 \u0627\u0633\u0627\u0633 \u0633\u0637\u062D \u0631\u06CC\u0633\u06A9\u060C \u062A\u0639\u062F\u0627\u062F \u0627\u0641\u0631\u0627\u062F \u062F\u0631 \u0645\u0639\u0631\u0636 \u0648 \u0646\u0633\u0628\u062A \u0628\u0647 \u062D\u062F \u0645\u062C\u0627\u0632";
+function getTopPrioritySqlOrderClause(alias = "fr") {
+  const p6 = alias ? `${alias}.` : "";
+  return `
+    ${p6}initial_level_rank DESC,
+    COALESCE(LEAST(${p6}initial_score, 5), ${p6}initial_level_rank::numeric) DESC,
+    COALESCE(${p6}worker_count, 0) DESC,
+    CASE
+      WHEN ${p6}oel IS NOT NULL AND ${p6}oel > 0 AND ${p6}measured_value IS NOT NULL
+        THEN (${p6}measured_value / ${p6}oel)
+      ELSE 0
+    END DESC,
+    ${p6}factor_result_id ASC
+  `.trim();
+}
+
+// src/server/correctiveActionsPhaseBService.ts
+var TOP_PRIORITY_MCDM_LABEL_FA = "\u0627\u0648\u0644\u0648\u06CC\u062A\u200C\u0628\u0646\u062F\u06CC \u0686\u0646\u062F\u0645\u0639\u06CC\u0627\u0631\u0647 (MCDM: \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9\u060C \u0633\u0644\u0633\u0644\u0647\u200C\u0645\u0631\u0627\u062A\u0628 \u06A9\u0646\u062A\u0631\u0644\u060C \u0627\u0641\u0631\u0627\u062F \u062F\u0631 \u0645\u0639\u0631\u0636\u060C \u0627\u0645\u06A9\u0627\u0646\u200C\u067E\u0630\u06CC\u0631\u06CC\u060C \u0633\u0631\u0639\u062A \u0648 \u0647\u0632\u06CC\u0646\u0647)";
+var FIVE_CATEGORIES = [
+  "physical",
+  "chemical",
+  "ergonomic",
+  "biological",
+  "psychosocial"
+];
+var CATEGORY_LABEL_FA2 = {
+  physical: "\u0641\u06CC\u0632\u06CC\u06A9\u06CC",
+  chemical: "\u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC",
+  ergonomic: "\u0627\u0631\u06AF\u0648\u0646\u0648\u0645\u06CC\u06A9",
+  biological: "\u0632\u06CC\u0633\u062A\u06CC",
+  psychosocial: "\u0631\u0648\u0627\u0646\u06CC"
+};
+function toFiveCategory(raw) {
+  if (raw === "physical" || raw === "chemical" || raw === "ergonomic" || raw === "biological" || raw === "psychosocial") {
+    return raw;
+  }
+  return "physical";
+}
+function emptyCategoryMap() {
+  return {
+    physical: { high: 0, total: 0 },
+    chemical: { high: 0, total: 0 },
+    ergonomic: { high: 0, total: 0 },
+    biological: { high: 0, total: 0 },
+    psychosocial: { high: 0, total: 0 }
+  };
+}
+function normalizeAgentKeySqlSafe(name2) {
+  return name2.replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+async function ensureReady() {
+  await initLocalPostgresDatabase();
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+}
+function buildAgentRiskWhereClause(filters, alias = "fr") {
+  const p6 = alias ? `${alias}.` : "";
+  const conds = [];
+  const params = [];
+  let idx = 1;
+  if (filters.category && filters.category !== "all") {
+    conds.push(`${p6}category = $${idx++}`);
+    params.push(filters.category);
+  }
+  if (filters.riskLevel === "high") {
+    conds.push(`${p6}initial_level_rank = 4`);
+  } else if (filters.riskLevel === "moderate") {
+    conds.push(`${p6}initial_level_rank = 3`);
+  }
+  if (filters.complexId) {
+    conds.push(`${p6}complex_id = $${idx++}`);
+    params.push(filters.complexId);
+  }
+  if (filters.unitId) {
+    conds.push(`${p6}unit_id = $${idx++}`);
+    params.push(filters.unitId);
+  }
+  if (filters.withoutActionOnly) {
+    conds.push(
+      `NOT EXISTS (SELECT 1 FROM vw_factor_action_links fal WHERE fal.factor_result_id = ${p6}factor_result_id AND fal.status_code <> 'rejected')`
+    );
+  }
+  const searchClean = (filters.search || "").trim();
+  if (searchClean) {
+    conds.push(
+      `(${p6}factor_name ILIKE $${idx} OR ${p6}job_title ILIKE $${idx} OR ${p6}unit_name ILIKE $${idx} OR ${p6}complex_name ILIKE $${idx})`
+    );
+    params.push(`%${searchClean}%`);
+    idx++;
+  }
+  return {
+    clause: conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : "",
+    params
+  };
+}
+function mapRiskRowItem(r2) {
+  const category = toFiveCategory(r2.category);
+  const actionsCount = Number(r2.actions_count ?? 0);
+  return {
+    factorResultId: Number(r2.factor_result_id),
+    jobId: r2.job_id,
+    jobTitle: r2.job_title,
+    unitId: r2.unit_id,
+    unitName: r2.unit_name,
+    complexId: r2.complex_id,
+    complexName: r2.complex_name,
+    category,
+    categoryLabelFa: CATEGORY_LABEL_FA2[category],
+    factorKey: r2.factor_key,
+    factorName: r2.factor_name,
+    initialEr: r2.initial_er !== null && r2.initial_er !== void 0 ? Number(r2.initial_er) : null,
+    initialHr: r2.initial_hr !== null && r2.initial_hr !== void 0 ? Number(r2.initial_hr) : null,
+    initialScore: r2.initial_score !== null && r2.initial_score !== void 0 ? Number(r2.initial_score) : null,
+    initialLevelRank: Number(r2.initial_level_rank) || 1,
+    initialLevelFa: r2.initial_level_fa,
+    workerCount: Number(r2.worker_count) || 1,
+    measuredValue: r2.measured_value !== null && r2.measured_value !== void 0 ? Number(r2.measured_value) : null,
+    measuredText: r2.measured_text,
+    oel: r2.oel !== null && r2.oel !== void 0 ? Number(r2.oel) : null,
+    unitOfMeasure: r2.unit_of_measure,
+    exposureToOelRatio: r2.exposure_to_oel_ratio !== null && r2.exposure_to_oel_ratio !== void 0 ? Number(r2.exposure_to_oel_ratio) : null,
+    hasAction: actionsCount > 0,
+    actionsCount,
+    latestActionStatusCode: r2.latest_status_code ? normalizeActionStatusCode(r2.latest_status_code, null) : null
+  };
+}
+async function getRiskMapData() {
+  await ensureReady();
+  const startedAt = performance.now();
+  const [complexRows, unitStatsRows, catAggRows, unmappedRows] = await Promise.all([
+    executeSql(`
+      SELECT id, name, theme_color
+      FROM exposure_complexes
+      ORDER BY name ASC;
+    `),
+    executeSql(`
+      SELECT
+        u.id AS unit_id,
+        u.name AS unit_name,
+        c.id AS complex_id,
+        c.name AS complex_name,
+        COUNT(DISTINCT j.id)::int AS total_jobs,
+        COUNT(DISTINCT fr.job_id)::int AS assessed_jobs
+      FROM exposure_units u
+      INNER JOIN exposure_complexes c ON c.id = u.complex_id
+      LEFT JOIN exposure_jobs j ON j.unit_id = u.id
+      LEFT JOIN vw_fact_risk fr ON fr.job_id = j.id
+      GROUP BY u.id, u.name, c.id, c.name
+      ORDER BY c.name ASC, u.name ASC;
+    `),
+    executeSql(`
+      SELECT
+        unit_id,
+        category,
+        COUNT(*) FILTER (WHERE initial_level_rank = 4)::int AS high_count,
+        COUNT(*)::int AS total_count
+      FROM vw_fact_risk
+      GROUP BY unit_id, category;
+    `),
+    executeSql(`
+      SELECT COUNT(*)::int AS cnt
+      FROM vw_fact_risk
+      WHERE category IS NULL
+         OR category NOT IN ('physical', 'chemical', 'ergonomic', 'biological', 'psychosocial');
+    `)
+  ]);
+  const cellMap = /* @__PURE__ */ new Map();
+  for (const r2 of catAggRows) {
+    if (!r2.unit_id) continue;
+    let mapForUnit = cellMap.get(r2.unit_id);
+    if (!mapForUnit) {
+      mapForUnit = emptyCategoryMap();
+      cellMap.set(r2.unit_id, mapForUnit);
+    }
+    const cat = toFiveCategory(r2.category);
+    mapForUnit[cat] = {
+      high: Number(r2.high_count) || 0,
+      total: Number(r2.total_count) || 0
+    };
+  }
+  const complexBucket = /* @__PURE__ */ new Map();
+  for (const c4 of complexRows) {
+    complexBucket.set(c4.id, {
+      complexId: c4.id,
+      complexName: c4.name,
+      themeColor: c4.theme_color || "teal",
+      totalUnits: 0,
+      assessedUnitsCount: 0,
+      unassessedUnitsCount: 0,
+      totalJobs: 0,
+      assessedJobs: 0,
+      hasAssessments: false,
+      categories: emptyCategoryMap(),
+      totalHigh: 0,
+      totalFactors: 0,
+      units: []
+    });
+  }
+  let totalUnits = 0;
+  let assessedUnitsCount = 0;
+  let unassessedUnitsCount = 0;
+  let totalJobs = 0;
+  let assessedJobs = 0;
+  let totalRiskRows = 0;
+  let totalHighRows = 0;
+  for (const u3 of unitStatsRows) {
+    const categories = cellMap.get(u3.unit_id) || emptyCategoryMap();
+    let unitHigh = 0;
+    let unitTotal = 0;
+    for (const cat of FIVE_CATEGORIES) {
+      unitHigh += categories[cat].high;
+      unitTotal += categories[cat].total;
+    }
+    const unitAssessedJobs = Number(u3.assessed_jobs) || 0;
+    const unitTotalJobs = Number(u3.total_jobs) || 0;
+    const hasAssessments = unitTotal > 0 || unitAssessedJobs > 0;
+    const unitRow = {
+      unitId: u3.unit_id,
+      unitName: u3.unit_name,
+      complexId: u3.complex_id,
+      complexName: u3.complex_name,
+      totalJobs: unitTotalJobs,
+      assessedJobs: unitAssessedJobs,
+      hasAssessments,
+      categories,
+      totalHigh: unitHigh,
+      totalFactors: unitTotal
+    };
+    totalUnits += 1;
+    if (hasAssessments) assessedUnitsCount += 1;
+    else unassessedUnitsCount += 1;
+    totalJobs += unitTotalJobs;
+    assessedJobs += unitAssessedJobs;
+    totalRiskRows += unitTotal;
+    totalHighRows += unitHigh;
+    const grp = complexBucket.get(u3.complex_id);
+    if (grp) {
+      grp.totalUnits += 1;
+      if (hasAssessments) grp.assessedUnitsCount += 1;
+      else grp.unassessedUnitsCount += 1;
+      grp.totalJobs += unitTotalJobs;
+      grp.assessedJobs += unitAssessedJobs;
+      grp.totalHigh += unitHigh;
+      grp.totalFactors += unitTotal;
+      if (hasAssessments) grp.hasAssessments = true;
+      for (const cat of FIVE_CATEGORIES) {
+        grp.categories[cat].high += categories[cat].high;
+        grp.categories[cat].total += categories[cat].total;
+      }
+      grp.units.push(unitRow);
+    }
+  }
+  const complexes = Array.from(complexBucket.values()).map((c4) => {
+    c4.units.sort((a3, b4) => {
+      if (a3.hasAssessments !== b4.hasAssessments) return a3.hasAssessments ? -1 : 1;
+      if (b4.totalHigh !== a3.totalHigh) return b4.totalHigh - a3.totalHigh;
+      if (b4.totalFactors !== a3.totalFactors) return b4.totalFactors - a3.totalFactors;
+      return a3.unitName.localeCompare(b4.unitName, "fa");
+    });
+    return c4;
+  }).sort((a3, b4) => {
+    if (a3.hasAssessments !== b4.hasAssessments) return a3.hasAssessments ? -1 : 1;
+    if (b4.totalHigh !== a3.totalHigh) return b4.totalHigh - a3.totalHigh;
+    return a3.complexName.localeCompare(b4.complexName, "fa");
+  });
+  const queryDurationMs = Math.round((performance.now() - startedAt) * 100) / 100;
+  return {
+    complexes,
+    summary: {
+      totalComplexes: complexes.length,
+      totalUnits,
+      assessedUnitsCount,
+      unassessedUnitsCount,
+      totalJobs,
+      assessedJobs,
+      totalRiskRows,
+      totalHighRows,
+      unmappedCategoriesCount: Number(unmappedRows[0]?.cnt ?? 0),
+      queryDurationMs
+    }
+  };
+}
+async function getTopPriorityRiskRows(limit = 10, method = "simple") {
+  await ensureReady();
+  const safeLimit = Math.min(25, Math.max(1, Number(limit) || 10));
+  const activeMethod = method === "mcdm" ? "mcdm" : "simple";
+  const orderSql = getTopPrioritySqlOrderClause("fr");
+  const rows = await executeSql(
+    `
+    SELECT
+      fr.factor_result_id,
+      fr.job_id,
+      fr.job_title,
+      fr.unit_id,
+      fr.unit_name,
+      fr.complex_id,
+      fr.complex_name,
+      fr.category,
+      fr.factor_key,
+      fr.factor_name,
+      fr.initial_er,
+      fr.initial_hr,
+      fr.initial_score,
+      fr.initial_level_rank,
+      fr.initial_level_fa,
+      fr.worker_count,
+      fr.measured_value,
+      fr.measured_text,
+      fr.oel,
+      fr.unit_of_measure,
+      fr.exposure_to_oel_ratio,
+      fr.hazard_code,
+      COALESCE(act.actions_count, 0)::int AS actions_count,
+      act.latest_status_code
+    FROM vw_fact_risk fr
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count,
+        MAX(fal.status_code) FILTER (WHERE fal.status_code <> 'rejected') AS latest_status_code
+      FROM vw_factor_action_links fal
+      WHERE fal.factor_result_id = fr.factor_result_id
+    ) act ON TRUE
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM vw_factor_action_links fal
+      WHERE fal.factor_result_id = fr.factor_result_id
+        AND fal.status_code IN ('approved', 'in_progress')
+    )
+    ORDER BY ${orderSql}
+    ${activeMethod === "simple" ? "LIMIT $1" : "LIMIT 1500"};
+    `,
+    activeMethod === "simple" ? [safeLimit] : []
+  );
+  if (activeMethod === "simple") {
+    return {
+      items: rows.map(mapRiskRowItem),
+      sortCriteriaLabel: TOP_PRIORITY_SORT_LABEL_FA,
+      method: "simple"
+    };
+  }
+  const weightRows = await executeSql(`
+    SELECT criterion_key, weight FROM mcdm_weight;
+  `);
+  const rawWeights = {};
+  for (const wr2 of weightRows) {
+    rawWeights[wr2.criterion_key] = Number(wr2.weight);
+  }
+  const normalizedWeights = normalizeMcdmWeights(rawWeights);
+  const mappedWithHazard = rows.map((r2) => ({
+    ...mapRiskRowItem(r2),
+    hazardCode: r2.hazard_code
+  }));
+  const mcdmRanked = rankPriorityRiskRowsMcdm(mappedWithHazard, normalizedWeights).slice(0, safeLimit).map(({ hazardCode: _hc, ...rest }) => rest);
+  return {
+    items: mcdmRanked,
+    sortCriteriaLabel: TOP_PRIORITY_MCDM_LABEL_FA,
+    method: "mcdm"
+  };
+}
+async function listAgentRiskGroups(filters) {
+  await ensureReady();
+  const page = Math.max(1, Number(filters.page) || 1);
+  const pageSize = Math.min(50, Math.max(5, Number(filters.pageSize) || 15));
+  const offset = (page - 1) * pageSize;
+  const { clause, params } = buildAgentRiskWhereClause(filters, "fr");
+  const limitParamIdx = params.length + 1;
+  const offsetParamIdx = params.length + 2;
+  const [countRows, groupRows] = await Promise.all([
+    executeSql(
+      `
+      WITH filtered AS (
+        SELECT fr.factor_name, fr.category
+        FROM vw_fact_risk fr
+        ${clause}
+      )
+      SELECT
+        (SELECT COUNT(*) FROM (SELECT DISTINCT factor_name, category FROM filtered) g)::int AS total_groups,
+        COUNT(*)::int AS total_rows
+      FROM filtered;
+      `,
+      params
+    ),
+    executeSql(
+      `
+      SELECT
+        fr.factor_name,
+        fr.category,
+        COUNT(*)::int AS total_count,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4)::int AS high_count,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank = 3)::int AS moderate_count,
+        COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count
+      FROM vw_fact_risk fr
+      LEFT JOIN vw_factor_action_links fal ON fal.factor_result_id = fr.factor_result_id
+      ${clause}
+      GROUP BY fr.factor_name, fr.category
+      ORDER BY
+        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) DESC,
+        COUNT(*) DESC,
+        fr.factor_name ASC
+      LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx};
+      `,
+      [...params, pageSize, offset]
+    )
+  ]);
+  const totalGroups = Number(countRows[0]?.total_groups ?? 0);
+  const totalMatchingRows = Number(countRows[0]?.total_rows ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalGroups / pageSize));
+  const groups = groupRows.map((g6) => {
+    const category = toFiveCategory(g6.category);
+    const actionsCount = Number(g6.actions_count) || 0;
+    return {
+      factorName: g6.factor_name,
+      category,
+      categoryLabelFa: CATEGORY_LABEL_FA2[category],
+      totalCount: Number(g6.total_count) || 0,
+      highCount: Number(g6.high_count) || 0,
+      moderateCount: Number(g6.moderate_count) || 0,
+      hasAction: actionsCount > 0,
+      actionsCount
+    };
+  });
+  return {
+    groups,
+    totalGroups,
+    totalMatchingRows,
+    page,
+    pageSize,
+    totalPages
+  };
+}
+async function listAgentGroupRiskRows(params) {
+  await ensureReady();
+  const page = Math.max(1, Number(params.page) || 1);
+  const pageSize = Math.min(50, Math.max(5, Number(params.pageSize) || 10));
+  const offset = (page - 1) * pageSize;
+  const baseWhere = buildAgentRiskWhereClause(params, "fr");
+  const conds = baseWhere.clause ? [baseWhere.clause.replace(/^WHERE\s+/i, "")] : [];
+  const sqlParams = [...baseWhere.params];
+  let idx = sqlParams.length + 1;
+  conds.push(`fr.factor_name = $${idx++}`);
+  sqlParams.push(params.factorName);
+  if (params.category && params.category !== "all") {
+    conds.push(`fr.category = $${idx++}`);
+    sqlParams.push(params.category);
+  }
+  const whereSql = `WHERE ${conds.join(" AND ")}`;
+  const orderSql = getTopPrioritySqlOrderClause("fr");
+  const [summaryRows, pagedRows] = await Promise.all([
+    executeSql(
+      `
+      SELECT
+        COUNT(*)::int AS total_rows,
+        COUNT(DISTINCT fr.unit_id)::int AS distinct_units,
+        MIN(fr.unit_id) AS single_unit_id,
+        MIN(fr.unit_name) AS single_unit_name,
+        COUNT(DISTINCT fr.complex_id)::int AS distinct_complexes,
+        MIN(fr.complex_id) AS single_complex_id,
+        MIN(fr.complex_name) AS single_complex_name
+      FROM vw_fact_risk fr
+      ${whereSql};
+      `,
+      sqlParams
+    ),
+    executeSql(
+      `
+      SELECT
+        fr.factor_result_id,
+        fr.job_id,
+        fr.job_title,
+        fr.unit_id,
+        fr.unit_name,
+        fr.complex_id,
+        fr.complex_name,
+        fr.category,
+        fr.factor_key,
+        fr.factor_name,
+        fr.initial_er,
+        fr.initial_hr,
+        fr.initial_score,
+        fr.initial_level_rank,
+        fr.initial_level_fa,
+        fr.worker_count,
+        fr.measured_value,
+        fr.measured_text,
+        fr.oel,
+        fr.unit_of_measure,
+        fr.exposure_to_oel_ratio,
+        COALESCE(act.actions_count, 0)::int AS actions_count,
+        act.latest_status_code
+      FROM vw_fact_risk fr
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count,
+          MAX(fal.status_code) FILTER (WHERE fal.status_code <> 'rejected') AS latest_status_code
+        FROM vw_factor_action_links fal
+        WHERE fal.factor_result_id = fr.factor_result_id
+      ) act ON TRUE
+      ${whereSql}
+      ORDER BY ${orderSql}
+      LIMIT $${idx} OFFSET $${idx + 1};
+      `,
+      [...sqlParams, pageSize, offset]
+    )
+  ]);
+  const totalRows = Number(summaryRows[0]?.total_rows ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+  const distinctUnits = Number(summaryRows[0]?.distinct_units ?? 0);
+  const distinctComplexes = Number(summaryRows[0]?.distinct_complexes ?? 0);
+  let suggestedScope = {
+    scopeType: "complex",
+    scopeId: summaryRows[0]?.single_complex_id ?? null,
+    scopeLabel: summaryRows[0]?.single_complex_name ? `\u0645\u062C\u062A\u0645\u0639: ${summaryRows[0].single_complex_name}` : null
+  };
+  if (distinctUnits === 1 && summaryRows[0]?.single_unit_id) {
+    suggestedScope = {
+      scopeType: "unit",
+      scopeId: summaryRows[0].single_unit_id,
+      scopeLabel: `\u0648\u0627\u062D\u062F: ${summaryRows[0].single_unit_name}`
+    };
+  } else if (distinctComplexes > 1) {
+    suggestedScope = {
+      scopeType: "complex",
+      scopeId: summaryRows[0]?.single_complex_id ?? null,
+      scopeLabel: "\u0627\u0642\u062F\u0627\u0645 \u0645\u0634\u062A\u0631\u06A9 \u062F\u0631 \u0633\u0637\u062D \u0645\u062C\u062A\u0645\u0639 / \u0686\u0646\u062F \u0645\u062C\u062A\u0645\u0639"
+    };
+  }
+  return {
+    factorName: params.factorName,
+    category: toFiveCategory(params.category || pagedRows[0]?.category),
+    rows: pagedRows.map(mapRiskRowItem),
+    totalRows,
+    page,
+    pageSize,
+    totalPages,
+    suggestedScope
+  };
+}
+async function resolveFilteredFactorIdsForAgent(params) {
+  await ensureReady();
+  const baseWhere = buildAgentRiskWhereClause(params.filters || {}, "fr");
+  const conds = baseWhere.clause ? [baseWhere.clause.replace(/^WHERE\s+/i, "")] : [];
+  const sqlParams = [...baseWhere.params];
+  let idx = sqlParams.length + 1;
+  conds.push(`fr.factor_name = $${idx++}`);
+  sqlParams.push(params.factorName);
+  if (params.category && params.category !== "all") {
+    conds.push(`fr.category = $${idx++}`);
+    sqlParams.push(params.category);
+  }
+  const rows = await executeSql(
+    `
+    SELECT fr.factor_result_id
+    FROM vw_fact_risk fr
+    WHERE ${conds.join(" AND ")}
+    ORDER BY fr.initial_level_rank DESC, fr.factor_result_id ASC;
+    `,
+    sqlParams
+  );
+  return rows.map((r2) => Number(r2.factor_result_id)).filter((n3) => Number.isInteger(n3) && n3 > 0);
+}
+async function getRiskRowDetail(factorResultId) {
+  await ensureReady();
+  const riskRows = await executeSql(
+    `
+    SELECT
+      fr.factor_result_id,
+      fr.job_id,
+      fr.job_title,
+      fr.unit_id,
+      fr.unit_name,
+      fr.complex_id,
+      fr.complex_name,
+      fr.category,
+      fr.factor_key,
+      fr.factor_name,
+      fr.initial_er,
+      fr.initial_hr,
+      fr.initial_score,
+      fr.initial_level_rank,
+      fr.initial_level_fa,
+      fr.worker_count,
+      fr.measured_value,
+      fr.measured_text,
+      fr.oel,
+      fr.al,
+      fr.unit_of_measure,
+      fr.exposure_to_oel_ratio,
+      fr.shift_hours,
+      fr.seg_code,
+      fr.hazard_code,
+      fr.hazard_group,
+      fr.consequence,
+      fr.recommended_controls,
+      j.existing_controls AS existing_controls_from_job,
+      j.exposure_duration_hours
+    FROM vw_fact_risk fr
+    INNER JOIN exposure_jobs j ON j.id = fr.job_id
+    WHERE fr.factor_result_id = $1
+    LIMIT 1;
+    `,
+    [factorResultId]
+  );
+  if (riskRows.length === 0) return null;
+  const r2 = riskRows[0];
+  const normalizedName = normalizeAgentKeySqlSafe(r2.factor_name);
+  const rawKeySlug = r2.factor_key.includes("::") ? r2.factor_key.split("::").slice(1).join("::") : r2.factor_key;
+  const [passportRows, linkedActionIdRows, violations, allActiveRules] = await Promise.all([
+    executeSql(
+      `
+      SELECT
+        COALESCE(a.title, '\u0641\u0639\u0627\u0644\u06CC\u062A \u0634\u063A\u0644\u06CC') AS activity_title,
+        COALESCE(a.task_type, '\u0631\u0648\u062A\u06CC\u0646') AS task_type,
+        eae.exposure_duration_text AS duration_text,
+        eae.exposure_duration_hours AS duration_hours,
+        eae.existing_controls,
+        eae.required_controls,
+        eae.evaluation_text
+      FROM exposure_activity_exposures eae
+      LEFT JOIN exposure_job_activities a ON a.id = eae.activity_id
+      WHERE eae.job_id = $1
+        AND eae.category::text = $2
+        AND (
+          eae.normalized_agent_name = $3
+          OR eae.agent_name = $4
+          OR eae.catalog_key = $5
+          OR eae.catalog_key = $6
+        )
+      ORDER BY a.title ASC;
+      `,
+      [r2.job_id, r2.category, normalizedName, r2.factor_name, rawKeySlug, r2.factor_key]
+    ),
+    executeSql(
+      `
+      SELECT DISTINCT action_id
+      FROM vw_factor_action_links
+      WHERE factor_result_id = $1;
+      `,
+      [factorResultId]
+    ),
+    evaluateRulesForRiskRowFromDb(factorResultId),
+    loadActiveControlRulesFromDb()
+  ]);
+  const linkedActions = [];
+  for (const ar of linkedActionIdRows) {
+    const item = await hydrateActionItem(ar.action_id);
+    if (item) linkedActions.push(item);
+  }
+  const applicableRules = allActiveRules.filter(
+    (rule) => rule.appliesTo === "all" || rule.appliesTo === r2.category
+  );
+  const nonRejectedActionsCount = linkedActions.filter(
+    (a3) => (a3.statusCode || "proposed") !== "rejected"
+  ).length;
+  const latestNonRejected = linkedActions.find((a3) => (a3.statusCode || "proposed") !== "rejected");
+  const baseItem = mapRiskRowItem({
+    ...r2,
+    actions_count: nonRejectedActionsCount,
+    latest_status_code: latestNonRejected?.statusCode || null
+  });
+  const firstDuration = passportRows.find((p6) => p6.duration_text || p6.duration_hours !== null);
+  const exposureDurationText = firstDuration?.duration_text || (firstDuration?.duration_hours !== null && firstDuration?.duration_hours !== void 0 ? `${firstDuration.duration_hours} \u0633\u0627\u0639\u062A` : null) || r2.exposure_duration_hours || r2.shift_hours || null;
+  return {
+    riskRow: {
+      ...baseItem,
+      al: r2.al !== null && r2.al !== void 0 ? Number(r2.al) : null,
+      shiftHours: r2.shift_hours,
+      segCode: r2.seg_code,
+      exposureDurationText,
+      hazardCode: r2.hazard_code,
+      hazardGroup: r2.hazard_group,
+      consequence: r2.consequence,
+      recommendedControls: r2.recommended_controls,
+      existingControlsFromJob: r2.existing_controls_from_job
+    },
+    passportControls: passportRows.map((p6) => ({
+      activityTitle: p6.activity_title,
+      taskType: p6.task_type,
+      durationText: p6.duration_text || (p6.duration_hours !== null && p6.duration_hours !== void 0 ? `${p6.duration_hours} \u0633\u0627\u0639\u062A` : null),
+      existingControls: p6.existing_controls,
+      requiredControls: p6.required_controls,
+      evaluationText: p6.evaluation_text
+    })),
+    ruleEvaluation: {
+      violations,
+      applicableRules
+    },
+    linkedActions
+  };
+}
+
+// src/server/correctiveActionsService.ts
 var CorrectiveActionWorkflowError = class extends Error {
   constructor(message, statusCode = 400, options = {}) {
     super(message);
@@ -68212,7 +68901,7 @@ var CorrectiveActionWorkflowError = class extends Error {
     this.violations = options.violations;
   }
 };
-async function ensureReady() {
+async function ensureReady2() {
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
@@ -68223,7 +68912,7 @@ function sanitizeActorRole(rawRole) {
   return clean;
 }
 async function recordAuditLog(params) {
-  await ensureReady();
+  await ensureReady2();
   const rows = await executeSql(
     `
     INSERT INTO audit_log (entity, entity_id, action, actor_role, before_json, after_json, origin)
@@ -68492,7 +69181,7 @@ async function hydrateActionItem(id) {
   };
 }
 async function listCorrectiveActionsWithDetails() {
-  await ensureReady();
+  await ensureReady2();
   const rows = await executeSql(
     `SELECT id FROM corrective_actions ORDER BY created_at DESC, id DESC;`
   );
@@ -68536,7 +69225,7 @@ async function resolveValidFactorIdsAndJobs(factorIdsRaw, jobIdsRaw) {
   return { factorLinks, extraJobIds };
 }
 async function createCorrectiveActionWorkflow(params) {
-  await ensureReady();
+  await ensureReady2();
   const { payload, actorRole } = params;
   const title = (payload.title || "").trim();
   const hazardSource = (payload.hazardSource || "").trim();
@@ -68705,7 +69394,7 @@ async function createCorrectiveActionWorkflow(params) {
   return hydrated;
 }
 async function updateCorrectiveActionWorkflow(params) {
-  await ensureReady();
+  await ensureReady2();
   const { id, payload, actorRole } = params;
   const existingRow = await getActionRowById(id);
   if (!existingRow) {
@@ -68930,7 +69619,7 @@ async function updateCorrectiveActionWorkflow(params) {
   return hydrated;
 }
 async function recordResidualRiskForAction(params) {
-  await ensureReady();
+  await ensureReady2();
   const { actionId, er, hr: hr2, source, notes, actorRole } = params;
   const existingAction = await getActionRowById(actionId);
   if (!existingAction) {
@@ -69033,7 +69722,7 @@ async function recordResidualRiskForAction(params) {
   };
 }
 async function deleteCorrectiveActionWorkflow(params) {
-  await ensureReady();
+  await ensureReady2();
   const existing = await getActionRowById(params.id);
   if (!existing) {
     throw new CorrectiveActionWorkflowError("\u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.", 404);
@@ -69056,7 +69745,7 @@ async function deleteCorrectiveActionWorkflow(params) {
   });
 }
 async function listControlRules() {
-  await ensureReady();
+  await ensureReady2();
   const rows = await executeSql(`
     SELECT id, code, title, condition_json, message_fa, kind, applies_to, is_active, created_at, updated_at
     FROM control_rule
@@ -69076,7 +69765,7 @@ async function listControlRules() {
   }));
 }
 async function updateControlRule(params) {
-  await ensureReady();
+  await ensureReady2();
   const existingRows = await executeSql(`SELECT * FROM control_rule WHERE id = $1 LIMIT 1;`, [params.id]);
   if (existingRows.length === 0) {
     throw new CorrectiveActionWorkflowError("\u0642\u0627\u0639\u062F\u0647 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.", 404);
@@ -69131,7 +69820,7 @@ async function updateControlRule(params) {
   };
 }
 async function listRiskRowsForLinking(params = {}) {
-  await ensureReady();
+  await ensureReady2();
   const limit = Math.min(200, Math.max(10, Number(params.limit) || 100));
   const searchClean = (params.search || "").trim();
   const sqlParams = [];
@@ -69192,7 +69881,7 @@ async function listRiskRowsForLinking(params = {}) {
   };
 }
 async function listAuditLogs(params = {}) {
-  await ensureReady();
+  await ensureReady2();
   const conds = [];
   const sqlParams = [];
   let idx = 1;
@@ -69230,687 +69919,7 @@ async function listAuditLogs(params = {}) {
   }));
 }
 
-// src/server/correctiveActionsPhaseBService.ts
-var TOP_PRIORITY_MCDM_LABEL_FA = "\u0627\u0648\u0644\u0648\u06CC\u062A\u200C\u0628\u0646\u062F\u06CC \u0686\u0646\u062F\u0645\u0639\u06CC\u0627\u0631\u0647 (MCDM: \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9\u060C \u0633\u0644\u0633\u0644\u0647\u200C\u0645\u0631\u0627\u062A\u0628 \u06A9\u0646\u062A\u0631\u0644\u060C \u0627\u0641\u0631\u0627\u062F \u062F\u0631 \u0645\u0639\u0631\u0636\u060C \u0627\u0645\u06A9\u0627\u0646\u200C\u067E\u0630\u06CC\u0631\u06CC\u060C \u0633\u0631\u0639\u062A \u0648 \u0647\u0632\u06CC\u0646\u0647)";
-var FIVE_CATEGORIES = [
-  "physical",
-  "chemical",
-  "ergonomic",
-  "biological",
-  "psychosocial"
-];
-var CATEGORY_LABEL_FA2 = {
-  physical: "\u0641\u06CC\u0632\u06CC\u06A9\u06CC",
-  chemical: "\u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC",
-  ergonomic: "\u0627\u0631\u06AF\u0648\u0646\u0648\u0645\u06CC\u06A9",
-  biological: "\u0632\u06CC\u0633\u062A\u06CC",
-  psychosocial: "\u0631\u0648\u0627\u0646\u06CC"
-};
-function toFiveCategory(raw) {
-  if (raw === "physical" || raw === "chemical" || raw === "ergonomic" || raw === "biological" || raw === "psychosocial") {
-    return raw;
-  }
-  return "physical";
-}
-function emptyCategoryMap() {
-  return {
-    physical: { high: 0, total: 0 },
-    chemical: { high: 0, total: 0 },
-    ergonomic: { high: 0, total: 0 },
-    biological: { high: 0, total: 0 },
-    psychosocial: { high: 0, total: 0 }
-  };
-}
-function normalizeAgentKeySqlSafe(name2) {
-  return name2.replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-}
-async function ensureReady2() {
-  await initLocalPostgresDatabase();
-  await waitForPendingPostgresSync();
-  await ensureRelationalCohraSchema();
-}
-function buildAgentRiskWhereClause(filters, alias = "fr") {
-  const p6 = alias ? `${alias}.` : "";
-  const conds = [];
-  const params = [];
-  let idx = 1;
-  if (filters.category && filters.category !== "all") {
-    conds.push(`${p6}category = $${idx++}`);
-    params.push(filters.category);
-  }
-  if (filters.riskLevel === "high") {
-    conds.push(`${p6}initial_level_rank = 4`);
-  } else if (filters.riskLevel === "moderate") {
-    conds.push(`${p6}initial_level_rank = 3`);
-  }
-  if (filters.complexId) {
-    conds.push(`${p6}complex_id = $${idx++}`);
-    params.push(filters.complexId);
-  }
-  if (filters.unitId) {
-    conds.push(`${p6}unit_id = $${idx++}`);
-    params.push(filters.unitId);
-  }
-  if (filters.withoutActionOnly) {
-    conds.push(
-      `NOT EXISTS (SELECT 1 FROM vw_factor_action_links fal WHERE fal.factor_result_id = ${p6}factor_result_id AND fal.status_code <> 'rejected')`
-    );
-  }
-  const searchClean = (filters.search || "").trim();
-  if (searchClean) {
-    conds.push(
-      `(${p6}factor_name ILIKE $${idx} OR ${p6}job_title ILIKE $${idx} OR ${p6}unit_name ILIKE $${idx} OR ${p6}complex_name ILIKE $${idx})`
-    );
-    params.push(`%${searchClean}%`);
-    idx++;
-  }
-  return {
-    clause: conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : "",
-    params
-  };
-}
-function mapRiskRowItem(r2) {
-  const category = toFiveCategory(r2.category);
-  const actionsCount = Number(r2.actions_count ?? 0);
-  return {
-    factorResultId: Number(r2.factor_result_id),
-    jobId: r2.job_id,
-    jobTitle: r2.job_title,
-    unitId: r2.unit_id,
-    unitName: r2.unit_name,
-    complexId: r2.complex_id,
-    complexName: r2.complex_name,
-    category,
-    categoryLabelFa: CATEGORY_LABEL_FA2[category],
-    factorKey: r2.factor_key,
-    factorName: r2.factor_name,
-    initialEr: r2.initial_er !== null && r2.initial_er !== void 0 ? Number(r2.initial_er) : null,
-    initialHr: r2.initial_hr !== null && r2.initial_hr !== void 0 ? Number(r2.initial_hr) : null,
-    initialScore: r2.initial_score !== null && r2.initial_score !== void 0 ? Number(r2.initial_score) : null,
-    initialLevelRank: Number(r2.initial_level_rank) || 1,
-    initialLevelFa: r2.initial_level_fa,
-    workerCount: Number(r2.worker_count) || 1,
-    measuredValue: r2.measured_value !== null && r2.measured_value !== void 0 ? Number(r2.measured_value) : null,
-    measuredText: r2.measured_text,
-    oel: r2.oel !== null && r2.oel !== void 0 ? Number(r2.oel) : null,
-    unitOfMeasure: r2.unit_of_measure,
-    exposureToOelRatio: r2.exposure_to_oel_ratio !== null && r2.exposure_to_oel_ratio !== void 0 ? Number(r2.exposure_to_oel_ratio) : null,
-    hasAction: actionsCount > 0,
-    actionsCount,
-    latestActionStatusCode: r2.latest_status_code ? normalizeActionStatusCode(r2.latest_status_code, null) : null
-  };
-}
-async function getRiskMapData() {
-  await ensureReady2();
-  const startedAt = performance.now();
-  const [complexRows, unitStatsRows, catAggRows, unmappedRows] = await Promise.all([
-    executeSql(`
-      SELECT id, name, theme_color
-      FROM exposure_complexes
-      ORDER BY name ASC;
-    `),
-    executeSql(`
-      SELECT
-        u.id AS unit_id,
-        u.name AS unit_name,
-        c.id AS complex_id,
-        c.name AS complex_name,
-        COUNT(DISTINCT j.id)::int AS total_jobs,
-        COUNT(DISTINCT fr.job_id)::int AS assessed_jobs
-      FROM exposure_units u
-      INNER JOIN exposure_complexes c ON c.id = u.complex_id
-      LEFT JOIN exposure_jobs j ON j.unit_id = u.id
-      LEFT JOIN vw_fact_risk fr ON fr.job_id = j.id
-      GROUP BY u.id, u.name, c.id, c.name
-      ORDER BY c.name ASC, u.name ASC;
-    `),
-    executeSql(`
-      SELECT
-        unit_id,
-        category,
-        COUNT(*) FILTER (WHERE initial_level_rank = 4)::int AS high_count,
-        COUNT(*)::int AS total_count
-      FROM vw_fact_risk
-      GROUP BY unit_id, category;
-    `),
-    executeSql(`
-      SELECT COUNT(*)::int AS cnt
-      FROM vw_fact_risk
-      WHERE category IS NULL
-         OR category NOT IN ('physical', 'chemical', 'ergonomic', 'biological', 'psychosocial');
-    `)
-  ]);
-  const cellMap = /* @__PURE__ */ new Map();
-  for (const r2 of catAggRows) {
-    if (!r2.unit_id) continue;
-    let mapForUnit = cellMap.get(r2.unit_id);
-    if (!mapForUnit) {
-      mapForUnit = emptyCategoryMap();
-      cellMap.set(r2.unit_id, mapForUnit);
-    }
-    const cat = toFiveCategory(r2.category);
-    mapForUnit[cat] = {
-      high: Number(r2.high_count) || 0,
-      total: Number(r2.total_count) || 0
-    };
-  }
-  const complexBucket = /* @__PURE__ */ new Map();
-  for (const c4 of complexRows) {
-    complexBucket.set(c4.id, {
-      complexId: c4.id,
-      complexName: c4.name,
-      themeColor: c4.theme_color || "teal",
-      totalUnits: 0,
-      assessedUnitsCount: 0,
-      unassessedUnitsCount: 0,
-      totalJobs: 0,
-      assessedJobs: 0,
-      hasAssessments: false,
-      categories: emptyCategoryMap(),
-      totalHigh: 0,
-      totalFactors: 0,
-      units: []
-    });
-  }
-  let totalUnits = 0;
-  let assessedUnitsCount = 0;
-  let unassessedUnitsCount = 0;
-  let totalJobs = 0;
-  let assessedJobs = 0;
-  let totalRiskRows = 0;
-  let totalHighRows = 0;
-  for (const u3 of unitStatsRows) {
-    const categories = cellMap.get(u3.unit_id) || emptyCategoryMap();
-    let unitHigh = 0;
-    let unitTotal = 0;
-    for (const cat of FIVE_CATEGORIES) {
-      unitHigh += categories[cat].high;
-      unitTotal += categories[cat].total;
-    }
-    const unitAssessedJobs = Number(u3.assessed_jobs) || 0;
-    const unitTotalJobs = Number(u3.total_jobs) || 0;
-    const hasAssessments = unitTotal > 0 || unitAssessedJobs > 0;
-    const unitRow = {
-      unitId: u3.unit_id,
-      unitName: u3.unit_name,
-      complexId: u3.complex_id,
-      complexName: u3.complex_name,
-      totalJobs: unitTotalJobs,
-      assessedJobs: unitAssessedJobs,
-      hasAssessments,
-      categories,
-      totalHigh: unitHigh,
-      totalFactors: unitTotal
-    };
-    totalUnits += 1;
-    if (hasAssessments) assessedUnitsCount += 1;
-    else unassessedUnitsCount += 1;
-    totalJobs += unitTotalJobs;
-    assessedJobs += unitAssessedJobs;
-    totalRiskRows += unitTotal;
-    totalHighRows += unitHigh;
-    const grp = complexBucket.get(u3.complex_id);
-    if (grp) {
-      grp.totalUnits += 1;
-      if (hasAssessments) grp.assessedUnitsCount += 1;
-      else grp.unassessedUnitsCount += 1;
-      grp.totalJobs += unitTotalJobs;
-      grp.assessedJobs += unitAssessedJobs;
-      grp.totalHigh += unitHigh;
-      grp.totalFactors += unitTotal;
-      if (hasAssessments) grp.hasAssessments = true;
-      for (const cat of FIVE_CATEGORIES) {
-        grp.categories[cat].high += categories[cat].high;
-        grp.categories[cat].total += categories[cat].total;
-      }
-      grp.units.push(unitRow);
-    }
-  }
-  const complexes = Array.from(complexBucket.values()).map((c4) => {
-    c4.units.sort((a3, b4) => {
-      if (a3.hasAssessments !== b4.hasAssessments) return a3.hasAssessments ? -1 : 1;
-      if (b4.totalHigh !== a3.totalHigh) return b4.totalHigh - a3.totalHigh;
-      if (b4.totalFactors !== a3.totalFactors) return b4.totalFactors - a3.totalFactors;
-      return a3.unitName.localeCompare(b4.unitName, "fa");
-    });
-    return c4;
-  }).sort((a3, b4) => {
-    if (a3.hasAssessments !== b4.hasAssessments) return a3.hasAssessments ? -1 : 1;
-    if (b4.totalHigh !== a3.totalHigh) return b4.totalHigh - a3.totalHigh;
-    return a3.complexName.localeCompare(b4.complexName, "fa");
-  });
-  const queryDurationMs = Math.round((performance.now() - startedAt) * 100) / 100;
-  return {
-    complexes,
-    summary: {
-      totalComplexes: complexes.length,
-      totalUnits,
-      assessedUnitsCount,
-      unassessedUnitsCount,
-      totalJobs,
-      assessedJobs,
-      totalRiskRows,
-      totalHighRows,
-      unmappedCategoriesCount: Number(unmappedRows[0]?.cnt ?? 0),
-      queryDurationMs
-    }
-  };
-}
-async function getTopPriorityRiskRows(limit = 10, method = "simple") {
-  await ensureReady2();
-  const safeLimit = Math.min(25, Math.max(1, Number(limit) || 10));
-  const activeMethod = method === "mcdm" ? "mcdm" : "simple";
-  const orderSql = getTopPrioritySqlOrderClause("fr");
-  const rows = await executeSql(
-    `
-    SELECT
-      fr.factor_result_id,
-      fr.job_id,
-      fr.job_title,
-      fr.unit_id,
-      fr.unit_name,
-      fr.complex_id,
-      fr.complex_name,
-      fr.category,
-      fr.factor_key,
-      fr.factor_name,
-      fr.initial_er,
-      fr.initial_hr,
-      fr.initial_score,
-      fr.initial_level_rank,
-      fr.initial_level_fa,
-      fr.worker_count,
-      fr.measured_value,
-      fr.measured_text,
-      fr.oel,
-      fr.unit_of_measure,
-      fr.exposure_to_oel_ratio,
-      fr.hazard_code,
-      COALESCE(act.actions_count, 0)::int AS actions_count,
-      act.latest_status_code
-    FROM vw_fact_risk fr
-    LEFT JOIN LATERAL (
-      SELECT
-        COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count,
-        MAX(fal.status_code) FILTER (WHERE fal.status_code <> 'rejected') AS latest_status_code
-      FROM vw_factor_action_links fal
-      WHERE fal.factor_result_id = fr.factor_result_id
-    ) act ON TRUE
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM vw_factor_action_links fal
-      WHERE fal.factor_result_id = fr.factor_result_id
-        AND fal.status_code IN ('approved', 'in_progress')
-    )
-    ORDER BY ${orderSql}
-    ${activeMethod === "simple" ? "LIMIT $1" : "LIMIT 1500"};
-    `,
-    activeMethod === "simple" ? [safeLimit] : []
-  );
-  if (activeMethod === "simple") {
-    return {
-      items: rows.map(mapRiskRowItem),
-      sortCriteriaLabel: TOP_PRIORITY_SORT_LABEL_FA,
-      method: "simple"
-    };
-  }
-  const weightRows = await executeSql(`
-    SELECT criterion_key, weight FROM mcdm_weight;
-  `);
-  const rawWeights = {};
-  for (const wr2 of weightRows) {
-    rawWeights[wr2.criterion_key] = Number(wr2.weight);
-  }
-  const normalizedWeights = normalizeMcdmWeights(rawWeights);
-  const mappedWithHazard = rows.map((r2) => ({
-    ...mapRiskRowItem(r2),
-    hazardCode: r2.hazard_code
-  }));
-  const mcdmRanked = rankPriorityRiskRowsMcdm(mappedWithHazard, normalizedWeights).slice(0, safeLimit).map(({ hazardCode: _hc, ...rest }) => rest);
-  return {
-    items: mcdmRanked,
-    sortCriteriaLabel: TOP_PRIORITY_MCDM_LABEL_FA,
-    method: "mcdm"
-  };
-}
-async function listAgentRiskGroups(filters) {
-  await ensureReady2();
-  const page = Math.max(1, Number(filters.page) || 1);
-  const pageSize = Math.min(50, Math.max(5, Number(filters.pageSize) || 15));
-  const offset = (page - 1) * pageSize;
-  const { clause, params } = buildAgentRiskWhereClause(filters, "fr");
-  const limitParamIdx = params.length + 1;
-  const offsetParamIdx = params.length + 2;
-  const [countRows, groupRows] = await Promise.all([
-    executeSql(
-      `
-      WITH filtered AS (
-        SELECT fr.factor_name, fr.category
-        FROM vw_fact_risk fr
-        ${clause}
-      )
-      SELECT
-        (SELECT COUNT(*) FROM (SELECT DISTINCT factor_name, category FROM filtered) g)::int AS total_groups,
-        COUNT(*)::int AS total_rows
-      FROM filtered;
-      `,
-      params
-    ),
-    executeSql(
-      `
-      SELECT
-        fr.factor_name,
-        fr.category,
-        COUNT(*)::int AS total_count,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4)::int AS high_count,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 3)::int AS moderate_count,
-        COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count
-      FROM vw_fact_risk fr
-      LEFT JOIN vw_factor_action_links fal ON fal.factor_result_id = fr.factor_result_id
-      ${clause}
-      GROUP BY fr.factor_name, fr.category
-      ORDER BY
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) DESC,
-        COUNT(*) DESC,
-        fr.factor_name ASC
-      LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx};
-      `,
-      [...params, pageSize, offset]
-    )
-  ]);
-  const totalGroups = Number(countRows[0]?.total_groups ?? 0);
-  const totalMatchingRows = Number(countRows[0]?.total_rows ?? 0);
-  const totalPages = Math.max(1, Math.ceil(totalGroups / pageSize));
-  const groups = groupRows.map((g6) => {
-    const category = toFiveCategory(g6.category);
-    const actionsCount = Number(g6.actions_count) || 0;
-    return {
-      factorName: g6.factor_name,
-      category,
-      categoryLabelFa: CATEGORY_LABEL_FA2[category],
-      totalCount: Number(g6.total_count) || 0,
-      highCount: Number(g6.high_count) || 0,
-      moderateCount: Number(g6.moderate_count) || 0,
-      hasAction: actionsCount > 0,
-      actionsCount
-    };
-  });
-  return {
-    groups,
-    totalGroups,
-    totalMatchingRows,
-    page,
-    pageSize,
-    totalPages
-  };
-}
-async function listAgentGroupRiskRows(params) {
-  await ensureReady2();
-  const page = Math.max(1, Number(params.page) || 1);
-  const pageSize = Math.min(50, Math.max(5, Number(params.pageSize) || 10));
-  const offset = (page - 1) * pageSize;
-  const baseWhere = buildAgentRiskWhereClause(params, "fr");
-  const conds = baseWhere.clause ? [baseWhere.clause.replace(/^WHERE\s+/i, "")] : [];
-  const sqlParams = [...baseWhere.params];
-  let idx = sqlParams.length + 1;
-  conds.push(`fr.factor_name = $${idx++}`);
-  sqlParams.push(params.factorName);
-  if (params.category && params.category !== "all") {
-    conds.push(`fr.category = $${idx++}`);
-    sqlParams.push(params.category);
-  }
-  const whereSql = `WHERE ${conds.join(" AND ")}`;
-  const orderSql = getTopPrioritySqlOrderClause("fr");
-  const [summaryRows, pagedRows] = await Promise.all([
-    executeSql(
-      `
-      SELECT
-        COUNT(*)::int AS total_rows,
-        COUNT(DISTINCT fr.unit_id)::int AS distinct_units,
-        MIN(fr.unit_id) AS single_unit_id,
-        MIN(fr.unit_name) AS single_unit_name,
-        COUNT(DISTINCT fr.complex_id)::int AS distinct_complexes,
-        MIN(fr.complex_id) AS single_complex_id,
-        MIN(fr.complex_name) AS single_complex_name
-      FROM vw_fact_risk fr
-      ${whereSql};
-      `,
-      sqlParams
-    ),
-    executeSql(
-      `
-      SELECT
-        fr.factor_result_id,
-        fr.job_id,
-        fr.job_title,
-        fr.unit_id,
-        fr.unit_name,
-        fr.complex_id,
-        fr.complex_name,
-        fr.category,
-        fr.factor_key,
-        fr.factor_name,
-        fr.initial_er,
-        fr.initial_hr,
-        fr.initial_score,
-        fr.initial_level_rank,
-        fr.initial_level_fa,
-        fr.worker_count,
-        fr.measured_value,
-        fr.measured_text,
-        fr.oel,
-        fr.unit_of_measure,
-        fr.exposure_to_oel_ratio,
-        COALESCE(act.actions_count, 0)::int AS actions_count,
-        act.latest_status_code
-      FROM vw_fact_risk fr
-      LEFT JOIN LATERAL (
-        SELECT
-          COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count,
-          MAX(fal.status_code) FILTER (WHERE fal.status_code <> 'rejected') AS latest_status_code
-        FROM vw_factor_action_links fal
-        WHERE fal.factor_result_id = fr.factor_result_id
-      ) act ON TRUE
-      ${whereSql}
-      ORDER BY ${orderSql}
-      LIMIT $${idx} OFFSET $${idx + 1};
-      `,
-      [...sqlParams, pageSize, offset]
-    )
-  ]);
-  const totalRows = Number(summaryRows[0]?.total_rows ?? 0);
-  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
-  const distinctUnits = Number(summaryRows[0]?.distinct_units ?? 0);
-  const distinctComplexes = Number(summaryRows[0]?.distinct_complexes ?? 0);
-  let suggestedScope = {
-    scopeType: "complex",
-    scopeId: summaryRows[0]?.single_complex_id ?? null,
-    scopeLabel: summaryRows[0]?.single_complex_name ? `\u0645\u062C\u062A\u0645\u0639: ${summaryRows[0].single_complex_name}` : null
-  };
-  if (distinctUnits === 1 && summaryRows[0]?.single_unit_id) {
-    suggestedScope = {
-      scopeType: "unit",
-      scopeId: summaryRows[0].single_unit_id,
-      scopeLabel: `\u0648\u0627\u062D\u062F: ${summaryRows[0].single_unit_name}`
-    };
-  } else if (distinctComplexes > 1) {
-    suggestedScope = {
-      scopeType: "complex",
-      scopeId: summaryRows[0]?.single_complex_id ?? null,
-      scopeLabel: "\u0627\u0642\u062F\u0627\u0645 \u0645\u0634\u062A\u0631\u06A9 \u062F\u0631 \u0633\u0637\u062D \u0645\u062C\u062A\u0645\u0639 / \u0686\u0646\u062F \u0645\u062C\u062A\u0645\u0639"
-    };
-  }
-  return {
-    factorName: params.factorName,
-    category: toFiveCategory(params.category || pagedRows[0]?.category),
-    rows: pagedRows.map(mapRiskRowItem),
-    totalRows,
-    page,
-    pageSize,
-    totalPages,
-    suggestedScope
-  };
-}
-async function resolveFilteredFactorIdsForAgent(params) {
-  await ensureReady2();
-  const baseWhere = buildAgentRiskWhereClause(params.filters || {}, "fr");
-  const conds = baseWhere.clause ? [baseWhere.clause.replace(/^WHERE\s+/i, "")] : [];
-  const sqlParams = [...baseWhere.params];
-  let idx = sqlParams.length + 1;
-  conds.push(`fr.factor_name = $${idx++}`);
-  sqlParams.push(params.factorName);
-  if (params.category && params.category !== "all") {
-    conds.push(`fr.category = $${idx++}`);
-    sqlParams.push(params.category);
-  }
-  const rows = await executeSql(
-    `
-    SELECT fr.factor_result_id
-    FROM vw_fact_risk fr
-    WHERE ${conds.join(" AND ")}
-    ORDER BY fr.initial_level_rank DESC, fr.factor_result_id ASC;
-    `,
-    sqlParams
-  );
-  return rows.map((r2) => Number(r2.factor_result_id)).filter((n3) => Number.isInteger(n3) && n3 > 0);
-}
-async function getRiskRowDetail(factorResultId) {
-  await ensureReady2();
-  const riskRows = await executeSql(
-    `
-    SELECT
-      fr.factor_result_id,
-      fr.job_id,
-      fr.job_title,
-      fr.unit_id,
-      fr.unit_name,
-      fr.complex_id,
-      fr.complex_name,
-      fr.category,
-      fr.factor_key,
-      fr.factor_name,
-      fr.initial_er,
-      fr.initial_hr,
-      fr.initial_score,
-      fr.initial_level_rank,
-      fr.initial_level_fa,
-      fr.worker_count,
-      fr.measured_value,
-      fr.measured_text,
-      fr.oel,
-      fr.al,
-      fr.unit_of_measure,
-      fr.exposure_to_oel_ratio,
-      fr.shift_hours,
-      fr.seg_code,
-      fr.hazard_code,
-      fr.hazard_group,
-      fr.consequence,
-      fr.recommended_controls,
-      j.existing_controls AS existing_controls_from_job,
-      j.exposure_duration_hours
-    FROM vw_fact_risk fr
-    INNER JOIN exposure_jobs j ON j.id = fr.job_id
-    WHERE fr.factor_result_id = $1
-    LIMIT 1;
-    `,
-    [factorResultId]
-  );
-  if (riskRows.length === 0) return null;
-  const r2 = riskRows[0];
-  const normalizedName = normalizeAgentKeySqlSafe(r2.factor_name);
-  const rawKeySlug = r2.factor_key.includes("::") ? r2.factor_key.split("::").slice(1).join("::") : r2.factor_key;
-  const [passportRows, linkedActionIdRows, violations, allActiveRules] = await Promise.all([
-    executeSql(
-      `
-      SELECT
-        COALESCE(a.title, '\u0641\u0639\u0627\u0644\u06CC\u062A \u0634\u063A\u0644\u06CC') AS activity_title,
-        COALESCE(a.task_type, '\u0631\u0648\u062A\u06CC\u0646') AS task_type,
-        eae.exposure_duration_text AS duration_text,
-        eae.exposure_duration_hours AS duration_hours,
-        eae.existing_controls,
-        eae.required_controls,
-        eae.evaluation_text
-      FROM exposure_activity_exposures eae
-      LEFT JOIN exposure_job_activities a ON a.id = eae.activity_id
-      WHERE eae.job_id = $1
-        AND eae.category::text = $2
-        AND (
-          eae.normalized_agent_name = $3
-          OR eae.agent_name = $4
-          OR eae.catalog_key = $5
-          OR eae.catalog_key = $6
-        )
-      ORDER BY a.title ASC;
-      `,
-      [r2.job_id, r2.category, normalizedName, r2.factor_name, rawKeySlug, r2.factor_key]
-    ),
-    executeSql(
-      `
-      SELECT DISTINCT action_id
-      FROM vw_factor_action_links
-      WHERE factor_result_id = $1;
-      `,
-      [factorResultId]
-    ),
-    evaluateRulesForRiskRowFromDb(factorResultId),
-    loadActiveControlRulesFromDb()
-  ]);
-  const linkedActions = [];
-  for (const ar of linkedActionIdRows) {
-    const item = await hydrateActionItem(ar.action_id);
-    if (item) linkedActions.push(item);
-  }
-  const applicableRules = allActiveRules.filter(
-    (rule) => rule.appliesTo === "all" || rule.appliesTo === r2.category
-  );
-  const nonRejectedActionsCount = linkedActions.filter(
-    (a3) => (a3.statusCode || "proposed") !== "rejected"
-  ).length;
-  const latestNonRejected = linkedActions.find((a3) => (a3.statusCode || "proposed") !== "rejected");
-  const baseItem = mapRiskRowItem({
-    ...r2,
-    actions_count: nonRejectedActionsCount,
-    latest_status_code: latestNonRejected?.statusCode || null
-  });
-  const firstDuration = passportRows.find((p6) => p6.duration_text || p6.duration_hours !== null);
-  const exposureDurationText = firstDuration?.duration_text || (firstDuration?.duration_hours !== null && firstDuration?.duration_hours !== void 0 ? `${firstDuration.duration_hours} \u0633\u0627\u0639\u062A` : null) || r2.exposure_duration_hours || r2.shift_hours || null;
-  return {
-    riskRow: {
-      ...baseItem,
-      al: r2.al !== null && r2.al !== void 0 ? Number(r2.al) : null,
-      shiftHours: r2.shift_hours,
-      segCode: r2.seg_code,
-      exposureDurationText,
-      hazardCode: r2.hazard_code,
-      hazardGroup: r2.hazard_group,
-      consequence: r2.consequence,
-      recommendedControls: r2.recommended_controls,
-      existingControlsFromJob: r2.existing_controls_from_job
-    },
-    passportControls: passportRows.map((p6) => ({
-      activityTitle: p6.activity_title,
-      taskType: p6.task_type,
-      durationText: p6.duration_text || (p6.duration_hours !== null && p6.duration_hours !== void 0 ? `${p6.duration_hours} \u0633\u0627\u0639\u062A` : null),
-      existingControls: p6.existing_controls,
-      requiredControls: p6.required_controls,
-      evaluationText: p6.evaluation_text
-    })),
-    ruleEvaluation: {
-      violations,
-      applicableRules
-    },
-    linkedActions
-  };
-}
-
 // src/server/correctiveActionSuggestionsService.ts
-init_db2();
-init_postgresLocal();
-init_relationalCohraSync();
-init_bookIngestor();
-init_correctiveActionRulesEngine();
-import crypto6 from "crypto";
 var OFFLINE_ENGINE_VERSION = "offline-library-rules-fts-v1";
 var ALLOWED_MCDM_WEIGHT_EDITOR_ROLES = /* @__PURE__ */ new Set([
   "admin",
@@ -71883,6 +71892,417 @@ async function rankActionsForAgentGroup(params) {
       initialLevelRank: built.ctx.initialLevelRank
     }
   );
+}
+
+// src/server/homeSummaryService.ts
+var HOME_SUMMARY_CACHE_TTL_MS = 6e4;
+var cachedHomeSummary = null;
+function invalidateHomeSummaryCache() {
+  cachedHomeSummary = null;
+}
+function toNum2(value, fallback = 0) {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+}
+function distributeIntegerPercentages(counts) {
+  const total = counts.reduce((acc, n3) => acc + Math.max(0, n3), 0);
+  if (total <= 0) {
+    return counts.map(() => 0);
+  }
+  const raw = counts.map((c4, idx) => {
+    const safe = Math.max(0, c4);
+    const exact = safe / total * 100;
+    const floored = Math.floor(exact);
+    return {
+      idx,
+      floored,
+      remainder: exact - floored,
+      safe
+    };
+  });
+  let remaining = 100 - raw.reduce((acc, item) => acc + item.floored, 0);
+  const byRemainder = [...raw].sort((a3, b4) => {
+    if (b4.remainder !== a3.remainder) return b4.remainder - a3.remainder;
+    if (b4.safe !== a3.safe) return b4.safe - a3.safe;
+    return a3.idx - b4.idx;
+  });
+  for (let i2 = 0; i2 < byRemainder.length && remaining > 0; i2 += 1) {
+    if (byRemainder[i2].safe > 0 || byRemainder[i2].remainder > 0) {
+      byRemainder[i2].floored += 1;
+      remaining -= 1;
+    }
+  }
+  const out2 = new Array(counts.length).fill(0);
+  for (const item of byRemainder) {
+    out2[item.idx] = item.floored;
+  }
+  return out2;
+}
+function normalizeRiskLevelsSummary(rankCounts, riskLevelsMeta = []) {
+  const metaMap = /* @__PURE__ */ new Map();
+  for (const m7 of riskLevelsMeta) {
+    metaMap.set(Number(m7.rank), m7);
+  }
+  let acceptable = 0;
+  let lowImportance = 0;
+  let moderateImportance = 0;
+  let higher = 0;
+  for (const row of rankCounts) {
+    const rank = Number(row.rank);
+    const count = Math.max(0, Math.round(toNum2(row.count, 0)));
+    if (rank <= 1) acceptable += count;
+    else if (rank === 2) lowImportance += count;
+    else if (rank === 3) moderateImportance += count;
+    else higher += count;
+  }
+  const totalRisks = acceptable + lowImportance + moderateImportance + higher;
+  const baseSegments = [
+    {
+      key: "acceptable",
+      labelFa: "\u0642\u0627\u0628\u0644 \u0642\u0628\u0648\u0644",
+      sourceLabelFa: metaMap.get(1)?.labelFa || "\u0646\u0627\u0686\u06CC\u0632",
+      rank: 1,
+      count: acceptable,
+      color: "#4CA66B"
+    },
+    {
+      key: "lowImportance",
+      labelFa: "\u0627\u0647\u0645\u06CC\u062A \u06A9\u0645",
+      sourceLabelFa: metaMap.get(2)?.labelFa || "\u067E\u0627\u06CC\u06CC\u0646",
+      rank: 2,
+      count: lowImportance,
+      color: "#E9A23B"
+    },
+    {
+      key: "moderateImportance",
+      labelFa: "\u0627\u0647\u0645\u06CC\u062A \u0645\u062A\u0648\u0633\u0637",
+      sourceLabelFa: metaMap.get(3)?.labelFa || "\u0645\u062A\u0648\u0633\u0637",
+      rank: 3,
+      count: moderateImportance,
+      color: "#D1495B",
+      opacity: higher > 0 ? 0.68 : 1
+    }
+  ];
+  if (higher > 0 || metaMap.has(4) || metaMap.has(5)) {
+    baseSegments.push({
+      key: "higher",
+      labelFa: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627 (\u0633\u0637\u062D \u06F4 \u0648 \u06F5)",
+      sourceLabelFa: metaMap.get(4)?.labelFa || "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+      rank: 4,
+      count: higher,
+      color: "#D1495B",
+      opacity: 1
+    });
+  }
+  const percents = distributeIntegerPercentages(baseSegments.map((s5) => s5.count));
+  const levels = baseSegments.map((seg, i2) => ({
+    ...seg,
+    percent: percents[i2]
+  }));
+  return { totalRisks, levels };
+}
+function resolveCanonicalFactorMatch(rawFactorName, exactAliasMap, sortedAliases) {
+  const cleanedRaw = String(rawFactorName || "").trim() || "\u0646\u0627\u0645\u0634\u062E\u0635";
+  const norm = normalizeLibraryAgentName(cleanedRaw);
+  if (!norm) {
+    return { agentKey: null, canonicalName: cleanedRaw };
+  }
+  const exact = exactAliasMap.get(norm);
+  if (exact) {
+    return { agentKey: exact.key, canonicalName: exact.canonicalName };
+  }
+  if (norm.length >= 4) {
+    for (const entry of sortedAliases) {
+      if (entry.aliasNorm.length < 4) continue;
+      if (norm.includes(entry.aliasNorm) || entry.aliasNorm.includes(norm)) {
+        return { agentKey: entry.key, canonicalName: entry.canonicalName };
+      }
+    }
+  }
+  return { agentKey: null, canonicalName: cleanedRaw };
+}
+function aggregateTopHighRiskFactors(rawRows, agents, aliases, limit = 6) {
+  const agentByKey = /* @__PURE__ */ new Map();
+  for (const ag of agents) {
+    if (ag.key) {
+      agentByKey.set(ag.key, ag.canonicalName);
+    }
+  }
+  const exactAliasMap = /* @__PURE__ */ new Map();
+  const aliasList = [];
+  for (const ag of agents) {
+    const cNorm = normalizeLibraryAgentName(ag.canonicalName);
+    if (cNorm && !exactAliasMap.has(cNorm)) {
+      exactAliasMap.set(cNorm, { key: ag.key, canonicalName: ag.canonicalName });
+      aliasList.push({ key: ag.key, canonicalName: ag.canonicalName, aliasNorm: cNorm });
+    }
+  }
+  for (const al of aliases) {
+    const cName = agentByKey.get(al.agentKey);
+    const norm = normalizeLibraryAgentName(al.aliasNorm);
+    if (!cName || !norm) continue;
+    if (!exactAliasMap.has(norm)) {
+      exactAliasMap.set(norm, { key: al.agentKey, canonicalName: cName });
+    }
+    aliasList.push({ key: al.agentKey, canonicalName: cName, aliasNorm: norm });
+  }
+  const sortedAliases = aliasList.sort((a3, b4) => b4.aliasNorm.length - a3.aliasNorm.length);
+  const grouped = /* @__PURE__ */ new Map();
+  let totalHighRisks = 0;
+  for (const row of rawRows) {
+    const cnt = Math.max(0, Math.round(toNum2(row.count, 0)));
+    if (cnt <= 0) continue;
+    totalHighRisks += cnt;
+    const match = resolveCanonicalFactorMatch(row.factorName, exactAliasMap, sortedAliases);
+    const groupKey = match.agentKey ? `agent:${match.agentKey}` : `raw:${normalizeLibraryAgentName(match.canonicalName) || match.canonicalName}`;
+    const existing = grouped.get(groupKey);
+    if (existing) {
+      existing.count += cnt;
+    } else {
+      grouped.set(groupKey, {
+        agentKey: match.agentKey,
+        canonicalName: match.canonicalName,
+        searchQuery: match.canonicalName,
+        count: cnt
+      });
+    }
+  }
+  return Array.from(grouped.values()).sort((a3, b4) => {
+    if (b4.count !== a3.count) return b4.count - a3.count;
+    return a3.canonicalName.localeCompare(b4.canonicalName, "fa");
+  }).slice(0, limit).map((item) => ({
+    ...item,
+    percentOfHighRisks: totalHighRisks > 0 ? Math.round(item.count / totalHighRisks * 1e3) / 10 : 0
+  }));
+}
+function buildComplexAttentionShare(rows) {
+  return rows.filter((r2) => toNum2(r2.totalRisks, 0) > 0).map((r2) => {
+    const totalRisks = Math.max(0, Math.round(toNum2(r2.totalRisks, 0)));
+    const attentionRisks = Math.max(0, Math.min(totalRisks, Math.round(toNum2(r2.attentionRisks, 0))));
+    const attentionPercent = totalRisks > 0 ? Math.round(attentionRisks / totalRisks * 1e3) / 10 : 0;
+    const color = attentionPercent >= 80 ? "#D1495B" : attentionPercent >= 45 ? "#E9A23B" : "#4CA66B";
+    return {
+      complexId: r2.complexId,
+      complexName: r2.complexName,
+      totalRisks,
+      attentionRisks,
+      attentionPercent,
+      color
+    };
+  }).sort((a3, b4) => {
+    if (b4.attentionPercent !== a3.attentionPercent) {
+      return b4.attentionPercent - a3.attentionPercent;
+    }
+    if (b4.attentionRisks !== a3.attentionRisks) {
+      return b4.attentionRisks - a3.attentionRisks;
+    }
+    return a3.complexName.localeCompare(b4.complexName, "fa");
+  });
+}
+async function getHomeSummary(options) {
+  const now = Date.now();
+  if (!options?.bypassCache && cachedHomeSummary && cachedHomeSummary.expiresAt > now) {
+    return cachedHomeSummary.data;
+  }
+  await initLocalPostgresDatabase();
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const [
+    companyRows,
+    lastUpdatedRows,
+    rankCountRows,
+    riskLevelMetaRows,
+    orgProgressRows,
+    statsRows,
+    overdueRows,
+    complexAttentionRows,
+    highRiskFactorRows,
+    agentRows,
+    aliasRows
+  ] = await Promise.all([
+    executeSql(`
+      SELECT name
+      FROM companies
+      ORDER BY is_default DESC, id ASC
+      LIMIT 1;
+    `),
+    executeSql(`
+      SELECT
+        MAX(ts)::text AS last_updated_at,
+        (
+          SELECT NULLIF(TRIM(assessment_date_jalali), '')
+          FROM risk_assessments
+          WHERE assessment_date IS NOT NULL
+          ORDER BY assessment_date DESC, updated_at DESC NULLS LAST, id DESC
+          LIMIT 1
+        ) AS latest_jalali
+      FROM (
+        SELECT COALESCE(updated_at, created_at) AS ts FROM risk_assessments
+        UNION ALL
+        SELECT updated_at AS ts FROM corrective_actions
+        UNION ALL
+        SELECT created_at AS ts FROM risk_factor_results
+      ) t;
+    `),
+    executeSql(`
+      SELECT initial_level_rank AS rank, COUNT(*) AS cnt
+      FROM vw_fact_risk
+      GROUP BY initial_level_rank;
+    `),
+    executeSql(`
+      SELECT rank, code, label_fa
+      FROM risk_levels
+      ORDER BY sort_order ASC, rank ASC;
+    `),
+    executeSql(`
+      SELECT
+        (SELECT COUNT(DISTINCT job_id) FROM vw_dim_org) AS total_jobs,
+        (SELECT COUNT(DISTINCT job_id) FROM vw_fact_risk) AS assessed_jobs,
+        (SELECT COUNT(DISTINCT unit_id) FROM vw_dim_org) AS total_units,
+        (SELECT COUNT(DISTINCT unit_id) FROM vw_fact_risk) AS assessed_units,
+        (SELECT COUNT(DISTINCT complex_id) FROM vw_fact_risk) AS assessed_complexes;
+    `),
+    executeSql(`
+      SELECT
+        (
+          SELECT COUNT(*)
+          FROM vw_fact_risk fr
+          WHERE fr.initial_level_rank >= 4
+        ) AS high_risk_count,
+        (
+          SELECT COUNT(*)
+          FROM vw_fact_risk fr
+          WHERE fr.initial_level_rank >= 4
+            AND NOT EXISTS (
+              SELECT 1
+              FROM vw_factor_action_links fal
+              WHERE fal.factor_result_id = fr.factor_result_id
+                AND fal.status_code <> 'rejected'
+            )
+        ) AS high_risk_without_action_count,
+        (
+          SELECT COUNT(*)
+          FROM corrective_actions
+          WHERE status_code = 'in_progress' OR status = '\u062F\u0631 \u062D\u0627\u0644 \u0627\u062C\u0631\u0627'
+        ) AS in_progress_actions_count,
+        (
+          SELECT COUNT(*)
+          FROM corrective_actions
+          WHERE status_code IN ('proposed', 'approved')
+             OR status IN ('\u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u06CC', '\u062A\u0623\u06CC\u06CC\u062F\u0634\u062F\u0647')
+        ) AS pending_approval_actions_count;
+    `),
+    executeSql(`
+      WITH latest_ra AS (
+        SELECT DISTINCT ON (job_id)
+          job_id,
+          assessment_date
+        FROM risk_assessments
+        ORDER BY job_id, version DESC, id DESC
+      )
+      SELECT COUNT(*) AS overdue_count
+      FROM latest_ra lra
+      INNER JOIN exposure_jobs ej ON ej.id = lra.job_id
+      WHERE lra.assessment_date IS NOT NULL
+        AND lra.assessment_date < (CURRENT_DATE - INTERVAL '12 months');
+    `),
+    executeSql(`
+      SELECT
+        complex_id,
+        complex_name,
+        COUNT(*) AS total_risks,
+        COUNT(*) FILTER (WHERE initial_level_rank >= 2) AS attention_risks
+      FROM vw_fact_risk
+      GROUP BY complex_id, complex_name;
+    `),
+    executeSql(`
+      SELECT factor_name, COUNT(*) AS cnt
+      FROM vw_fact_risk
+      WHERE initial_level_rank >= 4
+      GROUP BY factor_name;
+    `),
+    executeSql(`
+      SELECT key, canonical_name
+      FROM control_action_agent;
+    `),
+    executeSql(`
+      SELECT agent_key, alias_norm
+      FROM control_action_alias;
+    `)
+  ]);
+  const portfolioNormalized = normalizeRiskLevelsSummary(
+    rankCountRows.map((r2) => ({ rank: toNum2(r2.rank), count: toNum2(r2.cnt) })),
+    riskLevelMetaRows.map((m7) => ({
+      rank: toNum2(m7.rank),
+      code: m7.code,
+      labelFa: m7.label_fa
+    }))
+  );
+  const orgRow = orgProgressRows[0];
+  const totalJobs = toNum2(orgRow?.total_jobs);
+  const assessedJobs = Math.min(totalJobs, toNum2(orgRow?.assessed_jobs));
+  const totalUnits = toNum2(orgRow?.total_units);
+  const assessedUnits = Math.min(totalUnits, toNum2(orgRow?.assessed_units));
+  const unassessedUnits = Math.max(0, totalUnits - assessedUnits);
+  const coveragePercent = totalJobs > 0 ? Math.round(assessedJobs / totalJobs * 1e3) / 10 : 0;
+  const statRow = statsRows[0];
+  const overdueCount = toNum2(overdueRows[0]?.overdue_count);
+  const complexAttentionShare = buildComplexAttentionShare(
+    complexAttentionRows.map((r2) => ({
+      complexId: r2.complex_id,
+      complexName: r2.complex_name,
+      totalRisks: toNum2(r2.total_risks),
+      attentionRisks: toNum2(r2.attention_risks)
+    }))
+  );
+  const topHighRiskFactors = aggregateTopHighRiskFactors(
+    highRiskFactorRows.map((r2) => ({
+      factorName: r2.factor_name,
+      count: toNum2(r2.cnt)
+    })),
+    agentRows.map((a3) => ({
+      key: a3.key,
+      canonicalName: a3.canonical_name
+    })),
+    aliasRows.map((al) => ({
+      agentKey: al.agent_key,
+      aliasNorm: al.alias_norm
+    })),
+    6
+  );
+  const summary = {
+    companyName: companyRows[0]?.name || "\u067E\u0627\u0644\u0627\u06CC\u0634\u06AF\u0627\u0647 \u0628\u0646\u062F\u0631 \u0627\u0645\u0627\u0645 \u062E\u0645\u06CC\u0646\u06CC (BIPC)",
+    lastUpdatedAt: lastUpdatedRows[0]?.last_updated_at || null,
+    lastUpdatedJalali: lastUpdatedRows[0]?.latest_jalali || null,
+    portfolio: {
+      totalRisks: portfolioNormalized.totalRisks,
+      assessedComplexesCount: toNum2(orgRow?.assessed_complexes),
+      levels: portfolioNormalized.levels
+    },
+    jobProgress: {
+      assessedJobs,
+      totalJobs,
+      coveragePercent,
+      assessedUnits,
+      totalUnits,
+      unassessedUnits
+    },
+    stats: {
+      highRiskCount: toNum2(statRow?.high_risk_count),
+      highRiskWithoutActionCount: toNum2(statRow?.high_risk_without_action_count),
+      inProgressActionsCount: toNum2(statRow?.in_progress_actions_count),
+      pendingApprovalActionsCount: toNum2(statRow?.pending_approval_actions_count),
+      overdueWorksheetsCount: overdueCount
+    },
+    complexAttentionShare,
+    topHighRiskFactors,
+    generatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  cachedHomeSummary = {
+    data: summary,
+    expiresAt: now + HOME_SUMMARY_CACHE_TTL_MS
+  };
+  return summary;
 }
 
 // src/server/biService.ts
@@ -74433,6 +74853,7 @@ async function startServer() {
         if (!updated) {
           return res.status(404).json({ error: "\u0634\u0631\u06A9\u062A \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
         }
+        invalidateHomeSummaryCache();
         res.json({ success: true, organization: updated });
       } catch (err2) {
         res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062A\u063A\u06CC\u06CC\u0631 \u0634\u0631\u06A9\u062A \u067E\u06CC\u0634\u200C\u0641\u0631\u0636" });
@@ -75083,6 +75504,7 @@ async function startServer() {
           payload: req.body || {},
           actorRole
         });
+        invalidateHomeSummaryCache();
         res.status(201).json({ success: true, action: created });
       } catch (err2) {
         if (err2 instanceof CorrectiveActionWorkflowError) {
@@ -75112,6 +75534,7 @@ async function startServer() {
           payload: req.body || {},
           actorRole
         });
+        invalidateHomeSummaryCache();
         res.json({ success: true, action: updated });
       } catch (err2) {
         if (err2 instanceof CorrectiveActionWorkflowError) {
@@ -75145,6 +75568,7 @@ async function startServer() {
           payload: { statusCode: String(statusCode) },
           actorRole
         });
+        invalidateHomeSummaryCache();
         res.json({ success: true, action: updated });
       } catch (err2) {
         if (err2 instanceof CorrectiveActionWorkflowError) {
@@ -75199,6 +75623,7 @@ async function startServer() {
         const { id } = req.params;
         const actorRole = req.authContext?.roleKey || "system";
         await deleteCorrectiveActionWorkflow({ id, actorRole });
+        invalidateHomeSummaryCache();
         res.json({ success: true, message: "\u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062D\u0630\u0641 \u0634\u062F." });
       } catch (err2) {
         if (err2 instanceof CorrectiveActionWorkflowError) {
@@ -75873,6 +76298,7 @@ ${formatted}`
       try {
         const created = localDb.createExposureJob(req.body);
         const relationalVersion = created.cohraWorksheet ? await localDb.recordJobCohraRelationalVersion(created) : void 0;
+        invalidateHomeSummaryCache();
         res.status(201).json({ success: true, job: created, relationalVersion });
       } catch (err2) {
         const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F";
@@ -75889,6 +76315,7 @@ ${formatted}`
         const hasExplicitWorksheet = req.body?.cohraWorksheet !== void 0 && Boolean(updated.cohraWorksheet);
         const hasActivitiesUpdate = req.body?.activities !== void 0 && Boolean(updated.cohraWorksheet);
         const relationalVersion = hasExplicitWorksheet ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: false }) : hasActivitiesUpdate ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: true }) : void 0;
+        invalidateHomeSummaryCache();
         res.json({ success: true, job: updated, relationalVersion });
       } catch (err2) {
         const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u063A\u0644 \u0648 \u0645\u0634\u062E\u0635\u0627\u062A \u0645\u0648\u0627\u062C\u0647\u0647";
@@ -75904,6 +76331,7 @@ ${formatted}`
         localDb.deleteExposureJob(req.params.id);
         const { deleteExposureJobFromPostgres: deleteExposureJobFromPostgres2 } = await Promise.resolve().then(() => (init_relationalCohraSync(), relationalCohraSync_exports));
         await deleteExposureJobFromPostgres2(req.params.id);
+        invalidateHomeSummaryCache();
         res.json({ success: true });
       } catch (err2) {
         const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0634\u063A\u0644";
@@ -76029,6 +76457,7 @@ ${formatted}`
           splitByDash,
           items
         });
+        invalidateHomeSummaryCache();
         res.json({ success: true, report });
       } catch (err2) {
         if (err2 instanceof HsePdfValidationError) {
@@ -76040,6 +76469,17 @@ ${formatted}`
       }
     }
   );
+  app.get("/api/home-summary", async (req, res) => {
+    try {
+      const bypassCache = req.query.refresh === "1" || req.query.refresh === "true";
+      const data = await getHomeSummary({ bypassCache });
+      res.json(data);
+    } catch (err2) {
+      console.error("[Home Summary Error]:", err2);
+      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062E\u0644\u0627\u0635\u0647 \u0648\u0636\u0639\u06CC\u062A \u0635\u0641\u062D\u0647 \u0627\u0648\u0644";
+      res.status(500).json({ error: message });
+    }
+  });
   app.get("/api/analytics/overview", requireAnalyticsAccess, async (req, res) => {
     try {
       const filters = sanitizeAnalyticsFilters(req.query);

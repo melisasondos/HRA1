@@ -35,6 +35,7 @@ import {
   ControlRuleViolation,
   CorrectiveActionItem,
   CorrectiveActionStatusCode,
+  CorrectiveActionsDeepLink,
   McdmCriterionKey,
   McdmWeightsConfig,
   RiskMapResponse,
@@ -156,7 +157,13 @@ function computeResidualPreview(er: number, hr: number): {
   return { score, alarpWarning: score > 2, levelLabelFa };
 }
 
-export const CorrectiveActionsHub: React.FC = () => {
+interface CorrectiveActionsHubProps {
+  deepLink?: CorrectiveActionsDeepLink | null;
+}
+
+export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
+  deepLink,
+}) => {
   const [actions, setActions] = useState<CorrectiveActionItem[]>([]);
   const [selectedChapter, setSelectedChapter] = useState<number | 'all'>('all');
   const [selectedControlLevel, setSelectedControlLevel] = useState<ControlHierarchyType | 'all'>('all');
@@ -226,7 +233,10 @@ export const CorrectiveActionsHub: React.FC = () => {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [jointAiTarget, setJointAiTarget] = useState<JointActionTriggerPayload | null>(null);
   const [jointAiTab, setJointAiTab] = useState<'suggestions' | 'ranking'>('suggestions');
+  const riskMapSectionRef = React.useRef<HTMLDivElement | null>(null);
+  const topPrioritiesSectionRef = React.useRef<HTMLDivElement | null>(null);
   const agentGroupsSectionRef = React.useRef<HTMLDivElement | null>(null);
+  const actionsListSectionRef = React.useRef<HTMLDivElement | null>(null);
 
   // Rules & Audit Log State
   const [controlRules, setControlRules] = useState<ControlRuleRecord[]>([]);
@@ -466,6 +476,72 @@ export const CorrectiveActionsHub: React.FC = () => {
       pageSize: 15,
     });
   };
+
+  useEffect(() => {
+    if (!deepLink) return;
+    setSelectedRiskRowId(null);
+    setSelectedRiskRowDetail(null);
+
+    if (deepLink.target === 'library') {
+      setIsLibraryModalOpen(true);
+      return;
+    }
+    if (deepLink.target === 'rules') {
+      setIsRulesModalOpen(true);
+      return;
+    }
+    if (deepLink.target === 'create') {
+      setAddModalContext({ mode: 'create_unlocked' });
+      setIsAddModalOpen(true);
+      return;
+    }
+
+    if (deepLink.target === 'agent-groups') {
+      setActiveMapFilter(null);
+      setAgentFilters((prev) => ({
+        ...prev,
+        riskLevel: deepLink.riskLevel || 'all',
+        search: deepLink.search !== undefined ? deepLink.search : undefined,
+        withoutActionOnly: deepLink.withoutActionOnly,
+        complexId: deepLink.complexId,
+        page: 1,
+      }));
+      window.setTimeout(() => {
+        agentGroupsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return;
+    }
+
+    if (deepLink.target === 'actions-list') {
+      if (deepLink.actionStatus) {
+        setSelectedStatus(deepLink.actionStatus);
+      }
+      window.setTimeout(() => {
+        actionsListSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return;
+    }
+
+    if (deepLink.target === 'top-priorities') {
+      window.setTimeout(() => {
+        topPrioritiesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return;
+    }
+
+    if (deepLink.target === 'risk-map') {
+      if (deepLink.complexId) {
+        setAgentFilters((prev) => ({
+          ...prev,
+          complexId: deepLink.complexId,
+          page: 1,
+        }));
+      }
+      window.setTimeout(() => {
+        riskMapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+  }, [deepLink?.nonce]);
 
   const openCreateModal = () => {
     setAddModalContext({ mode: 'create_unlocked' });
@@ -1210,29 +1286,33 @@ export const CorrectiveActionsHub: React.FC = () => {
       ) : (
         <>
           {/* Phase B-1: Risk Map (Unit × Hazard Category CSS Grid) */}
-          <RiskMapGrid
-            riskMap={riskMap}
-            isLoading={isLoadingRiskMap}
-            activeFilter={activeMapFilter}
-            onSelectFilter={handleSelectRiskMapFilter}
-            onClearFilter={handleClearMapFilter}
-          />
+          <div ref={riskMapSectionRef}>
+            <RiskMapGrid
+              riskMap={riskMap}
+              isLoading={isLoadingRiskMap}
+              activeFilter={activeMapFilter}
+              onSelectFilter={handleSelectRiskMapFilter}
+              onClearFilter={handleClearMapFilter}
+            />
+          </div>
 
           {/* Phase B-3 + Phase C: Top 10 Priorities Queue (Simple default / Experimental MCDM toggle) */}
-          <TopPriorityQueue
-            items={topPriorities?.items || []}
-            sortCriteriaLabel={
-              topPriorities?.sortCriteriaLabel ||
-              'مرتب‌سازی بر اساس سطح ریسک، تعداد افراد در معرض و نسبت به حد مجاز'
-            }
-            method={topPriorityMethod}
-            isLoading={isLoadingTopPriorities}
-            onMethodChange={(nextMethod) => {
-              setTopPriorityMethod(nextMethod);
-              loadTopPriorities(nextMethod);
-            }}
-            onSelectRiskRow={openRiskRowDetail}
-          />
+          <div ref={topPrioritiesSectionRef}>
+            <TopPriorityQueue
+              items={topPriorities?.items || []}
+              sortCriteriaLabel={
+                topPriorities?.sortCriteriaLabel ||
+                'مرتب‌سازی بر اساس سطح ریسک، تعداد افراد در معرض و نسبت به حد مجاز'
+              }
+              method={topPriorityMethod}
+              isLoading={isLoadingTopPriorities}
+              onMethodChange={(nextMethod) => {
+                setTopPriorityMethod(nextMethod);
+                loadTopPriorities(nextMethod);
+              }}
+              onSelectRiskRow={openRiskRowDetail}
+            />
+          </div>
 
           {/* Phase B-2: Agent-Grouped Risk List (Server-Side Filtered & Paginated) */}
           <div ref={agentGroupsSectionRef}>
@@ -1257,7 +1337,7 @@ export const CorrectiveActionsHub: React.FC = () => {
           </div>
 
           {/* Registered Corrective Actions Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div ref={actionsListSectionRef} className="flex flex-wrap items-center justify-between gap-2 pt-2">
             <h2 className="text-sm font-black text-slate-900">
               فهرست اقدامات اصلاحی ثبت‌شده ({filteredActions.length.toLocaleString('fa-IR')})
             </h2>

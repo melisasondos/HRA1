@@ -25,7 +25,13 @@ import {
   Sun,
   Wrench,
 } from 'lucide-react';
-import type { ActiveTab, AuthUser, ComplexThemeColor, FiveHazardCategory } from '../types';
+import type {
+  ActiveTab,
+  AuthUser,
+  ComplexThemeColor,
+  FiveHazardCategory,
+  ReportsDeepLink,
+} from '../types';
 import {
   AnalyticsApiError,
   type AnalyticsDrilldownDto,
@@ -73,6 +79,7 @@ const FullPrintReportView = React.lazy(() => import('./reports/FullPrintReportVi
 interface ManagementReportsDashboardProps {
   currentUser?: AuthUser | null;
   onNavigateToTab?: (tab: ActiveTab) => void;
+  deepLink?: ReportsDeepLink | null;
 }
 
 const STORAGE_REPORT_KEY = 'petrohra_active_report_id';
@@ -175,6 +182,7 @@ function ChartSuspenseFallback() {
 export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProps> = ({
   currentUser,
   onNavigateToTab,
+  deepLink,
 }) => {
   const [isDark, setIsDark] = useState(false);
   const [filters, setFilters] = useState<AnalyticsFilterState>({});
@@ -260,6 +268,18 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
       );
     }
   }, []);
+
+  useEffect(() => {
+    if (!deepLink) return;
+    if (deepLink.openFullPrint) {
+      setFullPrintOpen(true);
+      return;
+    }
+    setFullPrintOpen(false);
+    if (deepLink.reportId && isValidReportId(deepLink.reportId)) {
+      selectReport(deepLink.reportId);
+    }
+  }, [deepLink?.nonce, selectReport]);
 
   // Sync URL hash changes (e.g. direct hash edit or pasted link)
   useEffect(() => {

@@ -49,6 +49,10 @@ import {
   sanitizeAnalyticsFilters,
 } from './src/server/analyticsService.ts';
 import {
+  getHomeSummary,
+  invalidateHomeSummaryCache,
+} from './src/server/homeSummaryService.ts';
+import {
   createBiApiToken,
   listBiApiTokens,
   revokeBiApiToken,
@@ -254,6 +258,7 @@ async function startServer() {
         if (!updated) {
           return res.status(404).json({ error: 'شرکت مورد نظر یافت نشد.' });
         }
+        invalidateHomeSummaryCache();
         res.json({ success: true, organization: updated });
       } catch (err: any) {
         res.status(500).json({ error: err.message || 'خطا در تغییر شرکت پیش‌فرض' });
@@ -982,6 +987,7 @@ async function startServer() {
           payload: req.body || {},
           actorRole,
         });
+        invalidateHomeSummaryCache();
         res.status(201).json({ success: true, action: created });
       } catch (err: unknown) {
         if (err instanceof CorrectiveActionWorkflowError) {
@@ -1012,6 +1018,7 @@ async function startServer() {
           payload: req.body || {},
           actorRole,
         });
+        invalidateHomeSummaryCache();
         res.json({ success: true, action: updated });
       } catch (err: unknown) {
         if (err instanceof CorrectiveActionWorkflowError) {
@@ -1046,6 +1053,7 @@ async function startServer() {
           payload: { statusCode: String(statusCode) },
           actorRole,
         });
+        invalidateHomeSummaryCache();
         res.json({ success: true, action: updated });
       } catch (err: unknown) {
         if (err instanceof CorrectiveActionWorkflowError) {
@@ -1102,6 +1110,7 @@ async function startServer() {
         const { id } = req.params;
         const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
         await deleteCorrectiveActionWorkflow({ id, actorRole });
+        invalidateHomeSummaryCache();
         res.json({ success: true, message: 'اقدام اصلاحی با موفقیت حذف شد.' });
       } catch (err: unknown) {
         if (err instanceof CorrectiveActionWorkflowError) {
@@ -1884,6 +1893,7 @@ async function startServer() {
         const relationalVersion = created.cohraWorksheet
           ? await localDb.recordJobCohraRelationalVersion(created)
           : undefined;
+        invalidateHomeSummaryCache();
         res.status(201).json({ success: true, job: created, relationalVersion });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'خطا در ثبت شغل جدید';
@@ -1907,6 +1917,7 @@ async function startServer() {
           : hasActivitiesUpdate
             ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: true })
             : undefined;
+        invalidateHomeSummaryCache();
         res.json({ success: true, job: updated, relationalVersion });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'خطا در ویرایش شغل و مشخصات مواجهه';
@@ -1923,6 +1934,7 @@ async function startServer() {
         localDb.deleteExposureJob(req.params.id);
         const { deleteExposureJobFromPostgres } = await import('./src/db/relationalCohraSync.ts');
         await deleteExposureJobFromPostgres(req.params.id);
+        invalidateHomeSummaryCache();
         res.json({ success: true });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'خطا در حذف شغل';
@@ -2058,6 +2070,7 @@ async function startServer() {
           splitByDash,
           items,
         });
+        invalidateHomeSummaryCache();
         res.json({ success: true, report });
       } catch (err: unknown) {
         if (err instanceof HsePdfValidationError) {
@@ -2069,6 +2082,21 @@ async function startServer() {
       }
     }
   );
+
+  // =========================================================================
+  // HOME COMMAND CENTER SUMMARY API (Single Lightweight Cached Endpoint)
+  // =========================================================================
+  app.get('/api/home-summary', async (req: Request, res: Response) => {
+    try {
+      const bypassCache = req.query.refresh === '1' || req.query.refresh === 'true';
+      const data = await getHomeSummary({ bypassCache });
+      res.json(data);
+    } catch (err: unknown) {
+      console.error('[Home Summary Error]:', err);
+      const message = err instanceof Error ? err.message : 'خطا در دریافت خلاصه وضعیت صفحه اول';
+      res.status(500).json({ error: message });
+    }
+  });
 
   // =========================================================================
   // MANAGEMENT ANALYTICS APIs (/api/analytics/* - Server-Side SQL Views + RBAC)

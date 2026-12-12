@@ -19,7 +19,7 @@ import {
   EyeOff,
   Database
 } from 'lucide-react';
-import { RoleDefinition, UserAccount, AuthUser } from '../types';
+import { RoleDefinition, UserAccount, AuthUser, UserManagementDeepLink } from '../types';
 import { BiTokensSettingsPanel } from './BiTokensSettingsPanel';
 import { 
   fetchRolesApi, 
@@ -37,9 +37,10 @@ import {
 interface UserManagementHubProps {
   currentUser: AuthUser | null;
   onRefreshSession?: () => void;
+  deepLink?: UserManagementDeepLink | null;
 }
 
-export const UserManagementHub: React.FC<UserManagementHubProps> = ({ currentUser, onRefreshSession }) => {
+export const UserManagementHub: React.FC<UserManagementHubProps> = ({ currentUser, onRefreshSession, deepLink }) => {
   const isAdminUser = Boolean(currentUser?.isAdmin);
   const [activeSubTab, setActiveSubTab] = useState<'users' | 'roles' | 'password' | 'bi-tokens'>(
     currentUser?.isAdmin ? 'users' : 'password'
@@ -124,6 +125,15 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({ currentUse
       setActiveSubTab('password');
     }
   }, [isAdminUser, activeSubTab]);
+
+  useEffect(() => {
+    if (!deepLink) return;
+    if (!isAdminUser && deepLink.subTab !== 'password') {
+      setActiveSubTab('password');
+      return;
+    }
+    setActiveSubTab(deepLink.subTab);
+  }, [deepLink?.nonce, isAdminUser]);
 
   useEffect(() => {
     loadData();

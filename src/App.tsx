@@ -29,9 +29,25 @@ import { DeploymentRoadmapModal } from './components/DeploymentRoadmapModal';
 import { UserGuideModal } from './components/UserGuideModal';
 import { CompanyManagerModal } from './components/CompanyManagerModal';
 import { LoginModal } from './components/LoginModal';
-import { AssessmentRecord, WorkerRecord, AuthUser, ActiveTab, OrganizationInfo } from './types';
+import {
+  AssessmentRecord,
+  WorkerRecord,
+  AuthUser,
+  ActiveTab,
+  OrganizationInfo,
+  HomeSummaryDto,
+  CorrectiveActionsDeepLink,
+  ReportsDeepLink,
+  UserManagementDeepLink,
+} from './types';
 import { fetchWorkers, fetchAssessments, createAssessment, deleteAssessment } from './services/storageService';
 import { fetchOrganizations, setDefaultOrganizationApi } from './services/workflowService';
+import { fetchHomeSummary } from './services/homeSummaryService';
+import {
+  resolveHomeCardDestination,
+  type HomeCardTargetKey,
+  type NavActionPayload,
+} from './utils/navigationCatalog';
 import { getStoredSession, logoutUser, subscribeUnauthorized } from './services/authService';
 import { Lock } from 'lucide-react';
 
@@ -91,6 +107,28 @@ export default function App() {
   const [activeCompany, setActiveCompany] = useState<OrganizationInfo | null>(null);
   const [aiPrefill, setAiPrefill] = useState<any>(null);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
+  const [homeSummary, setHomeSummary] = useState<HomeSummaryDto | null>(null);
+  const [isLoadingHomeSummary, setIsLoadingHomeSummary] = useState(false);
+  const [homeSummaryError, setHomeSummaryError] = useState<string | null>(null);
+  const [correctiveDeepLink, setCorrectiveDeepLink] = useState<CorrectiveActionsDeepLink | null>(null);
+  const [reportsDeepLink, setReportsDeepLink] = useState<ReportsDeepLink | null>(null);
+  const [userMgmtDeepLink, setUserMgmtDeepLink] = useState<UserManagementDeepLink | null>(null);
+
+  const loadHomeSummary = async (options?: { refresh?: boolean }) => {
+    setIsLoadingHomeSummary(true);
+    setHomeSummaryError(null);
+    try {
+      const data = await fetchHomeSummary(options);
+      setHomeSummary(data);
+    } catch (e: unknown) {
+      setHomeSummaryError(
+        e instanceof Error ? e.message : 'خطا در دریافت داده‌های صفحه اول'
+      );
+    } finally {
+      setIsLoadingHomeSummary(false);
+    }
+  };
 
   // Load companies from PostgreSQL local storage
   const loadCompanies = async () => {
@@ -131,18 +169,27 @@ export default function App() {
     });
   }, []);
 
-  // Load organizations only when authenticated, and enforce allowedTabs
+  // Load organizations & home summary only when authenticated, and enforce allowedTabs
   useEffect(() => {
     if (currentUser) {
       loadCompanies();
+      loadHomeSummary();
       if (!currentUser.isAdmin && !currentUser.allowedTabs.includes(activeTab)) {
         setActiveTab((currentUser.allowedTabs[0] as ActiveTab) || 'dashboard');
       }
     } else {
       setCompanies([]);
       setActiveCompany(null);
+      setHomeSummary(null);
+      setIsMegaMenuOpen(false);
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    if (currentUser && activeTab === 'dashboard') {
+      loadHomeSummary();
+    }
+  }, [activeTab]);
 
   const handleSaveRecord = async (record: Omit<AssessmentRecord, 'id' | 'createdAt'>) => {
     const saved = await createAssessment(record);
@@ -273,6 +320,61 @@ export default function App() {
     navigateTo('ai-modules', { resetSubMethod: true });
   };
 
+  const handleNavigateMenuAction = (action: NavActionPayload) => {
+    const nonce = Date.now();
+    if (action.kind === 'modal') {
+      if (action.modal === 'companies') setIsCompanyModalOpen(true);
+      if (action.modal === 'backup') setIsSavedModalOpen(true);
+      return;
+    }
+    if (action.kind === 'corrective-actions') {
+      setCorrectiveDeepLink({
+        nonce,
+        target: action.target,
+        riskLevel: action.riskLevel,
+        actionStatus: action.actionStatus,
+      });
+      navigateTo('corrective-actions', { resetSubMethod: true });
+      return;
+    }
+    if (action.kind === 'reports') {
+      setReportsDeepLink({
+        nonce,
+        reportId: action.reportId,
+        openFullPrint: action.openFullPrint,
+      });
+      navigateTo('analytics', { resetSubMethod: true });
+      return;
+    }
+    if (action.kind === 'user-management') {
+      setUserMgmtDeepLink({
+        nonce,
+        subTab: action.subTab,
+      });
+      navigateTo('user-management', { resetSubMethod: true });
+      return;
+    }
+    navigateTo(action.tab, {
+      dashboardCategory: action.tab === 'dashboard' ? null : undefined,
+      resetSubMethod: true,
+    });
+  };
+
+  const handleNavigateHomeCard = (
+    cardKey: HomeCardTargetKey,
+    extra?: { factorSearch?: string; complexId?: string }
+  ) => {
+    const dest = resolveHomeCardDestination(cardKey, extra);
+    const nonce = Date.now();
+    if (dest.correctiveDeepLink) {
+      setCorrectiveDeepLink({ nonce, ...dest.correctiveDeepLink });
+    }
+    if (dest.reportsDeepLink) {
+      setReportsDeepLink({ nonce, ...dest.reportsDeepLink });
+    }
+    navigateTo(dest.tab, { resetSubMethod: true });
+  };
+
   const handleLogout = () => {
     logoutUser();
     setCurrentUser(null);
@@ -281,6 +383,7 @@ export default function App() {
     setDashboardCategory(null);
     setActiveTab('dashboard');
     setInitialSubMethod(undefined);
+    setIsMegaMenuOpen(false);
   };
 
   // If not logged in, show Login Screen
@@ -303,7 +406,7 @@ export default function App() {
   const isTabAllowed = currentUser.isAdmin || currentUser.allowedTabs.includes(activeTab);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col font-sans selection:bg-slate-900 selection:text-white text-right overflow-x-clip">
+    <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col font-sans selection:bg-[#24476B] selection:text-white text-right overflow-x-clip">
       
       {/* Top Navbar */}
       <Navbar
@@ -328,6 +431,10 @@ export default function App() {
         onGoToDashboard={handleGoToMainDashboard}
         isCategoryView={activeTab === 'dashboard' && dashboardCategory !== null}
         categoryLabel={dashboardCategory ? CATEGORY_LABELS[dashboardCategory] : undefined}
+        unactionedHighRiskCount={homeSummary?.stats.highRiskWithoutActionCount ?? null}
+        isMegaMenuOpen={isMegaMenuOpen}
+        onSetMegaMenuOpen={setIsMegaMenuOpen}
+        onNavigateAction={handleNavigateMenuAction}
       />
 
       {/* Main Content Area */}
@@ -357,13 +464,19 @@ export default function App() {
               <CommandCenterDashboard
                 records={records}
                 currentUser={currentUser}
+                activeCompany={activeCompany}
+                summary={homeSummary}
+                isLoadingSummary={isLoadingHomeSummary}
+                summaryError={homeSummaryError}
+                onRefreshSummary={() => loadHomeSummary({ refresh: true })}
+                onNavigateCard={handleNavigateHomeCard}
+                onOpenMegaMenu={() => setIsMegaMenuOpen(true)}
                 onNavigateToTab={(tab) => handleNavigateToCalculator(tab)}
                 onOpenAICopilot={handleOpenAICopilot}
                 onOpenSaved={() => setIsSavedModalOpen(true)}
                 onOpenDeploymentGuide={() => setIsDeploymentModalOpen(true)}
                 onOpenUserGuide={() => setIsUserGuideOpen(true)}
                 onOpenCompanyManager={() => setIsCompanyModalOpen(true)}
-                activeCompany={activeCompany}
                 activeCategoryView={dashboardCategory}
                 onChangeCategoryView={handleChangeDashboardCategory}
                 canGoBack={navHistory.length > 0}
@@ -380,7 +493,7 @@ export default function App() {
             )}
 
             {activeTab === 'corrective-actions' && (
-              <CorrectiveActionsHub />
+              <CorrectiveActionsHub deepLink={correctiveDeepLink} />
             )}
 
             {activeTab === 'encyclopedia' && (
@@ -433,6 +546,7 @@ export default function App() {
             {activeTab === 'user-management' && (
               <UserManagementHub 
                 currentUser={currentUser}
+                deepLink={userMgmtDeepLink}
                 onRefreshSession={async () => {
                   const stored = getStoredSession();
                   if (stored) setCurrentUser(stored);
@@ -492,6 +606,7 @@ export default function App() {
               <AnalyticsDashboardView 
                 records={records}
                 currentUser={currentUser}
+                deepLink={reportsDeepLink}
                 onOpenAICopilot={handleOpenAICopilot} 
                 onNavigateToTab={(tabId) => handleNavigateToCalculator(tabId)} 
               />
@@ -522,14 +637,9 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-12 py-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 space-y-1">
-          <div className="font-semibold text-slate-700">
-            سامانه جامع بهداشت حرفه‌ای، ارگونومی و اقدامات اصلاحی PetroHRA • {activeCompany?.name || 'شرکت پتروشیمی بندر امام (BIPC)'}
-          </div>
-          <div>
-            مبنای تدوین و محاسبات: الزامات هلدینگ خلیج فارس
-          </div>
+      <footer className="bg-white border-t border-[#E3E8EE] mt-10 py-5 text-center text-xs text-slate-600 print:hidden">
+        <div className="max-w-7xl mx-auto px-4 font-medium">
+          PetroHRA • {activeCompany?.name || 'پالایشگاه بندر امام خمینی (BIPC)'} — مبنای محاسبات: روش COHRA
         </div>
       </footer>
 

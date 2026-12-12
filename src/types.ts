@@ -1263,3 +1263,95 @@ export interface NioshReferenceTableRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+export type HomePortfolioSegmentKey =
+  | 'acceptable'
+  | 'lowImportance'
+  | 'moderateImportance'
+  | 'higher';
+
+export interface HomePortfolioSegment {
+  key: HomePortfolioSegmentKey;
+  labelFa: string;
+  sourceLabelFa: string;
+  rank: number;
+  count: number;
+  percent: number;
+  color: '#4CA66B' | '#E9A23B' | '#D1495B';
+  opacity?: number;
+}
+
+export interface HomeComplexAttentionItem {
+  complexId: string;
+  complexName: string;
+  totalRisks: number;
+  attentionRisks: number;
+  attentionPercent: number;
+  color: '#D1495B' | '#E9A23B' | '#4CA66B';
+}
+
+export interface HomeTopHighRiskFactorItem {
+  agentKey: string | null;
+  canonicalName: string;
+  searchQuery: string;
+  count: number;
+  percentOfHighRisks: number;
+}
+
+export interface HomeSummaryDto {
+  companyName: string;
+  lastUpdatedAt: string | null;
+  lastUpdatedJalali: string | null;
+  portfolio: {
+    totalRisks: number;
+    assessedComplexesCount: number;
+    levels: HomePortfolioSegment[];
+  };
+  jobProgress: {
+    assessedJobs: number;
+    totalJobs: number;
+    coveragePercent: number;
+    assessedUnits: number;
+    totalUnits: number;
+    unassessedUnits: number;
+  };
+  stats: {
+    highRiskCount: number;
+    highRiskWithoutActionCount: number;
+    inProgressActionsCount: number;
+    pendingApprovalActionsCount: number;
+    overdueWorksheetsCount: number;
+  };
+  complexAttentionShare: HomeComplexAttentionItem[];
+  topHighRiskFactors: HomeTopHighRiskFactorItem[];
+  generatedAt: string;
+}
+
+export interface CorrectiveActionsDeepLink {
+  nonce: number;
+  target:
+    | 'risk-map'
+    | 'top-priorities'
+    | 'actions-list'
+    | 'agent-groups'
+    | 'library'
+    | 'rules'
+    | 'create';
+  riskLevel?: 'all' | 'high' | 'moderate';
+  actionStatus?: string;
+  search?: string;
+  withoutActionOnly?: boolean;
+  complexId?: string;
+}
+
+export interface ReportsDeepLink {
+  nonce: number;
+  reportId?: string;
+  openFullPrint?: boolean;
+}
+
+export interface UserManagementDeepLink {
+  nonce: number;
+  subTab: 'users' | 'roles' | 'password' | 'bi-tokens';
+}
+

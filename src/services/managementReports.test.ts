@@ -31,15 +31,16 @@ function createMockOverview(options?: { includeHigherLevel?: boolean; includeRan
     1: 10,
     2: 40,
     3: 150,
-    ...(includeHigher ? { 4: 50 } : {}),
-    ...(includeRank5 ? { 5: 12 } : {}),
   };
+  if (includeHigher) complexACounts[4] = 50;
+  if (includeRank5) complexACounts[5] = 12;
+
   const complexBCounts: Record<number, number> = {
     1: 5,
     2: 20,
     3: 90,
-    ...(includeHigher ? { 4: 30 } : {}),
   };
+  if (includeHigher) complexBCounts[4] = 30;
 
   const sumCounts = (counts: Record<number, number>) =>
     Object.values(counts).reduce((a, b) => a + b, 0);

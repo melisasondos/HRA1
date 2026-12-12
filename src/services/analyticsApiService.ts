@@ -172,6 +172,22 @@ export interface AnalyticsOverviewDto {
     lastAssessmentDateJalali: string;
     monthsSinceAssessment: number;
   }>;
+  riskLevelsMeta?: Array<{
+    rank: number;
+    code: string;
+    labelFa: string;
+    labelEn: string;
+    colorHex: string;
+    sortOrder: number;
+  }>;
+  riskByComplexAndLevel?: Array<{
+    complexId: string;
+    complexName: string;
+    themeColor: ComplexThemeColor;
+    totalRisks: number;
+    rankCounts: Record<number, number>;
+  }>;
+  inProgressActionsCount?: number;
 }
 
 export interface AnalyticsTrendDto {
