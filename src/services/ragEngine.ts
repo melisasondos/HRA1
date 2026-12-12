@@ -47,7 +47,7 @@ export interface RagResponse {
     relevanceScore: number;
     matchReasons: string[];
   }>;
-  modelUsed: 'gemini-3.8-flash' | 'local-expert-rag-synthesizer';
+  modelUsed: 'local-expert-rag-synthesizer';
   isGrounded: boolean;
   latencyMs: number;
   timestamp: string;
@@ -784,7 +784,7 @@ ${primary.recommendedControls.ppe.map(c => `  - ${c}`).join('\n')}
 }
 
 // =========================================================================
-// MAIN RAG QUERY EXECUTOR (Gemini Flash with On-Premise Fallback)
+// MAIN RAG QUERY EXECUTOR (Local PostgreSQL FTS & Deterministic Synthesizer)
 // =========================================================================
 
 export async function executeJahangiriBookRag(
@@ -792,7 +792,7 @@ export async function executeJahangiriBookRag(
   options: {
     topK?: number;
     categoryFilter?: string;
-    mode?: 'auto' | 'gemini' | 'offline';
+    mode?: 'auto' | 'offline';
   } = {}
 ): Promise<RagResponse> {
   const startTime = Date.now();

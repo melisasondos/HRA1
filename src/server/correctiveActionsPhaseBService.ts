@@ -406,11 +406,11 @@ export async function getRiskMapData(): Promise<RiskMapResponse> {
 
 export async function getTopPriorityRiskRows(
   limit = 10,
-  method: TopPriorityMethod = 'mcdm'
+  method: TopPriorityMethod = 'simple'
 ): Promise<TopPriorityRiskResponse> {
   await ensureReady();
   const safeLimit = Math.min(25, Math.max(1, Number(limit) || 10));
-  const activeMethod: TopPriorityMethod = method === 'simple' ? 'simple' : 'mcdm';
+  const activeMethod: TopPriorityMethod = method === 'mcdm' ? 'mcdm' : 'simple';
   const orderSql = getTopPrioritySqlOrderClause('fr');
 
   const rows = await executeSql<{

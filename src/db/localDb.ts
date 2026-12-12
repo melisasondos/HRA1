@@ -22,7 +22,7 @@ import {
   NioshReferenceTableType,
 } from '../types.ts';
 import { parseNioshCmCsv, parseNioshFmCsv } from '../services/ergonomicRiskCalculators.ts';
-import { executeSql } from './index.ts';
+import { DATA_DIR, executeSql } from './index.ts';
 import { initLocalPostgresDatabase, syncJsonToLocalPostgres } from './postgresLocal.ts';
 import { ensureRagTelemetrySchema, ingestStructuredBook } from '../services/bookIngestor.ts';
 import { createInitialJobWorksheet } from './cohraExposureCatalog.ts';
@@ -38,11 +38,7 @@ import {
   DEFAULT_EXPOSURE_JOBS
 } from './jobExposureSeed.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Database directory on local server hard drive
-const DATA_DIR = path.resolve(__dirname, '../../data');
+// Database file on local server hard drive (resolved via APP_ROOT_DIR/data)
 const DB_FILE_PATH = path.join(DATA_DIR, 'petro_hra_database.json');
 
 const CURRENT_EXPOSURE_HIERARCHY_VERSION = '2026-11-29-pdf-v2';

@@ -3,16 +3,18 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
+import { fileURLToPath } from 'url';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import {
+  DATA_DIR,
   POSTGRES_LOCAL_DIR,
   closeDbConnections,
   executeSql,
   isExternalPostgresConfigured,
 } from '../src/db/index.ts';
 
-export const SEED_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../data/seed');
+export const SEED_DIR = path.join(DATA_DIR, 'seed');
 
 // Strict topological insertion order satisfying all foreign keys
 export const TABLE_SEED_ORDER: readonly string[] = [
@@ -42,6 +44,8 @@ export const TABLE_SEED_ORDER: readonly string[] = [
   'action_risk_link',
   'residual_risk',
   'audit_log',
+  'control_level_reduction_defaults',
+  'control_action_library',
   'action_suggestion',
   'mcdm_weight',
   'bi_api_tokens',
@@ -244,7 +248,10 @@ export async function exportDatabaseToCompressedSeed(outputDir = SEED_DIR): Prom
 
 function isExecutedDirectly(): boolean {
   const entry = process.argv[1] ? path.resolve(process.argv[1]) : '';
-  return entry === path.resolve(new URL(import.meta.url).pathname);
+  return (
+    path.basename(entry) === 'db-export-seed.ts' &&
+    entry === path.resolve(fileURLToPath(import.meta.url))
+  );
 }
 
 if (isExecutedDirectly()) {

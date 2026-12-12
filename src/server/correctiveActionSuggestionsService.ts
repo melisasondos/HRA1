@@ -1,6 +1,5 @@
 import crypto from 'crypto';
-import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
-import { checkpointDatabase, executeSql } from '../db/index.ts';
+import { checkpointDatabase, executeSql, withDbTransaction, type SqlRow } from '../db/index.ts';
 import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../db/postgresLocal.ts';
 import { ensureRelationalCohraSchema } from '../db/relationalCohraSync.ts';
 import { searchBookChunksForRag, type BookTextSearchHit } from '../services/bookIngestor.ts';
@@ -24,7 +23,10 @@ import {
 } from '../services/mcdmEngine.ts';
 import type {
   ActionSuggestionCandidate,
+  ControlActionLibraryInput,
+  ControlActionLibraryItem,
   ControlHierarchyCode,
+  ControlLevelReductionDefaultItem,
   ControlRuleRecord,
   CorrectiveActionScopeType,
   FiveHazardCategory,
@@ -47,14 +49,42 @@ import {
   type AgentGroupFilterParams,
 } from './correctiveActionsPhaseBService.ts';
 
-export const SUGGESTION_GEMINI_MODEL = 'gemini-4-hydrogen';
-export const FALLBACK_NOTICE_FA =
-  'پیشنهاد هوشمند در دسترس نیست؛ پیشنهادهای قاعده‌محور نمایش داده شد';
+export const OFFLINE_ENGINE_VERSION = 'offline-library-rules-fts-v1';
+
 export const ALLOWED_MCDM_WEIGHT_EDITOR_ROLES: ReadonlySet<string> = new Set([
   'admin',
   'hse_manager',
   'occupational_hygienist',
 ]);
+
+const VALID_CATEGORIES: ReadonlySet<FiveHazardCategory> = new Set([
+  'physical',
+  'chemical',
+  'ergonomic',
+  'biological',
+  'psychosocial',
+]);
+
+const HIERARCHY_ORDER: readonly ControlHierarchyCode[] = [
+  'eliminate',
+  'substitute',
+  'engineering',
+  'administrative',
+  'ppe',
+  'monitoring',
+];
+
+const BUILTIN_CONTROL_LEVEL_REDUCTIONS: Record<
+  ControlHierarchyCode,
+  { erReduction: number; hrReduction: number; feasibility: number; speed: number; relativeCost: number; labelFa: string }
+> = {
+  eliminate: { erReduction: 4, hrReduction: 2, feasibility: 1, speed: 1, relativeCost: 5, labelFa: 'حذف خطر' },
+  substitute: { erReduction: 3, hrReduction: 2, feasibility: 2, speed: 2, relativeCost: 4, labelFa: 'جایگزینی' },
+  engineering: { erReduction: 2, hrReduction: 1, feasibility: 3, speed: 3, relativeCost: 3, labelFa: 'کنترل مهندسی' },
+  administrative: { erReduction: 1, hrReduction: 0, feasibility: 4, speed: 4, relativeCost: 2, labelFa: 'کنترل مدیریتی' },
+  ppe: { erReduction: 1, hrReduction: 0, feasibility: 5, speed: 5, relativeCost: 1, labelFa: 'تجهیزات حفاظت فردی (PPE)' },
+  monitoring: { erReduction: 1, hrReduction: 0, feasibility: 5, speed: 5, relativeCost: 1, labelFa: 'پایش و معاینات دوره‌ای' },
+};
 
 const CATEGORY_LABEL_FA: Record<FiveHazardCategory, string> = {
   physical: 'فیزیکی',
@@ -65,101 +95,13 @@ const CATEGORY_LABEL_FA: Record<FiveHazardCategory, string> = {
 };
 
 const SOURCE_LABEL_FA: Record<SuggestionSourceType, string> = {
+  library: 'کتابخانه‌ی اقدامات',
   rule: 'قاعده',
   profile: 'شناسنامه‌ی شغل',
   book: 'کتاب مرجع',
 };
 
-export const SUGGESTION_SYSTEM_INSTRUCTION = `شما مهندس ارشد بهداشت حرفه‌ای و ارگونومی در صنعت پتروشیمی هستید.
-وظیفه‌ی شما ارائه‌ی ۲ تا ۴ اقدام اصلاحی عملی، مهندسی و دقیق به زبان فارسی برای عامل زیان‌آور داده‌شده است؛ فقط بر اساس متن «بخش‌های کتاب مرجع» (chunkهای ارسال‌شده)، قواعد کنترل، و شناسنامه‌ی شغل.
-قواعد اجباری:
-1. هیچ نام شخصی ذکر نکنید (فقط نقش سازمانی مجاز است).
-2. فقط در صورتی source_type را "book" بگذارید و chunk_id را بنویسید که آن اقدام مستقیماً از همان chunk ارسال‌شده استخراج شده باشد و شناسه‌ی عددی chunk_id دقیقاً در لیست chunkهای ارسال‌شده موجود باشد.
-3. اگر اقدام پیشنهادی مستند به قطعه‌ی خاصی از کتاب نبود، chunk_id را 0 بگذارید و source_type را "rule" یا "profile" انتخاب کنید؛ هرگز شماره‌ی قطعه یا فصل جعلی نسازید.
-4. سلسله‌مراتب کنترل را رعایت کنید: یکی از مقادیر دقیق زیر را برای control_level_code انتخاب کنید: "eliminate", "substitute", "engineering", "administrative", "ppe", "monitoring". در ریسک ۴ یا ۵ هرگز اقدام صرفاً PPE پیشنهاد ندهید.
-5. برآورد عددی معقول بدهید: er_reduction (۰ تا ۴)، hr_reduction (۰ تا ۴)، feasibility (۱ تا ۵)، speed (۱ تا ۵)، relative_cost (۱ بسیار کم‌هزینه تا ۵ بسیار پرهزینه).
-6. خروجی باید دقیقاً JSON معتبر مطابق schema باشد و پاسخ‌های تکراری یا کلیشه‌ای ننویسید.`;
-
-export const SUGGESTION_RESPONSE_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    suggestions: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          title: {
-            type: Type.STRING,
-            description: 'عنوان کوتاه و اجرایی اقدام اصلاحی به فارسی',
-          },
-          description: {
-            type: Type.STRING,
-            description: 'شرح فنی دقیق مداخله و نحوه‌ی اجرای آن در واحد صنعتی',
-          },
-          control_level_code: {
-            type: Type.STRING,
-            description:
-              'یکی از مقادیر دقیق: eliminate | substitute | engineering | administrative | ppe | monitoring',
-          },
-          suggested_scope_type: {
-            type: Type.STRING,
-            description: 'دامنه پیشنهادی: job | unit | complex',
-          },
-          source_type: {
-            type: Type.STRING,
-            description: 'منشأ پیشنهاد: book | rule | profile',
-          },
-          chunk_id: {
-            type: Type.INTEGER,
-            description:
-              'شناسه عددی دقیق chunk از لیست قطعات ارسال‌شده (اگر منبع کتاب است؛ در غیر این صورت 0)',
-          },
-          er_reduction: {
-            type: Type.INTEGER,
-            description: 'کاهش مورد انتظار شاخص ER (بین ۰ تا ۴)',
-          },
-          hr_reduction: {
-            type: Type.INTEGER,
-            description: 'کاهش مورد انتظار شاخص HR (بین ۰ تا ۴)',
-          },
-          feasibility: {
-            type: Type.INTEGER,
-            description: 'امکان‌پذیری اجرا از ۱ (سخت) تا ۵ (بسیار آسان)',
-          },
-          speed: {
-            type: Type.INTEGER,
-            description: 'سرعت اجرا از ۱ (بلندمدت) تا ۵ (فوری)',
-          },
-          relative_cost: {
-            type: Type.INTEGER,
-            description: 'هزینه نسبی از ۱ (کم‌هزینه) تا ۵ (پرهزینه)',
-          },
-          rationale: {
-            type: Type.STRING,
-            description: 'توجیه کوتاه فنی و انطباق با کتاب مرجع یا شناسنامه (حداکثر ۲ جمله)',
-          },
-        },
-        required: [
-          'title',
-          'description',
-          'control_level_code',
-          'suggested_scope_type',
-          'source_type',
-          'chunk_id',
-          'er_reduction',
-          'hr_reduction',
-          'feasibility',
-          'speed',
-          'relative_cost',
-          'rationale',
-        ],
-      },
-    },
-  },
-  required: ['suggestions'],
-};
-
-const RATE_LIMIT_MAX_CALLS = 15;
+const RATE_LIMIT_MAX_CALLS = 60;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const rateLimitStore = new Map<string, number[]>();
 
@@ -207,6 +149,12 @@ function clampInt(val: unknown, min: number, max: number, fallback: number): num
   return Math.min(max, Math.max(min, Math.round(num)));
 }
 
+function clampNum(val: unknown, min: number, max: number, fallback: number): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num * 100) / 100));
+}
+
 function normalizeScopeType(
   raw: unknown,
   fallback: CorrectiveActionScopeType = 'job'
@@ -214,6 +162,20 @@ function normalizeScopeType(
   const s = String(raw || '').trim().toLowerCase();
   if (s === 'complex' || s === 'unit' || s === 'job') return s;
   return fallback;
+}
+
+function normalizeCategory(raw: unknown): FiveHazardCategory | null {
+  const s = String(raw || '').trim().toLowerCase() as FiveHazardCategory;
+  return VALID_CATEGORIES.has(s) ? s : null;
+}
+
+function requireAllowedEditorRole(actorRole: string): void {
+  if (!ALLOWED_MCDM_WEIGHT_EDITOR_ROLES.has(actorRole)) {
+    throw new CorrectiveActionWorkflowError(
+      'فقط نقش‌های ادمین، مدیر HSE و کارشناس بهداشت حرفه‌ای مجاز به ویرایش این بخش هستند.',
+      403
+    );
+  }
 }
 
 export interface RiskSuggestionInputContext {
@@ -246,8 +208,727 @@ export interface RiskSuggestionInputContext {
   }>;
 }
 
+// =========================================================================
+// CONTROL LEVEL REDUCTION DEFAULTS (EDITABLE DB TABLE)
+// =========================================================================
+
+export async function listControlLevelReductionDefaults(): Promise<
+  ControlLevelReductionDefaultItem[]
+> {
+  await ensureReady();
+  const rows = await executeSql<{
+    control_level_code: string;
+    label_fa: string;
+    sort_order: number;
+    er_reduction: string | number;
+    hr_reduction: string | number;
+    feasibility: number;
+    speed: number;
+    relative_cost: number;
+    updated_by_role: string | null;
+    updated_at: string | null;
+  }>(`
+    SELECT control_level_code, label_fa, sort_order, er_reduction, hr_reduction,
+           feasibility, speed, relative_cost, updated_by_role, updated_at
+    FROM control_level_reduction_defaults
+    ORDER BY sort_order ASC;
+  `);
+
+  const byCode = new Map<ControlHierarchyCode, ControlLevelReductionDefaultItem>();
+  for (const r of rows) {
+    const code = normalizeControlLevelCode(r.control_level_code, '');
+    byCode.set(code, {
+      controlLevelCode: code,
+      labelFa: r.label_fa || BUILTIN_CONTROL_LEVEL_REDUCTIONS[code].labelFa,
+      sortOrder: Number(r.sort_order) || HIERARCHY_ORDER.indexOf(code) + 1,
+      erReduction: Number(r.er_reduction),
+      hrReduction: Number(r.hr_reduction),
+      feasibility: Number(r.feasibility),
+      speed: Number(r.speed),
+      relativeCost: Number(r.relative_cost),
+      updatedByRole: r.updated_by_role,
+      updatedAt: r.updated_at,
+    });
+  }
+
+  return HIERARCHY_ORDER.map((code, idx) => {
+    const found = byCode.get(code);
+    if (found) return found;
+    const def = BUILTIN_CONTROL_LEVEL_REDUCTIONS[code];
+    return {
+      controlLevelCode: code,
+      labelFa: def.labelFa,
+      sortOrder: idx + 1,
+      erReduction: def.erReduction,
+      hrReduction: def.hrReduction,
+      feasibility: def.feasibility,
+      speed: def.speed,
+      relativeCost: def.relativeCost,
+      updatedByRole: null,
+      updatedAt: null,
+    };
+  });
+}
+
+export async function updateControlLevelReductionDefaults(params: {
+  items: Array<{
+    controlLevelCode: ControlHierarchyCode;
+    erReduction: number;
+    hrReduction: number;
+    feasibility: number;
+    speed: number;
+    relativeCost: number;
+  }>;
+  actorRole: string;
+}): Promise<ControlLevelReductionDefaultItem[]> {
+  await ensureReady();
+  requireAllowedEditorRole(params.actorRole);
+
+  if (!Array.isArray(params.items) || params.items.length === 0) {
+    throw new CorrectiveActionWorkflowError('لیست سطوح کنترل برای بروزرسانی ارسال نشده است.', 400);
+  }
+
+  const currentItems = await listControlLevelReductionDefaults();
+  const mergedByCode = new Map<ControlHierarchyCode, ControlLevelReductionDefaultItem>();
+  for (const item of currentItems) {
+    mergedByCode.set(item.controlLevelCode, { ...item });
+  }
+
+  for (const raw of params.items) {
+    const codeStr = String(raw?.controlLevelCode || '').trim().toLowerCase();
+    if (!HIERARCHY_ORDER.includes(codeStr as ControlHierarchyCode)) {
+      throw new CorrectiveActionWorkflowError(`کد سطح کنترل نامعتبر است: ${codeStr}`, 400);
+    }
+    const code = codeStr as ControlHierarchyCode;
+    const existing = mergedByCode.get(code)!;
+    mergedByCode.set(code, {
+      ...existing,
+      erReduction: clampNum(raw.erReduction, 0, 4, existing.erReduction),
+      hrReduction: clampNum(raw.hrReduction, 0, 4, existing.hrReduction),
+      feasibility: clampInt(raw.feasibility, 1, 5, existing.feasibility),
+      speed: clampInt(raw.speed, 1, 5, existing.speed),
+      relativeCost: clampInt(raw.relativeCost, 1, 5, existing.relativeCost),
+    });
+  }
+
+  // Validate monotonic decreasing hierarchy: eliminate >= substitute >= engineering >= administrative >= ppe >= monitoring
+  for (let i = 0; i < HIERARCHY_ORDER.length - 1; i++) {
+    const higher = mergedByCode.get(HIERARCHY_ORDER[i])!;
+    const lower = mergedByCode.get(HIERARCHY_ORDER[i + 1])!;
+    if (higher.erReduction < lower.erReduction || higher.hrReduction < lower.hrReduction) {
+      throw new CorrectiveActionWorkflowError(
+        `ترتیب کاهشی یکنواخت سلسله‌مراتب کنترل رعایت نشده است (${higher.labelFa} باید >= ${lower.labelFa} باشد).`,
+        400
+      );
+    }
+  }
+
+  const beforeJson = { items: currentItems };
+
+  await withDbTransaction(async (run) => {
+    for (let i = 0; i < HIERARCHY_ORDER.length; i++) {
+      const code = HIERARCHY_ORDER[i];
+      const item = mergedByCode.get(code)!;
+      await run(
+        `
+        INSERT INTO control_level_reduction_defaults (
+          control_level_code, label_fa, sort_order, er_reduction, hr_reduction,
+          feasibility, speed, relative_cost, updated_by_role, updated_at
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP)
+        ON CONFLICT (control_level_code) DO UPDATE SET
+          er_reduction = EXCLUDED.er_reduction,
+          hr_reduction = EXCLUDED.hr_reduction,
+          feasibility = EXCLUDED.feasibility,
+          speed = EXCLUDED.speed,
+          relative_cost = EXCLUDED.relative_cost,
+          updated_by_role = EXCLUDED.updated_by_role,
+          updated_at = CURRENT_TIMESTAMP;
+        `,
+        [
+          item.controlLevelCode,
+          item.labelFa,
+          i + 1,
+          item.erReduction,
+          item.hrReduction,
+          item.feasibility,
+          item.speed,
+          item.relativeCost,
+          params.actorRole,
+        ]
+      );
+    }
+  });
+
+  const afterItems = await listControlLevelReductionDefaults();
+  await recordAuditLog({
+    entity: 'control_level_reduction_defaults',
+    entityId: 'global',
+    action: 'update',
+    actorRole: params.actorRole,
+    beforeJson: beforeJson as unknown as Record<string, unknown>,
+    afterJson: { items: afterItems } as unknown as Record<string, unknown>,
+    origin: 'human',
+  });
+
+  await checkpointDatabase();
+  return afterItems;
+}
+
+// =========================================================================
+// CONTROL ACTION LIBRARY CRUD + BULK JSON IMPORT
+// =========================================================================
+
+interface LibraryDbRow extends SqlRow {
+  id: number;
+  category: string;
+  factor_key: string | null;
+  factor_name: string | null;
+  title: string;
+  description: string;
+  control_level_code: string;
+  suggested_scope_type: string;
+  er_reduction: string | number;
+  hr_reduction: string | number;
+  feasibility: number;
+  speed: number;
+  relative_cost: number;
+  reference_chapter: number | null;
+  reference_chunk_id: number | null;
+  status: string;
+  updated_by_role: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+function mapLibraryRow(r: LibraryDbRow): ControlActionLibraryItem {
+  const levelCode = normalizeControlLevelCode(r.control_level_code, r.title);
+  return {
+    id: Number(r.id),
+    category: normalizeCategory(r.category) ?? 'physical',
+    factorKey: r.factor_key || null,
+    factorName: r.factor_name || null,
+    title: r.title,
+    description: r.description,
+    controlLevelCode: levelCode,
+    controlLevelLabelFa: getControlLevelLabelFa(levelCode),
+    suggestedScopeType: normalizeScopeType(r.suggested_scope_type, 'job'),
+    erReduction: Number(r.er_reduction),
+    hrReduction: Number(r.hr_reduction),
+    feasibility: Number(r.feasibility),
+    speed: Number(r.speed),
+    relativeCost: Number(r.relative_cost),
+    referenceChapter: r.reference_chapter !== null ? Number(r.reference_chapter) : null,
+    referenceChunkId: r.reference_chunk_id !== null ? Number(r.reference_chunk_id) : null,
+    status: r.status === 'draft' ? 'draft' : 'active',
+    updatedByRole: r.updated_by_role || null,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+function validateAndSanitizeLibraryInput(
+  raw: Partial<ControlActionLibraryInput>,
+  defaultsMap: Map<ControlHierarchyCode, ControlLevelReductionDefaultItem>
+): {
+  category: FiveHazardCategory;
+  factorKey: string | null;
+  factorName: string | null;
+  title: string;
+  description: string;
+  controlLevelCode: ControlHierarchyCode;
+  suggestedScopeType: CorrectiveActionScopeType;
+  erReduction: number;
+  hrReduction: number;
+  feasibility: number;
+  speed: number;
+  relativeCost: number;
+  referenceChapter: number | null;
+  referenceChunkId: number | null;
+  status: 'active' | 'draft';
+} {
+  const category = normalizeCategory(raw.category);
+  if (!category) {
+    throw new CorrectiveActionWorkflowError(
+      'دسته عامل زیان‌آور نامعتبر است (physical | chemical | ergonomic | biological | psychosocial).',
+      400
+    );
+  }
+  const title = typeof raw.title === 'string' ? raw.title.replace(/\s+/g, ' ').trim() : '';
+  const description =
+    typeof raw.description === 'string' ? raw.description.replace(/\s+/g, ' ').trim() : '';
+  if (!title || !description) {
+    throw new CorrectiveActionWorkflowError('عنوان و شرح اقدام کنترلی در کتابخانه الزامی است.', 400);
+  }
+  const rawLevel = String(raw.controlLevelCode || '').trim().toLowerCase();
+  const controlLevelCode: ControlHierarchyCode = HIERARCHY_ORDER.includes(
+    rawLevel as ControlHierarchyCode
+  )
+    ? (rawLevel as ControlHierarchyCode)
+    : normalizeControlLevelCode(rawLevel, `${title} ${description}`);
+
+  const levelDefault =
+    defaultsMap.get(controlLevelCode) ||
+    ({
+      ...BUILTIN_CONTROL_LEVEL_REDUCTIONS[controlLevelCode],
+      controlLevelCode,
+      sortOrder: 1,
+      updatedByRole: null,
+      updatedAt: null,
+    } as ControlLevelReductionDefaultItem);
+
+  const factorKey =
+    typeof raw.factorKey === 'string' && raw.factorKey.trim() ? raw.factorKey.trim() : null;
+  const factorName =
+    typeof raw.factorName === 'string' && raw.factorName.trim() ? raw.factorName.trim() : null;
+
+  const refChapRaw =
+    raw.referenceChapter !== undefined && raw.referenceChapter !== null && raw.referenceChapter !== ('' as unknown)
+      ? Number(raw.referenceChapter)
+      : null;
+  const referenceChapter =
+    refChapRaw !== null && Number.isInteger(refChapRaw) && refChapRaw >= 1 && refChapRaw <= 16
+      ? refChapRaw
+      : null;
+
+  const refChunkRaw =
+    raw.referenceChunkId !== undefined && raw.referenceChunkId !== null && raw.referenceChunkId !== ('' as unknown)
+      ? Number(raw.referenceChunkId)
+      : null;
+  const referenceChunkId =
+    refChunkRaw !== null && Number.isInteger(refChunkRaw) && refChunkRaw > 0 ? refChunkRaw : null;
+
+  return {
+    category,
+    factorKey,
+    factorName,
+    title,
+    description,
+    controlLevelCode,
+    suggestedScopeType: normalizeScopeType(raw.suggestedScopeType, 'job'),
+    erReduction:
+      raw.erReduction !== undefined && raw.erReduction !== null
+        ? clampNum(raw.erReduction, 0, 4, levelDefault.erReduction)
+        : levelDefault.erReduction,
+    hrReduction:
+      raw.hrReduction !== undefined && raw.hrReduction !== null
+        ? clampNum(raw.hrReduction, 0, 4, levelDefault.hrReduction)
+        : levelDefault.hrReduction,
+    feasibility:
+      raw.feasibility !== undefined && raw.feasibility !== null
+        ? clampInt(raw.feasibility, 1, 5, levelDefault.feasibility)
+        : levelDefault.feasibility,
+    speed:
+      raw.speed !== undefined && raw.speed !== null
+        ? clampInt(raw.speed, 1, 5, levelDefault.speed)
+        : levelDefault.speed,
+    relativeCost:
+      raw.relativeCost !== undefined && raw.relativeCost !== null
+        ? clampInt(raw.relativeCost, 1, 5, levelDefault.relativeCost)
+        : levelDefault.relativeCost,
+    referenceChapter,
+    referenceChunkId,
+    status: raw.status === 'draft' ? 'draft' : 'active',
+  };
+}
+
+export async function listControlActionLibrary(filters?: {
+  category?: string;
+  status?: string;
+  search?: string;
+}): Promise<ControlActionLibraryItem[]> {
+  await ensureReady();
+  const where: string[] = [];
+  const params: Array<string> = [];
+  let idx = 1;
+
+  const cat = filters?.category && filters.category !== 'all' ? normalizeCategory(filters.category) : null;
+  if (cat) {
+    where.push(`category = $${idx++}`);
+    params.push(cat);
+  }
+  if (filters?.status === 'active' || filters?.status === 'draft') {
+    where.push(`status = $${idx++}`);
+    params.push(filters.status);
+  }
+  if (filters?.search && filters.search.trim()) {
+    where.push(
+      `(title ILIKE $${idx} OR description ILIKE $${idx} OR COALESCE(factor_name, '') ILIKE $${idx} OR COALESCE(factor_key, '') ILIKE $${idx})`
+    );
+    params.push(`%${filters.search.trim()}%`);
+    idx++;
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  const rows = await executeSql<LibraryDbRow>(
+    `
+    SELECT *
+    FROM control_action_library
+    ${whereSql}
+    ORDER BY category ASC, factor_name NULLS LAST, er_reduction DESC, id ASC;
+    `,
+    params
+  );
+
+  return rows.map(mapLibraryRow);
+}
+
+export async function createControlActionLibraryItem(params: {
+  input: Partial<ControlActionLibraryInput>;
+  actorRole: string;
+}): Promise<ControlActionLibraryItem> {
+  await ensureReady();
+  requireAllowedEditorRole(params.actorRole);
+
+  const defaults = await listControlLevelReductionDefaults();
+  const defaultsMap = new Map(defaults.map((d) => [d.controlLevelCode, d]));
+  const clean = validateAndSanitizeLibraryInput(params.input, defaultsMap);
+
+  const inserted = await executeSql<LibraryDbRow>(
+    `
+    INSERT INTO control_action_library (
+      category, factor_key, factor_name, title, description,
+      control_level_code, suggested_scope_type, er_reduction, hr_reduction,
+      feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
+      status, updated_by_role, created_at, updated_at
+    )
+    VALUES (
+      $1, $2, $3, $4, $5,
+      $6, $7, $8, $9,
+      $10, $11, $12, $13, $14,
+      $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    )
+    RETURNING *;
+    `,
+    [
+      clean.category,
+      clean.factorKey,
+      clean.factorName,
+      clean.title,
+      clean.description,
+      clean.controlLevelCode,
+      clean.suggestedScopeType,
+      clean.erReduction,
+      clean.hrReduction,
+      clean.feasibility,
+      clean.speed,
+      clean.relativeCost,
+      clean.referenceChapter,
+      clean.referenceChunkId,
+      clean.status,
+      params.actorRole,
+    ]
+  );
+
+  const item = mapLibraryRow(inserted[0]);
+  await recordAuditLog({
+    entity: 'control_action_library',
+    entityId: String(item.id),
+    action: 'create',
+    actorRole: params.actorRole,
+    afterJson: item as unknown as Record<string, unknown>,
+    origin: 'human',
+  });
+  await checkpointDatabase();
+  return item;
+}
+
+export async function updateControlActionLibraryItem(params: {
+  id: number;
+  updates: Partial<ControlActionLibraryInput>;
+  actorRole: string;
+}): Promise<ControlActionLibraryItem> {
+  await ensureReady();
+  requireAllowedEditorRole(params.actorRole);
+
+  const existingRows = await executeSql<LibraryDbRow>(
+    `SELECT * FROM control_action_library WHERE id = $1;`,
+    [params.id]
+  );
+  if (existingRows.length === 0) {
+    throw new CorrectiveActionWorkflowError('ردیف کتابخانه مورد نظر یافت نشد.', 404);
+  }
+  const before = mapLibraryRow(existingRows[0]);
+  const defaults = await listControlLevelReductionDefaults();
+  const defaultsMap = new Map(defaults.map((d) => [d.controlLevelCode, d]));
+
+  const clean = validateAndSanitizeLibraryInput(
+    {
+      category: params.updates.category ?? before.category,
+      factorKey:
+        params.updates.factorKey !== undefined ? params.updates.factorKey : before.factorKey,
+      factorName:
+        params.updates.factorName !== undefined ? params.updates.factorName : before.factorName,
+      title: params.updates.title ?? before.title,
+      description: params.updates.description ?? before.description,
+      controlLevelCode: params.updates.controlLevelCode ?? before.controlLevelCode,
+      suggestedScopeType: params.updates.suggestedScopeType ?? before.suggestedScopeType,
+      erReduction: params.updates.erReduction ?? before.erReduction,
+      hrReduction: params.updates.hrReduction ?? before.hrReduction,
+      feasibility: params.updates.feasibility ?? before.feasibility,
+      speed: params.updates.speed ?? before.speed,
+      relativeCost: params.updates.relativeCost ?? before.relativeCost,
+      referenceChapter:
+        params.updates.referenceChapter !== undefined
+          ? params.updates.referenceChapter
+          : before.referenceChapter,
+      referenceChunkId:
+        params.updates.referenceChunkId !== undefined
+          ? params.updates.referenceChunkId
+          : before.referenceChunkId,
+      status: params.updates.status ?? before.status,
+    },
+    defaultsMap
+  );
+
+  const updated = await executeSql<LibraryDbRow>(
+    `
+    UPDATE control_action_library
+    SET category = $2,
+        factor_key = $3,
+        factor_name = $4,
+        title = $5,
+        description = $6,
+        control_level_code = $7,
+        suggested_scope_type = $8,
+        er_reduction = $9,
+        hr_reduction = $10,
+        feasibility = $11,
+        speed = $12,
+        relative_cost = $13,
+        reference_chapter = $14,
+        reference_chunk_id = $15,
+        status = $16,
+        updated_by_role = $17,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = $1
+    RETURNING *;
+    `,
+    [
+      params.id,
+      clean.category,
+      clean.factorKey,
+      clean.factorName,
+      clean.title,
+      clean.description,
+      clean.controlLevelCode,
+      clean.suggestedScopeType,
+      clean.erReduction,
+      clean.hrReduction,
+      clean.feasibility,
+      clean.speed,
+      clean.relativeCost,
+      clean.referenceChapter,
+      clean.referenceChunkId,
+      clean.status,
+      params.actorRole,
+    ]
+  );
+
+  const after = mapLibraryRow(updated[0]);
+  await recordAuditLog({
+    entity: 'control_action_library',
+    entityId: String(params.id),
+    action: 'update',
+    actorRole: params.actorRole,
+    beforeJson: before as unknown as Record<string, unknown>,
+    afterJson: after as unknown as Record<string, unknown>,
+    origin: 'human',
+  });
+  await checkpointDatabase();
+  return after;
+}
+
+export async function toggleControlActionLibraryStatus(params: {
+  id: number;
+  status: 'active' | 'draft';
+  actorRole: string;
+}): Promise<ControlActionLibraryItem> {
+  return updateControlActionLibraryItem({
+    id: params.id,
+    updates: { status: params.status === 'draft' ? 'draft' : 'active' },
+    actorRole: params.actorRole,
+  });
+}
+
+export async function importControlActionLibraryJson(params: {
+  items: unknown;
+  actorRole: string;
+}): Promise<{ inserted: number; updated: number; items: ControlActionLibraryItem[] }> {
+  await ensureReady();
+  requireAllowedEditorRole(params.actorRole);
+
+  if (!Array.isArray(params.items) || params.items.length === 0) {
+    throw new CorrectiveActionWorkflowError('آرایه JSON کتابخانه خالی یا نامعتبر است.', 400);
+  }
+  if (params.items.length > 500) {
+    throw new CorrectiveActionWorkflowError('حداکثر ۵۰۰ ردیف در هر ورود گروهی مجاز است.', 400);
+  }
+
+  const defaults = await listControlLevelReductionDefaults();
+  const defaultsMap = new Map(defaults.map((d) => [d.controlLevelCode, d]));
+
+  const sanitizedItems = params.items.map((raw, idx) => {
+    if (!raw || typeof raw !== 'object') {
+      throw new CorrectiveActionWorkflowError(`ردیف شماره ${idx + 1} در فایل JSON معتبر نیست.`, 400);
+    }
+    const obj = raw as Record<string, unknown>;
+    try {
+      return validateAndSanitizeLibraryInput(
+        {
+          category: obj.category as FiveHazardCategory,
+          factorKey: (obj.factorKey ?? obj.factor_key ?? null) as string | null,
+          factorName: (obj.factorName ?? obj.factor_name ?? null) as string | null,
+          title: obj.title as string,
+          description: obj.description as string,
+          controlLevelCode: (obj.controlLevelCode ?? obj.control_level_code) as ControlHierarchyCode,
+          suggestedScopeType: (obj.suggestedScopeType ??
+            obj.suggested_scope_type ??
+            'job') as CorrectiveActionScopeType,
+          erReduction: (obj.erReduction ?? obj.er_reduction) as number | undefined,
+          hrReduction: (obj.hrReduction ?? obj.hr_reduction) as number | undefined,
+          feasibility: obj.feasibility as number | undefined,
+          speed: obj.speed as number | undefined,
+          relativeCost: (obj.relativeCost ?? obj.relative_cost) as number | undefined,
+          referenceChapter: (obj.referenceChapter ?? obj.reference_chapter) as number | null | undefined,
+          referenceChunkId: (obj.referenceChunkId ?? obj.reference_chunk_id) as number | null | undefined,
+          status: obj.status as 'active' | 'draft' | undefined,
+        },
+        defaultsMap
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'خطای اعتبارسنجی';
+      throw new CorrectiveActionWorkflowError(`ردیف ${idx + 1}: ${msg}`, 400);
+    }
+  });
+
+  let insertedCount = 0;
+  let updatedCount = 0;
+  const savedItems: ControlActionLibraryItem[] = [];
+
+  await withDbTransaction(async (run) => {
+    for (const clean of sanitizedItems) {
+      const existing = await run<LibraryDbRow>(
+        `
+        SELECT *
+        FROM control_action_library
+        WHERE category = $1
+          AND COALESCE(factor_name, '') = COALESCE($2, '')
+          AND LOWER(TRIM(title)) = LOWER(TRIM($3))
+        LIMIT 1;
+        `,
+        [clean.category, clean.factorName, clean.title]
+      );
+
+      if (existing.length > 0) {
+        const upd = await run<LibraryDbRow>(
+          `
+          UPDATE control_action_library
+          SET factor_key = $2,
+              description = $3,
+              control_level_code = $4,
+              suggested_scope_type = $5,
+              er_reduction = $6,
+              hr_reduction = $7,
+              feasibility = $8,
+              speed = $9,
+              relative_cost = $10,
+              reference_chapter = $11,
+              reference_chunk_id = $12,
+              status = $13,
+              updated_by_role = $14,
+              updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1
+          RETURNING *;
+          `,
+          [
+            existing[0].id,
+            clean.factorKey,
+            clean.description,
+            clean.controlLevelCode,
+            clean.suggestedScopeType,
+            clean.erReduction,
+            clean.hrReduction,
+            clean.feasibility,
+            clean.speed,
+            clean.relativeCost,
+            clean.referenceChapter,
+            clean.referenceChunkId,
+            clean.status,
+            params.actorRole,
+          ]
+        );
+        updatedCount++;
+        savedItems.push(mapLibraryRow(upd[0]));
+      } else {
+        const ins = await run<LibraryDbRow>(
+          `
+          INSERT INTO control_action_library (
+            category, factor_key, factor_name, title, description,
+            control_level_code, suggested_scope_type, er_reduction, hr_reduction,
+            feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
+            status, updated_by_role, created_at, updated_at
+          )
+          VALUES (
+            $1, $2, $3, $4, $5,
+            $6, $7, $8, $9,
+            $10, $11, $12, $13, $14,
+            $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+          )
+          RETURNING *;
+          `,
+          [
+            clean.category,
+            clean.factorKey,
+            clean.factorName,
+            clean.title,
+            clean.description,
+            clean.controlLevelCode,
+            clean.suggestedScopeType,
+            clean.erReduction,
+            clean.hrReduction,
+            clean.feasibility,
+            clean.speed,
+            clean.relativeCost,
+            clean.referenceChapter,
+            clean.referenceChunkId,
+            clean.status,
+            params.actorRole,
+          ]
+        );
+        insertedCount++;
+        savedItems.push(mapLibraryRow(ins[0]));
+      }
+    }
+  });
+
+  await recordAuditLog({
+    entity: 'control_action_library',
+    entityId: 'bulk_import',
+    action: 'bulk_import',
+    actorRole: params.actorRole,
+    afterJson: {
+      inserted: insertedCount,
+      updated: updatedCount,
+      total: sanitizedItems.length,
+    },
+    origin: 'human',
+  });
+  await checkpointDatabase();
+
+  return {
+    inserted: insertedCount,
+    updated: updatedCount,
+    items: savedItems,
+  };
+}
+
+// =========================================================================
+// OFFLINE SUGGESTION GENERATION (LIBRARY + RULES + PROFILE + LOCAL BOOK FTS)
+// =========================================================================
+
 /**
- * Pure RAG query builder for book_chunks search.
+ * Pure RAG query builder for local FTS/BM25 `book_chunks` retrieval.
  */
 export function buildRagQueryForRisk(ctx: {
   factorName: string;
@@ -256,25 +937,135 @@ export function buildRagQueryForRisk(ctx: {
   consequence?: string | null;
 }): string {
   const catLabel = CATEGORY_LABEL_FA[ctx.category] || 'بهداشت حرفه‌ای';
-  const parts = [ctx.factorName.trim(), `کنترل ${catLabel}`, 'اقدام اصلاحی کاهش مواجهه'];
-  const factorLower = ctx.factorName.toLowerCase();
-  if (ctx.category === 'chemical' || /بنزن|حلال|گاز|بخار|گرد/.test(factorLower)) {
-    parts.push('تهویه موضعی جایگزینی');
-  } else if (ctx.category === 'physical' && /صدا|دسی‌بل|noise/.test(factorLower)) {
-    parts.push('صدا ایزولاسیون شنوایی');
-  } else if (ctx.category === 'physical' && /گرما|حرارت|wbgt/.test(factorLower)) {
-    parts.push('تنش حرارتی WBGT');
-  } else if (ctx.category === 'physical' && /ارتعاش|vibration/.test(factorLower)) {
-    parts.push('ارتعاش میراگر');
-  } else if (ctx.category === 'ergonomic') {
-    parts.push('ارگونومی حمل بار ایستگاه کار');
-  } else if (ctx.category === 'biological') {
-    parts.push('زیستی پاتوژن گندزدایی');
-  } else if (ctx.category === 'psychosocial') {
-    parts.push('استرس شغلی روانی سازمانی');
-  }
+  const rawName = ctx.factorName.trim();
+  const normLower = rawName.toLowerCase();
+  const parts = [rawName, catLabel];
+
+  if (/h2so4|sulfuric/.test(normLower)) parts.push('اسید سولفوریک');
+  else if (/benzene/.test(normLower)) parts.push('بنزن');
+  else if (/ammonia|nh3/.test(normLower)) parts.push('آمونیاک');
+  else if (/noise|دسی/.test(normLower) || rawName === 'صدا') parts.push('صدا تراز فشار صوت شنوایی');
+  else if (/wbgt|حرارت|گرما/.test(normLower)) parts.push('استرس حرارتی WBGT');
+  else if (/niosh|حمل بار/.test(normLower)) parts.push('ارگونومی حمل بار NIOSH');
+
   if (ctx.hazardCode) parts.push(ctx.hazardCode);
   return parts.filter(Boolean).join(' ').slice(0, 220);
+}
+
+/**
+ * Matches curated actions from `control_action_library` for target factor;
+ * falls back to category-wide generic rows (`factor_key IS NULL AND factor_name IS NULL`)
+ * if no factor-specific rows exist.
+ */
+export async function matchLibraryCandidatesForRisk(
+  ctx: RiskSuggestionInputContext
+): Promise<ActionSuggestionCandidate[]> {
+  const rows = await executeSql<LibraryDbRow>(
+    `
+    SELECT *
+    FROM control_action_library
+    WHERE status = 'active'
+      AND category = $1
+    ORDER BY factor_name NULLS LAST, er_reduction DESC, hr_reduction DESC, id ASC;
+    `,
+    [ctx.category]
+  );
+
+  if (rows.length === 0) return [];
+
+  const targetFullKey = normalizeTextKey(ctx.factorKey || '');
+  const targetShortKey = normalizeTextKey(
+    ctx.factorKey.includes('::') ? ctx.factorKey.split('::').slice(1).join('::') : ctx.factorKey
+  );
+  const targetFactorName = normalizeTextKey(ctx.factorName || '');
+
+  const isFactorSpecificMatch = (row: LibraryDbRow): boolean => {
+    const rKey = normalizeTextKey(row.factor_key || '');
+    const rShortKey = normalizeTextKey(
+      (row.factor_key || '').includes('::')
+        ? (row.factor_key || '').split('::').slice(1).join('::')
+        : row.factor_key || ''
+    );
+    const rName = normalizeTextKey(row.factor_name || '');
+
+    if (!rKey && !rName) return false;
+
+    if (rKey && (rKey === targetFullKey || (rShortKey && rShortKey === targetShortKey))) {
+      return true;
+    }
+    if (rName && targetFactorName) {
+      if (rName === targetFactorName) return true;
+      if (
+        (rName.length >= 3 && targetFactorName.includes(rName)) ||
+        (targetFactorName.length >= 3 && rName.includes(targetFactorName))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const specificRows = rows.filter(isFactorSpecificMatch);
+  const genericRows = rows.filter((r) => !r.factor_key && !r.factor_name);
+  const selectedRows = specificRows.length > 0 ? specificRows : genericRows;
+
+  // Verify any explicit reference_chunk_id against non-archived book_chunks
+  const chunkIds = selectedRows
+    .map((r) => r.reference_chunk_id)
+    .filter((id): id is number => id !== null && id > 0);
+  const verifiedChunkMap = new Map<number, number>();
+  if (chunkIds.length > 0) {
+    const chunkRows = await executeSql<{ id: number; chapter_number: number }>(
+      `SELECT id, chapter_number FROM book_chunks WHERE id = ANY($1::int[]) AND NOT is_archived;`,
+      [chunkIds]
+    );
+    for (const cr of chunkRows) {
+      verifiedChunkMap.set(Number(cr.id), Number(cr.chapter_number));
+    }
+  }
+
+  return selectedRows.map((r) => {
+    const mapped = mapLibraryRow(r);
+    const hasVerifiedChunk =
+      mapped.referenceChunkId !== null && verifiedChunkMap.has(mapped.referenceChunkId);
+    const chapterNumber = hasVerifiedChunk
+      ? verifiedChunkMap.get(mapped.referenceChunkId!)!
+      : mapped.referenceChapter;
+
+    return {
+      id: `lib-${mapped.id}`,
+      targetType: ctx.targetType,
+      factorResultId: ctx.factorResultId,
+      title: mapped.title,
+      description: mapped.description,
+      controlLevelCode: mapped.controlLevelCode,
+      controlLevelLabelFa: mapped.controlLevelLabelFa,
+      suggestedScopeType: mapped.suggestedScopeType,
+      sourceType: 'library',
+      sourceLabelFa: SOURCE_LABEL_FA.library,
+      chunkId: hasVerifiedChunk ? mapped.referenceChunkId : null,
+      chapterNumber: chapterNumber ?? null,
+      referenceStatus: hasVerifiedChunk
+        ? 'verified'
+        : mapped.referenceChapter
+        ? 'not_applicable'
+        : 'not_applicable',
+      erReduction: mapped.erReduction,
+      hrReduction: mapped.hrReduction,
+      feasibility: mapped.feasibility,
+      speed: mapped.speed,
+      relativeCost: mapped.relativeCost,
+      coverageCount: ctx.coverageCount,
+      rationale:
+        specificRows.length > 0
+          ? `پیشنهاد استاندارد از کتابخانه‌ی اقدامات برای «${ctx.factorName}»${
+              chapterNumber ? ` (ارجاع به فصل ${chapterNumber.toLocaleString('fa-IR')})` : ''
+            }.`
+          : `پیشنهاد عمومی دسته «${CATEGORY_LABEL_FA[ctx.category]}» از کتابخانه‌ی اقدامات (در نبود ردیف اختصاصی برای عامل).`,
+      ruleWarnings: [],
+      forbiddenByRules: false,
+    };
+  });
 }
 
 /**
@@ -317,8 +1108,8 @@ export function buildRuleBasedSuggestionsForRisk(
       chunkId: null,
       chapterNumber: null,
       referenceStatus: 'not_applicable',
-      erReduction: 2,
-      hrReduction: 1,
+      erReduction: 3,
+      hrReduction: 2,
       feasibility: 2,
       speed: 2,
       relativeCost: 4,
@@ -353,7 +1144,7 @@ export function buildRuleBasedSuggestionsForRisk(
       chapterNumber: null,
       referenceStatus: 'not_applicable',
       erReduction: 2,
-      hrReduction: 0,
+      hrReduction: 1,
       feasibility: 3,
       speed: aboveOel ? 4 : 3,
       relativeCost: 3,
@@ -408,8 +1199,8 @@ export function buildRuleBasedSuggestionsForRisk(
       chunkId: null,
       chapterNumber: null,
       referenceStatus: 'not_applicable',
-      erReduction: 1,
-      hrReduction: 0,
+      erReduction: effectiveRisk >= 4 ? 2 : 1,
+      hrReduction: effectiveRisk >= 4 ? 1 : 0,
       feasibility: 4,
       speed: 4,
       relativeCost: 2,
@@ -420,7 +1211,6 @@ export function buildRuleBasedSuggestionsForRisk(
     });
   }
 
-  // Always guarantee at least 1 administrative/monitoring rule action for moderate/low rows
   if (out.length === 0) {
     const code: ControlHierarchyCode = effectiveRisk >= 3 ? 'administrative' : 'monitoring';
     out.push({
@@ -459,10 +1249,12 @@ export function buildRuleBasedSuggestionsForRisk(
 }
 
 /**
- * Extracts action candidates recorded in job passport (exposure_activity_exposures / worksheet).
+ * Extracts action candidates recorded in job passport (exposure_activity_exposures / worksheet),
+ * filling default er/hr/criteria from `control_level_reduction_defaults`.
  */
 export function buildProfileCandidatesForRisk(
-  ctx: RiskSuggestionInputContext
+  ctx: RiskSuggestionInputContext,
+  reductionDefaultsMap?: Map<ControlHierarchyCode, ControlLevelReductionDefaultItem>
 ): ActionSuggestionCandidate[] {
   const rawTexts: Array<{ text: string; originLabel: string }> = [];
   for (const pc of ctx.passportControls) {
@@ -470,6 +1262,12 @@ export function buildProfileCandidatesForRisk(
       rawTexts.push({
         text: pc.requiredControls.trim(),
         originLabel: `کنترل مورد نیاز ثبت‌شده در فعالیت «${pc.activityTitle}»`,
+      });
+    }
+    if (pc.existingControls && pc.existingControls.trim().length > 3) {
+      rawTexts.push({
+        text: pc.existingControls.trim(),
+        originLabel: `کنترل موجود ثبت‌شده در فعالیت «${pc.activityTitle}»`,
       });
     }
   }
@@ -492,6 +1290,8 @@ export function buildProfileCandidatesForRisk(
     seen.add(key);
 
     const code = normalizeControlLevelCode(null, clean);
+    const levelDef =
+      reductionDefaultsMap?.get(code) || BUILTIN_CONTROL_LEVEL_REDUCTIONS[code];
     out.push({
       id: `profile-${ctx.factorResultId ?? 'group'}-${out.length + 1}`,
       targetType: ctx.targetType,
@@ -506,11 +1306,11 @@ export function buildProfileCandidatesForRisk(
       chunkId: null,
       chapterNumber: null,
       referenceStatus: 'not_applicable',
-      erReduction: code === 'eliminate' || code === 'substitute' || code === 'engineering' ? 2 : 1,
-      hrReduction: 0,
-      feasibility: 4,
-      speed: code === 'engineering' ? 3 : 4,
-      relativeCost: code === 'engineering' ? 3 : 2,
+      erReduction: levelDef.erReduction,
+      hrReduction: levelDef.hrReduction,
+      feasibility: levelDef.feasibility,
+      speed: levelDef.speed,
+      relativeCost: levelDef.relativeCost,
       coverageCount: ctx.coverageCount,
       rationale: `${item.originLabel} در شناسنامه‌ی شغل.`,
       ruleWarnings: [],
@@ -522,42 +1322,27 @@ export function buildProfileCandidatesForRisk(
   return out;
 }
 
-export interface RawLlmSuggestionItem {
-  title?: unknown;
-  description?: unknown;
-  control_level_code?: unknown;
-  suggested_scope_type?: unknown;
-  source_type?: unknown;
-  chunk_id?: unknown;
-  er_reduction?: unknown;
-  hr_reduction?: unknown;
-  feasibility?: unknown;
-  speed?: unknown;
-  relative_cost?: unknown;
-  rationale?: unknown;
-}
-
 /**
- * Pure validator & merger:
- * - Verifies every book chunk_id against retrieved & DB-verified chunk map (rejects fake IDs -> "مرجع یافت نشد")
- * - Evaluates every candidate through Phase A rulesEngine (`evaluateControlRulesForRiskRow`) to flag `forbiddenByRules`
- * - Deduplicates against rule & profile candidates
+ * Pure validator & merger for offline candidates:
+ * - Applies editable control-level defaults when candidate lacks explicit metrics
+ * - Evaluates every candidate through Phase A `evaluateControlRulesForRiskRow` (e.g., PPE forbidden on risk >= 4)
+ * - Deduplicates across Library, Rules, and Job Profile
  */
 export function validateAndMergeSuggestions(params: {
   ctx: RiskSuggestionInputContext;
-  llmItems: RawLlmSuggestionItem[];
-  verifiedChunksById: Map<number, BookTextSearchHit>;
+  libraryCandidates: ActionSuggestionCandidate[];
   ruleCandidates: ActionSuggestionCandidate[];
   profileCandidates: ActionSuggestionCandidate[];
+  reductionDefaultsMap?: Map<ControlHierarchyCode, ControlLevelReductionDefaultItem>;
   activeRules: ReadonlyArray<ControlRuleRecord>;
   carcinogenKeywords?: ReadonlyArray<string>;
 }): ActionSuggestionCandidate[] {
   const {
     ctx,
-    llmItems,
-    verifiedChunksById,
+    libraryCandidates,
     ruleCandidates,
     profileCandidates,
+    reductionDefaultsMap,
     activeRules,
     carcinogenKeywords = [],
   } = params;
@@ -565,7 +1350,22 @@ export function validateAndMergeSuggestions(params: {
   const merged: ActionSuggestionCandidate[] = [];
   const seenKeys = new Set<string>();
 
-  const attachRuleCheck = (cand: ActionSuggestionCandidate): ActionSuggestionCandidate => {
+  const attachDefaultsAndRuleCheck = (
+    cand: ActionSuggestionCandidate
+  ): ActionSuggestionCandidate => {
+    const levelDef =
+      reductionDefaultsMap?.get(cand.controlLevelCode) ||
+      BUILTIN_CONTROL_LEVEL_REDUCTIONS[cand.controlLevelCode];
+
+    const normalizedCand: ActionSuggestionCandidate = {
+      ...cand,
+      erReduction: Number.isFinite(cand.erReduction) ? cand.erReduction : levelDef.erReduction,
+      hrReduction: Number.isFinite(cand.hrReduction) ? cand.hrReduction : levelDef.hrReduction,
+      feasibility: Number.isFinite(cand.feasibility) ? cand.feasibility : levelDef.feasibility,
+      speed: Number.isFinite(cand.speed) ? cand.speed : levelDef.speed,
+      relativeCost: Number.isFinite(cand.relativeCost) ? cand.relativeCost : levelDef.relativeCost,
+    };
+
     const riskRowForRules: RiskRowForRules = {
       factorResultId: ctx.factorResultId ?? 0,
       category: ctx.category,
@@ -582,10 +1382,10 @@ export function validateAndMergeSuggestions(params: {
     };
 
     const simulatedAction = {
-      id: `SIM-${cand.id}`,
-      title: cand.title,
-      description: cand.description,
-      controlLevelCode: cand.controlLevelCode,
+      id: `SIM-${normalizedCand.id}`,
+      title: normalizedCand.title,
+      description: normalizedCand.description,
+      controlLevelCode: normalizedCand.controlLevelCode,
       statusCode: 'proposed' as const,
       dueDateAuto: new Date().toISOString().slice(0, 10),
       createdAt: new Date().toISOString().slice(0, 10),
@@ -602,93 +1402,19 @@ export function validateAndMergeSuggestions(params: {
     const ruleWarnings = violations.map((v) => `[${v.ruleCode}] ${v.messageFa}`);
 
     return {
-      ...cand,
+      ...normalizedCand,
       ruleWarnings,
       forbiddenByRules: Boolean(ppeViolation),
     };
   };
 
-  // 1. Validate LLM-produced suggestions first
-  for (let i = 0; i < llmItems.length; i++) {
-    const raw = llmItems[i] || {};
-    const title = String(raw.title || '').replace(/\s+/g, ' ').trim();
-    const description = String(raw.description || '').replace(/\s+/g, ' ').trim();
-    if (!title || !description) continue;
-
-    const titleKey = normalizeTextKey(title);
-    if (!titleKey || seenKeys.has(titleKey)) continue;
-    seenKeys.add(titleKey);
-
-    const controlLevelCode = normalizeControlLevelCode(
-      String(raw.control_level_code || ''),
-      `${title} ${description}`
-    );
-
-    const requestedSource = String(raw.source_type || '').trim().toLowerCase();
-    const parsedChunkId = clampInt(raw.chunk_id, 0, 10_000_000, 0);
-    const verifiedChunk = parsedChunkId > 0 ? verifiedChunksById.get(parsedChunkId) : undefined;
-
-    let sourceType: SuggestionSourceType = 'book';
-    let chunkId: number | null = null;
-    let chapterNumber: number | null = null;
-    let referenceStatus: 'verified' | 'not_found' | 'not_applicable' = 'not_found';
-
-    if (requestedSource === 'profile') {
-      sourceType = 'profile';
-      referenceStatus = 'not_applicable';
-    } else if (requestedSource === 'rule') {
-      sourceType = 'rule';
-      referenceStatus = 'not_applicable';
-    } else {
-      sourceType = 'book';
-      if (verifiedChunk) {
-        chunkId = verifiedChunk.id;
-        chapterNumber = verifiedChunk.chapterNumber;
-        referenceStatus = 'verified';
-      } else {
-        chunkId = null;
-        chapterNumber = null;
-        referenceStatus = 'not_found';
-      }
-    }
-
-    const cand = attachRuleCheck({
-      id: `llm-${ctx.factorResultId ?? 'group'}-${i + 1}`,
-      targetType: ctx.targetType,
-      factorResultId: ctx.factorResultId,
-      title,
-      description,
-      controlLevelCode,
-      controlLevelLabelFa: getControlLevelLabelFa(controlLevelCode),
-      suggestedScopeType: normalizeScopeType(raw.suggested_scope_type, ctx.defaultScopeType),
-      sourceType,
-      sourceLabelFa: SOURCE_LABEL_FA[sourceType],
-      chunkId,
-      chapterNumber,
-      referenceStatus,
-      erReduction: clampInt(raw.er_reduction, 0, 4, 1),
-      hrReduction: clampInt(raw.hr_reduction, 0, 4, 0),
-      feasibility: clampInt(raw.feasibility, 1, 5, 3),
-      speed: clampInt(raw.speed, 1, 5, 3),
-      relativeCost: clampInt(raw.relative_cost, 1, 5, 3),
-      coverageCount: ctx.coverageCount,
-      rationale: String(raw.rationale || '').trim(),
-      ruleWarnings: [],
-      forbiddenByRules: false,
-    });
-
-    merged.push(cand);
-  }
-
-  // 2. Append deterministic rule candidates & profile candidates (deduplicated)
-  for (const rc of [...ruleCandidates, ...profileCandidates]) {
-    const key = normalizeTextKey(rc.title);
+  for (const cand of [...libraryCandidates, ...ruleCandidates, ...profileCandidates]) {
+    const key = normalizeTextKey(cand.title);
     if (!key || seenKeys.has(key)) continue;
     seenKeys.add(key);
-    merged.push(attachRuleCheck(rc));
+    merged.push(attachDefaultsAndRuleCheck(cand));
   }
 
-  // Put allowed suggestions before any forbidden PPE-only suggestion
   merged.sort((a, b) => {
     if (a.forbiddenByRules !== b.forbiddenByRules) {
       return a.forbiddenByRules ? 1 : -1;
@@ -696,10 +1422,14 @@ export function validateAndMergeSuggestions(params: {
     return 0;
   });
 
-  return merged.slice(0, 7);
+  return merged.slice(0, 8);
 }
 
-async function retrieveBookChunksForSuggestion(ctx: {
+/**
+ * Local PostgreSQL FTS/BM25 retrieval returning strictly the Top 3 matching book chunks
+ * (no LLM or embedding calls; returns `[]` if threshold is not met -> UI renders «مرجع یافت نشد»).
+ */
+export async function retrieveBookChunksForSuggestion(ctx: {
   factorName: string;
   category: FiveHazardCategory;
   hazardCode?: string | null;
@@ -716,179 +1446,50 @@ async function retrieveBookChunksForSuggestion(ctx: {
 
     const firstSearch = await searchBookChunksForRag({
       query: ragQuery,
-      limit: 8,
+      limit: 6,
       includeReferences: false,
     });
 
     const collected = new Map<number, BookTextSearchHit>();
-    for (const ch of firstSearch.chunks) {
-      if (!collected.has(ch.id)) collected.set(ch.id, ch);
+    if (!firstSearch.belowThreshold) {
+      for (const ch of firstSearch.chunks) {
+        if (!collected.has(ch.id)) collected.set(ch.id, ch);
+      }
     }
 
-    if (collected.size < 5) {
-      const secondaryQuery = `${ctx.factorName} ${CATEGORY_LABEL_FA[ctx.category] || ''} کنترل`;
+    if (collected.size < 3) {
+      const secondaryQuery = `${ctx.factorName} ${CATEGORY_LABEL_FA[ctx.category] || ''}`.trim();
       const secondSearch = await searchBookChunksForRag({
         query: secondaryQuery,
-        limit: 8,
-        includeReferences: false,
-        thresholdsOverride: { uncertainMinScore: 0.08, foundMinScore: 0.15 },
-      });
-      for (const ch of secondSearch.chunks) {
-        if (!collected.has(ch.id)) collected.set(ch.id, ch);
-      }
-    }
-
-    if (collected.size === 0) {
-      const catControlQuery =
-        ctx.category === 'chemical'
-          ? 'کنترل مهندسی مواد شیمیایی تهویه'
-          : ctx.category === 'physical'
-          ? 'کنترل صدا گرما عوامل فیزیکی'
-          : ctx.category === 'ergonomic'
-          ? 'ارگونومی حمل بار ایستگاه کار'
-          : ctx.category === 'biological'
-          ? 'عوامل بیولوژیک گندزدایی ایمنی'
-          : 'استرس شغلی کنترل روانی';
-      const thirdSearch = await searchBookChunksForRag({
-        query: catControlQuery,
         limit: 6,
         includeReferences: false,
-        thresholdsOverride: { uncertainMinScore: 0.05, foundMinScore: 0.12 },
       });
-      for (const ch of thirdSearch.chunks) {
-        if (!collected.has(ch.id)) collected.set(ch.id, ch);
+      if (!secondSearch.belowThreshold) {
+        for (const ch of secondSearch.chunks) {
+          if (!collected.has(ch.id)) collected.set(ch.id, ch);
+        }
       }
     }
 
-    const candidateIds = Array.from(collected.keys()).slice(0, 6);
+    const candidateIds = Array.from(collected.keys()).slice(0, 3);
     if (candidateIds.length === 0) {
       return { ragQuery, chunks: [] };
     }
 
-    // Strictly verify IDs directly against non-archived book_chunks in DB
-    const verifiedRows = await executeSql<{
-      id: number;
-      chapter_number: number;
-    }>(
-      `SELECT id, chapter_number FROM book_chunks WHERE id = ANY($1::int[]) AND NOT is_archived;`,
+    const verifiedRows = await executeSql<{ id: number }>(
+      `SELECT id FROM book_chunks WHERE id = ANY($1::int[]) AND NOT is_archived;`,
       [candidateIds]
     );
     const validIdSet = new Set(verifiedRows.map((r) => Number(r.id)));
     const verifiedChunks = candidateIds
       .filter((id) => validIdSet.has(id))
       .map((id) => collected.get(id)!)
-      .slice(0, 6);
+      .slice(0, 3);
 
     return { ragQuery, chunks: verifiedChunks };
   } catch (err) {
-    console.warn('[CorrectiveActions Phase C] Book RAG lookup skipped/unavailable:', err);
+    console.warn('[Offline CorrectiveActions] Local book FTS lookup failed:', err);
     return { ragQuery, chunks: [] };
-  }
-}
-
-function buildGeminiUserPrompt(
-  ctx: RiskSuggestionInputContext,
-  chunks: BookTextSearchHit[],
-  ruleCandidates: ActionSuggestionCandidate[],
-  profileCandidates: ActionSuggestionCandidate[]
-): string {
-  const passportSummary =
-    profileCandidates.length > 0
-      ? profileCandidates.map((p, idx) => `${idx + 1}. ${p.title} (${p.description})`).join('\n')
-      : 'موردی ثبت نشده است.';
-
-  const rulesSummary = ruleCandidates
-    .map((r, idx) => `${idx + 1}. [${r.controlLevelCode}] ${r.title}: ${r.rationale}`)
-    .join('\n');
-
-  const chunksBlock =
-    chunks.length > 0
-      ? chunks
-          .slice(0, 6)
-          .map(
-            (c) =>
-              `--- chunk_id=${c.id} | فصل ${c.chapterNumber} (${c.chapterTitle})${
-                c.sectionPath ? ` | بخش ${c.sectionPath}` : ''
-              } ---\n${c.content.slice(0, 600)}`
-          )
-          .join('\n\n')
-      : 'هیچ قطعه‌ی مرتبطی از کتاب بازیابی نشد؛ بنابراین اگر اقدامی پیشنهاد می‌دهید source_type را "rule" یا "profile" بگذارید و chunk_id را 0 بدهید.';
-
-  return `مشخصات ریسک هدف (${ctx.targetType === 'agent_group' ? 'گروه ردیف‌های هم‌عامل' : 'ردیف ریسک شغلی'}):
-- عامل زیان‌آور: ${ctx.factorName} (دسته: ${CATEGORY_LABEL_FA[ctx.category]})
-${ctx.jobTitle ? `- شغل: ${ctx.jobTitle}` : '- حالت گروهی مشترک'}
-${ctx.complexName ? `- مجتمع/واحد: ${ctx.complexName}${ctx.unitName ? ` / ${ctx.unitName}` : ''}` : ''}
-- امتیاز ریسک فعلی: ER=${ctx.initialEr ?? 'نامشخص'}، HR=${ctx.initialHr ?? 'نامشخص'}، R=${ctx.initialScore ?? ctx.initialLevelRank} (سطح ${ctx.initialLevelRank})
-- مواجهه اندازه‌گیری‌شده: ${ctx.measuredText || (ctx.measuredValue !== null ? `${ctx.measuredValue} ${ctx.unitOfMeasure || ''}` : 'ثبت نشده')} | حد مجاز (OEL): ${ctx.oel ?? 'ثبت نشده'}
-- کد خطر / پیامد: ${ctx.hazardCode || '—'} / ${ctx.consequence || '—'}
-- تعداد ردیف‌های تحت پوشش: ${ctx.coverageCount}
-- کنترل‌های شناسنامه و کاربرگ:
-${passportSummary}
-- الزامات قاعده‌محور فعال:
-${rulesSummary}
-
-بخش‌های کتاب مرجع (تنها شناسه‌های معتبر برای استناد):
-${chunksBlock}`;
-}
-
-async function callGeminiSuggestionsWithTimeout(
-  userPrompt: string,
-  timeoutMs = 35000
-): Promise<{ ok: true; items: RawLlmSuggestionItem[]; model: string } | { ok: false; reason: string }> {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey) {
-    return { ok: false, reason: 'GEMINI_API_KEY_MISSING' };
-  }
-
-  try {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    });
-
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('GEMINI_TIMEOUT')), timeoutMs)
-    );
-
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model: SUGGESTION_GEMINI_MODEL,
-        contents: userPrompt,
-        config: {
-          systemInstruction: SUGGESTION_SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          responseSchema: SUGGESTION_RESPONSE_SCHEMA,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        },
-      }),
-      timeoutPromise,
-    ]);
-
-    const rawText = (response.text || '').trim();
-    if (!rawText) {
-      return { ok: false, reason: 'EMPTY_LLM_RESPONSE' };
-    }
-
-    const parsed = JSON.parse(rawText) as { suggestions?: unknown };
-    if (!parsed || !Array.isArray(parsed.suggestions) || parsed.suggestions.length === 0) {
-      return { ok: false, reason: 'INVALID_JSON_SHAPE' };
-    }
-
-    return {
-      ok: true,
-      items: parsed.suggestions as RawLlmSuggestionItem[],
-      model: SUGGESTION_GEMINI_MODEL,
-    };
-  } catch (err) {
-    console.warn('[CorrectiveActions Phase C] Gemini suggestion generation fallback:', err);
-    return {
-      ok: false,
-      reason: err instanceof Error ? err.message : 'GEMINI_CALL_FAILED',
-    };
   }
 }
 
@@ -950,7 +1551,6 @@ async function loadCachedSuggestionsByTargetKey(
   coverageCount: number
 ): Promise<{
   items: ActionSuggestionCandidate[];
-  llmStatus: 'llm' | 'fallback';
   modelVersion: string | null;
   ragQuery: string;
   generatedAt: string;
@@ -986,6 +1586,7 @@ async function loadCachedSuggestionsByTargetKey(
       SELECT run_id
       FROM action_suggestion
       WHERE target_key = $1
+        AND llm_status = 'offline'
         AND created_at > NOW() - INTERVAL '24 hours'
       ORDER BY created_at DESC, id DESC
       LIMIT 1
@@ -1005,7 +1606,11 @@ async function loadCachedSuggestionsByTargetKey(
   const items: ActionSuggestionCandidate[] = rows.map((r) => {
     const levelCode = normalizeControlLevelCode(r.control_level_code, r.title);
     const sourceType: SuggestionSourceType =
-      r.source_type === 'rule' || r.source_type === 'profile' ? r.source_type : 'book';
+      r.source_type === 'library' ||
+      r.source_type === 'rule' ||
+      r.source_type === 'profile'
+        ? r.source_type
+        : 'book';
     const refStatus =
       r.reference_status === 'verified' || r.reference_status === 'not_found'
         ? r.reference_status
@@ -1041,7 +1646,6 @@ async function loadCachedSuggestionsByTargetKey(
 
   return {
     items,
-    llmStatus: first.llm_status === 'fallback' ? 'fallback' : 'llm',
     modelVersion: first.model_version,
     ragQuery: first.rag_query || '',
     generatedAt: first.created_at,
@@ -1054,8 +1658,7 @@ async function persistSuggestionRun(params: {
   targetKey: string;
   factorResultId: number | null;
   items: ActionSuggestionCandidate[];
-  modelVersion: string | null;
-  llmStatus: 'llm' | 'fallback';
+  modelVersion: string;
   ragQuery: string;
   actorRole: string;
 }): Promise<ActionSuggestionCandidate[]> {
@@ -1073,7 +1676,7 @@ async function persistSuggestionRun(params: {
         $1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11,
         $12, $13, $14, $15, $16, $17,
-        $18, $19::jsonb, $20, $21, $22, $23
+        $18, $19::jsonb, $20, $21, 'offline', $22
       )
       RETURNING id, created_at;
       `,
@@ -1099,7 +1702,6 @@ async function persistSuggestionRun(params: {
         JSON.stringify(item.ruleWarnings || []),
         item.forbiddenByRules,
         params.modelVersion,
-        params.llmStatus,
         params.ragQuery,
       ]
     );
@@ -1113,16 +1715,16 @@ async function persistSuggestionRun(params: {
   await recordAuditLog({
     entity: 'action_suggestion',
     entityId: params.targetKey,
-    action: params.llmStatus === 'llm' ? 'generate_ai_suggestions' : 'generate_rule_fallback',
+    action: 'generate_offline_suggestions',
     actorRole: params.actorRole,
     afterJson: {
       runId: params.runId,
       targetType: params.targetType,
       count: saved.length,
-      llmStatus: params.llmStatus,
+      llmStatus: 'offline',
       modelVersion: params.modelVersion,
     },
-    origin: params.llmStatus === 'llm' ? 'llm' : 'system',
+    origin: 'system',
   });
 
   await checkpointDatabase();
@@ -1130,14 +1732,15 @@ async function persistSuggestionRun(params: {
 }
 
 function toChunkPreviews(chunks: BookTextSearchHit[]): RagRetrievedChunkPreview[] {
-  return chunks.slice(0, 6).map((c) => ({
+  return chunks.slice(0, 3).map((c) => ({
     id: c.id,
     chapterNumber: c.chapterNumber,
     chapterTitle: c.chapterTitle,
     sectionPath: c.sectionPath,
+    sectionTitle: c.sectionTitle,
     label: c.label,
     score: Math.round((c.score || 0) * 1000) / 1000,
-    contentPreview: c.content.replace(/\s+/g, ' ').trim().slice(0, 160),
+    contentPreview: c.content.replace(/\s+/g, ' ').trim().slice(0, 220),
   }));
 }
 
@@ -1160,11 +1763,11 @@ async function executeSuggestionGenerationForContext(params: {
         items: cached.items,
         retrievedChunksPreview: toChunkPreviews(chunks),
         ragQuery: cached.ragQuery || buildRagQueryForRisk(ctx),
-        llmStatus: cached.llmStatus,
-        fallbackNotice: cached.llmStatus === 'fallback' ? FALLBACK_NOTICE_FA : null,
+        llmStatus: 'offline',
+        fallbackNotice: null,
         cached: true,
         generatedAt: cached.generatedAt,
-        modelVersion: cached.modelVersion,
+        modelVersion: cached.modelVersion || OFFLINE_ENGINE_VERSION,
       };
     }
   }
@@ -1172,12 +1775,18 @@ async function executeSuggestionGenerationForContext(params: {
   const rateStatus = checkAndConsumeSuggestionRateLimit(userRateKey);
   if (!rateStatus.allowed) {
     throw new CorrectiveActionWorkflowError(
-      'تعداد درخواست‌های تولید پیشنهاد هوشمند در بازه زمانی به سقف مجاز رسیده است. چند دقیقه دیگر تلاش کنید.',
+      'تعداد درخواست‌های تولید پیشنهاد در بازه زمانی به سقف مجاز رسیده است. چند دقیقه دیگر تلاش کنید.',
       429
     );
   }
 
-  const [activeRules, carcinogenKeywords, ragResult] = await Promise.all([
+  const [
+    activeRules,
+    carcinogenKeywords,
+    reductionDefaults,
+    libraryCandidates,
+    ragResult,
+  ] = await Promise.all([
     loadActiveControlRulesFromDb().catch(() =>
       DEFAULT_CONTROL_RULES_SEED.map((r, idx) => ({
         id: idx + 1,
@@ -1193,34 +1802,23 @@ async function executeSuggestionGenerationForContext(params: {
       }))
     ),
     loadCarcinogenNamesFromAgentsTable(),
+    listControlLevelReductionDefaults(),
+    matchLibraryCandidatesForRisk(ctx),
     retrieveBookChunksForSuggestion(ctx),
   ]);
 
-  const ruleCandidates = buildRuleBasedSuggestionsForRisk(ctx, carcinogenKeywords);
-  const profileCandidates = buildProfileCandidatesForRisk(ctx);
-  const verifiedChunksById = new Map<number, BookTextSearchHit>();
-  for (const ch of ragResult.chunks) {
-    verifiedChunksById.set(ch.id, ch);
-  }
-
-  const userPrompt = buildGeminiUserPrompt(
-    ctx,
-    ragResult.chunks,
-    ruleCandidates,
-    profileCandidates
+  const reductionDefaultsMap = new Map(
+    reductionDefaults.map((d) => [d.controlLevelCode, d])
   );
-  const llmResult = await callGeminiSuggestionsWithTimeout(userPrompt);
-
-  const llmStatus: 'llm' | 'fallback' = llmResult.ok ? 'llm' : 'fallback';
-  const modelVersion = llmResult.ok ? llmResult.model : null;
-  const rawLlmItems = llmResult.ok ? llmResult.items : [];
+  const ruleCandidates = buildRuleBasedSuggestionsForRisk(ctx, carcinogenKeywords);
+  const profileCandidates = buildProfileCandidatesForRisk(ctx, reductionDefaultsMap);
 
   const merged = validateAndMergeSuggestions({
     ctx,
-    llmItems: rawLlmItems,
-    verifiedChunksById,
+    libraryCandidates,
     ruleCandidates,
     profileCandidates,
+    reductionDefaultsMap,
     activeRules,
     carcinogenKeywords,
   });
@@ -1232,8 +1830,7 @@ async function executeSuggestionGenerationForContext(params: {
     targetKey,
     factorResultId: ctx.factorResultId,
     items: merged,
-    modelVersion,
-    llmStatus,
+    modelVersion: OFFLINE_ENGINE_VERSION,
     ragQuery: ragResult.ragQuery,
     actorRole,
   });
@@ -1244,11 +1841,11 @@ async function executeSuggestionGenerationForContext(params: {
     items: savedItems,
     retrievedChunksPreview: toChunkPreviews(ragResult.chunks),
     ragQuery: ragResult.ragQuery,
-    llmStatus,
-    fallbackNotice: llmStatus === 'fallback' ? FALLBACK_NOTICE_FA : null,
+    llmStatus: 'offline',
+    fallbackNotice: null,
     cached: false,
     generatedAt: new Date().toISOString(),
-    modelVersion,
+    modelVersion: OFFLINE_ENGINE_VERSION,
     rateLimitRemaining: rateStatus.remaining,
   };
 }
@@ -1303,7 +1900,6 @@ async function buildAgentGroupContext(params: {
   const topRow = rowsResp.rows[0];
   const sampleDetail = await getRiskRowDetail(topRow.factorResultId);
 
-  // Sum total exposed workers across top sample or use totalRows as coverage metric
   const targetKey = buildAgentGroupTargetKey({
     factorName: params.factorName,
     category: rowsResp.category,
@@ -1365,7 +1961,7 @@ export async function getOrGenerateAgentGroupSuggestions(params: {
 }
 
 // =========================================================================
-// PERSISTED MCDM WEIGHTS CRUD + RANKING ORCHESTRATION
+// PERSISTED MCDM WEIGHTS CRUD + RANKING ORCHESTRATION (PRESERVED)
 // =========================================================================
 
 export async function getMcdmWeightsConfig(): Promise<McdmWeightsConfig> {
@@ -1416,12 +2012,7 @@ export async function updateMcdmWeightsConfig(params: {
   actorRole: string;
 }): Promise<McdmWeightsConfig> {
   await ensureReady();
-  if (!ALLOWED_MCDM_WEIGHT_EDITOR_ROLES.has(params.actorRole)) {
-    throw new CorrectiveActionWorkflowError(
-      'فقط نقش‌های کارشناس بهداشت حرفه‌ای، مدیر HSE یا ادمین مجاز به ویرایش وزن معیارهای MCDM هستند.',
-      403
-    );
-  }
+  requireAllowedEditorRole(params.actorRole);
 
   const beforeConfig = await getMcdmWeightsConfig();
   const normalized = normalizeMcdmWeights(params.weights);

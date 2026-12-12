@@ -2,7 +2,6 @@ import express, { Request, Response } from 'express';
 import http from 'http';
 import net from 'net';
 import os from 'os';
-import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -12,7 +11,7 @@ import {
   ALL_SECTIONS, 
   ALL_TAB_IDS 
 } from './src/db/localDb.ts';
-import { closeDbConnections, getDatabaseDriverInfo } from './src/db/index.ts';
+import { closeDbConnections, getDatabaseDriverInfo, APP_ROOT_DIR } from './src/db/index.ts';
 import { 
   runOfflineAiCorrectiveActionInference, 
   getOfflineModelStatus 
@@ -29,9 +28,6 @@ import {
   clearRagResponseCache,
 } from './src/services/bookRagService.ts';
 import {
-  getGeminiClient,
-  generateGeminiText,
-  streamGeminiText,
   executeServerRag,
   streamServerRag,
   setupLiveApiWebSocket,
@@ -65,11 +61,18 @@ import {
   listAgentRiskGroups,
 } from './src/server/correctiveActionsPhaseBService.ts';
 import {
+  createControlActionLibraryItem,
   getMcdmWeightsConfig,
   getOrGenerateAgentGroupSuggestions,
   getOrGenerateRiskRowSuggestions,
+  importControlActionLibraryJson,
+  listControlActionLibrary,
+  listControlLevelReductionDefaults,
   rankActionsForAgentGroup,
   rankActionsForRiskRow,
+  toggleControlActionLibraryStatus,
+  updateControlActionLibraryItem,
+  updateControlLevelReductionDefaults,
   updateMcdmWeightsConfig,
 } from './src/server/correctiveActionSuggestionsService.ts';
 import type {
@@ -98,7 +101,6 @@ import {
 } from './src/server/biService.ts';
 import { clearDemoSeed, runDemoSeed } from './src/db/demoSeed.ts';
 import {
-  HsePdfServiceConfigError,
   HsePdfValidationError,
   commitHsePdfBatch,
   previewHsePdfBatch,
@@ -180,6 +182,8 @@ async function startServer() {
         'action_risk_link',
         'residual_risk',
         'audit_log',
+        'control_level_reduction_defaults',
+        'control_action_library',
         'action_suggestion',
         'mcdm_weight',
         'roles',
@@ -519,7 +523,7 @@ async function startServer() {
   app.get('/api/corrective-actions/top-priorities', async (req: Request, res: Response) => {
     try {
       const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 10;
-      const method: TopPriorityMethod = req.query.method === 'simple' ? 'simple' : 'mcdm';
+      const method: TopPriorityMethod = req.query.method === 'mcdm' ? 'mcdm' : 'simple';
       const data = await getTopPriorityRiskRows(limit, method);
       res.json(data);
     } catch (err: unknown) {
@@ -793,6 +797,149 @@ async function startServer() {
         }
         console.error('Error updating MCDM weights:', err);
         res.status(500).json({ error: 'خطا در ذخیره وزن معیارهای MCDM' });
+      }
+    }
+  );
+
+  // Offline Curated Control Action Library & Reduction Defaults APIs
+  app.get('/api/corrective-actions/library', async (req: Request, res: Response) => {
+    try {
+      const items = await listControlActionLibrary({
+        category: typeof req.query.category === 'string' ? req.query.category : undefined,
+        status: typeof req.query.status === 'string' ? req.query.status : undefined,
+        search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      });
+      res.json({ success: true, items });
+    } catch (err: unknown) {
+      console.error('Error listing control action library:', err);
+      res.status(500).json({ error: 'خطا در دریافت کتابخانه اقدامات اصلاحی' });
+    }
+  });
+
+  app.post(
+    '/api/corrective-actions/library',
+    requireTabAccess('corrective-actions', 'نقش شما مجوز افزودن اقدام به کتابخانه را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const item = await createControlActionLibraryItem({
+          input: req.body || {},
+          actorRole,
+        });
+        res.status(201).json({ success: true, item });
+      } catch (err: unknown) {
+        if (err instanceof CorrectiveActionWorkflowError) {
+          return res.status(err.statusCode).json({ error: err.message });
+        }
+        console.error('Error creating library item:', err);
+        res.status(500).json({ error: 'خطا در افزودن ردیف به کتابخانه اقدامات' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/corrective-actions/library/import',
+    requireTabAccess('corrective-actions', 'نقش شما مجوز ورود گروهی کتابخانه را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const rawItems = Array.isArray(req.body) ? req.body : req.body?.items;
+        const report = await importControlActionLibraryJson({
+          items: rawItems,
+          actorRole,
+        });
+        res.json({ success: true, ...report });
+      } catch (err: unknown) {
+        if (err instanceof CorrectiveActionWorkflowError) {
+          return res.status(err.statusCode).json({ error: err.message });
+        }
+        console.error('Error importing library JSON:', err);
+        res.status(500).json({ error: 'خطا در ورود گروهی JSON به کتابخانه اقدامات' });
+      }
+    }
+  );
+
+  app.put(
+    '/api/corrective-actions/library/:id',
+    requireTabAccess('corrective-actions', 'نقش شما مجوز ویرایش کتابخانه اقدامات را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+          return res.status(400).json({ error: 'شناسه ردیف کتابخانه معتبر نیست.' });
+        }
+        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const item = await updateControlActionLibraryItem({
+          id,
+          updates: req.body || {},
+          actorRole,
+        });
+        res.json({ success: true, item });
+      } catch (err: unknown) {
+        if (err instanceof CorrectiveActionWorkflowError) {
+          return res.status(err.statusCode).json({ error: err.message });
+        }
+        console.error('Error updating library item:', err);
+        res.status(500).json({ error: 'خطا در ویرایش ردیف کتابخانه اقدامات' });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/corrective-actions/library/:id/status',
+    requireTabAccess('corrective-actions', 'نقش شما مجوز تغییر وضعیت ردیف کتابخانه را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+          return res.status(400).json({ error: 'شناسه ردیف کتابخانه معتبر نیست.' });
+        }
+        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const status = req.body?.status === 'draft' ? 'draft' : 'active';
+        const item = await toggleControlActionLibraryStatus({
+          id,
+          status,
+          actorRole,
+        });
+        res.json({ success: true, item });
+      } catch (err: unknown) {
+        if (err instanceof CorrectiveActionWorkflowError) {
+          return res.status(err.statusCode).json({ error: err.message });
+        }
+        console.error('Error toggling library item status:', err);
+        res.status(500).json({ error: 'خطا در تغییر وضعیت ردیف کتابخانه' });
+      }
+    }
+  );
+
+  app.get('/api/corrective-actions/control-level-defaults', async (_req: Request, res: Response) => {
+    try {
+      const items = await listControlLevelReductionDefaults();
+      res.json({ success: true, items });
+    } catch (err: unknown) {
+      console.error('Error listing control level reduction defaults:', err);
+      res.status(500).json({ error: 'خطا در دریافت جدول کاهش ریسک پیش‌فرض سطوح کنترل' });
+    }
+  });
+
+  app.put(
+    '/api/corrective-actions/control-level-defaults',
+    requireTabAccess('corrective-actions', 'نقش شما مجوز ویرایش جدول کاهش ریسک پیش‌فرض را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const rawItems = Array.isArray(req.body) ? req.body : req.body?.items;
+        const items = await updateControlLevelReductionDefaults({
+          items: rawItems,
+          actorRole,
+        });
+        res.json({ success: true, items });
+      } catch (err: unknown) {
+        if (err instanceof CorrectiveActionWorkflowError) {
+          return res.status(err.statusCode).json({ error: err.message });
+        }
+        console.error('Error updating control level reduction defaults:', err);
+        res.status(500).json({ error: 'خطا در بروزرسانی جدول کاهش ریسک پیش‌فرض' });
       }
     }
   );
@@ -1405,80 +1552,13 @@ async function startServer() {
   });
 
   // =========================================================================
-  // SERVER-SIDE GEMINI API ENDPOINTS (Standard, Streaming & Live API)
+  // SERVER-SIDE OFFLINE ALGORITHMIC AI ENDPOINT
   // =========================================================================
 
-  // Generic Server-side Gemini text generation endpoint
-  app.post('/api/gemini/generate', async (req: Request, res: Response) => {
-    try {
-      const { prompt, systemInstruction } = req.body;
-      if (!prompt || typeof prompt !== 'string') {
-        return res.status(400).json({ error: 'prompt is required' });
-      }
-      const text = await generateGeminiText({ prompt, systemInstruction });
-      res.json({ success: true, text });
-    } catch (err: any) {
-      console.error('[Gemini Server] Generate error:', err);
-      res.status(500).json({ error: err.message || 'Error generating Gemini response' });
-    }
-  });
-
-  // Generic Server-side Gemini streaming endpoint (Server-Sent Events)
-  app.post('/api/gemini/stream', async (req: Request, res: Response) => {
-    const { prompt, systemInstruction } = req.body;
-    if (!prompt || typeof prompt !== 'string') {
-      return res.status(400).json({ error: 'prompt is required' });
-    }
-
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-
-    try {
-      await streamGeminiText({
-        prompt,
-        systemInstruction,
-        onChunk: (chunk) => {
-          res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
-        },
-      });
-      res.write('data: [DONE]\n\n');
-      res.end();
-    } catch (err: any) {
-      console.error('[Gemini Server] Stream error:', err);
-      res.write(`data: ${JSON.stringify({ error: err.message || 'Stream failed' })}\n\n`);
-      res.end();
-    }
-  });
-
-  // Server-side AI Analysis endpoint
+  // Server-side offline algorithmic analysis endpoint (no external LLM calls)
   app.post('/api/ai/analyze', async (req: Request, res: Response) => {
     try {
-      const { module, prompt, contextData } = req.body;
-      const ai = getGeminiClient();
-
-      if (ai && process.env.GEMINI_API_KEY) {
-        try {
-          const sysInstruction =
-            'You are an occupational health and petrochemical HSE expert for Bandar Imam Petrochemical Refinery (BIPC). Respond in Persian using precise standard terms, mathematical formulas, and hierarchical controls.';
-          const userPrompt =
-            prompt ||
-            `تحلیل تخصصی برای ماژول ${module} در پالایشگاه بندر امام خمینی (BIPC): ${JSON.stringify(contextData || {})}`;
-          const text = await generateGeminiText({
-            prompt: userPrompt,
-            systemInstruction: sysInstruction,
-          });
-          return res.json({
-            success: true,
-            source: 'Google Gemini 3.8 Flash (سرور مرکزی BIPC)',
-            text,
-          });
-        } catch (e) {
-          console.warn('[Server AI Analyze] Gemini failed, proceeding to local analysis:', e);
-        }
-      }
-
-      // Offline algorithmic fallback
+      const { module, contextData } = req.body;
       const { runFuzzyAlarpInference, runAutoCohraSynthesis } = await import('./src/services/aiAlgorithms.ts');
       if (module === 'executive_strategy') {
         const fuzzy = runFuzzyAlarpInference(7.5, 6.0, contextData);
@@ -1906,9 +1986,6 @@ async function startServer() {
         if (err instanceof HsePdfValidationError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        if (err instanceof HsePdfServiceConfigError) {
-          return res.status(err.statusCode).json({ error: err.message });
-        }
         console.error('[HSE PDF Extract Single Error]:', err);
         const message = err instanceof Error ? err.message : 'خطا در استخراج شناسنامه PDF';
         res.status(500).json({ error: message });
@@ -1936,9 +2013,6 @@ async function startServer() {
         res.json({ success: true, ...result });
       } catch (err: unknown) {
         if (err instanceof HsePdfValidationError) {
-          return res.status(err.statusCode).json({ error: err.message });
-        }
-        if (err instanceof HsePdfServiceConfigError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
         console.error('[HSE PDF Preview Error]:', err);
@@ -1972,9 +2046,6 @@ async function startServer() {
         res.json({ success: true, report });
       } catch (err: unknown) {
         if (err instanceof HsePdfValidationError) {
-          return res.status(err.statusCode).json({ error: err.message });
-        }
-        if (err instanceof HsePdfServiceConfigError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
         console.error('[HSE PDF Commit Error]:', err);
@@ -2269,7 +2340,7 @@ async function startServer() {
   // VITE / STATIC SERVING & HTTP SERVER + WEBSOCKET BINDING
   // =========================================================================
   const isProd = process.env.NODE_ENV === 'production';
-  const distDir = path.resolve(__dirname, 'dist');
+  const distDir = path.resolve(APP_ROOT_DIR, 'dist');
 
   if (isProd && fs.existsSync(distDir)) {
     app.use(express.static(distDir));
@@ -2277,6 +2348,7 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -2288,7 +2360,7 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
-  // Create HTTP server and setup Gemini Live API WebSocket on /live
+  // Create HTTP server and setup local offline WebSocket bridge on /live
   const server = http.createServer(app);
   setupLiveApiWebSocket(server);
 
@@ -2348,8 +2420,7 @@ async function startServer() {
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`PetroHRA Server listening on http://0.0.0.0:${PORT}`);
     console.log(`[Storage] Database running strictly ON-PREMISE on local hard drive.`);
-    console.log(`[AI Model] Server-Side Gemini API (Flash 3.8 & Live 3.8) & Offline 16-Chapter HRA Model activated.`);
-    console.log(`[Live Audio] WebSocket streaming enabled on /live route.`);
+    console.log(`[Offline Mode] 100% Air-Gapped On-Premise Refinery Mode activated (Local Rules, Library, FTS/BM25 & MCDM).`);
   });
 
   const cleanupCliSocket = () => {

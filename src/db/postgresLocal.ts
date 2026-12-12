@@ -46,6 +46,11 @@ let initPromise: Promise<{
   tables: string[];
 }> | null = null;
 
+export function resetPostgresInitStateForTest(): void {
+  isInitialized = false;
+  initPromise = null;
+}
+
 /**
  * Get the underlying PGlite instance when running in local fallback mode.
  */
@@ -560,7 +565,7 @@ async function executeSyncJsonToLocalPostgres(jsonData: SyncJsonPayload): Promis
         console.log(
           '[PostgreSQL Auto-Seed] Empty database detected; restoring compressed snapshot from data/seed...'
         );
-        const { seedDatabaseFromCompressedFiles } = await import('../../scripts/db-seed.ts');
+        const { seedDatabaseFromCompressedFiles } = await import('./seedRestore.ts');
         const report = await seedDatabaseFromCompressedFiles({
           seedDir: path.join(DATA_DIR, 'seed'),
         });

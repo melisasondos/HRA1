@@ -964,8 +964,6 @@ export const BookRagAssistantView: React.FC<BookRagAssistantViewProps> = ({
     );
   };
 
-  const isSmartAnswerMode = Boolean(corpusStats?.generationModelConfigured);
-
   return (
     <div dir="rtl" className="min-h-[calc(100vh-5.5rem)] flex flex-col gap-4 pb-4 text-slate-800">
       {/* ۱) Top Bar */}
@@ -993,20 +991,9 @@ export const BookRagAssistantView: React.FC<BookRagAssistantViewProps> = ({
               : '۱۶ فصل · در حال بارگذاری...'}
           </span>
 
-          <span
-            className={`px-3 py-1 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-              isSmartAnswerMode
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                : 'bg-slate-100 border-slate-200 text-slate-700'
-            }`}
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isSmartAnswerMode ? 'bg-emerald-500' : 'bg-slate-400'
-              }`}
-              aria-hidden="true"
-            />
-            <span>{isSmartAnswerMode ? 'پاسخ هوشمند' : 'فقط جستجو'}</span>
+          <span className="px-3 py-1 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap bg-emerald-50 border-emerald-200 text-emerald-700">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span>جستجوی آفلاین کتاب</span>
           </span>
         </div>
 

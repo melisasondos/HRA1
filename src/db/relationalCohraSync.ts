@@ -938,10 +938,11 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         rule_warnings_json JSONB NOT NULL DEFAULT '[]'::jsonb,
         forbidden_by_rules BOOLEAN NOT NULL DEFAULT FALSE,
         model_version TEXT,
-        llm_status TEXT NOT NULL DEFAULT 'llm',
+        llm_status TEXT NOT NULL DEFAULT 'offline',
         rag_query TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE action_suggestion ALTER COLUMN llm_status SET DEFAULT 'offline';
       CREATE INDEX IF NOT EXISTS idx_action_suggestion_target_key
         ON action_suggestion(target_key, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_action_suggestion_factor_id
@@ -956,6 +957,51 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         direction TEXT NOT NULL,
         weight NUMERIC(6, 4) NOT NULL,
         sort_order INT NOT NULL DEFAULT 1,
+        updated_by_role TEXT,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // 6h. Offline Curated Control Action Library
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS control_action_library (
+        id SERIAL PRIMARY KEY,
+        category TEXT NOT NULL,
+        factor_key TEXT,
+        factor_name TEXT,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        control_level_code TEXT NOT NULL,
+        suggested_scope_type TEXT NOT NULL DEFAULT 'job',
+        er_reduction NUMERIC(4, 2) NOT NULL DEFAULT 1,
+        hr_reduction NUMERIC(4, 2) NOT NULL DEFAULT 0,
+        feasibility INT NOT NULL DEFAULT 3,
+        speed INT NOT NULL DEFAULT 3,
+        relative_cost INT NOT NULL DEFAULT 3,
+        reference_chapter INT,
+        reference_chunk_id INT,
+        status TEXT NOT NULL DEFAULT 'active',
+        updated_by_role TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_control_action_library_cat_status
+        ON control_action_library(category, status);
+      CREATE INDEX IF NOT EXISTS idx_control_action_library_factor
+        ON control_action_library(factor_key, factor_name);
+    `);
+
+    // 6i. Editable Default Risk Reduction & Criteria Table per Control Hierarchy Level
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS control_level_reduction_defaults (
+        control_level_code TEXT PRIMARY KEY,
+        label_fa TEXT NOT NULL,
+        sort_order INT NOT NULL,
+        er_reduction NUMERIC(4, 2) NOT NULL,
+        hr_reduction NUMERIC(4, 2) NOT NULL,
+        feasibility INT NOT NULL,
+        speed INT NOT NULL,
+        relative_cost INT NOT NULL,
         updated_by_role TEXT,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
@@ -1150,7 +1196,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
             ALTER COLUMN rationale SET DEFAULT '',
             ALTER COLUMN rule_warnings_json SET DEFAULT '[]'::jsonb,
             ALTER COLUMN forbidden_by_rules SET DEFAULT FALSE,
-            ALTER COLUMN llm_status SET DEFAULT 'llm',
+            ALTER COLUMN llm_status SET DEFAULT 'offline',
             ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;
           SELECT setval(
             'action_suggestion_id_seq',
@@ -1265,6 +1311,639 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         `,
         [mw.key, mw.labelFa, mw.direction, mw.weight, mw.sortOrder]
       );
+    }
+
+    // Seed monotonic default reduction & criteria defaults per hierarchy level
+    const DEFAULT_CONTROL_LEVEL_REDUCTIONS: ReadonlyArray<{
+      code: string;
+      labelFa: string;
+      sortOrder: number;
+      erReduction: number;
+      hrReduction: number;
+      feasibility: number;
+      speed: number;
+      relativeCost: number;
+    }> = [
+      { code: 'eliminate', labelFa: 'حذف خطر', sortOrder: 1, erReduction: 4, hrReduction: 2, feasibility: 1, speed: 1, relativeCost: 5 },
+      { code: 'substitute', labelFa: 'جایگزینی', sortOrder: 2, erReduction: 3, hrReduction: 2, feasibility: 2, speed: 2, relativeCost: 4 },
+      { code: 'engineering', labelFa: 'کنترل مهندسی', sortOrder: 3, erReduction: 2, hrReduction: 1, feasibility: 3, speed: 3, relativeCost: 3 },
+      { code: 'administrative', labelFa: 'کنترل مدیریتی', sortOrder: 4, erReduction: 1, hrReduction: 0, feasibility: 4, speed: 4, relativeCost: 2 },
+      { code: 'ppe', labelFa: 'تجهیزات حفاظت فردی (PPE)', sortOrder: 5, erReduction: 1, hrReduction: 0, feasibility: 5, speed: 5, relativeCost: 1 },
+      { code: 'monitoring', labelFa: 'پایش و معاینات دوره‌ای', sortOrder: 6, erReduction: 1, hrReduction: 0, feasibility: 5, speed: 5, relativeCost: 1 },
+    ];
+
+    for (const row of DEFAULT_CONTROL_LEVEL_REDUCTIONS) {
+      await executeSql(
+        `
+        INSERT INTO control_level_reduction_defaults (
+          control_level_code, label_fa, sort_order, er_reduction, hr_reduction,
+          feasibility, speed, relative_cost, updated_by_role, updated_at
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, CURRENT_TIMESTAMP)
+        ON CONFLICT (control_level_code) DO NOTHING;
+        `,
+        [
+          row.code,
+          row.labelFa,
+          row.sortOrder,
+          row.erReduction,
+          row.hrReduction,
+          row.feasibility,
+          row.speed,
+          row.relativeCost,
+        ]
+      );
+    }
+
+    // Seed curated offline control_action_library once when empty
+    const libCountRows = await executeSql<{ cnt: string | number }>(
+      `SELECT COUNT(*) AS cnt FROM control_action_library;`
+    );
+    if (Number(libCountRows[0]?.cnt ?? 0) === 0) {
+      const INITIAL_LIBRARY_SEED: ReadonlyArray<{
+        category: FiveHazardCategory;
+        factorKey: string | null;
+        factorName: string | null;
+        title: string;
+        description: string;
+        controlLevelCode: string;
+        suggestedScopeType: 'job' | 'unit' | 'complex';
+        erReduction: number;
+        hrReduction: number;
+        feasibility: number;
+        speed: number;
+        relativeCost: number;
+        referenceChapter: number | null;
+      }> = [
+        // PHYSICAL
+        {
+          category: 'physical',
+          factorKey: 'physical::phy_noise',
+          factorName: 'صدا',
+          title: 'ساخت اتاقک کنترل آکوستیک و محصورسازی کمپرسورها و پمپ‌های پرصدا',
+          description: 'طراحی و نصب محفظه آکوستیک یا کابین اپراتوری عایق صدا برای تجهیزات با تراز فشار صوت بالای ۸۵ دسی‌بل جهت کاهش مواجهه در منبع و مسیر انتقال.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 2,
+          relativeCost: 4,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: 'physical::phy_noise',
+          factorName: 'صدا',
+          title: 'نصب صداخفه‌کن (Silencer) و لرزه‌گیر روی اگزاست‌ها و شیرهای فشارشکن',
+          description: 'نصب سایلنسر جذب صوت و پدهای ایزوله‌کننده مکانیکی بر روی خروجی هوا، شیرهای کنترل فشار و بوسترها برای حذف پیک‌های صوتی.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 0,
+          feasibility: 4,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: 'physical::phy_noise',
+          factorName: 'صدا',
+          title: 'استقرار برنامه حفاظت شنوایی، نوبت‌بندی تردد و پایش ادیومتری',
+          description: 'الزام تردد زمان‌بندی‌شده در نواحی بالای ۸۵ dBA، علامت‌گذاری مناطق پرصدا، پایش سالانه ادیومتری و استفاده از گوشی حفاظتی با NRR متناسب.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: 'physical::phy_wbgt',
+          factorName: 'استرس حرارتی',
+          title: 'نصب سایه‌بان عایق حرارتی، تهویه خنک‌کننده موضعی و ایستگاه خنک کارگاهی',
+          description: 'ایجاد اتاقک استراحت خنک دارای سیستم سرمایش و نصب عایق حرارتی روی سطوح داغ خطوط و راکتورها برای کاهش بار گرمایی محیط.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: 'physical::phy_wbgt',
+          factorName: 'استرس حرارتی',
+          title: 'اجرای رژیم کار-استراحت منطبق با شاخص WBGT و تأمین مایعات الکترولیت',
+          description: 'زمان‌بندی فعالیت‌های سنگین در ساعات خنک‌تر شیفت، پایش مستمر WBGT و تأمین آب خنک و محلول الکترولیت در دسترس اپراتورها.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: 'physical::phy_lighting',
+          factorName: 'روشنایی نامناسب',
+          title: 'بازطراحی و ارتقای چراغ‌های LED ضدانفجار و رفع خیرگی در تابلوهای کنترل',
+          description: 'تنظیم سطح روشنایی مطابق استاندارد لوکس مورد نیاز محل کار، تعویض چراغ‌های معیوب با مدل‌های ضدانفجار پربازده و حذف بازتاب نور روی نمایشگرها.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 0,
+          feasibility: 4,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: 'physical::phy_wbv',
+          factorName: 'ارتعاش',
+          title: 'نصب دمپرهای میراگر ارتعاش و صندلی پنوماتیک جاذب در تجهیزات متحرک',
+          description: 'تجهیز ماشین‌آلات و بالابرها به سیستم تعلیق جاذب ارتعاش و تنظیم بالانس دینامیکی تجهیزات دوار جهت کاهش انتقال ارتعاش به بدن.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'job',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: null,
+          factorName: null,
+          title: 'ایزولاسیون مهندسی منبع انرژی فیزیکی و نصب حفاظ و شیلد ایمن',
+          description: 'کاهش شدت عامل فیزیکی از طریق محصورسازی منبع، فاصله‌گذاری مهندسی و نصب موانع جاذب در مسیر انتشار.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 4,
+        },
+        {
+          category: 'physical',
+          factorKey: null,
+          factorName: null,
+          title: 'محدودسازی زمان مواجهه و پایش دوره‌ای عوامل زیان‌آور فیزیکی',
+          description: 'اجرای برنامه چرخش شغلی جهت کاهش مدت مواجهه روزانه همراه با اندازه‌گیری ادواری سطوح عامل فیزیکی.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 4,
+        },
+
+        // CHEMICAL
+        {
+          category: 'chemical',
+          factorKey: 'chemical::chem_benzene',
+          factorName: 'بنزن',
+          title: 'استقرار سیستم نمونه‌گیری مداربسته (Closed-Loop) و حذف تخلیه باز بنزن',
+          description: 'جایگزینی شیرهای نمونه‌گیری باز با سامانه نمونه‌گیری بسته دارای خط برگشت بخار به فلر/سیستم بازیابی جهت حذف تماس تنفسی و پوستی با بنزن.',
+          controlLevelCode: 'eliminate',
+          suggestedScopeType: 'unit',
+          erReduction: 4,
+          hrReduction: 2,
+          feasibility: 2,
+          speed: 2,
+          relativeCost: 5,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: 'chemical::chem_benzene',
+          factorName: 'بنزن',
+          title: 'جایگزینی حلال‌ها و شوینده‌های حاوی بنزن با ترکیبات غیرسرطان‌زای ایمن‌تر',
+          description: 'حذف مصرف شوینده‌ها و برش‌های بنزنی در عملیات غیرفرآیندی و جایگزینی با حلال‌های آلی فاقد کد خطر H350/H340.',
+          controlLevelCode: 'substitute',
+          suggestedScopeType: 'complex',
+          erReduction: 3,
+          hrReduction: 2,
+          feasibility: 2,
+          speed: 2,
+          relativeCost: 4,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: 'chemical::chem_benzene',
+          factorName: 'بنزن',
+          title: 'ارتقاء آب‌بندی پمپ‌ها (Double Mechanical Seal) و نصب تهویه موضعی (LEV)',
+          description: 'تعویض پکینگ و سیل‌های فرسوده با مکانیکال سیل دوبل مجهز به پایش فشار و نصب هود مکنده موضعی در نقاط بارگیری و آزمایشگاه.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 3,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 2,
+          relativeCost: 4,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: 'chemical::chem_h2so4',
+          factorName: 'اسید سولفوریک',
+          title: 'مکانیزه‌سازی تزریق اسید سولفوریک با پمپ دوزینگ بسته و گارد ضدپاشش فلنج‌ها',
+          description: 'تجهیز خطوط انتقال اسید سولفوریک به پمپ دوزینگ اتوماتیک، لوله‌کشی دوجداره و حفاظ پلاستیکی ضداسید (Flange Guard) برای جلوگیری از پاشش و میست اسیدی.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 3,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 4,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: 'chemical::chem_h2so4',
+          factorName: 'اسید سولفوریک',
+          title: 'نصب و تست هفتگی دوش و چشم‌شوی اضطراری در مجاورت ایستگاه تزریق اسید',
+          description: 'تأمین دوش و چشم‌شوی استاندارد ANSI Z358.1 با آب ولرم در فاصله حداکثر ۱۰ ثانیه از نقاط بارگیری و نمونه‌گیری اسید سولفوریک.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: 'chemical::chem_h2so4',
+          factorName: 'اسید سولفوریک',
+          title: 'دستورالعمل کار ایمن با اسیدهای خورنده، آموزش واکنش اضطراری و شیلد ضداسید',
+          description: 'بازنگری SOP تخلیه و نمونه‌گیری اسید سولفوریک همراه با الزام شیلد تمام‌صورت، دستکش و چکمه مقاوم اسیدی و کیت خنثی‌سازی نشت.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: 'chemical::chem_ammonia',
+          factorName: 'آمونیاک',
+          title: 'نصب آشکارساز نشت آمونیاک و شیر قطع اضطراری خودکار روی خطوط سردخانه',
+          description: 'تجهیز سالن کمپرسورها و مخازن آمونیاک به سنسور الکتروشیمیایی پیوسته، فن تهویه اضطراری و شیر قطع سریع از راه دور.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 3,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: 'chemical::custom_گردوغبار_کلی',
+          factorName: 'گردوغبار کلی',
+          title: 'نصب سیستم غبارگیر بگ‌فیلتر و هود مکش موضعی در ایستگاه کیسه‌گیری و انتقال پودر',
+          description: 'کنترل گردوغبار در نقطه تولید از طریق محصورسازی نقاله و نصب بگ‌فیلتر با راندمان بالای ۹۹٪.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: null,
+          factorName: null,
+          title: 'نصب تهویه موضعی (LEV) و محصورسازی منبع انتشار آلاینده شیمیایی',
+          description: 'طراحی و اجرای سیستم تهویه مکنده موضعی و آب‌بندی اتصالات در نقطه انتشار بخارات، گازها یا ذرات شیمیایی مطابق استاندارد ACGIH.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: null,
+          factorName: null,
+          title: 'جایگزینی مواد شیمیایی پرخطر با ترکیبات کم‌سمیت و فراریت پایین‌تر',
+          description: 'بازنگری فهرست مواد مصرفی بر مبنای SDS و جایگزینی مواد دارای جملات خطر شدید با گزینه‌های ایمن‌تر در فرآیند و نگهداری.',
+          controlLevelCode: 'substitute',
+          suggestedScopeType: 'unit',
+          erReduction: 3,
+          hrReduction: 2,
+          feasibility: 2,
+          speed: 2,
+          relativeCost: 4,
+          referenceChapter: 5,
+        },
+        {
+          category: 'chemical',
+          factorKey: null,
+          factorName: null,
+          title: 'پایش دوره‌ای هوای تنفسی، مدیریت SDS و آموزش کار ایمن با مواد شیمیایی',
+          description: 'انجام نمونه‌برداری شخصی محیط کار، دسترس‌پذیرسازی SDS فارسی در محل مصرف و آموزش الزامات ایمنی شیمیایی.',
+          controlLevelCode: 'monitoring',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 5,
+        },
+
+        // ERGONOMIC
+        {
+          category: 'ergonomic',
+          factorKey: 'ergonomic::erg_niosh',
+          factorName: 'برداشتن/حمل بار',
+          title: 'مکانیزه‌سازی جابجایی تجهیزات سنگین با جرثقیل بازویی، تیفور و ترولی هیدرولیک',
+          description: 'حذف نیاز به بلند کردن دستی قطعات، بشکه‌ها و شیرآلات سنگین از طریق نصب بالابر برقی، جک پالت و گاری‌های چندچرخ ارگونومیک.',
+          controlLevelCode: 'eliminate',
+          suggestedScopeType: 'unit',
+          erReduction: 3,
+          hrReduction: 2,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 4,
+          referenceChapter: 14,
+        },
+        {
+          category: 'ergonomic',
+          factorKey: 'ergonomic::erg_niosh',
+          factorName: 'برداشتن/حمل بار',
+          title: 'تنظیم ارتفاع بارگیری در محدوده آرنج تا زانو و محدودسازی وزن بسته‌ها به زیر ۲۰ کیلوگرم',
+          description: 'استفاده از میز جک‌دار هم‌ترازکننده پالت و بسته‌بندی در واحدهای سبک‌تر جهت کاهش شاخص بار NIOSH (LI <= 1.0).',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'job',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 14,
+        },
+        {
+          category: 'ergonomic',
+          factorKey: 'ergonomic::erg_niosh',
+          factorName: 'برداشتن/حمل بار',
+          title: 'اجرای چرخش شغلی، حمل دونفره بارهای حجیم و کارگاه عملی اصول حمل دستی بار',
+          description: 'تقسیم وظایف حمل بار بین اعضای تیم، الزام حمل دونفره اقلام بالای ۲۳ کیلوگرم در نبود تجهیزات مکانیکی و آموزش تکنیک صحیح لیفتینگ.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 14,
+        },
+        {
+          category: 'ergonomic',
+          factorKey: 'ergonomic::erg_rosa',
+          factorName: 'کار با کامپیوتر',
+          title: 'تجهیز اتاق کنترل به صندلی ارگونومیک ۲۴ ساعته، بازوی تنظیم مانیتور و زیرپایی',
+          description: 'تأمین تجهیزات قابل تنظیم مطابق چک‌لیست ROSA جهت قرارگیری سر، مچ دست و کمر اپراتورها در وضعیت خنثی و کاهش فشار گردنی.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'job',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 5,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 14,
+        },
+        {
+          category: 'ergonomic',
+          factorKey: 'ergonomic::custom_نشستن_طولانی',
+          factorName: 'نشستن طولانی',
+          title: 'استقرار برنامه میکرو-استراحت حرکتی و میزهای قابل تنظیم نشسته-ایستاده',
+          description: 'الزام تغییر وضعیت بدنی و حرکات کششی ۵ دقیقه‌ای در هر ساعت کاری و تجهیز ایستگاه‌ها به میز با قابلیت تنظیم ارتفاع.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 14,
+        },
+        {
+          category: 'ergonomic',
+          factorKey: null,
+          factorName: null,
+          title: 'بازطراحی مهندسی ایستگاه کار و استفاده از ابزارآلات کمکی ارگونومیک',
+          description: 'تنظیم ارتفاع دسترسی به شیرآلات و تابلوها و بکارگیری اهرم‌ها و ابزارهای دسته‌ارگونومیک جهت حذف خمش و چرخش‌های شدید تنه.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'job',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 14,
+        },
+        {
+          category: 'ergonomic',
+          factorKey: null,
+          factorName: null,
+          title: 'برنامه‌ریزی چرخش وظایف، استراحت‌های کوتاه و آموزش ارگونومی محیط کار',
+          description: 'جلوگیری از کارهای تکراری طولانی‌مدت با جابجایی نوبتی بین ایستگاه‌های مختلف و آموزش پیشگیری از اختلالات اسکلتی-عضلانی.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 14,
+        },
+
+        // BIOLOGICAL
+        {
+          category: 'biological',
+          factorKey: 'biological::bio_cooling_water',
+          factorName: 'آب غیرشرب (صنعتی، خنک‌کننده)',
+          title: 'کنترل خودکار تزریق بایوساید، رسوب‌زدایی و شست‌وشوی برج‌های خنک‌کننده',
+          description: 'اجرای برنامه مهندسی تصفیه آب صنعتی و نصب قطره‌گیر (Drift Eliminator) جهت جلوگیری از انتشار آئروسل حاوی لژیونلا.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 3,
+          hrReduction: 1,
+          feasibility: 3,
+          speed: 3,
+          relativeCost: 3,
+          referenceChapter: 7,
+        },
+        {
+          category: 'biological',
+          factorKey: 'biological::custom_ویروس',
+          factorName: 'ویروس',
+          title: 'افزایش نرخ تعویض هوای تازه و نصب فیلتراسیون مناسب در سیستم تهویه مطبوع',
+          description: 'بهینه‌سازی جریان هوای تازه (ACH) در فضاهای بسته، اتاق‌های کنترل و رختکن‌ها همراه با ضدعفونی سطوح پرکاربرد.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 7,
+        },
+        {
+          category: 'biological',
+          factorKey: null,
+          factorName: null,
+          title: 'بهسازی بهداشتی و ایزولاسیون منابع پساب، لجن صنعتی و مسیرهای انتقال زیستی',
+          description: 'پوشش و محصورسازی کانال‌های پساب، گندزدایی دوره‌ای محوطه و جلوگیری از تجمع آب‌های راکد و ناقلین زیستی.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 7,
+        },
+        {
+          category: 'biological',
+          factorKey: null,
+          factorName: null,
+          title: 'پایش میکروبی دوره‌ای آب و محیط، واکسیناسیون شغلی و بهداشت فردی',
+          description: 'نمونه‌برداری مستمر شاخص‌های میکروبی، اجرای برنامه ایمن‌سازی شغلی و نظارت بر رعایت پروتکل‌های شست‌وشو و پسماند.',
+          controlLevelCode: 'monitoring',
+          suggestedScopeType: 'job',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 5,
+          relativeCost: 1,
+          referenceChapter: 7,
+        },
+
+        // PSYCHOSOCIAL
+        {
+          category: 'psychosocial',
+          factorKey: 'psychosocial::custom_نوبتکاری',
+          factorName: 'نوبتکاری',
+          title: 'اصلاح الگوی چرخش شیفت رو به جلو (صبح-عصر-شب) و سقف ساعات اضافه‌کاری',
+          description: 'تنظیم برنامه شیفت منطبق با ریتم شبانه‌روزی بدن، تضمین زمان استراحت کافی بین نوبت‌ها و جلوگیری از اضافه‌کاری‌های پی‌درپی.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'complex',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 3,
+          relativeCost: 2,
+          referenceChapter: 8,
+        },
+        {
+          category: 'psychosocial',
+          factorKey: 'psychosocial::custom_کار_انفرادی',
+          factorName: 'کار انفرادی',
+          title: 'استقرار سامانه هشدار نفر افتاده (Man-Down) و پروتکل بازرسی دوره‌ای نقاط دورافتاده',
+          description: 'تجهیز اپراتورهای کار انفرادی به بی‌سیم دارای سنسور سقوط و چک‌این دوره‌ای با اتاق کنترل جهت کاهش تنش انزوای شغلی و ارتقای ایمنی.',
+          controlLevelCode: 'engineering',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 8,
+        },
+        {
+          category: 'psychosocial',
+          factorKey: null,
+          factorName: null,
+          title: 'تعدیل بار کاری، شفاف‌سازی ماتریس مسئولیت‌ها (RACI) و اجرای مدیریت تغییرات (MOC)',
+          description: 'بازنگری تقسیم وظایف در دوره‌های تعمیرات اساسی، ابلاغ شفاف شرح شغل و برگزاری جلسات توجیهی پیش از تغییرات فرآیندی.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'unit',
+          erReduction: 2,
+          hrReduction: 1,
+          feasibility: 4,
+          speed: 4,
+          relativeCost: 2,
+          referenceChapter: 8,
+        },
+        {
+          category: 'psychosocial',
+          factorKey: null,
+          factorName: null,
+          title: 'برنامه حمایت سرپرستی، کارگاه مدیریت استرس و دسترسی محرمانه به مشاوره شغلی',
+          description: 'برگزاری نشست‌های منظم حل مسئله با حضور سرپرستان و ارائه خدمات مشاوره روانشناسی صنعتی به کارکنان شیفت.',
+          controlLevelCode: 'administrative',
+          suggestedScopeType: 'complex',
+          erReduction: 1,
+          hrReduction: 0,
+          feasibility: 5,
+          speed: 4,
+          relativeCost: 1,
+          referenceChapter: 8,
+        },
+      ];
+
+      for (const item of INITIAL_LIBRARY_SEED) {
+        await executeSql(
+          `
+          INSERT INTO control_action_library (
+            category, factor_key, factor_name, title, description,
+            control_level_code, suggested_scope_type, er_reduction, hr_reduction,
+            feasibility, speed, relative_cost, reference_chapter, reference_chunk_id,
+            status, updated_by_role, created_at, updated_at
+          )
+          VALUES (
+            $1, $2, $3, $4, $5,
+            $6, $7, $8, $9,
+            $10, $11, $12, $13, NULL,
+            'active', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+          );
+          `,
+          [
+            item.category,
+            item.factorKey,
+            item.factorName,
+            item.title,
+            item.description,
+            item.controlLevelCode,
+            item.suggestedScopeType,
+            item.erReduction,
+            item.hrReduction,
+            item.feasibility,
+            item.speed,
+            item.relativeCost,
+            item.referenceChapter,
+          ]
+        );
+      }
     }
 
     // 7. Date Dimension Table & Jalali Seed

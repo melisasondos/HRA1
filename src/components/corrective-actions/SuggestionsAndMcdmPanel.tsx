@@ -48,19 +48,28 @@ const SCOPE_LABELS_FA: Record<'job' | 'unit' | 'complex', string> = {
   complex: 'مجتمع',
 };
 
-const SOURCE_BADGE_CLASSES: Record<'rule' | 'profile' | 'book', string> = {
+const SOURCE_BADGE_CLASSES: Record<'library' | 'rule' | 'profile' | 'book', string> = {
+  library: 'bg-cyan-50 text-cyan-900 border-cyan-200',
   rule: 'bg-amber-50 text-amber-900 border-amber-200',
   profile: 'bg-emerald-50 text-emerald-900 border-emerald-200',
   book: 'bg-indigo-50 text-indigo-900 border-indigo-200',
 };
 
 function formatSuggestionSourceText(s: ActionSuggestionCandidate): string {
+  if (s.sourceType === 'library') {
+    if (s.referenceStatus === 'verified' && s.chapterNumber) {
+      return s.chunkId
+        ? `کتابخانه‌ی اقدامات — فصل ${s.chapterNumber.toLocaleString('fa-IR')} (#${s.chunkId})`
+        : `کتابخانه‌ی اقدامات — فصل ${s.chapterNumber.toLocaleString('fa-IR')}`;
+    }
+    return 'کتابخانه‌ی اقدامات';
+  }
   if (s.sourceType === 'rule') return 'قاعده';
   if (s.sourceType === 'profile') return 'شناسنامه‌ی شغل';
   if (s.referenceStatus === 'verified' && s.chunkId && s.chapterNumber) {
     return `کتاب مرجع — فصل ${s.chapterNumber.toLocaleString('fa-IR')}، قطعه #${s.chunkId}`;
   }
-  return 'کتاب مرجع — مرجع یافت نشد';
+  return 'مرجع یافت نشد';
 }
 
 export interface SuggestionsAndMcdmPanelProps {
@@ -232,13 +241,6 @@ export const SuggestionsAndMcdmPanel: React.FC<SuggestionsAndMcdmPanelProps> = (
         </div>
       )}
 
-      {data?.llmStatus === 'fallback' && data.fallbackNotice && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-bold flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>{data.fallbackNotice}</span>
-        </div>
-      )}
-
       {/* TAB: SUGGESTIONS */}
       {activeSection === 'suggestions' && (
         <div className="space-y-3">
@@ -350,6 +352,57 @@ export const SuggestionsAndMcdmPanel: React.FC<SuggestionsAndMcdmPanelProps> = (
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {/* Local Book Reference Retrieval (Top 3 chunks or exact 'مرجع یافت نشد') */}
+          {data && (
+            <div className="pt-3 border-t border-slate-200 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-indigo-700 shrink-0" />
+                  <h4 className="text-xs font-black text-slate-900">
+                    مرجع مرتبط (کتاب دکتر جهانگیری — جست‌وجوی محلی)
+                  </h4>
+                </div>
+                {data.retrievedChunksPreview.length > 0 && (
+                  <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                    {Math.min(3, data.retrievedChunksPreview.length).toLocaleString('fa-IR')} بند برتر
+                  </span>
+                )}
+              </div>
+
+              {data.retrievedChunksPreview.length === 0 ? (
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold">
+                  مرجع یافت نشد
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2">
+                  {data.retrievedChunksPreview.slice(0, 3).map((chunk) => (
+                    <div
+                      key={chunk.id}
+                      className="p-3 rounded-2xl bg-indigo-50/40 border border-indigo-200/80 space-y-1 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-black text-indigo-950">
+                          فصل {chunk.chapterNumber.toLocaleString('fa-IR')}: {chunk.chapterTitle}
+                        </span>
+                        <span className="font-mono text-indigo-700">
+                          بند #{chunk.id}
+                        </span>
+                      </div>
+                      {(chunk.sectionTitle || chunk.sectionPath) && (
+                        <div className="text-[11px] font-bold text-slate-700">
+                          بخش: {chunk.sectionTitle || chunk.sectionPath}
+                        </div>
+                      )}
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        {chunk.contentPreview}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

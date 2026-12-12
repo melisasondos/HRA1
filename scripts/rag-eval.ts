@@ -54,7 +54,7 @@ function printSplitSummary(label: string, c: SplitCounters, withLlm: boolean) {
 }
 
 async function main() {
-  const withLlm = process.argv.includes('--with-llm');
+  const withLlm = false;
   const dataset = loadGoldenEvalItems();
 
   const totalCounters = createCounters();
@@ -64,7 +64,7 @@ async function main() {
   };
 
   console.log('====================================================================');
-  console.log(`ارزیابی RAG کتاب دکتر جهانگیری (${withLlm ? 'Retrieval + LLM' : 'Retrieval-Only / بدون API'})`);
+  console.log('ارزیابی RAG کتاب دکتر جهانگیری (بازیابی محلی کاملاً آفلاین / بدون API)');
   console.log('====================================================================');
 
   for (const item of dataset) {

@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "createdAt": "2026-12-10T22:11:57.318Z",
-  "totalTables": 33,
-  "totalRows": 19651,
-  "totalCompressedBytes": 1309691,
-  "totalUncompressedBytes": 18585904,
+  "createdAt": "2026-12-11T00:01:22.491Z",
+  "totalTables": 35,
+  "totalRows": 19613,
+  "totalCompressedBytes": 1306531,
+  "totalUncompressedBytes": 18518493,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4554,
+      "compressedBytes": 4558,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8974,
+      "compressedBytes": 8979,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -639,7 +639,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3340,
+      "compressedBytes": 3344,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -1948,9 +1948,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 22,
-      "compressedBytes": 1537,
-      "uncompressedBytes": 8567,
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
       "columns": [
         {
           "columnName": "id",
@@ -2003,11 +2003,178 @@
       ]
     },
     {
+      "table": "control_level_reduction_defaults",
+      "file": "control_level_reduction_defaults.json.gz",
+      "rowCount": 6,
+      "compressedBytes": 448,
+      "uncompressedBytes": 1453,
+      "columns": [
+        {
+          "columnName": "control_level_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "label_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "sort_order",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "er_reduction",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "hr_reduction",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "feasibility",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "speed",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "relative_cost",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "updated_by_role",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "control_action_library",
+      "file": "control_action_library.json.gz",
+      "rowCount": 35,
+      "compressedBytes": 5521,
+      "uncompressedBytes": 27439,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "factor_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "control_level_code",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "suggested_scope_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "er_reduction",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "hr_reduction",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "feasibility",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "speed",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "relative_cost",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "reference_chapter",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "reference_chunk_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "updated_by_role",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
       "table": "action_suggestion",
       "file": "action_suggestion.json.gz",
-      "rowCount": 57,
-      "compressedBytes": 7649,
-      "uncompressedBytes": 87740,
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
       "columns": [
         {
           "columnName": "id",
@@ -2135,7 +2302,9 @@
           "dataType": "timestamp with time zone"
         }
       ],
-      "serialColumns": []
+      "serialColumns": [
+        "id"
+      ]
     },
     {
       "table": "mcdm_weight",

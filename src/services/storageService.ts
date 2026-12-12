@@ -313,7 +313,7 @@ export async function fetchRiskMapApi(): Promise<import('../types').RiskMapRespo
 
 export async function fetchTopPriorityRiskRowsApi(
   limit = 10,
-  method: import('../types').TopPriorityMethod = 'mcdm'
+  method: import('../types').TopPriorityMethod = 'simple'
 ): Promise<import('../types').TopPriorityRiskResponse> {
   const res = await apiFetch(
     `/api/corrective-actions/top-priorities?limit=${encodeURIComponent(String(limit))}&method=${encodeURIComponent(method)}`
@@ -499,6 +499,119 @@ export async function updateMcdmWeightsApi(
     throw new CorrectiveActionApiError(data.error || 'خطا در ذخیره وزن معیارها');
   }
   return data.config;
+}
+
+export async function fetchControlActionLibraryApi(filters?: {
+  category?: string;
+  status?: string;
+  search?: string;
+}): Promise<import('../types').ControlActionLibraryItem[]> {
+  const sp = new URLSearchParams();
+  if (filters?.category && filters.category !== 'all') sp.set('category', filters.category);
+  if (filters?.status && filters.status !== 'all') sp.set('status', filters.status);
+  if (filters?.search?.trim()) sp.set('search', filters.search.trim());
+  const qs = sp.toString() ? `?${sp.toString()}` : '';
+  const res = await apiFetch(`/api/corrective-actions/library${qs}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(data.error || 'خطا در دریافت کتابخانه اقدامات');
+  }
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+export async function createControlActionLibraryApi(
+  input: import('../types').ControlActionLibraryInput
+): Promise<import('../types').ControlActionLibraryItem> {
+  const res = await apiFetch('/api/corrective-actions/library', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(data.error || 'خطا در افزودن اقدام به کتابخانه');
+  }
+  return data.item;
+}
+
+export async function updateControlActionLibraryApi(
+  id: number,
+  updates: Partial<import('../types').ControlActionLibraryInput>
+): Promise<import('../types').ControlActionLibraryItem> {
+  const res = await apiFetch(`/api/corrective-actions/library/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(data.error || 'خطا در ویرایش ردیف کتابخانه');
+  }
+  return data.item;
+}
+
+export async function toggleControlActionLibraryStatusApi(
+  id: number,
+  status: 'active' | 'draft'
+): Promise<import('../types').ControlActionLibraryItem> {
+  const res = await apiFetch(`/api/corrective-actions/library/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(data.error || 'خطا در تغییر وضعیت ردیف کتابخانه');
+  }
+  return data.item;
+}
+
+export async function importControlActionLibraryJsonApi(
+  items: unknown[]
+): Promise<{ inserted: number; updated: number; items: import('../types').ControlActionLibraryItem[] }> {
+  const res = await apiFetch('/api/corrective-actions/library/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(data.error || 'خطا در ورود گروهی JSON به کتابخانه');
+  }
+  return data;
+}
+
+export async function fetchControlLevelReductionDefaultsApi(): Promise<
+  import('../types').ControlLevelReductionDefaultItem[]
+> {
+  const res = await apiFetch('/api/corrective-actions/control-level-defaults');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(data.error || 'خطا در دریافت جدول کاهش ریسک پیش‌فرض');
+  }
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+export async function updateControlLevelReductionDefaultsApi(
+  items: Array<{
+    controlLevelCode: import('../types').ControlHierarchyCode;
+    erReduction: number;
+    hrReduction: number;
+    feasibility: number;
+    speed: number;
+    relativeCost: number;
+  }>
+): Promise<import('../types').ControlLevelReductionDefaultItem[]> {
+  const res = await apiFetch('/api/corrective-actions/control-level-defaults', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new CorrectiveActionApiError(data.error || 'خطا در ذخیره جدول کاهش ریسک پیش‌فرض');
+  }
+  return Array.isArray(data.items) ? data.items : [];
 }
 
 export async function requestAiCorrectiveActionRecommendation(params: {

@@ -33,17 +33,6 @@ export const TopPriorityQueue: React.FC<TopPriorityQueueProps> = ({
           <div className="inline-flex rounded-xl bg-slate-100 border border-slate-200 p-0.5 text-[11px]">
             <button
               type="button"
-              onClick={() => onMethodChange('mcdm')}
-              className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
-                method === 'mcdm'
-                  ? 'bg-white text-indigo-900 shadow-xs border border-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              رتبه‌بندی MCDM
-            </button>
-            <button
-              type="button"
               onClick={() => onMethodChange('simple')}
               className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
                 method === 'simple'
@@ -52,6 +41,17 @@ export const TopPriorityQueue: React.FC<TopPriorityQueueProps> = ({
               }`}
             >
               روش ساده
+            </button>
+            <button
+              type="button"
+              onClick={() => onMethodChange('mcdm')}
+              className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer transition-colors ${
+                method === 'mcdm'
+                  ? 'bg-white text-indigo-900 shadow-xs border border-slate-200'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              رتبه‌بندی ترکیبی MCDM (آزمایشی)
             </button>
           </div>
 

@@ -362,7 +362,7 @@ export type McdmCriterionKey =
 
 export type McdmMethod = 'wsm' | 'topsis';
 
-export type SuggestionSourceType = 'rule' | 'profile' | 'book';
+export type SuggestionSourceType = 'library' | 'rule' | 'profile' | 'book';
 
 export type SuggestionReferenceStatus = 'verified' | 'not_found' | 'not_applicable';
 
@@ -372,6 +372,60 @@ export interface McdmWeightsConfig {
   directions: Record<McdmCriterionKey, 'benefit' | 'cost'>;
   updatedAt: string | null;
   updatedByRole: string | null;
+}
+
+export interface ControlActionLibraryItem {
+  id: number;
+  category: FiveHazardCategory;
+  factorKey: string | null;
+  factorName: string | null;
+  title: string;
+  description: string;
+  controlLevelCode: ControlHierarchyCode;
+  controlLevelLabelFa: string;
+  suggestedScopeType: CorrectiveActionScopeType;
+  erReduction: number;
+  hrReduction: number;
+  feasibility: number;
+  speed: number;
+  relativeCost: number;
+  referenceChapter: number | null;
+  referenceChunkId: number | null;
+  status: 'active' | 'draft';
+  updatedByRole: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ControlActionLibraryInput {
+  category: FiveHazardCategory;
+  factorKey?: string | null;
+  factorName?: string | null;
+  title: string;
+  description: string;
+  controlLevelCode: ControlHierarchyCode;
+  suggestedScopeType?: CorrectiveActionScopeType;
+  erReduction?: number;
+  hrReduction?: number;
+  feasibility?: number;
+  speed?: number;
+  relativeCost?: number;
+  referenceChapter?: number | null;
+  referenceChunkId?: number | null;
+  status?: 'active' | 'draft';
+}
+
+export interface ControlLevelReductionDefaultItem {
+  controlLevelCode: ControlHierarchyCode;
+  labelFa: string;
+  sortOrder: number;
+  erReduction: number;
+  hrReduction: number;
+  feasibility: number;
+  speed: number;
+  relativeCost: number;
+  updatedByRole: string | null;
+  updatedAt: string | null;
 }
 
 export interface ActionSuggestionCandidate {
@@ -405,6 +459,7 @@ export interface RagRetrievedChunkPreview {
   chapterNumber: number;
   chapterTitle: string;
   sectionPath: string | null;
+  sectionTitle?: string | null;
   label: string | null;
   score: number;
   contentPreview: string;
@@ -416,8 +471,8 @@ export interface SuggestionsGenerationResponse {
   items: ActionSuggestionCandidate[];
   retrievedChunksPreview: RagRetrievedChunkPreview[];
   ragQuery: string;
-  llmStatus: 'llm' | 'fallback';
-  fallbackNotice: string | null;
+  llmStatus: 'offline';
+  fallbackNotice: null;
   cached: boolean;
   generatedAt: string;
   modelVersion: string | null;

@@ -1,7 +1,6 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { GoogleGenAI } from '@google/genai';
 import { checkpointDatabase, executeSql, withDbTransaction } from '../db/index.ts';
 import { normalizePersianDisplay, normalizePersianForSearch } from './persianNormalize.ts';
 
@@ -1813,161 +1812,8 @@ export async function getRagTelemetrySummary(): Promise<RagQueryTelemetrySummary
   };
 }
 
-function getValidatedEmbeddingEnv(): { model: string; dim: number | null; apiKey: string } {
-  const model = process.env.RAG_EMBEDDING_MODEL?.trim();
-  if (!model) {
-    throw new Error(
-      'خطای پیکربندی: متغیر محیطی RAG_EMBEDDING_MODEL تنظیم نشده یا خالی است. ' +
-        'هیچ مدل پیش‌فرض سخت‌کدشده‌ای مجاز نیست؛ برای اجرای بدون API از --dry-run یا --skip-embeddings استفاده کنید.'
-    );
-  }
-
-  const rawDim = process.env.RAG_EMBEDDING_DIM?.trim();
-  let dim: number | null = null;
-  if (rawDim) {
-    const parsed = Number(rawDim);
-    if (!Number.isInteger(parsed) || parsed <= 0) {
-      throw new Error(
-        `خطای پیکربندی: مقدار RAG_EMBEDDING_DIM="${rawDim}" نامعتبر است (باید عدد صحیح مثبت باشد، مثلاً 768).`
-      );
-    }
-    dim = parsed;
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error(
-      'خطای پیکربندی: متغیر محیطی GEMINI_API_KEY تنظیم نشده است. ' +
-        'برای اجرای بدون API از --dry-run یا --skip-embeddings استفاده کنید.'
-    );
-  }
-
-  return { model, dim, apiKey };
-}
-
-function createGenAiClient(apiKey: string): GoogleGenAI {
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: { 'User-Agent': 'aistudio-build' },
-    },
-  });
-}
-
-function isQuotaOrRateLimitError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  return /429|RESOURCE_EXHAUSTED|quota|rate.?limit|too many requests/i.test(msg);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function embedSingleChunkDocument(params: {
-  ai: GoogleGenAI;
-  model: string;
-  dim: number | null;
-  text: string;
-  title?: string;
-  maxInputTokens?: number;
-}): Promise<number[]> {
-  const maxAllowedTokens = params.maxInputTokens ?? DEFAULT_MAX_INPUT_TOKENS;
-  const estTokens = estimateTokenCount(params.text);
-  if (estTokens > maxAllowedTokens) {
-    throw new Error(
-      `طول ورودی chunk (${estTokens} توکن تخمینی) از سقف مجاز ${maxAllowedTokens} توکن بیشتر است و بدون خطا بریده نمی‌شود.`
-    );
-  }
-
-  const config: {
-    taskType: string;
-    outputDimensionality?: number;
-    title?: string;
-  } = {
-    taskType: 'RETRIEVAL_DOCUMENT',
-  };
-  if (params.dim) {
-    config.outputDimensionality = params.dim;
-  }
-  if (params.title) {
-    config.title = params.title;
-  }
-
-  const response = await params.ai.models.embedContent({
-    model: params.model,
-    contents: [params.text],
-    config,
-  });
-
-  const values = response.embeddings?.[0]?.values;
-  if (!Array.isArray(values) || values.length === 0) {
-    throw new Error(`مدل "${params.model}" بردار embedding خالی برگرداند.`);
-  }
-  if (params.dim && values.length !== params.dim) {
-    throw new Error(
-      `بُعد بردار برگشتی (${values.length}) با RAG_EMBEDDING_DIM=${params.dim} مطابقت ندارد.`
-    );
-  }
-  return values;
-}
-
-async function embedBatchDocumentsWithRetry(params: {
-  ai: GoogleGenAI;
-  model: string;
-  dim: number | null;
-  texts: string[];
-  maxAttempts?: number;
-}): Promise<number[][]> {
-  const maxAttempts = params.maxAttempts ?? 3;
-  let lastErr: unknown;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      for (const text of params.texts) {
-        const est = estimateTokenCount(text);
-        if (est > DEFAULT_MAX_INPUT_TOKENS) {
-          throw new Error(
-            `طول ورودی chunk (${est} توکن) از سقف ${DEFAULT_MAX_INPUT_TOKENS} توکن بیشتر است و بدون خطا بریده نمی‌شود.`
-          );
-        }
-      }
-
-      const response = await params.ai.models.embedContent({
-        model: params.model,
-        contents: params.texts,
-        config: {
-          taskType: 'RETRIEVAL_DOCUMENT',
-          ...(params.dim ? { outputDimensionality: params.dim } : {}),
-        },
-      });
-      const embeddings = response.embeddings ?? [];
-      if (embeddings.length !== params.texts.length) {
-        throw new Error(
-          `تعداد بردارهای برگشتی (${embeddings.length}) با تعداد ورودی‌ها (${params.texts.length}) مطابقت ندارد.`
-        );
-      }
-      return embeddings.map((item, idx) => {
-        if (!Array.isArray(item.values) || item.values.length === 0) {
-          throw new Error(`بردار embedding برای آیتم ${idx} در دسته خالی است.`);
-        }
-        if (params.dim && item.values.length !== params.dim) {
-          throw new Error(
-            `بُعد بردار برگشتی (${item.values.length}) با RAG_EMBEDDING_DIM=${params.dim} مطابقت ندارد.`
-          );
-        }
-        return item.values;
-      });
-    } catch (err) {
-      lastErr = err;
-      if (attempt < maxAttempts) {
-        const backoff = isQuotaOrRateLimitError(err) ? 5000 * attempt : 1000 * attempt;
-        await sleep(backoff);
-      }
-    }
-  }
-  const errMsg = lastErr instanceof Error ? lastErr.message : String(lastErr);
-  throw new Error(`تولید embedding با مدل "${params.model}" پس از ${maxAttempts} تلاش ناموفق ماند: ${errMsg}`);
-}
+// External remote embeddings disabled in offline on-premise mode.
+// Book retrieval uses strictly local PostgreSQL FTS (`simple`) + BM25 scoring.
 
 export function extractNormalizedSearchTokens(query: string): string[] {
   const norm = normalizePersianForSearch(query);
@@ -3176,135 +3022,7 @@ export async function searchBookChunksForRag(params: {
   });
 
   let finalHits: BookTextSearchHit[] = textHits;
-  let retrievalMode: 'hybrid-rrf' | 'text-only' = 'text-only';
-
-  const embeddingsEnabled =
-    (process.env.RAG_EMBEDDINGS_ENABLED ?? '').trim().toLowerCase() === 'true';
-  const embModel = process.env.RAG_EMBEDDING_MODEL?.trim();
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const rawDim = process.env.RAG_EMBEDDING_DIM?.trim();
-  const parsedDim = rawDim && /^\d+$/.test(rawDim) ? Number(rawDim) : undefined;
-
-  if (embeddingsEnabled && embModel && apiKey) {
-    try {
-      const embeddedRows = await executeSql<{
-        id: number;
-        book_version: number;
-        chunk_key: string;
-        chapter_number: number;
-        chapter_title: string;
-        section_path: string | null;
-        section_title: string | null;
-        level: number | null;
-        kind: string | null;
-        book_page: number | null;
-        page_kind: 'exact' | 'section_start' | 'range_start' | null;
-        section_page: number | null;
-        has_image: boolean;
-        context_hint: string | null;
-        chunk_type: string;
-        label: string | null;
-        caption: string | null;
-        content: string;
-        embedding: number[];
-      }>(
-        `
-        SELECT id, book_version, chunk_key, chapter_number, chapter_title, section_path, section_title,
-               level, kind, book_page, page_kind, section_page, has_image, context_hint,
-               chunk_type, label, caption, content, embedding
-        FROM book_chunks
-        WHERE book_version = COALESCE((SELECT MAX(book_version) FROM book_chunks WHERE NOT is_archived), 1)
-          AND NOT is_archived
-          AND embedding IS NOT NULL
-          AND ($1::boolean OR (chunk_type <> 'references' AND COALESCE(kind, '') <> 'references'))
-          AND ($2::int IS NULL OR chapter_number = $2::int)
-          AND embedding_model = $3;
-        `,
-        [includeReferences, chapterFilter, embModel]
-      );
-
-      if (embeddedRows.length > 0) {
-        const ai = createGenAiClient(apiKey);
-        const queryEmbRes = await ai.models.embedContent({
-          model: embModel,
-          contents: [params.query],
-          config: {
-            taskType: 'RETRIEVAL_QUERY',
-            ...(parsedDim ? { outputDimensionality: parsedDim } : {}),
-          },
-        });
-        const qVec = queryEmbRes.embeddings?.[0]?.values;
-        if (Array.isArray(qVec) && qVec.length > 0) {
-          const vecScored = embeddedRows
-            .map((r) => ({
-              row: r,
-              sim: Array.isArray(r.embedding) ? cosineSimilarity(qVec, r.embedding) : 0,
-            }))
-            .sort((a, b) => b.sim - a.sim)
-            .slice(0, limit);
-
-          const RRF_K = 60;
-          const rrfMap = new Map<
-            number,
-            { hit: BookTextSearchHit; rrfScore: number }
-          >();
-
-          textHits.forEach((h, idx) => {
-            rrfMap.set(h.id, {
-              hit: h,
-              rrfScore: 1 / (RRF_K + idx + 1),
-            });
-          });
-
-          vecScored.forEach(({ row, sim }, idx) => {
-            const addRrf = 1 / (RRF_K + idx + 1);
-            const existing = rrfMap.get(row.id);
-            if (existing) {
-              existing.rrfScore += addRrf;
-            } else {
-              rrfMap.set(row.id, {
-                hit: {
-                  id: row.id,
-                  bookVersion: row.book_version,
-                  chunkKey: row.chunk_key,
-                  chapterNumber: row.chapter_number,
-                  chapterTitle: row.chapter_title,
-                  sectionPath: row.section_path,
-                  sectionTitle: row.section_title,
-                  level: row.level,
-                  kind: row.kind,
-                  bookPage: row.book_page,
-                  pageKind: row.page_kind,
-                  sectionPage: row.section_page,
-                  hasImage: row.has_image,
-                  contextHint: row.context_hint,
-                  chunkType: row.chunk_type,
-                  label: row.label,
-                  caption: row.caption,
-                  content: row.content,
-                  score: Math.round(sim * 6 * 1000) / 1000,
-                  rawCoverage: 0,
-                  idfCoverage: 0,
-                  matchedTokenCount: 0,
-                  totalTokenCount: 0,
-                  contentPreview: row.content.replace(/\s+/g, ' ').trim().slice(0, 140),
-                },
-                rrfScore: addRrf,
-              });
-            }
-          });
-
-          finalHits = [...rrfMap.values()]
-            .sort((a, b) => b.rrfScore - a.rrfScore || b.hit.score - a.hit.score)
-            .slice(0, limit)
-            .map((x) => x.hit);
-          retrievalMode = 'hybrid-rrf';
-        }
-      }
-    } catch (err) {
-      console.warn('[Book RAG] Hybrid vector search failed, keeping text-only retrieval:', err);
-    }
-  }
+  const retrievalMode: 'hybrid-rrf' | 'text-only' = 'text-only';
 
   const topScore = finalHits[0]?.score ?? 0;
   const topHit = finalHits[0];
@@ -3543,11 +3261,8 @@ export async function getBookCorpusStats(): Promise<BookCorpusStats> {
     totalChunks,
     countsByType,
     embeddedCount: Number(embRows[0]?.cnt ?? 0),
-    embeddingsEnabled:
-      (process.env.RAG_EMBEDDINGS_ENABLED ?? '').trim().toLowerCase() === 'true',
-    generationModelConfigured: Boolean(
-      process.env.GEMINI_API_KEY?.trim() && process.env.RAG_GENERATION_MODEL?.trim()
-    ),
+    embeddingsEnabled: false,
+    generationModelConfigured: false,
     chapters: chapters.map((c) => ({
       chapterNumber: c.chapter_number,
       title: c.title,
@@ -3791,22 +3506,11 @@ export async function ingestStructuredBook(options?: {
     });
   }
 
-  let embeddingModel: string | null = null;
-  let embeddingDim: number | null = null;
-  let ai: GoogleGenAI | null = null;
-
+  const embeddingModel: string | null = null;
+  const embeddingDim: number | null = null;
+  const effectiveSkipEmbeddings = true;
   if (!skipEmbeddings) {
-    const env = getValidatedEmbeddingEnv();
-    embeddingModel = env.model;
-    embeddingDim = env.dim;
-    ai = createGenAiClient(env.apiKey);
-    const probeVec = await embedSingleChunkDocument({
-      ai,
-      model: embeddingModel,
-      dim: embeddingDim,
-      text: 'تست اعتبارسنجی مدل امبدینگ کتاب ارزیابی ریسک بهداشت حرفه‌ای',
-    });
-    embeddingDim = probeVec.length;
+    // External embeddings are disabled in offline mode; fall back silently to text-only ingestion.
   }
 
   await ensureBookRagSchema();
@@ -3837,7 +3541,6 @@ export async function ingestStructuredBook(options?: {
   }
 
   const ready: PreparedPersistItem[] = [];
-  const toEmbed: PreparedBookChunk[] = [];
 
   for (const chunk of chunks) {
     const prev = existingMap.get(chunk.chunkKey);
@@ -3845,7 +3548,7 @@ export async function ingestStructuredBook(options?: {
     const hasValidExistingVec =
       hasSameContent && Array.isArray(prev?.embedding) && prev.embedding.length > 0;
 
-    if (skipEmbeddings) {
+    if (effectiveSkipEmbeddings || skipEmbeddings) {
       ready.push({
         chunk,
         embedding: hasValidExistingVec ? prev!.embedding : null,
@@ -3855,54 +3558,12 @@ export async function ingestStructuredBook(options?: {
           : null,
         reused: hasValidExistingVec,
       });
-    } else if (
-      hasValidExistingVec &&
-      prev?.embedding_model === embeddingModel &&
-      (!embeddingDim || prev?.embedding_dims === embeddingDim)
-    ) {
-      ready.push({
-        chunk,
-        embedding: prev.embedding,
-        embeddingModel: prev.embedding_model,
-        embeddingDims: prev.embedding_dims ?? prev.embedding!.length,
-        reused: true,
-      });
-    } else {
-      toEmbed.push(chunk);
     }
   }
 
-  let embeddedSuccessCount = 0;
-  let embeddedFailedCount = 0;
+  const embeddedSuccessCount = 0;
+  const embeddedFailedCount = 0;
   const embeddedReusedCount = ready.filter((r) => r.reused).length;
-
-  if (!skipEmbeddings && ai && embeddingModel && toEmbed.length > 0) {
-    for (let start = 0; start < toEmbed.length; start += EMBED_BATCH_SIZE) {
-      const batch = toEmbed.slice(start, start + EMBED_BATCH_SIZE);
-      try {
-        const vectors = await embedBatchDocumentsWithRetry({
-          ai,
-          model: embeddingModel,
-          dim: embeddingDim,
-          texts: batch.map((c) => c.embeddingInput),
-        });
-        for (let idx = 0; idx < batch.length; idx++) {
-          const vec = vectors[idx];
-          ready.push({
-            chunk: batch[idx],
-            embedding: vec,
-            embeddingModel,
-            embeddingDims: vec.length,
-            reused: false,
-          });
-          embeddedSuccessCount += 1;
-        }
-      } catch (err) {
-        embeddedFailedCount += batch.length;
-        throw err;
-      }
-    }
-  }
 
   await withDbTransaction(async (run) => {
     const chapterCountMap = new Map<number, number>();
@@ -4042,185 +3703,24 @@ export async function embedPendingBookChunks(options: {
   maxPerRun: number;
   delayMs?: number;
 }): Promise<IncrementalEmbedResult> {
-  const { model: embeddingModel, dim: configuredDim, apiKey } = getValidatedEmbeddingEnv();
-  if (!configuredDim) {
-    throw new Error(
-      'خطای پیکربندی: متغیر محیطی RAG_EMBEDDING_DIM تنظیم نشده است. ' +
-        'برای کنترل بُعد بردار ذخیره شده در جدول (مثلاً 768) باید RAG_EMBEDDING_DIM مقدار عدد صحیح مثبت داشته باشد.'
-    );
-  }
-
-  const maxPerRun = Math.max(1, Math.floor(options.maxPerRun));
-  const delayMs = Math.max(0, Math.floor(options.delayMs ?? 1200));
-
   await ensureBookRagSchema();
-
   const totalRows = await executeSql<{ cnt: number }>(
     `SELECT COUNT(*)::int AS cnt FROM book_chunks WHERE book_version = $1;`,
     [CURRENT_BOOK_VERSION]
   );
   const totalChunksInDb = Number(totalRows[0]?.cnt ?? 0);
-  if (totalChunksInDb === 0) {
-    throw new Error(
-      'هیچ chunkای برای نسخه‌ی ۲ در جدول book_chunks یافت نشد. ابتدا دستور npm run book:ingest -- --skip-embeddings را اجرا کنید.'
-    );
-  }
-
-  const pendingCountRows = await executeSql<{ cnt: number }>(
-    `
-    SELECT COUNT(*)::int AS cnt
-    FROM book_chunks
-    WHERE book_version = $3
-      AND (
-        embedding IS NULL
-        OR embedding_model IS DISTINCT FROM $1
-        OR embedding_dims IS DISTINCT FROM $2
-      );
-    `,
-    [embeddingModel, configuredDim, CURRENT_BOOK_VERSION]
-  );
-  const pendingBeforeRun = Number(pendingCountRows[0]?.cnt ?? 0);
-
-  if (pendingBeforeRun === 0) {
-    return {
-      embeddingModel,
-      embeddingDim: configuredDim,
-      maxPerRun,
-      delayMs,
-      totalChunksInDb,
-      pendingBeforeRun: 0,
-      embeddedInRun: 0,
-      totalEmbeddedAfterRun: totalChunksInDb,
-      remainingPendingCount: 0,
-      stoppedDueToQuota: false,
-      stopMessage: 'همه‌ی chunkها دارای embedding معتبر و به‌روز هستند.',
-    };
-  }
-
-  const batchRows = await executeSql<{
-    id: number;
-    chunk_key: string;
-    chapter_number: number;
-    chapter_title: string;
-    section_label: string | null;
-    section_title: string | null;
-    context_hint: string | null;
-    content: string;
-    content_hash: string;
-  }>(
-    `
-    SELECT id, chunk_key, chapter_number, chapter_title, section_label, section_title, context_hint, content, content_hash
-    FROM book_chunks
-    WHERE book_version = $4
-      AND (
-        embedding IS NULL
-        OR embedding_model IS DISTINCT FROM $1
-        OR embedding_dims IS DISTINCT FROM $2
-      )
-    ORDER BY chapter_number ASC, ordinal_start ASC, id ASC
-    LIMIT $3;
-    `,
-    [embeddingModel, configuredDim, maxPerRun, CURRENT_BOOK_VERSION]
-  );
-
-  const ai = createGenAiClient(apiKey);
-  let embeddedInRun = 0;
-  let stoppedDueToQuota = false;
-  let stopMessage: string | null = null;
-
-  for (let idx = 0; idx < batchRows.length; idx++) {
-    const row = batchRows[idx];
-    const embeddingInput = buildEmbeddingInput({
-      chapterNumber: row.chapter_number,
-      chapterTitle: row.chapter_title,
-      sectionLabel: row.section_label,
-      sectionTitle: row.section_title,
-      contextHint: row.context_hint,
-      content: row.content,
-    });
-    const currentHash = sha256(embeddingInput);
-    const title = [row.chapter_title, row.section_title].filter(Boolean).join(' — ');
-
-    let vec: number[] | null = null;
-    const maxRateRetries = 3;
-
-    for (let attempt = 1; attempt <= maxRateRetries; attempt++) {
-      try {
-        vec = await embedSingleChunkDocument({
-          ai,
-          model: embeddingModel,
-          dim: configuredDim,
-          text: embeddingInput,
-          title: title || undefined,
-        });
-        break;
-      } catch (err) {
-        if (!isQuotaOrRateLimitError(err)) {
-          throw err;
-        }
-        if (attempt < maxRateRetries) {
-          const waitMs = 5000 * Math.pow(2, attempt - 1);
-          await sleep(waitMs);
-        } else {
-          stoppedDueToQuota = true;
-          stopMessage =
-            'به سقف نرخ یا سهمیه رایگان Gemini API (خطای 429 / RESOURCE_EXHAUSTED) رسیدیم؛ اجرای فعلی به‌صورت امن متوقف شد.';
-        }
-      }
-    }
-
-    if (stoppedDueToQuota || !vec) {
-      break;
-    }
-
-    await executeSql(
-      `
-      UPDATE book_chunks
-      SET embedding = $1::jsonb,
-          embedding_model = $2,
-          embedding_dims = $3,
-          content_hash = $4,
-          updated_at = NOW()
-      WHERE id = $5;
-      `,
-      [JSON.stringify(vec), embeddingModel, vec.length, currentHash, row.id]
-    );
-    embeddedInRun += 1;
-
-    if (idx < batchRows.length - 1 && delayMs > 0) {
-      await sleep(delayMs);
-    }
-  }
-
-  await checkpointDatabase();
-
-  const remainingRows = await executeSql<{ cnt: number }>(
-    `
-    SELECT COUNT(*)::int AS cnt
-    FROM book_chunks
-    WHERE book_version = $3
-      AND (
-        embedding IS NULL
-        OR embedding_model IS DISTINCT FROM $1
-        OR embedding_dims IS DISTINCT FROM $2
-      );
-    `,
-    [embeddingModel, configuredDim, CURRENT_BOOK_VERSION]
-  );
-  const remainingPendingCount = Number(remainingRows[0]?.cnt ?? 0);
-
   return {
-    embeddingModel,
-    embeddingDim: configuredDim,
-    maxPerRun,
-    delayMs,
+    embeddingModel: 'offline-local-fts',
+    embeddingDim: 0,
+    maxPerRun: Math.max(1, Math.floor(options.maxPerRun || 50)),
+    delayMs: Math.max(0, Math.floor(options.delayMs ?? 0)),
     totalChunksInDb,
-    pendingBeforeRun,
-    embeddedInRun,
-    totalEmbeddedAfterRun: totalChunksInDb - remainingPendingCount,
-    remainingPendingCount,
-    stoppedDueToQuota,
-    stopMessage,
+    pendingBeforeRun: 0,
+    embeddedInRun: 0,
+    totalEmbeddedAfterRun: 0,
+    remainingPendingCount: 0,
+    stoppedDueToQuota: false,
+    stopMessage: 'سامانه در حالت کاملاً آفلاین اجرا می‌شود و جستجوی کتاب از موتور محلی PostgreSQL FTS + BM25 استفاده می‌کند.',
   };
 }
 

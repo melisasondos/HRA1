@@ -2,5 +2,5 @@
   "name": "سامانه جامع بهداشت حرفه‌ای و ارگونومی BIPC (PetroHRA)",
   "description": "سامانه سازمانی ارزیابی ریسک بهداشت حرفه‌ای و ارگونومی، پیاده‌سازی کامل ۱۶ فصل کتاب دکتر جهانگیری، هوش مصنوعی آفلاین و بومی اقدامات اصلاحی Petro-HRA، ذخیره‌سازی داده‌ها بر روی هارد لوکال سرور، ماتریس دسترسی RBAC و گزارش‌گیری جامع.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

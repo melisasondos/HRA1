@@ -77,6 +77,7 @@ import {
 } from './corrective-actions/AgentGroupedRiskList';
 import { RiskRowDetailView } from './corrective-actions/RiskRowDetailView';
 import { SuggestionsAndMcdmPanel } from './corrective-actions/SuggestionsAndMcdmPanel';
+import { LibraryAndDefaultsModal } from './corrective-actions/LibraryAndDefaultsModal';
 import {
   BOOK_16_CHAPTERS_CORPUS
 } from '../services/offlineAiHraEngine';
@@ -204,6 +205,7 @@ export const CorrectiveActionsHub: React.FC = () => {
   const [isStandardsModalOpen, setIsStandardsModalOpen] = useState(false);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
+  const [isLibraryModalOpen, setIsLibraryModalOpen] = useState(false);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [aiGeneratedResult, setAiGeneratedResult] = useState<CorrectiveActionItem | null>(null);
 
@@ -219,7 +221,7 @@ export const CorrectiveActionsHub: React.FC = () => {
   const [riskMap, setRiskMap] = useState<RiskMapResponse | null>(null);
   const [isLoadingRiskMap, setIsLoadingRiskMap] = useState(false);
   const [topPriorities, setTopPriorities] = useState<TopPriorityRiskResponse | null>(null);
-  const [topPriorityMethod, setTopPriorityMethod] = useState<TopPriorityMethod>('mcdm');
+  const [topPriorityMethod, setTopPriorityMethod] = useState<TopPriorityMethod>('simple');
   const [isLoadingTopPriorities, setIsLoadingTopPriorities] = useState(false);
   const [agentFilters, setAgentFilters] = useState<AgentGroupsQueryFilters>({
     riskLevel: 'all',
@@ -997,6 +999,17 @@ export const CorrectiveActionsHub: React.FC = () => {
               <span>قواعد کنترلی</span>
             </button>
 
+            {/* Library & Defaults Manager Button */}
+            <button
+              type="button"
+              onClick={() => setIsLibraryModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-cyan-950 font-black text-xs transition-colors cursor-pointer"
+              title="مدیریت کتابخانه اقدامات کنترلی، ورود گروهی JSON و جدول کاهش ریسک پیش‌فرض"
+            >
+              <Sliders className="w-4 h-4 text-cyan-700" />
+              <span>مدیریت کتابخانه اقدامات و پیش‌فرض سطوح</span>
+            </button>
+
             {/* Audit Log Inspector Button */}
             <button
               onClick={() => {
@@ -1187,12 +1200,12 @@ export const CorrectiveActionsHub: React.FC = () => {
             onClearFilter={handleClearMapFilter}
           />
 
-          {/* Phase B-3 + Phase C: Top 10 Priorities Queue (MCDM default / Simple toggle) */}
+          {/* Phase B-3 + Phase C: Top 10 Priorities Queue (Simple default / Experimental MCDM toggle) */}
           <TopPriorityQueue
             items={topPriorities?.items || []}
             sortCriteriaLabel={
               topPriorities?.sortCriteriaLabel ||
-              'اولویت‌بندی چندمعیاره (MCDM: کاهش ریسک، سلسله‌مراتب کنترل، افراد در معرض، امکان‌پذیری، سرعت و هزینه)'
+              'مرتب‌سازی بر اساس سطح ریسک، تعداد افراد در معرض و نسبت به حد مجاز'
             }
             method={topPriorityMethod}
             isLoading={isLoadingTopPriorities}
@@ -2502,6 +2515,11 @@ export const CorrectiveActionsHub: React.FC = () => {
           </div>
         </div>
       )}
+
+      <LibraryAndDefaultsModal
+        isOpen={isLibraryModalOpen}
+        onClose={() => setIsLibraryModalOpen(false)}
+      />
 
     </div>
   );

@@ -1,4 +1,3 @@
-import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { Server } from 'http';
 import {
@@ -7,101 +6,8 @@ import {
 } from '../services/bookRagService.ts';
 
 /**
- * Shared Server-Side Gemini Client Utility
- * Configured with User-Agent: 'aistudio-build' for telemetry as required by AI Studio guidelines.
- */
-let cachedClient: GoogleGenAI | null = null;
-
-export function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return null;
-  }
-  if (!cachedClient) {
-    cachedClient = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    });
-  }
-  return cachedClient;
-}
-
-/**
- * Standard Server-Side Content Generation (uses RAG_GENERATION_MODEL or configured Gemini model)
- */
-export async function generateGeminiText({
-  prompt,
-  systemInstruction,
-}: {
-  prompt: string;
-  systemInstruction?: string;
-}): Promise<string> {
-  const ai = getGeminiClient();
-  const model = process.env.RAG_GENERATION_MODEL?.trim() || 'gemini-4-hydrogen';
-  if (!ai) {
-    throw new Error('GEMINI_API_KEY is not configured on the server');
-  }
-
-  const generatePromise = ai.models.generateContent({
-    model,
-    contents: prompt,
-    config: {
-      systemInstruction: systemInstruction || undefined,
-    },
-  });
-
-  const timeoutPromise = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error('Gemini API request timed out after 10 seconds')), 10000)
-  );
-
-  const response = await Promise.race([generatePromise, timeoutPromise]);
-  return response.text || '';
-}
-
-/**
- * Streaming Server-Side Content Generation
- */
-export async function streamGeminiText({
-  prompt,
-  systemInstruction,
-  onChunk,
-}: {
-  prompt: string;
-  systemInstruction?: string;
-  onChunk: (chunkText: string) => void;
-}): Promise<string> {
-  const ai = getGeminiClient();
-  const model = process.env.RAG_GENERATION_MODEL?.trim() || 'gemini-4-hydrogen';
-  if (!ai) {
-    throw new Error('GEMINI_API_KEY is not configured on the server');
-  }
-
-  const responseStream = await ai.models.generateContentStream({
-    model,
-    contents: prompt,
-    config: {
-      systemInstruction: systemInstruction || undefined,
-    },
-  });
-
-  let fullText = '';
-  for await (const chunk of responseStream) {
-    const text = chunk.text || '';
-    if (text) {
-      fullText += text;
-      onChunk(text);
-    }
-  }
-
-  return fullText;
-}
-
-/**
- * Server-Side RAG Execution for Dr. Jahangiri's Book (PostgreSQL-backed, zero manual fallback blocks)
+ * Server-Side Offline RAG Execution for Dr. Jahangiri's Book
+ * Runs 100% locally via PostgreSQL FTS + BM25 (zero LLM/external API calls).
  */
 export async function executeServerRag({
   query,
@@ -120,7 +26,7 @@ export async function executeServerRag({
 }
 
 /**
- * Server-Side Streaming RAG Execution via SSE (runs verified single-call RAG and streams verified result)
+ * Server-Side Streaming RAG Execution via SSE (runs local retrieval and streams result)
  */
 export async function streamServerRag({
   query,
@@ -167,8 +73,8 @@ export async function streamServerRag({
 }
 
 /**
- * Server-Side Gemini Live API WebSocket Bridge
- * Handles real-time voice and audio streaming over WebSocket with gemini-3.8-live.
+ * Local Offline WebSocket Endpoint (/live)
+ * Responds strictly with local offline status (zero external network or Gemini Live connection).
  */
 export function setupLiveApiWebSocket(httpServer: Server) {
   const wss = new WebSocketServer({ noServer: true });
@@ -182,91 +88,15 @@ export function setupLiveApiWebSocket(httpServer: Server) {
     }
   });
 
-  wss.on('connection', async (clientWs: WebSocket) => {
-    console.log('[Gemini Live API] New WebSocket client connected');
-    const ai = getGeminiClient();
-    if (!ai) {
+  wss.on('connection', (clientWs: WebSocket) => {
+    if (clientWs.readyState === WebSocket.OPEN) {
       clientWs.send(
         JSON.stringify({
-          error: 'GEMINI_API_KEY is not configured on the server. Live audio requires a valid server key.',
+          status: 'OFFLINE',
+          message: 'سامانه در حالت کاملاً آفلاین پالایشگاهی اجرا می‌شود و از موتور محلی استفاده می‌کند.',
         })
       );
       clientWs.close();
-      return;
-    }
-
-    try {
-      const session = await ai.live.connect({
-        model: 'gemini-3.8-live',
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
-          },
-          systemInstruction:
-            'You are an expert industrial occupational hygiene (HSE) AI assistant for Bandar Imam Petrochemical Refinery (BIPC). Respond concisely and professionally in Persian (or English if addressed in English).',
-        },
-        callbacks: {
-          onmessage: (message: LiveServerMessage) => {
-            for (const part of message.serverContent?.modelTurn?.parts ?? []) {
-              if (part.inlineData?.data) {
-                if (clientWs.readyState === WebSocket.OPEN) {
-                  clientWs.send(JSON.stringify({ audio: part.inlineData.data }));
-                }
-              }
-            }
-            if (message.serverContent?.interrupted) {
-              if (clientWs.readyState === WebSocket.OPEN) {
-                clientWs.send(JSON.stringify({ interrupted: true }));
-              }
-            }
-          },
-        },
-      });
-
-      clientWs.on('message', (data) => {
-        try {
-          const parsed = JSON.parse(data.toString());
-          if (parsed.audio) {
-            session.sendRealtimeInput({
-              audio: { data: parsed.audio, mimeType: 'audio/pcm;rate=16000' },
-            });
-          }
-          if (parsed.text) {
-            session.sendRealtimeInput({
-              text: parsed.text,
-            });
-          }
-        } catch (e) {
-          console.error('[Live WebSocket] error handling client payload:', e);
-        }
-      });
-
-      clientWs.on('close', () => {
-        console.log('[Gemini Live API] Client disconnected');
-        try {
-          session.close();
-        } catch (_) {}
-      });
-
-      // Confirm readiness to client
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(
-          JSON.stringify({
-            status: 'CONNECTED',
-            model: 'gemini-3.8-live',
-            message: 'اتصال زنده صوتی به سرور برقرار شد.',
-          })
-        );
-      }
-    } catch (err: any) {
-      console.error('[Live WebSocket] Failed to connect to Gemini Live session:', err);
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(JSON.stringify({ error: err.message || 'خطا در ارتباط زنده با هوش مصنوعی' }));
-        clientWs.close();
-      }
     }
   });
-
-  console.log('[Gemini Live API] WebSocket route registered at ws://localhost:PORT/live');
 }

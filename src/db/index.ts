@@ -13,7 +13,22 @@ import * as schema from './schema.ts';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const DATA_DIR = path.resolve(__dirname, '../../data');
+function resolveAppRootDir(): string {
+  const candidates = [
+    path.resolve(__dirname, '..'),
+    path.resolve(__dirname, '../..'),
+    process.cwd(),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'package.json'))) {
+      return dir;
+    }
+  }
+  return process.cwd();
+}
+
+export const APP_ROOT_DIR = resolveAppRootDir();
+export const DATA_DIR = path.join(APP_ROOT_DIR, 'data');
 
 function resolvePostgresLocalDir(): string {
   const customDir = process.env.PGLITE_DATA_DIR?.trim();
