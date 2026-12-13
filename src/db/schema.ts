@@ -237,8 +237,8 @@ export const exposureActivityExposures = pgTable(
 // =========================================================================
 
 export const riskLevels = pgTable('risk_levels', {
-  rank: integer('rank').primaryKey(), // 4=خیلی بالا, 3=متوسط, 2=پایین, 1=ناچیز
-  code: text('code').notNull().unique(), // very_high | moderate | low | negligible
+  rank: integer('rank').primaryKey(), // 5=خیلی بالا, 4=بالا, 3=متوسط, 2=پایین, 1=ناچیز
+  code: text('code').notNull().unique(), // very_high | high | moderate | low | negligible
   labelFa: text('label_fa').notNull(),
   labelEn: text('label_en').notNull(),
   colorHex: text('color_hex').notNull(),
@@ -293,9 +293,12 @@ export const riskFactorResults = pgTable(
     initialEr: integer('initial_er'),
     initialHr: integer('initial_hr'),
     initialScore: numeric('initial_score', { precision: 10, scale: 2 }),
-    initialLevelRank: integer('initial_level_rank')
-      .notNull()
-      .references(() => riskLevels.rank),
+    initialLevelRank: integer('initial_level_rank').references(() => riskLevels.rank),
+    levelSource: text('level_source').notNull().default('catalog_default'),
+    levelBasis: text('level_basis'),
+    initialErDefault: integer('initial_er_default'),
+    initialHrDefault: integer('initial_hr_default'),
+    initialScoreDefault: numeric('initial_score_default', { precision: 10, scale: 2 }),
     residualEr: integer('residual_er'),
     residualHr: integer('residual_hr'),
     residualScore: numeric('residual_score', { precision: 10, scale: 2 }),

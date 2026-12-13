@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "lastUpdated": "2026-12-12T04:22:31.001Z",
+  "lastUpdated": "2026-12-13T08:57:27.843Z",
   "storageType": "LOCAL_SERVER_HARD_DRIVE",
   "roles": [
     {
@@ -6654,7 +6654,7 @@
             {
               "id": "EXP-PDF-MXB6C6S2-6-2700",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "sourceOrDetails": "میزان: 0/17PPM | حد مجاز: 1 ppm | مدت: 15 دقیقه | ارزیابی: 3",
               "exposureDurationText": "15 دقیقه",
@@ -6916,7 +6916,7 @@
             {
               "id": "EXP-PDF-MXB6C6UG-19-3834",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "sourceOrDetails": "میزان: 0/17PPM | حد مجاز: 0/1 میکروگرم | مدت: 1 ساعت ناپیوسته | ارزیابی: 3",
               "exposureDurationText": "1 ساعت ناپیوسته",
@@ -7152,7 +7152,7 @@
             {
               "id": "EXP-PDF-MXB6C6TS-V-4886",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "sourceOrDetails": "میزان: 0/17PPM | حد مجاز: 0/1 میکرو گرم | مدت: 1 ساعت ناپیوسته | ارزیابی: 3",
               "exposureDurationText": "1 ساعت ناپیوسته",
@@ -7414,7 +7414,7 @@
             {
               "id": "EXP-PDF-MXB6C6SV-J-5034",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "sourceOrDetails": "میزان: 0/17 PPM | حد مجاز: 0/1 میکرو گرم | مدت: 3 ساعت ناپیوسته | ارزیابی: 3",
               "exposureDurationText": "3 ساعت ناپیوسته",
@@ -24897,7 +24897,8 @@
               "exposureAmount": "0/001h",
               "evaluation": "مطلوب",
               "needsReview": false,
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-PDF-MXB9J0YF-1U-6381",
@@ -27049,7 +27050,8 @@
               "exposureAmount": "0/001h",
               "evaluation": "مطلوب",
               "needsReview": false,
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-PDF-MXB9X61C-1H-3210",
@@ -30710,7 +30712,7 @@
             {
               "id": "EXP-JSON-MXBKB360-34C-8997",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -30975,7 +30977,7 @@
             {
               "id": "EXP-JSON-MXBKB361-34T-3201",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -31279,7 +31281,7 @@
             {
               "id": "EXP-JSON-MXBKB363-36A-9576",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "4hناپیوسته",
               "exposureDurationHours": 4,
@@ -31552,7 +31554,7 @@
             {
               "id": "EXP-JSON-MXBKB366-37P-8165",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "4hناپیوسته",
               "exposureDurationHours": 4,
@@ -31815,7 +31817,7 @@
             {
               "id": "EXP-JSON-MXBKB368-38N-6048",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -32100,7 +32102,7 @@
             {
               "id": "EXP-JSON-MXBKB365-379-3255",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -40395,7 +40397,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2XL-3Z-8510",
@@ -40914,7 +40917,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2XM-4G-5690",
@@ -41415,7 +41419,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2XJ-2Z-7100",
@@ -41955,7 +41960,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2XP-5D-9398",
@@ -42421,7 +42427,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2XQ-5P-2025",
@@ -43714,7 +43721,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2Y5-8R-1557",
@@ -45084,7 +45092,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2Y4-8N-4807",
@@ -45628,7 +45637,8 @@
               "evaluation": "1",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2WL-C-9268",
@@ -46437,7 +46447,8 @@
               "evaluation": "1",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2X6-1Y-2629",
@@ -47438,7 +47449,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2WS-M-2130",
@@ -47933,7 +47945,8 @@
               "evaluation": "1",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2X2-1K-3031",
@@ -48370,7 +48383,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2WW-18-4697",
@@ -48383,7 +48397,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2WW-19-5142",
@@ -52482,7 +52497,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک حفاظتی A2B2E2K2_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_morpholine"
             },
             {
               "id": "EXP-JSON-MXBKB2Y9-B2-6019",
@@ -52551,7 +52567,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2YA-B7-5383",
@@ -53086,7 +53103,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2YB-C4-3197",
@@ -53335,7 +53353,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2YC-CK-3458",
@@ -53390,7 +53409,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2YC-CO-6494",
@@ -55132,7 +55152,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2YN-GB-4331",
@@ -55187,7 +55208,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2YO-GF-8239",
@@ -55722,7 +55744,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از تجهیزات حفاظت فردی",
               "requiredControls": "استفاده از عینک چسبان گاگولز_ استفاده از دستکش مخصوص_ استفاده از ماسک مخصوص (A2B2E2K2)",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2YR-HF-2998",
@@ -55741,7 +55764,7 @@
             {
               "id": "EXP-JSON-MXBKB2YR-HG-9413",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "exposureDurationText": "15 دقیقه",
               "exposureDurationHours": 0.25,
@@ -56089,7 +56112,7 @@
             {
               "id": "EXP-JSON-MXBKB2YX-I6-5662",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "exposureDurationText": "1 ساعت ناپیوسته",
               "exposureDurationHours": 1,
@@ -56461,12 +56484,13 @@
               "evaluation": "3",
               "existingControls": "استفاده از تجهیزات حفاظت فردی",
               "requiredControls": "استفاده از عینک چسبان گاگولز_ استفاده از دستکش مخصوص_ استفاده از ماسک مخصوص (A2B2E2K2)",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2YZ-J0-7498",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "exposureDurationText": "1 ساعت ناپیوسته",
               "exposureDurationHours": 1,
@@ -56807,7 +56831,7 @@
             {
               "id": "EXP-JSON-MXBKB2Z0-JQ-3182",
               "category": "chemical",
-              "catalogKey": "chem_h2so4",
+              "catalogKey": "chem_h2s",
               "agentName": "H2S",
               "exposureDurationText": "0/17 PPM",
               "exposureDurationHours": null,
@@ -62574,7 +62598,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2ZL-XD-8309",
@@ -62629,7 +62654,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2ZM-XH-8645",
@@ -62954,7 +62980,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از تهویه مناسب_ استفاده از دستکش های حفاظتی -لباسهای حفاظتی _ استفاده از محافظ صورت یا محافظ چشم(عینک گاگولز)",
               "requiredControls": "اقدام به رفع نشتی به موقع توسط واحد تعمیرات",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_cyclohexylamine"
             },
             {
               "id": "EXP-JSON-MXBKB2ZN-XZ-8956",
@@ -63272,7 +63299,8 @@
               "evaluation": "3",
               "existingControls": "استفاده از ماسک مخصوص)A2B2E2K2(_ استفاده از دستکش مخصوص ضداسید_ استفاده از عینک گاگلز",
               "requiredControls": "اجرای برنامه حفاظت تنفسی درصنعت پتروشیمی -کاهش مدت زمان مواجهه",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_naoh"
             },
             {
               "id": "EXP-JSON-MXBKB2ZO-YK-1289",
@@ -65555,7 +65583,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB304-12V-2247",
@@ -67987,7 +68016,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB30G-170-7151",
@@ -70498,7 +70528,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB30U-1BL-5738",
@@ -72099,7 +72130,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB30Y-1E9-6468",
@@ -75544,7 +75576,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB31A-1JP-6970",
@@ -76937,7 +76970,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB31F-1LX-1098",
@@ -78729,7 +78763,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB31N-1OV-2324",
@@ -78863,7 +78898,6 @@
             {
               "id": "EXP-JSON-MXBKB31P-1P6-9342",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "انفرادی",
               "exposureDurationHours": null,
@@ -78967,7 +79001,6 @@
             {
               "id": "EXP-JSON-MXBKB31P-1PD-8248",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -79052,7 +79085,6 @@
             {
               "id": "EXP-JSON-MXBKB31P-1PH-9545",
               "category": "chemical",
-              "catalogKey": "chem_epoxy",
               "agentName": "رنگ",
               "exposureDurationText": "15min",
               "exposureDurationHours": 0.25,
@@ -79064,7 +79096,7 @@
             {
               "id": "EXP-JSON-MXBKB31Q-1PI-1917",
               "category": "chemical",
-              "catalogKey": "chem_nalco",
+              "catalogKey": "chem_co",
               "agentName": "co",
               "exposureDurationText": "15min",
               "exposureDurationHours": 0.25,
@@ -79076,7 +79108,6 @@
             {
               "id": "EXP-JSON-MXBKB31Q-1PJ-5631",
               "category": "chemical",
-              "catalogKey": "chem_morpholine",
               "agentName": "no",
               "exposureDurationText": "15min",
               "exposureDurationHours": 0.25,
@@ -79242,7 +79273,6 @@
             {
               "id": "EXP-JSON-MXBKB31R-1PV-4340",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -79403,7 +79433,6 @@
             {
               "id": "EXP-JSON-MXBKB31S-1Q7-5848",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -79628,7 +79657,6 @@
             {
               "id": "EXP-JSON-MXBKB31U-1QM-7226",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -79730,7 +79758,6 @@
             {
               "id": "EXP-JSON-MXBKB31U-1QT-8983",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -79860,7 +79887,6 @@
             {
               "id": "EXP-JSON-MXBKB31U-1R2-4063",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -80043,7 +80069,6 @@
             {
               "id": "EXP-JSON-MXBKB31V-1RG-2441",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -80237,7 +80262,6 @@
             {
               "id": "EXP-JSON-MXBKB31V-1RV-2449",
               "category": "psychosocial",
-              "catalogKey": "psy_demands",
               "agentName": "n",
               "sourceOrDetails": "*",
               "exposureDurationHours": null,
@@ -93801,7 +93825,6 @@
             {
               "id": "EXP-JSON-MXBKB33R-2IB-7083",
               "category": "chemical",
-              "catalogKey": "chem_benzene",
               "agentName": "اتیل بنزن",
               "exposureDurationText": "سرویس و نگهداری منظم فن ها تعمیر و تعوض فنهای معیوب استفاده از وسایل حفاظتی مناسب (ماسک ، دستکش و عینک حفاظتی)",
               "exposureDurationHours": null,
@@ -94235,7 +94258,7 @@
             {
               "id": "EXP-JSON-MXBKB33V-2J5-3978",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -95867,7 +95890,7 @@
             {
               "id": "EXP-JSON-MXBKB341-2M7-4961",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -96168,7 +96191,7 @@
             {
               "id": "EXP-JSON-MXBKB343-2MR-6998",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -103860,7 +103883,7 @@
             {
               "id": "EXP-JSON-MXBKB35N-31D-9528",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -104149,7 +104172,7 @@
             {
               "id": "EXP-JSON-MXBKB35O-31W-1187",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -104459,7 +104482,7 @@
             {
               "id": "EXP-JSON-MXBKB35Q-32H-6217",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -104743,7 +104766,7 @@
             {
               "id": "EXP-JSON-MXBKB35R-330-3216",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "4hناپیوسته",
               "exposureDurationHours": 4,
@@ -105005,7 +105028,7 @@
             {
               "id": "EXP-JSON-MXBKB35Y-33H-9062",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "4hناپیوسته",
               "exposureDurationHours": 4,
@@ -105492,7 +105515,7 @@
             {
               "id": "EXP-JSON-MXBKB362-35B-8576",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -105759,7 +105782,7 @@
             {
               "id": "EXP-JSON-MXBKB362-35T-1989",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -106032,7 +106055,7 @@
             {
               "id": "EXP-JSON-MXBKB364-36R-8659",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "0/5hناپیوسته",
               "exposureDurationHours": 0.5,
@@ -106306,7 +106329,7 @@
             {
               "id": "EXP-JSON-MXBKB367-386-5310",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -106566,7 +106589,7 @@
             {
               "id": "EXP-JSON-MXBKB368-394-8040",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "4hناپیوسته",
               "exposureDurationHours": 4,
@@ -117290,7 +117313,7 @@
             {
               "id": "EXP-JSON-MXBKB37E-3VX-4386",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -117592,7 +117615,7 @@
             {
               "id": "EXP-JSON-MXBKB37F-3WH-1213",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -117890,7 +117913,7 @@
             {
               "id": "EXP-JSON-MXBKB37G-3X1-2010",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -118171,7 +118194,7 @@
             {
               "id": "EXP-JSON-MXBKB37J-3XJ-8905",
               "category": "chemical",
-              "catalogKey": "chem_naocl",
+              "catalogKey": "chem_cl2",
               "agentName": "CL",
               "exposureDurationText": "2hناپیوسته",
               "exposureDurationHours": 2,
@@ -118858,7 +118881,6 @@
             {
               "id": "EXP-JSON-MXBKB37M-3YX-4179",
               "category": "chemical",
-              "catalogKey": "chem_thinner",
               "agentName": "روغن",
               "exposureDurationText": "استفاده از ماسک ffp2 , استفاده از دستکش ضد برش_ آموزش msds به پرسنل",
               "exposureDurationHours": null,
@@ -120224,7 +120246,6 @@
             {
               "id": "EXP-JSON-MXBKB37Q-41M-5686",
               "category": "chemical",
-              "catalogKey": "chem_epoxy",
               "agentName": "رنگ",
               "exposureDurationText": "استفاده از ماسک ffp2 , استفاده از دستکش ضد برش_ آموزش msds به پرسنل",
               "exposureDurationHours": null,
@@ -121039,7 +121060,6 @@
             {
               "id": "EXP-JSON-MXBKB37S-439-7448",
               "category": "chemical",
-              "catalogKey": "chem_thinner",
               "agentName": "روغن",
               "exposureDurationText": "استفاده از ماسک ffp2 , استفاده از دستکش ضد برش_ آموزش msds به پرسنل",
               "exposureDurationHours": null,
@@ -122741,7 +122761,6 @@
             {
               "id": "EXP-JSON-MXBKB37W-46P-3135",
               "category": "chemical",
-              "catalogKey": "chem_grease",
               "agentName": "روغن وگریس",
               "exposureDurationText": "نتایج اندازه گیری هنوز اعلام نشده",
               "exposureDurationHours": null,
@@ -124234,7 +124253,8 @@
               "exposureDurationHours": 0.05,
               "exposureAmount": "0/001h",
               "oelLimit": "مطلوب",
-              "isCustomAgent": true
+              "isCustomAgent": true,
+              "catalogKey": "chem_hcl"
             },
             {
               "id": "EXP-JSON-MXBKB381-49E-5965",
@@ -126573,7 +126593,6 @@
             {
               "id": "EXP-JSON-MXBKB38L-4EO-3415",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "15 دقیقه",
               "exposureDurationHours": 0.25,
@@ -126796,7 +126815,6 @@
             {
               "id": "EXP-JSON-MXBKB38L-4F2-8737",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "5 دقیقه",
               "exposureDurationHours": 0.083,
@@ -127030,7 +127048,6 @@
             {
               "id": "EXP-JSON-MXBKB38M-4FH-8654",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "5 دقیقه",
               "exposureDurationHours": 0.083,
@@ -127261,7 +127278,6 @@
             {
               "id": "EXP-JSON-MXBKB38M-4FW-8844",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,
@@ -127493,7 +127509,6 @@
             {
               "id": "EXP-JSON-MXBKB38N-4GB-9282",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "15 دقیقه",
               "exposureDurationHours": 0.25,
@@ -127744,7 +127759,6 @@
             {
               "id": "EXP-JSON-MXBKB38O-4GS-8538",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "5 دقیقه",
               "exposureDurationHours": 0.083,
@@ -127989,7 +128003,6 @@
             {
               "id": "EXP-JSON-MXBKB38P-4H8-9554",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,
@@ -128232,7 +128245,6 @@
             {
               "id": "EXP-JSON-MXBKB38Q-4HO-1117",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "5 دقیقه",
               "exposureDurationHours": 0.083,
@@ -128455,7 +128467,6 @@
             {
               "id": "EXP-JSON-MXBKB38Q-4I2-4747",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,
@@ -128697,7 +128708,6 @@
             {
               "id": "EXP-JSON-MXBKB38R-4II-5221",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,
@@ -128928,7 +128938,6 @@
             {
               "id": "EXP-JSON-MXBKB38S-4IX-9849",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,
@@ -129149,7 +129158,6 @@
             {
               "id": "EXP-JSON-MXBKB38T-4JB-5202",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,
@@ -132386,7 +132394,6 @@
             {
               "id": "EXP-JSON-MXBKB390-4P1-8159",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,
@@ -132616,7 +132623,6 @@
             {
               "id": "EXP-JSON-MXBKB390-4PG-1980",
               "category": "chemical",
-              "catalogKey": "chem_cl2",
               "agentName": "اتیلن دی کلراید",
               "exposureDurationText": "10 دقیقه",
               "exposureDurationHours": 0.167,

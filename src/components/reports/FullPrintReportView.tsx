@@ -34,7 +34,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const RANK_LABELS: Record<string, string> = {
-  '4': 'خیلی بالا (۴)',
+  '5': 'خیلی بالا (۵)',
+  '4': 'بالا (۴)',
   '3': 'متوسط (۳)',
   '2': 'پایین (۲)',
   '1': 'ناچیز (۱)',

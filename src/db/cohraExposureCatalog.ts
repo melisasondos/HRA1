@@ -79,9 +79,10 @@ export const FIVE_CATEGORIES_ORDER: FiveHazardCategory[] = [
 ];
 
 export function scoreToRiskLevel(score: number): CohraRiskLevel {
-  if (score >= 4) return 'خیلی بالا';
-  if (score === 3) return 'متوسط';
-  if (score === 2) return 'پایین';
+  if (score >= 5) return 'خیلی بالا';
+  if (score >= 4) return 'بالا';
+  if (score >= 3) return 'متوسط';
+  if (score >= 2) return 'پایین';
   return 'ناچیز';
 }
 
@@ -91,7 +92,7 @@ export function calcCohraRiskScoreAndLevel(
 ): { score: number; level: CohraRiskLevel } {
   const safeEr = Math.max(1, Math.min(5, Number(er) || 1));
   const safeHr = Math.max(1, Math.min(5, Number(hr) || 1));
-  const score = safeHr >= 5 ? 5 : Math.max(safeEr, safeHr);
+  const score = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(safeEr * safeHr))));
   return { score, level: scoreToRiskLevel(score) };
 }
 
@@ -128,7 +129,7 @@ export const COHRA_EXPOSURE_CATALOG: CohraCatalogItem[] = [
       initialER: 3,
       initialHR: 4,
       initialRR: 4,
-      initialRL: 'خیلی بالا',
+      initialRL: 'بالا',
       recommendedControls: 'نصب صداخفه‌کن، اتاقک کنترل آکوستیک و الزام گوشی حفاظتی مناسب (Plug/Muff)',
       residualER: 2,
       residualHR: 2,
@@ -220,7 +221,7 @@ export const COHRA_EXPOSURE_CATALOG: CohraCatalogItem[] = [
       initialER: 4,
       initialHR: 4,
       initialRR: 4,
-      initialRL: 'خیلی بالا',
+      initialRL: 'بالا',
       recommendedControls: 'رژیم کار-استراحت بر اساس WBGT، ایستگاه خنک و توزیع محلول الکترولیت',
       residualER: 2,
       residualHR: 2,
@@ -335,7 +336,7 @@ export const COHRA_EXPOSURE_CATALOG: CohraCatalogItem[] = [
       initialER: 1,
       initialHR: 4,
       initialRR: 4,
-      initialRL: 'خیلی بالا',
+      initialRL: 'بالا',
       recommendedControls: 'حفظ شعاع ایمن حین تست NDT، دزیمتر فردی TLD و کولیماتور سربی',
       residualER: 1,
       residualHR: 2,
@@ -416,7 +417,7 @@ export const COHRA_EXPOSURE_CATALOG: CohraCatalogItem[] = [
       initialER: 4,
       initialHR: 4,
       initialRR: 4,
-      initialRL: 'خیلی بالا',
+      initialRL: 'بالا',
       recommendedControls: 'استفاده از تیفور، ترولی متحرک و جرثقیل سقفی و آموزش اصول ارگونومی حمل بار',
       residualER: 2,
       residualHR: 2,
@@ -458,7 +459,7 @@ export const COHRA_EXPOSURE_CATALOG: CohraCatalogItem[] = [
       initialER: 4,
       initialHR: 4,
       initialRR: 4,
-      initialRL: 'خیلی بالا',
+      initialRL: 'بالا',
       recommendedControls: 'اصلاح ارتفاع سکوهای دسترسی و استفاده از ابزارهای دسته‌بلند ارگونومیک',
       residualER: 2,
       residualHR: 2,
@@ -553,7 +554,7 @@ export const COHRA_EXPOSURE_CATALOG: CohraCatalogItem[] = [
       severity: 4,
       probability: 3,
       bioInitialScore: 4,
-      bioInitialRL: 'خیلی بالا',
+      bioInitialRL: 'بالا',
       recommendedControls: 'تزریق برنامه‌ریزی‌شده بایوساید، نمونه‌گیری فصلی لژیونلا و ماسک FFP3',
       residualSeverity: 2,
       residualProbability: 1,
@@ -590,7 +591,7 @@ export const COHRA_EXPOSURE_CATALOG: CohraCatalogItem[] = [
       consequence: 'حجم بالای کاری حین توقفات اضطراری و شیفت‌های طولانی نوبت‌کاری',
       stressRiskRank: 4,
       stressUnfavorableScore: 4,
-      stressInitialRL: 'خیلی بالا',
+      stressInitialRL: 'بالا',
       recommendedControls: 'سقف ساعات اضافه‌کاری، تقویت تیم‌های شیفت و بازنگری چیدمان نوبت‌کاری',
       stressResidualScore: 2,
       stressResidualRL: 'پایین'
@@ -698,13 +699,23 @@ export function findCatalogItem(
     if (byKey) return byKey;
   }
   if (category && agentName) {
-    const norm = agentName.trim().toLowerCase();
+    const norm = agentName
+      .replace(/[\u064a\u0649]/g, 'ی')
+      .replace(/\u0643/g, 'ک')
+      .replace(/\u200c/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
     return COHRA_EXPOSURE_CATALOG.find(
       item =>
         item.category === category &&
-        (item.name.toLowerCase() === norm ||
-          item.name.toLowerCase().includes(norm) ||
-          norm.includes(item.name.toLowerCase()))
+        item.name
+          .replace(/[\u064a\u0649]/g, 'ی')
+          .replace(/\u0643/g, 'ک')
+          .replace(/\u200c/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase() === norm
     );
   }
   return undefined;

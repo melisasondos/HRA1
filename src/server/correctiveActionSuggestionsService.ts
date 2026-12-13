@@ -207,7 +207,7 @@ export interface RiskSuggestionInputContext {
   initialEr: number | null;
   initialHr: number | null;
   initialScore: number | null;
-  initialLevelRank: number;
+  initialLevelRank: number | null;
   measuredValue: number | null;
   measuredText: string | null;
   oel: number | null;

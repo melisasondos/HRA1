@@ -7,7 +7,7 @@ export interface AnalyticsFilterState {
   category?: FiveHazardCategory | '';
   dateFrom?: string;
   dateTo?: string;
-  riskRank?: '' | '1' | '2' | '3' | '4';
+  riskRank?: '' | '1' | '2' | '3' | '4' | '5';
 }
 
 export interface CumulativeMatrixRowDto {
@@ -16,12 +16,15 @@ export interface CumulativeMatrixRowDto {
   hazardTypeSummary: string;
   veryHigh: number;
   veryHighPct: number;
+  high?: number;
+  highPct?: number;
   moderate: number;
   moderatePct: number;
   low: number;
   lowPct: number;
   negligible: number;
   negligiblePct: number;
+  unassessed?: number;
   total: number;
   isTotalRow: boolean;
 }
@@ -47,9 +50,11 @@ export interface AnalyticsOverviewDto {
     category: FiveHazardCategory;
     labelFa: string;
     veryHigh: number;
+    high?: number;
     moderate: number;
     low: number;
     negligible: number;
+    unassessed?: number;
     total: number;
   }>;
   cumulativeMatrix: CumulativeMatrixRowDto[];
@@ -288,8 +293,10 @@ export interface AnalyticsDrilldownDto {
     initialEr: number | null;
     initialHr: number | null;
     initialScore: number | null;
-    initialLevelRank: number;
+    initialLevelRank: number | null;
     initialLevelFa: string;
+    levelSource?: string;
+    levelBasis?: string | null;
     residualScore: number | null;
     residualLevelRank: number | null;
     residualLevelFa: string | null;

@@ -22,12 +22,17 @@ import {
   JobCohraWorksheetData
 } from '../types';
 import {
+  buildUnionKey,
   calcBiologicalRiskScoreAndLevel,
   calcCohraRiskScoreAndLevel,
   computeJobUnionExposures,
   scoreToRiskLevel,
   UnionedExposureRow
 } from '../db/cohraExposureCatalog';
+import {
+  CalculatedCohraAssessment,
+  calculateRealCohraFactorAssessment
+} from '../services/cohraExposureCalculator';
 
 interface EditableJobCohraWorksheetProps {
   complex: ExposureComplexItem;
@@ -42,12 +47,19 @@ interface EditableJobCohraWorksheetProps {
   onGoToActivitiesTab: () => void;
 }
 
-const RL_BADGE_CLASSES: Record<CohraRiskLevel, string> = {
+const RL_BADGE_CLASSES: Record<CohraRiskLevel | 'ارزیابی‌نشده', string> = {
   'خیلی بالا': 'bg-red-500 text-white',
+  'بالا': 'bg-orange-500 text-white',
   'متوسط': 'bg-amber-400 text-slate-900',
   'پایین': 'bg-emerald-400 text-slate-900',
-  'ناچیز': 'bg-emerald-200 text-slate-900'
+  'ناچیز': 'bg-emerald-200 text-slate-900',
+  'ارزیابی‌نشده': 'bg-slate-200 text-slate-700'
 };
+
+interface EnrichedWorksheetRow extends UnionedExposureRow {
+  calc: CalculatedCohraAssessment;
+  isAssessed: boolean;
+}
 
 const toFaNum = (n: number | string) =>
   String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -67,11 +79,102 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
   const [isEditMode, setIsEditMode] = useState(true);
   const [newTrainingText, setNewTrainingText] = useState('');
 
-  // Union of exposures across all activities of THIS job
-  const unioned = useMemo(
-    () => computeJobUnionExposures(activities, worksheet.rowsByKey),
-    [activities, worksheet.rowsByKey]
-  );
+  // Union of exposures across all activities of THIS job, enriched with real COHRA assessment
+  const unioned = useMemo(() => {
+    const rawGrouped = computeJobUnionExposures(activities, worksheet.rowsByKey);
+    const exposuresByKey = new Map<string, ExposureJobActivity['exposures']>();
+    for (const act of activities) {
+      for (const exp of act.exposures || []) {
+        if (!exp.agentName?.trim()) continue;
+        const k = buildUnionKey(exp);
+        const list = exposuresByKey.get(k);
+        if (list) list.push(exp);
+        else exposuresByKey.set(k, [exp]);
+      }
+    }
+
+    const enrichRows = (rows: UnionedExposureRow[]): EnrichedWorksheetRow[] =>
+      rows.map(row => {
+        const saved = worksheet.rowsByKey[row.unionKey];
+        const calc = calculateRealCohraFactorAssessment({
+          category: row.category,
+          catalogKey: row.catalogKey,
+          agentName: row.agentName,
+          exposures: exposuresByKey.get(row.unionKey) || [],
+          savedValues: saved
+        });
+
+        const isAssessed = calc.initialLevelRank !== null;
+        if (saved?.isManualAssessment) {
+          return {
+            ...row,
+            calc,
+            isAssessed
+          };
+        }
+
+        const nextValues: CohraWorksheetRowValues = {
+          ...row.values,
+          levelSource: calc.levelSource,
+          levelBasis: calc.levelBasis
+        };
+
+        if (isAssessed && (row.category === 'physical' || row.category === 'ergonomic')) {
+          if (calc.measuredText || calc.measuredValue !== null) {
+            nextValues.measuredExposure =
+              calc.measuredText || String(calc.measuredValue);
+          }
+          if (calc.oel !== null) {
+            nextValues.oelTwa = String(calc.oel);
+          }
+          if (calc.al !== null) {
+            nextValues.alTwa = String(calc.al);
+          }
+          if (calc.unitOfMeasure) {
+            nextValues.unit = calc.unitOfMeasure;
+          }
+          if (calc.initialEr !== null) nextValues.initialER = calc.initialEr;
+          if (calc.initialHr !== null) nextValues.initialHR = calc.initialHr;
+          if (calc.initialScore !== null) nextValues.initialRR = calc.initialScore;
+          if (calc.initialLevelFa !== 'ارزیابی‌نشده') {
+            nextValues.initialRL = calc.initialLevelFa;
+          }
+        } else if (isAssessed && row.category === 'chemical') {
+          if (calc.initialEr !== null) nextValues.er = calc.initialEr;
+          if (calc.initialHr !== null) nextValues.hr = calc.initialHr;
+          if (calc.initialScore !== null) nextValues.initialScore = calc.initialScore;
+          if (calc.initialLevelFa !== 'ارزیابی‌نشده') {
+            nextValues.initialLevel = calc.initialLevelFa;
+          }
+        } else if (!isAssessed) {
+          if (calc.measuredText || calc.measuredValue !== null) {
+            nextValues.measuredExposure =
+              calc.measuredText || String(calc.measuredValue);
+          } else if (row.category === 'physical') {
+            nextValues.measuredExposure = '—';
+          }
+          if (calc.oel !== null) {
+            nextValues.oelTwa = String(calc.oel);
+          }
+        }
+
+        return {
+          ...row,
+          unit: nextValues.unit ?? row.unit,
+          values: nextValues,
+          calc,
+          isAssessed
+        };
+      });
+
+    return {
+      physical: enrichRows(rawGrouped.physical),
+      chemical: enrichRows(rawGrouped.chemical),
+      ergonomic: enrichRows(rawGrouped.ergonomic),
+      biological: enrichRows(rawGrouped.biological),
+      psychosocial: enrichRows(rawGrouped.psychosocial)
+    };
+  }, [activities, worksheet.rowsByKey]);
 
   const totalUnionedCount =
     unioned.physical.length +
@@ -85,13 +188,35 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
   };
 
   const updateRow = (
-    row: UnionedExposureRow,
+    row: EnrichedWorksheetRow,
     patch: Partial<CohraWorksheetRowValues>
   ) => {
     const merged: CohraWorksheetRowValues = {
       ...row.values,
       ...patch
     };
+
+    const isManualRiskEdit =
+      'initialER' in patch ||
+      'initialHR' in patch ||
+      'er' in patch ||
+      'hr' in patch ||
+      'residualER' in patch ||
+      'residualHR' in patch ||
+      'residualScore' in patch ||
+      'severity' in patch ||
+      'probability' in patch ||
+      'residualSeverity' in patch ||
+      'residualProbability' in patch ||
+      'stressRiskRank' in patch ||
+      'stressUnfavorableScore' in patch ||
+      'stressResidualScore' in patch;
+
+    if (isManualRiskEdit) {
+      merged.isManualAssessment = true;
+      merged.levelSource = 'manual';
+      merged.levelBasis = 'ثبت/ویرایش دستی در کاربرگ COHRA';
+    }
 
     // Auto-recompute risk scores & levels according to category rules
     if (row.category === 'physical' || row.category === 'ergonomic') {
@@ -100,6 +225,8 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
           merged.initialER ?? 2,
           merged.initialHR ?? 2
         );
+        merged.initialER = merged.initialER ?? 2;
+        merged.initialHR = merged.initialHR ?? 2;
         merged.initialRR = res.score;
         merged.initialRL = res.level;
       }
@@ -108,12 +235,16 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
           merged.residualER ?? 1,
           merged.residualHR ?? 1
         );
+        merged.residualER = merged.residualER ?? 1;
+        merged.residualHR = merged.residualHR ?? 1;
         merged.residualRR = res.score;
         merged.residualRL = res.level;
       }
     } else if (row.category === 'chemical') {
       if ('hr' in patch || 'er' in patch) {
         const res = calcCohraRiskScoreAndLevel(merged.er ?? 2, merged.hr ?? 2);
+        merged.er = merged.er ?? 2;
+        merged.hr = merged.hr ?? 2;
         merged.initialScore = res.score;
         merged.initialLevel = res.level;
       }
@@ -126,6 +257,8 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
           merged.severity ?? 2,
           merged.probability ?? 2
         );
+        merged.severity = merged.severity ?? 2;
+        merged.probability = merged.probability ?? 2;
         merged.bioInitialScore = res.score;
         merged.bioInitialRL = res.level;
       }
@@ -134,14 +267,17 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
           merged.residualSeverity ?? 1,
           merged.residualProbability ?? 1
         );
+        merged.residualSeverity = merged.residualSeverity ?? 1;
+        merged.residualProbability = merged.residualProbability ?? 1;
         merged.bioResidualScore = res.score;
         merged.bioResidualRL = res.level;
       }
     } else if (row.category === 'psychosocial') {
       if ('stressUnfavorableScore' in patch || 'stressRiskRank' in patch) {
         const scoreVal = Number(
-          patch.stressUnfavorableScore ?? merged.stressUnfavorableScore ?? 2
+          patch.stressUnfavorableScore ?? merged.stressUnfavorableScore ?? merged.stressRiskRank ?? 2
         );
+        merged.stressUnfavorableScore = scoreVal;
         merged.stressInitialRL = scoreToRiskLevel(scoreVal);
       }
       if ('stressResidualScore' in patch) {
@@ -160,36 +296,47 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
     });
   };
 
-  // Summary statistics calculated strictly from unioned rows
+  // Summary statistics calculated strictly from assessed rows (unassessed rows counted separately)
   const stats = useMemo(() => {
     interface CategoryStat {
       veryHigh: number;
+      high: number;
       moderate: number;
       low: number;
       negligible: number;
+      unassessed: number;
       total: number;
       byLevelNames: Record<CohraRiskLevel, string[]>;
     }
 
     const collectStats = (
-      items: Array<{ name: string; level: CohraRiskLevel }>
+      items: Array<{ name: string; level: CohraRiskLevel | null }>
     ): CategoryStat => {
       const c: CategoryStat = {
         veryHigh: 0,
+        high: 0,
         moderate: 0,
         low: 0,
         negligible: 0,
-        total: items.length,
+        unassessed: 0,
+        total: 0,
         byLevelNames: {
           'خیلی بالا': [],
+          'بالا': [],
           'متوسط': [],
           'پایین': [],
           'ناچیز': []
         }
       };
       for (const item of items) {
+        if (!item.level) {
+          c.unassessed++;
+          continue;
+        }
+        c.total++;
         c.byLevelNames[item.level].push(item.name);
         if (item.level === 'خیلی بالا') c.veryHigh++;
+        else if (item.level === 'بالا') c.high++;
         else if (item.level === 'متوسط') c.moderate++;
         else if (item.level === 'پایین') c.low++;
         else c.negligible++;
@@ -200,41 +347,48 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
     const phys = collectStats(
       unioned.physical.map(r => ({
         name: r.agentName,
-        level: r.values.initialRL || 'متوسط'
+        level: r.isAssessed ? (r.values.initialRL || 'متوسط') : null
       }))
     );
     const chem = collectStats(
       unioned.chemical.map(r => ({
         name: r.agentName,
-        level: r.values.initialLevel || 'متوسط'
+        level: r.isAssessed ? (r.values.initialLevel || 'متوسط') : null
       }))
     );
     const other = collectStats([
       ...unioned.ergonomic.map(r => ({
         name: `ارگونومی: ${r.agentName}`,
-        level: r.values.initialRL || 'متوسط'
+        level: r.isAssessed ? (r.values.initialRL || 'متوسط') : null
       })),
       ...unioned.biological.map(r => ({
         name: `بیولوژیکی: ${r.agentName}`,
-        level: r.values.bioInitialRL || 'پایین'
+        level: r.isAssessed ? (r.values.bioInitialRL || 'پایین') : null
       })),
       ...unioned.psychosocial.map(r => ({
         name: `استرس شغلی: ${r.agentName}`,
-        level: r.values.stressInitialRL || 'متوسط'
+        level: r.isAssessed ? (r.values.stressInitialRL || 'متوسط') : null
       }))
     ]);
 
     const overall: CategoryStat = {
       veryHigh: phys.veryHigh + chem.veryHigh + other.veryHigh,
+      high: phys.high + chem.high + other.high,
       moderate: phys.moderate + chem.moderate + other.moderate,
       low: phys.low + chem.low + other.low,
       negligible: phys.negligible + chem.negligible + other.negligible,
+      unassessed: phys.unassessed + chem.unassessed + other.unassessed,
       total: phys.total + chem.total + other.total,
       byLevelNames: {
         'خیلی بالا': [
           ...phys.byLevelNames['خیلی بالا'],
           ...chem.byLevelNames['خیلی بالا'],
           ...other.byLevelNames['خیلی بالا']
+        ],
+        'بالا': [
+          ...phys.byLevelNames['بالا'],
+          ...chem.byLevelNames['بالا'],
+          ...other.byLevelNames['بالا']
         ],
         'متوسط': [
           ...phys.byLevelNames['متوسط'],
@@ -656,6 +810,11 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                         <div className="text-[9px] text-slate-500 font-normal mt-0.5">
                           فعالیت: {row.sourceActivities.join('، ')}
                         </div>
+                        <div className={`text-[8.5px] mt-0.5 font-semibold ${row.isAssessed ? 'text-teal-700' : 'text-amber-700'}`}>
+                          {row.isAssessed
+                            ? `مبنا: ${row.calc.levelBasis}`
+                            : `${row.calc.levelBasis} — نیازمند تکمیل کاربرگ`}
+                        </div>
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -708,38 +867,40 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                       <td className="p-1 font-mono bg-amber-50/50">
                         {isEditMode ? (
                           <select
-                            value={row.values.initialER ?? 2}
-                            onChange={e => updateRow(row, { initialER: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.initialER ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { initialER: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => (
                               <option key={v} value={v}>{v}</option>
                             ))}
                           </select>
                         ) : (
-                          row.values.initialER
+                          row.isAssessed ? row.values.initialER : '—'
                         )}
                       </td>
                       <td className="p-1 font-mono bg-amber-50/50">
                         {isEditMode ? (
                           <select
-                            value={row.values.initialHR ?? 2}
-                            onChange={e => updateRow(row, { initialHR: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.initialHR ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { initialHR: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => (
                               <option key={v} value={v}>{v}</option>
                             ))}
                           </select>
                         ) : (
-                          row.values.initialHR
+                          row.isAssessed ? row.values.initialHR : '—'
                         )}
                       </td>
                       <td className="p-1 font-mono font-bold bg-amber-50/50 tabular-nums">
-                        {row.values.initialRR}
+                        {row.isAssessed ? row.values.initialRR : '—'}
                       </td>
-                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.values.initialRL || 'متوسط']}`}>
-                        {row.values.initialRL}
+                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.isAssessed ? (row.values.initialRL || 'متوسط') : 'ارزیابی‌نشده']}`}>
+                        {row.isAssessed ? row.values.initialRL : 'ارزیابی‌نشده'}
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -839,6 +1000,11 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                         <div className="text-[9px] text-slate-500 font-normal mt-0.5">
                           فعالیت: {row.sourceActivities.join('، ')}
                         </div>
+                        <div className={`text-[8.5px] mt-0.5 font-semibold ${row.isAssessed ? 'text-teal-700' : 'text-amber-700'}`}>
+                          {row.isAssessed
+                            ? `مبنا: ${row.calc.levelBasis}`
+                            : `${row.calc.levelBasis} — نیازمند تکمیل کاربرگ`}
+                        </div>
                       </td>
                       <td className="p-1 font-mono text-[9px]" dir="ltr">
                         {isEditMode ? (
@@ -891,38 +1057,40 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                       <td className="p-1 font-mono font-bold">
                         {isEditMode ? (
                           <select
-                            value={row.values.hr ?? 3}
-                            onChange={e => updateRow(row, { hr: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.hr ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { hr: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => (
                               <option key={v} value={v}>{v}</option>
                             ))}
                           </select>
                         ) : (
-                          row.values.hr
+                          row.isAssessed ? row.values.hr : '—'
                         )}
                       </td>
                       <td className="p-1 font-mono font-bold">
                         {isEditMode ? (
                           <select
-                            value={row.values.er ?? 2}
-                            onChange={e => updateRow(row, { er: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.er ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { er: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => (
                               <option key={v} value={v}>{v}</option>
                             ))}
                           </select>
                         ) : (
-                          row.values.er
+                          row.isAssessed ? row.values.er : '—'
                         )}
                       </td>
                       <td className="p-1 font-mono font-black bg-amber-50 tabular-nums">
-                        {row.values.initialScore}
+                        {row.isAssessed ? row.values.initialScore : '—'}
                       </td>
-                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.values.initialLevel || 'متوسط']}`}>
-                        {row.values.initialLevel}
+                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.isAssessed ? (row.values.initialLevel || 'متوسط') : 'ارزیابی‌نشده']}`}>
+                        {row.isAssessed ? row.values.initialLevel : 'ارزیابی‌نشده'}
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -1009,6 +1177,11 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                         <div className="text-[9px] text-slate-500 font-normal mt-0.5">
                           فعالیت: {row.sourceActivities.join('، ')}
                         </div>
+                        <div className={`text-[8.5px] mt-0.5 font-semibold ${row.isAssessed ? 'text-teal-700' : 'text-amber-700'}`}>
+                          {row.isAssessed
+                            ? `مبنا: ${row.calc.levelBasis}`
+                            : 'پیش‌فرض کاتالوگ — نیازمند تکمیل کاربرگ ارگونومی'}
+                        </div>
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -1049,28 +1222,30 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                       <td className="p-1 font-mono bg-amber-50">
                         {isEditMode ? (
                           <select
-                            value={row.values.initialER ?? 3}
-                            onChange={e => updateRow(row, { initialER: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.initialER ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { initialER: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                           </select>
-                        ) : row.values.initialER}
+                        ) : (row.isAssessed ? row.values.initialER : '—')}
                       </td>
                       <td className="p-1 font-mono bg-amber-50">
                         {isEditMode ? (
                           <select
-                            value={row.values.initialHR ?? 3}
-                            onChange={e => updateRow(row, { initialHR: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.initialHR ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { initialHR: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                           </select>
-                        ) : row.values.initialHR}
+                        ) : (row.isAssessed ? row.values.initialHR : '—')}
                       </td>
-                      <td className="p-1 font-mono font-bold bg-amber-50 tabular-nums">{row.values.initialRR}</td>
-                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.values.initialRL || 'متوسط']}`}>
-                        {row.values.initialRL}
+                      <td className="p-1 font-mono font-bold bg-amber-50 tabular-nums">{row.isAssessed ? row.values.initialRR : '—'}</td>
+                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.isAssessed ? (row.values.initialRL || 'متوسط') : 'ارزیابی‌نشده']}`}>
+                        {row.isAssessed ? row.values.initialRL : 'ارزیابی‌نشده'}
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -1163,6 +1338,11 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                         <div className="text-[9px] text-slate-500 font-normal mt-0.5">
                           فعالیت: {row.sourceActivities.join('، ')}
                         </div>
+                        <div className={`text-[8.5px] mt-0.5 font-semibold ${row.isAssessed ? 'text-teal-700' : 'text-amber-700'}`}>
+                          {row.isAssessed
+                            ? `مبنا: ${row.calc.levelBasis}`
+                            : 'پیش‌فرض کاتالوگ — نیازمند تکمیل کاربرگ بیولوژیکی'}
+                        </div>
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -1179,28 +1359,30 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                       <td className="p-1 font-mono bg-amber-50">
                         {isEditMode ? (
                           <select
-                            value={row.values.severity ?? 3}
-                            onChange={e => updateRow(row, { severity: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.severity ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { severity: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                           </select>
-                        ) : row.values.severity}
+                        ) : (row.isAssessed ? row.values.severity : '—')}
                       </td>
                       <td className="p-1 font-mono bg-amber-50">
                         {isEditMode ? (
                           <select
-                            value={row.values.probability ?? 2}
-                            onChange={e => updateRow(row, { probability: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.probability ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { probability: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                           </select>
-                        ) : row.values.probability}
+                        ) : (row.isAssessed ? row.values.probability : '—')}
                       </td>
-                      <td className="p-1 font-mono font-bold bg-amber-50 tabular-nums">{row.values.bioInitialScore}</td>
-                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.values.bioInitialRL || 'پایین']}`}>
-                        {row.values.bioInitialRL}
+                      <td className="p-1 font-mono font-bold bg-amber-50 tabular-nums">{row.isAssessed ? row.values.bioInitialScore : '—'}</td>
+                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.isAssessed ? (row.values.bioInitialRL || 'پایین') : 'ارزیابی‌نشده']}`}>
+                        {row.isAssessed ? row.values.bioInitialRL : 'ارزیابی‌نشده'}
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -1290,6 +1472,11 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                         <div className="text-[9px] text-slate-500 font-normal mt-0.5">
                           فعالیت: {row.sourceActivities.join('، ')}
                         </div>
+                        <div className={`text-[8.5px] mt-0.5 font-semibold ${row.isAssessed ? 'text-teal-700' : 'text-amber-700'}`}>
+                          {row.isAssessed
+                            ? `مبنا: ${row.calc.levelBasis}`
+                            : 'پیش‌فرض کاتالوگ — نیازمند تکمیل پرسشنامه HSE'}
+                        </div>
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -1306,29 +1493,31 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                       <td className="p-1 font-mono bg-amber-50">
                         {isEditMode ? (
                           <select
-                            value={row.values.stressRiskRank ?? 3}
-                            onChange={e => updateRow(row, { stressRiskRank: Number(e.target.value) })}
+                            value={row.isAssessed ? (row.values.stressRiskRank ?? '') : ''}
+                            onChange={e => e.target.value && updateRow(row, { stressRiskRank: Number(e.target.value) })}
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                           </select>
-                        ) : row.values.stressRiskRank}
+                        ) : (row.isAssessed ? row.values.stressRiskRank : '—')}
                       </td>
                       <td className="p-1 font-mono bg-amber-50 font-bold">
                         {isEditMode ? (
                           <select
-                            value={row.values.stressUnfavorableScore ?? 3}
+                            value={row.isAssessed ? (row.values.stressUnfavorableScore ?? '') : ''}
                             onChange={e =>
-                              updateRow(row, { stressUnfavorableScore: Number(e.target.value) })
+                              e.target.value && updateRow(row, { stressUnfavorableScore: Number(e.target.value) })
                             }
                             className="print-clean-input font-mono font-bold bg-amber-100 border border-amber-400 rounded text-[10px]"
                           >
+                            {!row.isAssessed && <option value="">—</option>}
                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                           </select>
-                        ) : row.values.stressUnfavorableScore}
+                        ) : (row.isAssessed ? row.values.stressUnfavorableScore : '—')}
                       </td>
-                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.values.stressInitialRL || 'متوسط']}`}>
-                        {row.values.stressInitialRL}
+                      <td className={`p-1 font-bold text-[9px] ${RL_BADGE_CLASSES[row.isAssessed ? (row.values.stressInitialRL || 'متوسط') : 'ارزیابی‌نشده']}`}>
+                        {row.isAssessed ? row.values.stressInitialRL : 'ارزیابی‌نشده'}
                       </td>
                       <td className="p-1 text-right">
                         {isEditMode ? (
@@ -1461,14 +1650,18 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                   <th className="p-1.5 w-36" rowSpan={2}>نام عامل زیان‌آور</th>
                   <th className="p-1.5 min-w-[210px]" rowSpan={2}>نوع و عناوین خطرات دسته</th>
                   <th className="p-1 bg-red-500 text-white" colSpan={2}>خیلی بالا (Very High)</th>
+                  <th className="p-1 bg-orange-500 text-white" colSpan={2}>بالا (High)</th>
                   <th className="p-1 bg-amber-400 text-slate-900" colSpan={2}>متوسط (Moderate)</th>
                   <th className="p-1 bg-emerald-400 text-slate-900" colSpan={2}>پایین (Low)</th>
                   <th className="p-1 bg-emerald-200 text-slate-900" colSpan={2}>ناچیز (Negligible)</th>
-                  <th className="p-1 bg-slate-300 text-slate-900" colSpan={2}>مجموع</th>
+                  <th className="p-1 bg-slate-200 text-slate-800" rowSpan={2}>ارزیابی‌نشده</th>
+                  <th className="p-1 bg-slate-300 text-slate-900" colSpan={2}>مجموع ارزیابی‌شده</th>
                 </tr>
                 <tr className="bg-slate-100 text-[9.5px] font-bold border-b border-slate-900 divide-x divide-x-reverse divide-slate-300">
                   <th className="py-0.5 px-2 bg-red-100 text-red-900">تعداد</th>
                   <th className="py-0.5 px-2 bg-red-100 text-red-900">درصد</th>
+                  <th className="py-0.5 px-2 bg-orange-100 text-orange-900">تعداد</th>
+                  <th className="py-0.5 px-2 bg-orange-100 text-orange-900">درصد</th>
                   <th className="py-0.5 px-2 bg-amber-100 text-amber-900">تعداد</th>
                   <th className="py-0.5 px-2 bg-amber-100 text-amber-900">درصد</th>
                   <th className="py-0.5 px-2 bg-emerald-100 text-emerald-900">تعداد</th>
@@ -1507,7 +1700,7 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                   }
                 ].map(item => {
                   const activeLevelEntries = (
-                    ['خیلی بالا', 'متوسط', 'پایین', 'ناچیز'] as CohraRiskLevel[]
+                    ['خیلی بالا', 'بالا', 'متوسط', 'پایین', 'ناچیز'] as CohraRiskLevel[]
                   )
                     .filter(lv => item.data.byLevelNames[lv].length > 0)
                     .map(lv => `${lv}: ${item.data.byLevelNames[lv].join('، ')}`);
@@ -1526,18 +1719,23 @@ export const EditableJobCohraWorksheet: React.FC<EditableJobCohraWorksheetProps>
                           <div className="text-slate-600 mt-0.5">
                             {activeLevelEntries.length > 0
                               ? activeLevelEntries.join(' | ')
+                              : item.data.unassessed > 0
+                              ? `${toFaNum(item.data.unassessed)} مورد نیازمند تکمیل کاربرگ`
                               : 'موردی برای این دسته ثبت نشده است'}
                           </div>
                         )}
                       </td>
                       <td className="p-1 font-bold text-red-700">{toFaNum(item.data.veryHigh)}</td>
                       <td className="p-1">{pct(item.data.veryHigh, item.data.total)}</td>
+                      <td className="p-1 font-bold text-orange-700">{toFaNum(item.data.high)}</td>
+                      <td className="p-1">{pct(item.data.high, item.data.total)}</td>
                       <td className="p-1 font-bold text-amber-700">{toFaNum(item.data.moderate)}</td>
                       <td className="p-1">{pct(item.data.moderate, item.data.total)}</td>
                       <td className="p-1 font-bold text-emerald-700">{toFaNum(item.data.low)}</td>
                       <td className="p-1">{pct(item.data.low, item.data.total)}</td>
                       <td className="p-1 font-bold text-emerald-600">{toFaNum(item.data.negligible)}</td>
                       <td className="p-1">{pct(item.data.negligible, item.data.total)}</td>
+                      <td className="p-1 font-bold text-slate-600 bg-slate-50">{toFaNum(item.data.unassessed)}</td>
                       <td className="p-1 font-bold bg-slate-100">{toFaNum(item.data.total)}</td>
                       <td className="p-1 bg-slate-100">{item.data.total > 0 ? '۱۰۰%' : '۰%'}</td>
                     </tr>

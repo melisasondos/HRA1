@@ -28,7 +28,8 @@ test('db:seed restores empty PostgreSQL database from data/seed/*.json.gz with e
     assert.equal(firstReport.totalRowsRestored, manifest.totalRows);
 
     // Explicit user-requested count assertions
-    assert.equal(firstReport.countsByTable.risk_factor_results, 6029);
+    assert.equal(firstReport.countsByTable.risk_factor_results, 6040);
+    assert.equal(firstReport.countsByTable.risk_levels, 5);
     assert.equal(firstReport.countsByTable.book_chunks, 664);
     assert.equal(firstReport.countsByTable.exposure_jobs, 1323);
     assert.equal(firstReport.countsByTable.exposure_units, 179);
@@ -43,7 +44,7 @@ test('db:seed restores empty PostgreSQL database from data/seed/*.json.gz with e
     const viewRiskCount = await executeSql<{ cnt: number }>(
       `SELECT COUNT(*)::int AS cnt FROM vw_fact_risk;`
     );
-    assert.equal(Number(viewRiskCount[0]?.cnt), 6029);
+    assert.equal(Number(viewRiskCount[0]?.cnt), 6040);
 
     const ragResult = await searchBookChunksForRag({
       query: 'بنزن ارزیابی ریسک',
@@ -58,7 +59,7 @@ test('db:seed restores empty PostgreSQL database from data/seed/*.json.gz with e
     });
     assert.equal(secondReport.verifiedExactMatch, true);
     assert.equal(secondReport.totalRowsRestored, manifest.totalRows);
-    assert.equal(secondReport.countsByTable.risk_factor_results, 6029);
+    assert.equal(secondReport.countsByTable.risk_factor_results, 6040);
     assert.equal(secondReport.countsByTable.book_chunks, 664);
   } finally {
     await closeDbConnections();

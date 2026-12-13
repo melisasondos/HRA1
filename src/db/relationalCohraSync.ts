@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
+  ActivityExposureItem,
   CorrectiveActionItem,
   ExposureComplexItem,
   ExposureJobItem,
@@ -9,12 +10,15 @@ import {
   FiveHazardCategory,
   JobCohraWorksheetData,
   NormalizedActionStatus,
+  RiskLevelSource,
 } from '../types.ts';
 import {
+  buildUnionKey,
   COHRA_EXPOSURE_CATALOG,
   computeJobUnionExposures,
   findCatalogItem,
 } from './cohraExposureCatalog.ts';
+import { calculateRealCohraFactorAssessment } from '../services/cohraExposureCalculator.ts';
 import {
   DATA_DIR,
   executeSql,
@@ -37,8 +41,8 @@ import {
 } from '../services/correctiveActionRulesEngine.ts';
 
 export interface RiskLevelSeed {
-  rank: 1 | 2 | 3 | 4;
-  code: 'negligible' | 'low' | 'moderate' | 'very_high';
+  rank: 1 | 2 | 3 | 4 | 5;
+  code: 'negligible' | 'low' | 'moderate' | 'high' | 'very_high';
   labelFa: string;
   labelEn: string;
   colorHex: string;
@@ -47,11 +51,19 @@ export interface RiskLevelSeed {
 
 export const RISK_LEVEL_REFERENCE: readonly RiskLevelSeed[] = [
   {
-    rank: 4,
+    rank: 5,
     code: 'very_high',
     labelFa: 'خیلی بالا',
     labelEn: 'Very High',
-    colorHex: '#EF4444',
+    colorHex: '#8B1E2E',
+    sortOrder: 5,
+  },
+  {
+    rank: 4,
+    code: 'high',
+    labelFa: 'بالا',
+    labelEn: 'High',
+    colorHex: '#D1495B',
     sortOrder: 4,
   },
   {
@@ -59,7 +71,7 @@ export const RISK_LEVEL_REFERENCE: readonly RiskLevelSeed[] = [
     code: 'moderate',
     labelFa: 'متوسط',
     labelEn: 'Moderate',
-    colorHex: '#FBBF24',
+    colorHex: '#E9A23B',
     sortOrder: 3,
   },
   {
@@ -67,7 +79,7 @@ export const RISK_LEVEL_REFERENCE: readonly RiskLevelSeed[] = [
     code: 'low',
     labelFa: 'پایین',
     labelEn: 'Low',
-    colorHex: '#34D399',
+    colorHex: '#68A84F',
     sortOrder: 2,
   },
   {
@@ -75,7 +87,7 @@ export const RISK_LEVEL_REFERENCE: readonly RiskLevelSeed[] = [
     code: 'negligible',
     labelFa: 'ناچیز',
     labelEn: 'Negligible',
-    colorHex: '#A7F3D0',
+    colorHex: '#4CA66B',
     sortOrder: 1,
   },
 ];
@@ -92,11 +104,16 @@ export interface NormalizedFactorRow {
   initialEr: number | null;
   initialHr: number | null;
   initialScore: number | null;
-  initialLevelRank: 1 | 2 | 3 | 4;
+  initialLevelRank: 1 | 2 | 3 | 4 | 5 | null;
+  levelSource: RiskLevelSource;
+  levelBasis: string | null;
+  initialErDefault: number | null;
+  initialHrDefault: number | null;
+  initialScoreDefault: number | null;
   residualEr: number | null;
   residualHr: number | null;
   residualScore: number | null;
-  residualLevelRank: 1 | 2 | 3 | 4 | null;
+  residualLevelRank: 1 | 2 | 3 | 4 | 5 | null;
   hazardCode: string | null;
   hazardGroup: string | null;
   consequence: string | null;
@@ -107,39 +124,42 @@ let relationalSchemaReadyPromise: Promise<void> | null = null;
 
 /**
  * Normalizes disparate risk level strings/scores across physical, chemical,
- * ergonomic, biological, and psychosocial categories into rank 1..4.
+ * ergonomic, biological, and psychosocial categories into rank 1..5 (or null if unassessed).
  */
 export function mapRiskLevelToRank(
   rawLevel?: string | null,
   fallbackScore?: number | null
-): 1 | 2 | 3 | 4 {
+): 1 | 2 | 3 | 4 | 5 | null {
   const clean = (rawLevel || '').trim().toLowerCase();
   if (
     clean.includes('خیلی بالا') ||
     clean.includes('بسیار بالا') ||
-    clean === 'بالا' ||
     clean === 'very high' ||
-    clean === 'very_high' ||
-    clean === 'high'
+    clean === 'very_high'
   ) {
+    return 5;
+  }
+  if (clean === 'بالا' || clean === 'high') {
     return 4;
   }
   if (clean.includes('متوسط') || clean === 'moderate' || clean === 'medium') {
     return 3;
   }
-  if (clean.includes('پایین') || clean === 'low') {
+  if (clean.includes('پایین') || clean === 'کم' || clean === 'low') {
     return 2;
   }
   if (clean.includes('ناچیز') || clean === 'negligible' || clean === 'trivial') {
     return 1;
   }
 
-  if (typeof fallbackScore === 'number' && Number.isFinite(fallbackScore)) {
+  if (typeof fallbackScore === 'number' && Number.isFinite(fallbackScore) && fallbackScore > 0) {
+    if (fallbackScore >= 5) return 5;
     if (fallbackScore >= 4) return 4;
     if (fallbackScore >= 3) return 3;
     if (fallbackScore >= 2) return 2;
+    return 1;
   }
-  return 1;
+  return null;
 }
 
 export function deriveChemicalHazardGroup(
@@ -262,6 +282,18 @@ export function extractNormalizedFactorsForJob(
 ): NormalizedFactorRow[] {
   const rowsByKey = worksheet.rowsByKey || {};
   const grouped = computeJobUnionExposures(job.activities || [], rowsByKey);
+  const exposuresByUnionKey = new Map<string, ActivityExposureItem[]>();
+
+  for (const act of job.activities || []) {
+    for (const exp of act.exposures || []) {
+      if (!exp.agentName?.trim()) continue;
+      const uKey = buildUnionKey(exp);
+      const list = exposuresByUnionKey.get(uKey) || [];
+      list.push(exp);
+      exposuresByUnionKey.set(uKey, list);
+    }
+  }
+
   const seenKeys = new Set<string>();
   const result: NormalizedFactorRow[] = [];
 
@@ -269,72 +301,83 @@ export function extractNormalizedFactorsForJob(
     category: FiveHazardCategory,
     factorKey: string,
     factorName: string,
+    catalogKey: string | undefined,
     unitFallback: string | undefined,
-    values: (typeof rowsByKey)[string]
+    values: (typeof rowsByKey)[string],
+    savedValues: (typeof rowsByKey)[string] | undefined,
+    exposures: ActivityExposureItem[]
   ) => {
-    const unitOfMeasure = values.unit || unitFallback || null;
-    const measuredText = values.measuredExposure?.trim() || null;
-    const measuredValue = parseNumericMetric(measuredText);
-    const oel = parseNumericMetric(values.oelTwa);
-    const al = parseNumericMetric(values.alTwa);
+    const calculated = calculateRealCohraFactorAssessment({
+      category,
+      catalogKey,
+      agentName: factorName,
+      exposures,
+      savedValues,
+    });
 
-    let initialEr: number | null = null;
-    let initialHr: number | null = null;
-    let initialScore: number | null = null;
-    let initialLevelRank: 1 | 2 | 3 | 4 = 1;
-    let residualEr: number | null = null;
-    let residualHr: number | null = null;
-    let residualScore: number | null = null;
-    let residualLevelRank: 1 | 2 | 3 | 4 | null = null;
-    let hazardCode: string | null = null;
-    let hazardGroup: string | null = null;
+    const unitOfMeasure = calculated.unitOfMeasure || values.unit || unitFallback || null;
+    const measuredText = calculated.measuredText;
+    const measuredValue = calculated.measuredValue;
+    const oel = calculated.oel;
+    const al = calculated.al;
 
-    if (category === 'physical' || category === 'ergonomic') {
-      initialEr = values.initialER ?? null;
-      initialHr = values.initialHR ?? null;
-      initialScore = values.initialRR ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.initialRL, initialScore);
-      residualEr = values.residualER ?? null;
-      residualHr = values.residualHR ?? null;
-      residualScore = values.residualRR ?? null;
-      residualLevelRank =
-        values.residualRL || residualScore !== null
-          ? mapRiskLevelToRank(values.residualRL, residualScore)
-          : null;
-    } else if (category === 'chemical') {
-      initialEr = values.er ?? null;
-      initialHr = values.hr ?? null;
-      initialScore = values.initialScore ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.initialLevel, initialScore);
-      residualScore = values.residualScore ?? null;
-      residualLevelRank =
-        values.residualLevel || residualScore !== null
-          ? mapRiskLevelToRank(values.residualLevel, residualScore)
-          : null;
-      hazardCode = values.hazardCode?.trim() || null;
-      hazardGroup = deriveChemicalHazardGroup(initialHr, hazardCode);
-    } else if (category === 'biological') {
-      initialEr = values.probability ?? null;
-      initialHr = values.severity ?? null;
-      initialScore = values.bioInitialScore ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.bioInitialRL, initialScore);
-      residualEr = values.residualProbability ?? null;
-      residualHr = values.residualSeverity ?? null;
-      residualScore = values.bioResidualScore ?? null;
-      residualLevelRank =
-        values.bioResidualRL || residualScore !== null
-          ? mapRiskLevelToRank(values.bioResidualRL, residualScore)
-          : null;
-    } else {
-      initialHr = values.stressRiskRank ?? null;
-      initialScore = values.stressUnfavorableScore ?? values.stressRiskRank ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.stressInitialRL, initialScore);
-      residualScore = values.stressResidualScore ?? null;
-      residualLevelRank =
-        values.stressResidualRL || residualScore !== null
-          ? mapRiskLevelToRank(values.stressResidualRL, residualScore)
-          : null;
+    const initialEr = calculated.initialEr;
+    const initialHr = calculated.initialHr;
+    const initialScore = calculated.initialScore;
+    const initialLevelRank = calculated.initialLevelRank;
+
+    let residualEr: number | null = calculated.residualEr;
+    let residualHr: number | null = calculated.residualHr;
+    let residualScore: number | null = calculated.residualScore;
+    let residualLevelRank: 1 | 2 | 3 | 4 | 5 | null = calculated.residualLevelRank;
+
+    if (savedValues?.isManualAssessment && residualLevelRank === null) {
+      if (category === 'physical' || category === 'ergonomic') {
+        residualEr = values.residualER ?? null;
+        residualHr = values.residualHR ?? null;
+        residualScore = values.residualRR ?? null;
+        residualLevelRank =
+          values.residualRL || residualScore !== null
+            ? mapRiskLevelToRank(values.residualRL, residualScore)
+            : null;
+      } else if (category === 'chemical') {
+        residualScore = values.residualScore ?? null;
+        residualLevelRank =
+          values.residualLevel || residualScore !== null
+            ? mapRiskLevelToRank(values.residualLevel, residualScore)
+            : null;
+      } else if (category === 'biological') {
+        residualEr = values.residualProbability ?? null;
+        residualHr = values.residualSeverity ?? null;
+        residualScore = values.bioResidualScore ?? null;
+        residualLevelRank =
+          values.bioResidualRL || residualScore !== null
+            ? mapRiskLevelToRank(values.bioResidualRL, residualScore)
+            : null;
+      } else {
+        residualScore = values.stressResidualScore ?? null;
+        residualLevelRank =
+          values.stressResidualRL || residualScore !== null
+            ? mapRiskLevelToRank(values.stressResidualRL, residualScore)
+            : null;
+      }
     }
+
+    const hazardCode = category === 'chemical' ? values.hazardCode?.trim() || null : null;
+    const hazardGroup =
+      category === 'chemical' ? deriveChemicalHazardGroup(initialHr, hazardCode) : null;
+
+    const rawConsequence =
+      values.consequence?.trim() ||
+      exposures.map((e) => e.consequence?.trim()).filter(Boolean)[0] ||
+      null;
+    const rawControls =
+      values.recommendedControls?.trim() ||
+      exposures
+        .map((e) => e.requiredControls?.trim() || e.existingControls?.trim())
+        .filter(Boolean)
+        .join('؛ ') ||
+      null;
 
     result.push({
       category,
@@ -349,14 +392,19 @@ export function extractNormalizedFactorsForJob(
       initialHr,
       initialScore,
       initialLevelRank,
+      levelSource: calculated.levelSource,
+      levelBasis: calculated.levelBasis,
+      initialErDefault: calculated.initialErDefault,
+      initialHrDefault: calculated.initialHrDefault,
+      initialScoreDefault: calculated.initialScoreDefault,
       residualEr,
       residualHr,
       residualScore,
       residualLevelRank,
       hazardCode,
       hazardGroup,
-      consequence: values.consequence?.trim() || null,
-      recommendedControls: values.recommendedControls?.trim() || null,
+      consequence: rawConsequence,
+      recommendedControls: rawControls,
     });
   };
 
@@ -371,7 +419,16 @@ export function extractNormalizedFactorsForJob(
   for (const cat of categories) {
     for (const row of grouped[cat]) {
       seenKeys.add(row.unionKey);
-      pushRow(cat, row.unionKey, row.agentName, row.unit, row.values);
+      pushRow(
+        cat,
+        row.unionKey,
+        row.agentName,
+        row.catalogKey,
+        row.unit,
+        row.values,
+        rowsByKey[row.unionKey],
+        exposuresByUnionKey.get(row.unionKey) || []
+      );
     }
   }
 
@@ -379,7 +436,18 @@ export function extractNormalizedFactorsForJob(
     if (seenKeys.has(key) || !values) continue;
     const cat = inferCategoryFromKey(key);
     const factorName = inferFactorNameFromKey(key, cat);
-    pushRow(cat, key, factorName, values.unit, values);
+    const rawSlug = key.includes('::') ? key.split('::').slice(1).join('::') : key;
+    const matchedCatalog = findCatalogItem(rawSlug, cat, factorName);
+    pushRow(
+      cat,
+      key,
+      factorName,
+      matchedCatalog?.catalogKey,
+      values.unit,
+      values,
+      values,
+      []
+    );
   }
 
   return result;
@@ -624,7 +692,13 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       );
     `);
 
-    for (const rl of RISK_LEVEL_REFERENCE) {
+    // Avoid UNIQUE(code) collision when upgrading 4-level (rank 4='very_high') to 5-level (rank 4='high', rank 5='very_high')
+    await executeSql(
+      `UPDATE risk_levels SET code = 'high_pending' WHERE rank = 4 AND code = 'very_high';`
+    );
+
+    const sortedRiskLevels = [...RISK_LEVEL_REFERENCE].sort((a, b) => a.rank - b.rank);
+    for (const rl of sortedRiskLevels) {
       await executeSql(
         `
         INSERT INTO risk_levels (rank, code, label_fa, label_en, color_hex, sort_order)
@@ -698,7 +772,12 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         initial_er INT,
         initial_hr INT,
         initial_score NUMERIC(10, 2),
-        initial_level_rank INT NOT NULL REFERENCES risk_levels(rank),
+        initial_level_rank INT REFERENCES risk_levels(rank),
+        level_source TEXT NOT NULL DEFAULT 'catalog_default',
+        level_basis TEXT,
+        initial_er_default INT,
+        initial_hr_default INT,
+        initial_score_default NUMERIC(10, 2),
         residual_er INT,
         residual_hr INT,
         residual_score NUMERIC(10, 2),
@@ -711,6 +790,11 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
       ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS level_source TEXT NOT NULL DEFAULT 'catalog_default';
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS level_basis TEXT;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_er_default INT;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_hr_default INT;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_score_default NUMERIC(10, 2);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_assessment_id
         ON risk_factor_results(assessment_id);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_category
@@ -721,9 +805,23 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         ON risk_factor_results(is_demo);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_level_rank
         ON risk_factor_results(initial_level_rank);
+      CREATE INDEX IF NOT EXISTS idx_risk_factor_results_level_source
+        ON risk_factor_results(level_source);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_factor_name
         ON risk_factor_results(factor_name);
     `);
+
+    const nullableCheckRows = await executeSql<{ is_nullable: string }>(`
+      SELECT is_nullable
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'risk_factor_results'
+        AND column_name = 'initial_level_rank'
+      LIMIT 1;
+    `);
+    if (nullableCheckRows[0]?.is_nullable === 'NO') {
+      await executeSql(`ALTER TABLE risk_factor_results ALTER COLUMN initial_level_rank DROP NOT NULL;`);
+    }
 
     // 6. Extended Corrective Actions (preserving all existing columns)
     await executeSql(`
@@ -2112,9 +2210,14 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         rfr.initial_hr,
         rfr.initial_score,
         rfr.initial_level_rank,
-        rl_init.label_fa AS initial_level_fa,
-        rl_init.label_en AS initial_level_en,
-        rl_init.color_hex AS initial_color_hex,
+        COALESCE(rl_init.label_fa, 'ارزیابی‌نشده') AS initial_level_fa,
+        COALESCE(rl_init.label_en, 'Unassessed') AS initial_level_en,
+        COALESCE(rl_init.color_hex, '#94A3B8') AS initial_color_hex,
+        rfr.level_source,
+        rfr.level_basis,
+        rfr.initial_er_default,
+        rfr.initial_hr_default,
+        rfr.initial_score_default,
         rfr.residual_er,
         rfr.residual_hr,
         rfr.residual_score,
@@ -2137,7 +2240,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
           ELSE NULL
         END AS risk_reduction_percent,
         CASE
-          WHEN rfr.residual_level_rank IS NOT NULL
+          WHEN rfr.residual_level_rank IS NOT NULL AND rfr.initial_level_rank IS NOT NULL
             THEN (rfr.initial_level_rank - rfr.residual_level_rank)
           ELSE NULL
         END AS level_rank_reduction,
@@ -2148,7 +2251,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       INNER JOIN exposure_jobs j ON j.id = la.job_id
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
-      INNER JOIN risk_levels rl_init ON rl_init.rank = rfr.initial_level_rank
+      LEFT JOIN risk_levels rl_init ON rl_init.rank = rfr.initial_level_rank
       LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank;
     `);
 
@@ -2810,6 +2913,7 @@ export async function syncJobCohraWorksheetToRelational(
           assessment_id, category, factor_key, factor_name,
           measured_value, measured_text, oel, al, unit_of_measure,
           initial_er, initial_hr, initial_score, initial_level_rank,
+          level_source, level_basis, initial_er_default, initial_hr_default, initial_score_default,
           residual_er, residual_hr, residual_score, residual_level_rank,
           hazard_code, hazard_group, consequence, recommended_controls, is_demo
         )
@@ -2817,8 +2921,9 @@ export async function syncJobCohraWorksheetToRelational(
           $1, $2::hazard_category, $3, $4,
           $5, $6, $7, $8, $9,
           $10, $11, $12, $13,
-          $14, $15, $16, $17,
-          $18, $19, $20, $21, $22
+          $14, $15, $16, $17, $18,
+          $19, $20, $21, $22,
+          $23, $24, $25, $26, $27
         );
         `,
         [
@@ -2835,6 +2940,11 @@ export async function syncJobCohraWorksheetToRelational(
           f.initialHr,
           f.initialScore,
           f.initialLevelRank,
+          f.levelSource,
+          f.levelBasis,
+          f.initialErDefault,
+          f.initialHrDefault,
+          f.initialScoreDefault,
           f.residualEr,
           f.residualHr,
           f.residualScore,

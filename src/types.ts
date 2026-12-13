@@ -189,7 +189,7 @@ export interface ResidualRiskRecord {
   er: number;
   hr: number;
   score: number;
-  levelRank: 1 | 2 | 3 | 4;
+  levelRank: 1 | 2 | 3 | 4 | 5;
   levelLabelFa?: string;
   alarpWarning: boolean;
   alarpWarningMessage?: string | null;
@@ -330,8 +330,10 @@ export interface RiskRowListItem {
   initialEr: number | null;
   initialHr: number | null;
   initialScore: number | null;
-  initialLevelRank: 1 | 2 | 3 | 4;
+  initialLevelRank: 1 | 2 | 3 | 4 | 5 | null;
   initialLevelFa: string;
+  levelSource?: RiskLevelSource | null;
+  levelBasis?: string | null;
   workerCount: number;
   measuredValue: number | null;
   measuredText: string | null;
@@ -972,11 +974,16 @@ export interface ExposureJobActivity {
   isDemo?: boolean;
 }
 
-export type CohraRiskLevel = 'خیلی بالا' | 'متوسط' | 'پایین' | 'ناچیز';
+export type CohraRiskLevel = 'خیلی بالا' | 'بالا' | 'متوسط' | 'پایین' | 'ناچیز';
+
+export type RiskLevelSource = 'catalog_default' | 'measured' | 'imported' | 'manual';
 
 export interface CohraWorksheetRowValues {
   consequence?: string;
   recommendedControls?: string;
+  isManualAssessment?: boolean;
+  levelSource?: RiskLevelSource;
+  levelBasis?: string;
 
   // Physical & Ergonomic
   unit?: string;
@@ -1265,10 +1272,18 @@ export interface NioshReferenceTableRecord {
 }
 
 export type HomePortfolioSegmentKey =
-  | 'acceptable'
-  | 'lowImportance'
-  | 'moderateImportance'
-  | 'higher';
+  | 'negligible'
+  | 'low'
+  | 'moderate'
+  | 'high'
+  | 'veryHigh';
+
+export type HomePortfolioSegmentColor =
+  | '#4CA66B'
+  | '#68A84F'
+  | '#E9A23B'
+  | '#D1495B'
+  | '#8B1E2E';
 
 export interface HomePortfolioSegment {
   key: HomePortfolioSegmentKey;
@@ -1277,7 +1292,7 @@ export interface HomePortfolioSegment {
   rank: number;
   count: number;
   percent: number;
-  color: '#4CA66B' | '#E9A23B' | '#D1495B';
+  color: HomePortfolioSegmentColor;
   opacity?: number;
 }
 
@@ -1298,10 +1313,18 @@ export interface HomeTopHighRiskFactorItem {
   percentOfHighRisks: number;
 }
 
+export interface HomeLevelSourceWarning {
+  show: boolean;
+  mode: 'missing_column' | 'catalog_default' | 'clean';
+  count: number;
+  message: string | null;
+}
+
 export interface HomeSummaryDto {
   companyName: string;
   lastUpdatedAt: string | null;
   lastUpdatedJalali: string | null;
+  levelSourceWarning: HomeLevelSourceWarning;
   portfolio: {
     totalRisks: number;
     assessedComplexesCount: number;

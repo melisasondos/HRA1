@@ -57,7 +57,7 @@ export interface AnalyticsFilterInput {
   category?: FiveHazardCategory;
   dateFrom?: string;
   dateTo?: string;
-  riskRank?: 1 | 2 | 3 | 4;
+  riskRank?: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface CumulativeMatrixRow {
@@ -66,12 +66,15 @@ export interface CumulativeMatrixRow {
   hazardTypeSummary: string;
   veryHigh: number;
   veryHighPct: number;
+  high?: number;
+  highPct?: number;
   moderate: number;
   moderatePct: number;
   low: number;
   lowPct: number;
   negligible: number;
   negligiblePct: number;
+  unassessed?: number;
   total: number;
   isTotalRow: boolean;
 }
@@ -97,9 +100,11 @@ export interface AnalyticsOverviewResponse {
     category: FiveHazardCategory;
     labelFa: string;
     veryHigh: number;
+    high?: number;
     moderate: number;
     low: number;
     negligible: number;
+    unassessed?: number;
     total: number;
   }>;
   cumulativeMatrix: CumulativeMatrixRow[];
@@ -222,6 +227,22 @@ export interface AnalyticsOverviewResponse {
     lastAssessmentDateJalali: string;
     monthsSinceAssessment: number;
   }>;
+  riskLevelsMeta?: Array<{
+    rank: number;
+    code: string;
+    labelFa: string;
+    labelEn: string;
+    colorHex: string;
+    sortOrder: number;
+  }>;
+  riskByComplexAndLevel?: Array<{
+    complexId: string;
+    complexName: string;
+    themeColor: ComplexThemeColor;
+    totalRisks: number;
+    rankCounts: Record<number, number>;
+  }>;
+  inProgressActionsCount?: number;
 }
 
 export interface AnalyticsTrendResponse {
@@ -316,8 +337,10 @@ export interface AnalyticsDrilldownResponse {
     initialEr: number | null;
     initialHr: number | null;
     initialScore: number | null;
-    initialLevelRank: number;
+    initialLevelRank: number | null;
     initialLevelFa: string;
+    levelSource?: string;
+    levelBasis?: string | null;
     residualScore: number | null;
     residualLevelRank: number | null;
     residualLevelFa: string | null;
@@ -397,8 +420,8 @@ export function sanitizeAnalyticsFilters(raw: Record<string, unknown>): Analytic
 
   const rawRank = Number(raw.riskRank);
   const riskRank =
-    Number.isInteger(rawRank) && rawRank >= 1 && rawRank <= 4
-      ? (rawRank as 1 | 2 | 3 | 4)
+    Number.isInteger(rawRank) && rawRank >= 1 && rawRank <= 5
+      ? (rawRank as 1 | 2 | 3 | 4 | 5)
       : undefined;
 
   return { complexId, unitId, category, dateFrom, dateTo, riskRank };
@@ -478,32 +501,39 @@ function buildOrgWhere(filters: AnalyticsFilterInput, alias = 'o'): WhereClauseR
 }
 
 function buildCumulativeMatrixFromCategoryCounts(
-  byCat: Map<FiveHazardCategory, { v4: number; v3: number; v2: number; v1: number }>
+  byCat: Map<FiveHazardCategory, { v5?: number; v4: number; v3: number; v2: number; v1: number; unassessed?: number }>
 ): CumulativeMatrixRow[] {
   const sumCats = (cats: FiveHazardCategory[]) => {
+    let v5 = 0;
     let v4 = 0;
     let v3 = 0;
     let v2 = 0;
     let v1 = 0;
+    let unassessed = 0;
     for (const c of cats) {
       const counts = byCat.get(c);
       if (counts) {
+        v5 += counts.v5 ?? 0;
         v4 += counts.v4;
         v3 += counts.v3;
         v2 += counts.v2;
         v1 += counts.v1;
+        unassessed += counts.unassessed ?? 0;
       }
     }
-    const total = v4 + v3 + v2 + v1;
+    const total = v5 + v4 + v3 + v2 + v1;
     return {
-      veryHigh: v4,
-      veryHighPct: pctRound(v4, total),
+      veryHigh: v5,
+      veryHighPct: pctRound(v5, total),
+      high: v4,
+      highPct: pctRound(v4, total),
       moderate: v3,
       moderatePct: pctRound(v3, total),
       low: v2,
       lowPct: pctRound(v2, total),
       negligible: v1,
       negligiblePct: pctRound(v1, total),
+      unassessed,
       total,
     };
   };
@@ -588,7 +618,12 @@ export async function getAnalyticsOverview(
   const totalJobs = toNum(totalJobsRows[0]?.total_jobs);
 
   const assessedInScopeRows = await executeSql<{ assessed_jobs: string | number }>(
-    `SELECT COUNT(DISTINCT job_id) AS assessed_jobs FROM vw_fact_risk ${riskWhereOrgDate.clause};`,
+    `
+    SELECT COUNT(DISTINCT job_id) AS assessed_jobs
+    FROM vw_fact_risk
+    ${riskWhereOrgDate.clause ? `${riskWhereOrgDate.clause} AND` : 'WHERE'}
+      initial_level_rank IS NOT NULL AND level_source <> 'catalog_default';
+    `,
     riskWhereOrgDate.params
   );
   const assessedJobs = toNum(assessedInScopeRows[0]?.assessed_jobs);
@@ -602,9 +637,9 @@ export async function getAnalyticsOverview(
   }>(
     `
     SELECT
-      COUNT(*) FILTER (WHERE initial_level_rank = 4) AS very_high_count,
-      COALESCE(SUM(initial_score) FILTER (WHERE initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_initial_score,
-      COALESCE(SUM(residual_score) FILTER (WHERE initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_residual_score
+      COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS very_high_count,
+      COALESCE(SUM(initial_score) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default' AND initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_initial_score,
+      COALESCE(SUM(residual_score) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default' AND initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_residual_score
     FROM vw_fact_risk
     ${riskWhereAll.clause};
     `,
@@ -681,19 +716,23 @@ export async function getAnalyticsOverview(
   // 3. Risk Distribution by Category + Cumulative Matrix
   const catDistRows = await executeSql<{
     category: string;
+    v5: string | number;
     v4: string | number;
     v3: string | number;
     v2: string | number;
     v1: string | number;
+    unassessed: string | number;
     total: string | number;
   }>(
     `
     SELECT
       category,
-      COUNT(*) FILTER (WHERE initial_level_rank = 4) AS v4,
-      COUNT(*) FILTER (WHERE initial_level_rank = 3) AS v3,
-      COUNT(*) FILTER (WHERE initial_level_rank = 2) AS v2,
-      COUNT(*) FILTER (WHERE initial_level_rank = 1) AS v1,
+      COUNT(*) FILTER (WHERE initial_level_rank = 5 AND level_source <> 'catalog_default') AS v5,
+      COUNT(*) FILTER (WHERE initial_level_rank = 4 AND level_source <> 'catalog_default') AS v4,
+      COUNT(*) FILTER (WHERE initial_level_rank = 3 AND level_source <> 'catalog_default') AS v3,
+      COUNT(*) FILTER (WHERE initial_level_rank = 2 AND level_source <> 'catalog_default') AS v2,
+      COUNT(*) FILTER (WHERE initial_level_rank = 1 AND level_source <> 'catalog_default') AS v1,
+      COUNT(*) FILTER (WHERE initial_level_rank IS NULL OR level_source = 'catalog_default') AS unassessed,
       COUNT(*) AS total
     FROM vw_fact_risk
     ${riskWhereAll.clause}
@@ -704,33 +743,92 @@ export async function getAnalyticsOverview(
 
   const byCatMap = new Map<
     FiveHazardCategory,
-    { v4: number; v3: number; v2: number; v1: number; total: number }
+    { v5: number; v4: number; v3: number; v2: number; v1: number; unassessed: number; total: number }
   >();
   for (const r of catDistRows) {
     const cat = toSafeCategory(r.category);
+    const v5 = toNum(r.v5);
+    const v4 = toNum(r.v4);
+    const v3 = toNum(r.v3);
+    const v2 = toNum(r.v2);
+    const v1 = toNum(r.v1);
     byCatMap.set(cat, {
-      v4: toNum(r.v4),
-      v3: toNum(r.v3),
-      v2: toNum(r.v2),
-      v1: toNum(r.v1),
-      total: toNum(r.total),
+      v5,
+      v4,
+      v3,
+      v2,
+      v1,
+      unassessed: toNum(r.unassessed),
+      total: v5 + v4 + v3 + v2 + v1,
     });
   }
 
   const riskByCategory = VALID_CATEGORIES.map((cat) => {
-    const c = byCatMap.get(cat) || { v4: 0, v3: 0, v2: 0, v1: 0, total: 0 };
+    const c = byCatMap.get(cat) || { v5: 0, v4: 0, v3: 0, v2: 0, v1: 0, unassessed: 0, total: 0 };
     return {
       category: cat,
       labelFa: CATEGORY_LABEL_FA[cat],
-      veryHigh: c.v4,
+      veryHigh: c.v5,
+      high: c.v4,
       moderate: c.v3,
       low: c.v2,
       negligible: c.v1,
+      unassessed: c.unassessed,
       total: c.total,
     };
   });
 
   const cumulativeMatrix = buildCumulativeMatrixFromCategoryCounts(byCatMap);
+
+  const riskLevelMetaRows = await executeSql<{
+    rank: string | number;
+    code: string;
+    label_fa: string;
+    label_en: string;
+    color_hex: string;
+    sort_order: string | number;
+  }>(`
+    SELECT rank, code, label_fa, label_en, color_hex, sort_order
+    FROM risk_levels
+    ORDER BY sort_order ASC, rank ASC;
+  `);
+
+  const riskLevelsMeta = riskLevelMetaRows.map((rl) => ({
+    rank: toNum(rl.rank, 1),
+    code: rl.code,
+    labelFa: rl.label_fa,
+    labelEn: rl.label_en,
+    colorHex: rl.color_hex,
+    sortOrder: toNum(rl.sort_order, 1),
+  }));
+
+  const complexRankCountRows = await executeSql<{
+    complex_id: string;
+    initial_level_rank: string | number;
+    cnt: string | number;
+  }>(
+    `
+    SELECT
+      complex_id,
+      initial_level_rank,
+      COUNT(*) AS cnt
+    FROM vw_fact_risk
+    ${riskWhereAll.clause ? `${riskWhereAll.clause} AND` : 'WHERE'}
+      initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'
+    GROUP BY complex_id, initial_level_rank;
+    `,
+    riskWhereAll.params
+  );
+
+  const complexRankMap = new Map<string, Record<number, number>>();
+  for (const r of complexRankCountRows) {
+    const counts = complexRankMap.get(r.complex_id) || {};
+    const rank = toNum(r.initial_level_rank, 0);
+    if (rank >= 1) {
+      counts[rank] = (counts[rank] || 0) + toNum(r.cnt);
+    }
+    complexRankMap.set(r.complex_id, counts);
+  }
 
   // 4. Complex Comparison (Initial vs Residual) & Ranking (Worker-Weighted Risk Index)
   const complexRankData = await queryComplexAggregation(filters);
@@ -760,7 +858,8 @@ export async function getAnalyticsOverview(
     WITH filtered AS (
       SELECT *
       FROM vw_fact_risk
-      ${riskWhereAll.clause}
+      ${riskWhereAll.clause ? `${riskWhereAll.clause} AND` : 'WHERE'}
+        initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'
     ),
     job_cat_rank AS (
       SELECT
@@ -769,6 +868,7 @@ export async function getAnalyticsOverview(
         ROW_NUMBER() OVER (
           PARTITION BY job_id
           ORDER BY
+            COUNT(*) FILTER (WHERE initial_level_rank = 5) DESC,
             COUNT(*) FILTER (WHERE initial_level_rank = 4) DESC,
             AVG(initial_level_rank) DESC,
             AVG(COALESCE(initial_score, initial_level_rank::numeric)) DESC,
@@ -790,11 +890,11 @@ export async function getAnalyticsOverview(
         MAX(seg_code) AS seg_code,
         MAX(assessment_date_jalali) AS assessment_date_jalali,
         MAX(assessment_version) AS assessment_version,
-        COUNT(*) FILTER (WHERE initial_level_rank = 4) AS vh_count,
+        COUNT(*) FILTER (WHERE initial_level_rank >= 4) AS vh_count,
         COUNT(*) FILTER (WHERE initial_level_rank = 3) AS mod_count,
         COUNT(*) AS total_factors,
-        ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 2) AS avg_initial_score,
-        ROUND(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)), 2) AS avg_residual_score
+        ROUND(COALESCE(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 0), 2) AS avg_initial_score,
+        ROUND(COALESCE(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)), 0), 2) AS avg_residual_score
       FROM filtered
       GROUP BY job_id, job_title, unit_id, unit_name, complex_id, complex_name, complex_theme_color
     )
@@ -900,9 +1000,9 @@ export async function getAnalyticsOverview(
       complex_name,
       complex_theme_color,
       REPLACE(factor_key, 'psychosocial::', '') AS dim_key,
-      ROUND(AVG(initial_level_rank), 2) AS avg_rank,
-      ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 2) AS avg_score,
-      COUNT(*) AS cnt
+      ROUND(AVG(initial_level_rank) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 2) AS avg_rank,
+      ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 2) AS avg_score,
+      COUNT(*) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS cnt
     FROM vw_fact_risk
     ${stressWhere.clause ? `${stressWhere.clause} AND` : 'WHERE'} category = 'psychosocial'
     GROUP BY unit_id, unit_name, complex_id, complex_name, complex_theme_color, REPLACE(factor_key, 'psychosocial::', '')
@@ -947,19 +1047,21 @@ export async function getAnalyticsOverview(
       stressUnitMap.set(r.unit_id, unitEntry);
     }
 
-    if (unitEntry.cells[r.dim_key]) {
-      const avgRank = toNum(r.avg_rank);
+    const avgRankNullable = toNullableNum(r.avg_rank);
+    if (unitEntry.cells[r.dim_key] && avgRankNullable !== null) {
       const levelFa =
-        avgRank >= 3.5
+        avgRankNullable >= 4.5
           ? 'خیلی بالا'
-          : avgRank >= 2.5
-            ? 'متوسط'
-            : avgRank >= 1.5
-              ? 'پایین'
-              : 'ناچیز';
+          : avgRankNullable >= 3.5
+            ? 'بالا'
+            : avgRankNullable >= 2.5
+              ? 'متوسط'
+              : avgRankNullable >= 1.5
+                ? 'پایین'
+                : 'ناچیز';
       unitEntry.cells[r.dim_key] = {
-        avgRank,
-        avgScore: toNum(r.avg_score),
+        avgRank: avgRankNullable,
+        avgScore: toNullableNum(r.avg_score),
         levelFa,
         count: toNum(r.cnt),
       };
@@ -1108,6 +1210,22 @@ export async function getAnalyticsOverview(
     monthsSinceAssessment: toNum(r.months_since),
   }));
 
+  const riskByComplexAndLevel = complexRows
+    .filter((c) => !filters.complexId || c.complex_id === filters.complexId)
+    .map((c) => {
+      const rankCounts = complexRankMap.get(c.complex_id) || {};
+      const totalRisks = Object.values(rankCounts).reduce((s, n) => s + n, 0);
+      return {
+        complexId: c.complex_id,
+        complexName: c.complex_name,
+        themeColor: toSafeThemeColor(c.complex_theme_color),
+        totalRisks,
+        rankCounts,
+      };
+    });
+
+  const inProgressActionsCount = actionsByResponsible.reduce((s, a) => s + a.inProgress, 0);
+
   return {
     filtersApplied: filters,
     filterOptions: {
@@ -1149,6 +1267,9 @@ export async function getAnalyticsOverview(
       topOverall: topOverallCourses,
     },
     overdueReviews,
+    riskLevelsMeta,
+    riskByComplexAndLevel,
+    inProgressActionsCount,
   };
 }
 
@@ -1236,10 +1357,11 @@ async function queryComplexAggregation(filters: AnalyticsFilterInput): Promise<{
         COUNT(*) AS factors_in_job,
         AVG(COALESCE(fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_init,
         AVG(COALESCE(fr.residual_score, fr.residual_level_rank::numeric, fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_res,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) AS vh_init,
-        COUNT(*) FILTER (WHERE fr.residual_level_rank = 4) AS vh_res
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) AS vh_init,
+        COUNT(*) FILTER (WHERE fr.residual_level_rank >= 4) AS vh_res
       FROM vw_fact_risk fr
-      ${riskWhere}
+      ${riskWhere ? `${riskWhere} AND` : 'WHERE'}
+        fr.initial_level_rank IS NOT NULL AND fr.level_source <> 'catalog_default'
       GROUP BY fr.complex_id, fr.job_id
     ),
     complex_risk AS (
@@ -1390,9 +1512,10 @@ async function queryUnitAggregation(
         fr.job_id,
         MAX(fr.worker_count) AS job_workers,
         AVG(COALESCE(fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_init,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) AS vh_init
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) AS vh_init
       FROM vw_fact_risk fr
-      ${riskWhere}
+      ${riskWhere ? `${riskWhere} AND` : 'WHERE'}
+        fr.initial_level_rank IS NOT NULL AND fr.level_source <> 'catalog_default'
       GROUP BY fr.unit_id, fr.job_id
     ),
     unit_risk AS (
@@ -1563,12 +1686,12 @@ export async function getAnalyticsTrend(
         COALESCE(TO_CHAR(ra.assessment_date, 'YYYY-MM-DD'), '') AS assessment_date,
         COALESCE(NULLIF(ra.assessment_date_jalali, ''), dd.jalali_date, '-') AS assessment_date_jalali,
         ra.status::text AS status,
-        ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_initial_score,
-        ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_residual_score,
-        ROUND(COALESCE(AVG(rfr.initial_level_rank), 0), 2) AS avg_initial_rank,
-        ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)), 0), 2) AS avg_residual_rank,
-        COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank = 4) AS vh_count,
-        COUNT(rfr.id) AS factor_count
+        ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_score,
+        ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_score,
+        ROUND(COALESCE(AVG(rfr.initial_level_rank) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_rank,
+        ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_rank,
+        COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank >= 4 AND rfr.level_source <> 'catalog_default') AS vh_count,
+        COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS factor_count
       FROM risk_assessments ra
       INNER JOIN exposure_jobs j ON j.id = ra.job_id
       LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
@@ -1617,13 +1740,13 @@ export async function getAnalyticsTrend(
       ra.version,
       COALESCE(MAX(TO_CHAR(ra.assessment_date, 'YYYY-MM-DD')), '') AS assessment_date,
       COALESCE(MAX(NULLIF(ra.assessment_date_jalali, '')), MAX(dd.jalali_date), '-') AS assessment_date_jalali,
-      ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_initial_score,
-      ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_residual_score,
-      ROUND(COALESCE(AVG(rfr.initial_level_rank), 0), 2) AS avg_initial_rank,
-      ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)), 0), 2) AS avg_residual_rank,
-      COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank = 4) AS vh_count,
-      COUNT(rfr.id) AS factor_count,
-      COUNT(DISTINCT ra.job_id) AS job_count
+      ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_score,
+      ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_score,
+      ROUND(COALESCE(AVG(rfr.initial_level_rank) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_rank,
+      ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_rank,
+      COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank >= 4 AND rfr.level_source <> 'catalog_default') AS vh_count,
+      COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS factor_count,
+      COUNT(DISTINCT ra.job_id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS job_count
     FROM risk_assessments ra
     INNER JOIN exposure_jobs j ON j.id = ra.job_id
     LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
@@ -1743,9 +1866,11 @@ export async function getAnalyticsDrilldown(params: {
           MAX(fr.worker_count) AS job_workers,
           AVG(COALESCE(fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_init,
           AVG(COALESCE(fr.residual_score, fr.residual_level_rank::numeric, fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_res,
-          COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) AS vh_init
+          COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) AS vh_init
         FROM vw_fact_risk fr
         WHERE ${riskConds.join(' AND ')}
+          AND fr.initial_level_rank IS NOT NULL
+          AND fr.level_source <> 'catalog_default'
         GROUP BY fr.unit_id, fr.job_id
       ),
       unit_risk AS (
@@ -1891,8 +2016,8 @@ export async function getAnalyticsDrilldown(params: {
           ROW_NUMBER() OVER (
             PARTITION BY job_id
             ORDER BY
-              COUNT(*) FILTER (WHERE initial_level_rank = 4) DESC,
-              AVG(initial_level_rank) DESC,
+              COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') DESC,
+              AVG(initial_level_rank) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') DESC NULLS LAST,
               COUNT(*) DESC
           ) AS rn
         FROM filtered
@@ -1903,11 +2028,11 @@ export async function getAnalyticsDrilldown(params: {
           job_id,
           MAX(assessment_version) AS assessment_version,
           MAX(assessment_date_jalali) AS assessment_date_jalali,
-          COUNT(*) FILTER (WHERE initial_level_rank = 4) AS vh_count,
-          COUNT(*) FILTER (WHERE initial_level_rank = 3) AS mod_count,
+          COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS vh_count,
+          COUNT(*) FILTER (WHERE initial_level_rank = 3 AND level_source <> 'catalog_default') AS mod_count,
           COUNT(*) AS factor_count,
-          ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 2) AS avg_initial_score,
-          ROUND(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)), 2) AS avg_residual_score
+          ROUND(COALESCE(AVG(COALESCE(initial_score, initial_level_rank::numeric)) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 0), 2) AS avg_initial_score,
+          ROUND(COALESCE(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 0), 2) AS avg_residual_score
         FROM filtered
         GROUP BY job_id
       )
@@ -2054,8 +2179,10 @@ export async function getAnalyticsDrilldown(params: {
     initial_er: string | number | null;
     initial_hr: string | number | null;
     initial_score: string | number | null;
-    initial_level_rank: string | number;
+    initial_level_rank: string | number | null;
     initial_level_fa: string;
+    level_source: string | null;
+    level_basis: string | null;
     residual_score: string | number | null;
     residual_level_rank: string | number | null;
     residual_level_fa: string | null;
@@ -2070,12 +2197,13 @@ export async function getAnalyticsDrilldown(params: {
       factor_result_id, category, factor_key, factor_name,
       measured_text, measured_value, oel, al, unit_of_measure,
       initial_er, initial_hr, initial_score, initial_level_rank, initial_level_fa,
+      level_source, level_basis,
       residual_score, residual_level_rank, residual_level_fa,
       exposure_to_oel_ratio, risk_reduction_percent,
       hazard_code, hazard_group, recommended_controls
     FROM vw_fact_risk
     WHERE ${fConds.join(' AND ')}
-    ORDER BY initial_level_rank DESC, category ASC, factor_name ASC;
+    ORDER BY initial_level_rank DESC NULLS LAST, category ASC, factor_name ASC;
     `,
     factorSqlParams
   );
@@ -2083,18 +2211,22 @@ export async function getAnalyticsDrilldown(params: {
   // Cumulative Matrix for this job from vw_fact_risk (respecting unfiltered job totals or filtered)
   const jobCatDistRows = await executeSql<{
     category: string;
+    v5: string | number;
     v4: string | number;
     v3: string | number;
     v2: string | number;
     v1: string | number;
+    unassessed: string | number;
   }>(
     `
     SELECT
       category,
-      COUNT(*) FILTER (WHERE initial_level_rank = 4) AS v4,
-      COUNT(*) FILTER (WHERE initial_level_rank = 3) AS v3,
-      COUNT(*) FILTER (WHERE initial_level_rank = 2) AS v2,
-      COUNT(*) FILTER (WHERE initial_level_rank = 1) AS v1
+      COUNT(*) FILTER (WHERE initial_level_rank = 5 AND level_source <> 'catalog_default') AS v5,
+      COUNT(*) FILTER (WHERE initial_level_rank = 4 AND level_source <> 'catalog_default') AS v4,
+      COUNT(*) FILTER (WHERE initial_level_rank = 3 AND level_source <> 'catalog_default') AS v3,
+      COUNT(*) FILTER (WHERE initial_level_rank = 2 AND level_source <> 'catalog_default') AS v2,
+      COUNT(*) FILTER (WHERE initial_level_rank = 1 AND level_source <> 'catalog_default') AS v1,
+      COUNT(*) FILTER (WHERE initial_level_rank IS NULL OR level_source = 'catalog_default') AS unassessed
     FROM vw_fact_risk
     WHERE job_id = $1
     GROUP BY category;
@@ -2102,13 +2234,18 @@ export async function getAnalyticsDrilldown(params: {
     [params.jobId]
   );
 
-  const jobCatMap = new Map<FiveHazardCategory, { v4: number; v3: number; v2: number; v1: number }>();
+  const jobCatMap = new Map<
+    FiveHazardCategory,
+    { v5: number; v4: number; v3: number; v2: number; v1: number; unassessed: number }
+  >();
   for (const r of jobCatDistRows) {
     jobCatMap.set(toSafeCategory(r.category), {
+      v5: toNum(r.v5),
       v4: toNum(r.v4),
       v3: toNum(r.v3),
       v2: toNum(r.v2),
       v1: toNum(r.v1),
+      unassessed: toNum(r.unassessed),
     });
   }
 
@@ -2188,8 +2325,10 @@ export async function getAnalyticsDrilldown(params: {
         initialEr: toNullableNum(f.initial_er),
         initialHr: toNullableNum(f.initial_hr),
         initialScore: toNullableNum(f.initial_score),
-        initialLevelRank: toNum(f.initial_level_rank, 1),
-        initialLevelFa: f.initial_level_fa,
+        initialLevelRank: toNullableNum(f.initial_level_rank),
+        initialLevelFa: f.initial_level_fa || 'ارزیابی‌نشده',
+        levelSource: f.level_source || undefined,
+        levelBasis: f.level_basis || null,
         residualScore: toNullableNum(f.residual_score),
         residualLevelRank: toNullableNum(f.residual_level_rank),
         residualLevelFa: f.residual_level_fa,

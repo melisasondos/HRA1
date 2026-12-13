@@ -4,10 +4,18 @@ import { ensureRelationalCohraSchema } from '../db/relationalCohraSync.ts';
 import { normalizeLibraryAgentName } from './correctiveActionSuggestionsService.ts';
 
 export type HomePortfolioSegmentKey =
-  | 'acceptable'
-  | 'lowImportance'
-  | 'moderateImportance'
-  | 'higher';
+  | 'negligible'
+  | 'low'
+  | 'moderate'
+  | 'high'
+  | 'veryHigh';
+
+export type HomePortfolioSegmentColor =
+  | '#4CA66B'
+  | '#68A84F'
+  | '#E9A23B'
+  | '#D1495B'
+  | '#8B1E2E';
 
 export interface HomePortfolioSegment {
   key: HomePortfolioSegmentKey;
@@ -16,7 +24,7 @@ export interface HomePortfolioSegment {
   rank: number;
   count: number;
   percent: number;
-  color: '#4CA66B' | '#E9A23B' | '#D1495B';
+  color: HomePortfolioSegmentColor;
   opacity?: number;
 }
 
@@ -37,10 +45,18 @@ export interface HomeTopHighRiskFactorItem {
   percentOfHighRisks: number;
 }
 
+export interface HomeLevelSourceWarning {
+  show: boolean;
+  mode: 'missing_column' | 'catalog_default' | 'clean';
+  count: number;
+  message: string | null;
+}
+
 export interface HomeSummaryDto {
   companyName: string;
   lastUpdatedAt: string | null;
   lastUpdatedJalali: string | null;
+  levelSourceWarning: HomeLevelSourceWarning;
   portfolio: {
     totalRisks: number;
     assessedComplexesCount: number;
@@ -94,6 +110,48 @@ function toNum(value: unknown, fallback = 0): number {
   return Number.isFinite(num) ? num : fallback;
 }
 
+const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'] as const;
+
+function formatFaInt(value: number): string {
+  const safe = Math.max(0, Math.round(toNum(value, 0)));
+  return safe
+    .toLocaleString('en-US')
+    .replace(/,/g, '،')
+    .replace(/\d/g, (d) => FA_DIGITS[Number(d)] ?? d);
+}
+
+export function buildLevelSourceWarningBanner(params: {
+  hasLevelSourceColumn: boolean;
+  catalogDefaultCount: number;
+}): HomeLevelSourceWarning {
+  if (!params.hasLevelSourceColumn) {
+    return {
+      show: true,
+      mode: 'missing_column',
+      count: 0,
+      message:
+        'سطح ریسک‌ها فعلاً بر پایه‌ی مقادیر پیش‌فرض است و هنوز از شناسنامه‌ها محاسبه نشده؛ آمار این صفحه نهایی نیست.',
+    };
+  }
+
+  const count = Math.max(0, Math.round(toNum(params.catalogDefaultCount, 0)));
+  if (count > 0) {
+    return {
+      show: true,
+      mode: 'catalog_default',
+      count,
+      message: `${formatFaInt(count)} ردیف هنوز سطح پیش‌فرض دارند و در آمار سطح‌ها لحاظ نشده‌اند.`,
+    };
+  }
+
+  return {
+    show: false,
+    mode: 'clean',
+    count: 0,
+    message: null,
+  };
+}
+
 /**
  * Computes integer percentages that always sum to 100 when total > 0
  * (largest remainder / Hamilton method).
@@ -138,11 +196,8 @@ export function distributeIntegerPercentages(counts: number[]): number[] {
 }
 
 /**
- * Maps relational `risk_levels` ranks (1..4+) into Home Page risk portfolio segments:
- * - rank <= 1 (ناچیز) -> «قابل قبول» (#4CA66B)
- * - rank === 2 (پایین) -> «اهمیت کم» (#E9A23B)
- * - rank === 3 (متوسط) -> «اهمیت متوسط» (#D1495B)
- * - rank >= 4 (خیلی بالا / بحرانی) -> «خیلی بالا (سطح ۴ و ۵)» (#D1495B)
+ * Maps COHRA risk levels (1..5) using labels from `risk_levels`
+ * with a 5-step color scale from green (#4CA66B) to dark red (#8B1E2E).
  *
  * Guarantees sum(segment.count) === totalRisks and sum(segment.percent) === 100 (if totalRisks > 0).
  */
@@ -158,61 +213,74 @@ export function normalizeRiskLevelsSummary(
     metaMap.set(Number(m.rank), m);
   }
 
-  let acceptable = 0;
-  let lowImportance = 0;
-  let moderateImportance = 0;
-  let higher = 0;
+  let negligible = 0;
+  let low = 0;
+  let moderate = 0;
+  let high = 0;
+  let veryHigh = 0;
 
   for (const row of rankCounts) {
     const rank = Number(row.rank);
     const count = Math.max(0, Math.round(toNum(row.count, 0)));
-    if (rank <= 1) acceptable += count;
-    else if (rank === 2) lowImportance += count;
-    else if (rank === 3) moderateImportance += count;
-    else higher += count;
+    if (rank <= 1) negligible += count;
+    else if (rank === 2) low += count;
+    else if (rank === 3) moderate += count;
+    else if (rank === 4) high += count;
+    else veryHigh += count;
   }
 
-  const totalRisks = acceptable + lowImportance + moderateImportance + higher;
+  const totalRisks = negligible + low + moderate + high + veryHigh;
+
+  const hasRank5Meta = metaMap.has(5);
+  const negligibleLabel = metaMap.get(1)?.labelFa || 'ناچیز';
+  const lowLabel = metaMap.get(2)?.labelFa || 'پایین';
+  const moderateLabel = metaMap.get(3)?.labelFa || 'متوسط';
+  const highLabel = hasRank5Meta ? metaMap.get(4)?.labelFa || 'بالا' : 'بالا';
+  const veryHighLabel =
+    metaMap.get(5)?.labelFa || metaMap.get(4)?.labelFa || 'خیلی بالا';
 
   const baseSegments: Array<Omit<HomePortfolioSegment, 'percent'>> = [
     {
-      key: 'acceptable',
-      labelFa: 'قابل قبول',
-      sourceLabelFa: metaMap.get(1)?.labelFa || 'ناچیز',
+      key: 'negligible',
+      labelFa: negligibleLabel,
+      sourceLabelFa: negligibleLabel,
       rank: 1,
-      count: acceptable,
+      count: negligible,
       color: '#4CA66B',
     },
     {
-      key: 'lowImportance',
-      labelFa: 'اهمیت کم',
-      sourceLabelFa: metaMap.get(2)?.labelFa || 'پایین',
+      key: 'low',
+      labelFa: lowLabel,
+      sourceLabelFa: lowLabel,
       rank: 2,
-      count: lowImportance,
+      count: low,
+      color: '#68A84F',
+    },
+    {
+      key: 'moderate',
+      labelFa: moderateLabel,
+      sourceLabelFa: moderateLabel,
+      rank: 3,
+      count: moderate,
       color: '#E9A23B',
     },
     {
-      key: 'moderateImportance',
-      labelFa: 'اهمیت متوسط',
-      sourceLabelFa: metaMap.get(3)?.labelFa || 'متوسط',
-      rank: 3,
-      count: moderateImportance,
+      key: 'high',
+      labelFa: highLabel,
+      sourceLabelFa: metaMap.get(4)?.labelFa || highLabel,
+      rank: 4,
+      count: high,
       color: '#D1495B',
-      opacity: higher > 0 ? 0.68 : 1,
+    },
+    {
+      key: 'veryHigh',
+      labelFa: veryHighLabel,
+      sourceLabelFa: veryHighLabel,
+      rank: 5,
+      count: veryHigh,
+      color: '#8B1E2E',
     },
   ];
-
-  if (higher > 0 || metaMap.has(4) || metaMap.has(5)) {
-    baseSegments.push({
-      key: 'higher',
-      labelFa: 'خیلی بالا (سطح ۴ و ۵)',
-      sourceLabelFa: metaMap.get(4)?.labelFa || 'خیلی بالا',
-      rank: 4,
-      count: higher,
-      color: '#D1495B',
-      opacity: 1,
-    });
-  }
 
   const percents = distributeIntegerPercentages(baseSegments.map((s) => s.count));
   const levels: HomePortfolioSegment[] = baseSegments.map((seg, i) => ({
@@ -347,7 +415,7 @@ export function buildComplexAttentionShare(
       const attentionPercent =
         totalRisks > 0 ? Math.round((attentionRisks / totalRisks) * 1000) / 10 : 0;
       const color: '#D1495B' | '#E9A23B' | '#4CA66B' =
-        attentionPercent >= 80 ? '#D1495B' : attentionPercent >= 45 ? '#E9A23B' : '#4CA66B';
+        attentionPercent >= 30 ? '#D1495B' : attentionPercent >= 20 ? '#E9A23B' : '#4CA66B';
       return {
         complexId: r.complexId,
         complexName: r.complexName,
@@ -392,6 +460,7 @@ export async function getHomeSummary(options?: {
     highRiskFactorRows,
     agentRows,
     aliasRows,
+    levelSourceColRows,
   ] = await Promise.all([
     executeSql<{ name: string }>(`
       SELECT name
@@ -424,8 +493,12 @@ export async function getHomeSummary(options?: {
       rank: number | string;
       cnt: number | string;
     }>(`
-      SELECT initial_level_rank AS rank, COUNT(*) AS cnt
+      SELECT
+        initial_level_rank AS rank,
+        COUNT(*) AS cnt
       FROM vw_fact_risk
+      WHERE initial_level_rank IS NOT NULL
+        AND level_source <> 'catalog_default'
       GROUP BY initial_level_rank;
     `),
     executeSql<{
@@ -446,10 +519,10 @@ export async function getHomeSummary(options?: {
     }>(`
       SELECT
         (SELECT COUNT(DISTINCT job_id) FROM vw_dim_org) AS total_jobs,
-        (SELECT COUNT(DISTINCT job_id) FROM vw_fact_risk) AS assessed_jobs,
+        (SELECT COUNT(DISTINCT job_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_jobs,
         (SELECT COUNT(DISTINCT unit_id) FROM vw_dim_org) AS total_units,
-        (SELECT COUNT(DISTINCT unit_id) FROM vw_fact_risk) AS assessed_units,
-        (SELECT COUNT(DISTINCT complex_id) FROM vw_fact_risk) AS assessed_complexes;
+        (SELECT COUNT(DISTINCT unit_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_units,
+        (SELECT COUNT(DISTINCT complex_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_complexes;
     `),
     executeSql<{
       high_risk_count: number | string;
@@ -462,11 +535,13 @@ export async function getHomeSummary(options?: {
           SELECT COUNT(*)
           FROM vw_fact_risk fr
           WHERE fr.initial_level_rank >= 4
+            AND fr.level_source <> 'catalog_default'
         ) AS high_risk_count,
         (
           SELECT COUNT(*)
           FROM vw_fact_risk fr
           WHERE fr.initial_level_rank >= 4
+            AND fr.level_source <> 'catalog_default'
             AND NOT EXISTS (
               SELECT 1
               FROM vw_factor_action_links fal
@@ -508,8 +583,8 @@ export async function getHomeSummary(options?: {
       SELECT
         complex_id,
         complex_name,
-        COUNT(*) AS total_risks,
-        COUNT(*) FILTER (WHERE initial_level_rank >= 2) AS attention_risks
+        COUNT(*) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS total_risks,
+        COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS attention_risks
       FROM vw_fact_risk
       GROUP BY complex_id, complex_name;
     `),
@@ -520,6 +595,7 @@ export async function getHomeSummary(options?: {
       SELECT factor_name, COUNT(*) AS cnt
       FROM vw_fact_risk
       WHERE initial_level_rank >= 4
+        AND level_source <> 'catalog_default'
       GROUP BY factor_name;
     `),
     executeSql<{
@@ -536,7 +612,33 @@ export async function getHomeSummary(options?: {
       SELECT agent_key, alias_norm
       FROM control_action_alias;
     `),
+    executeSql<{
+      has_level_source: boolean;
+    }>(`
+      SELECT EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'risk_factor_results'
+          AND column_name = 'level_source'
+      ) AS has_level_source;
+    `),
   ]);
+
+  const hasLevelSourceColumn = Boolean(levelSourceColRows[0]?.has_level_source);
+  let catalogDefaultCount = 0;
+  if (hasLevelSourceColumn) {
+    const defaultCountRows = await executeSql<{ cnt: number | string }>(`
+      SELECT COUNT(*) AS cnt
+      FROM risk_factor_results
+      WHERE level_source = 'catalog_default';
+    `);
+    catalogDefaultCount = toNum(defaultCountRows[0]?.cnt, 0);
+  }
+  const levelSourceWarning = buildLevelSourceWarningBanner({
+    hasLevelSourceColumn,
+    catalogDefaultCount,
+  });
 
   const portfolioNormalized = normalizeRiskLevelsSummary(
     rankCountRows.map((r) => ({ rank: toNum(r.rank), count: toNum(r.cnt) })),
@@ -589,6 +691,7 @@ export async function getHomeSummary(options?: {
       companyRows[0]?.name || 'پالایشگاه بندر امام خمینی (BIPC)',
     lastUpdatedAt: lastUpdatedRows[0]?.last_updated_at || null,
     lastUpdatedJalali: lastUpdatedRows[0]?.latest_jalali || null,
+    levelSourceWarning,
     portfolio: {
       totalRisks: portfolioNormalized.totalRisks,
       assessedComplexesCount: toNum(orgRow?.assessed_complexes),

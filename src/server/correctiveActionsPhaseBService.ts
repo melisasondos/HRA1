@@ -116,7 +116,7 @@ function buildAgentRiskWhereClause(
     params.push(filters.category);
   }
   if (filters.riskLevel === 'high') {
-    conds.push(`${p}initial_level_rank = 4`);
+    conds.push(`${p}initial_level_rank >= 4`);
   } else if (filters.riskLevel === 'moderate') {
     conds.push(`${p}initial_level_rank = 3`);
   }
@@ -162,8 +162,10 @@ function mapRiskRowItem(r: {
   initial_er: number | null;
   initial_hr: number | null;
   initial_score: string | number | null;
-  initial_level_rank: number;
+  initial_level_rank: number | null;
   initial_level_fa: string;
+  level_source?: string | null;
+  level_basis?: string | null;
   worker_count: number | string;
   measured_value: string | number | null;
   measured_text: string | null;
@@ -175,6 +177,10 @@ function mapRiskRowItem(r: {
 }): RiskRowListItem {
   const category = toFiveCategory(r.category);
   const actionsCount = Number(r.actions_count ?? 0);
+  const rawRank =
+    r.initial_level_rank !== null && r.initial_level_rank !== undefined
+      ? Number(r.initial_level_rank)
+      : null;
   return {
     factorResultId: Number(r.factor_result_id),
     jobId: r.job_id,
@@ -191,8 +197,19 @@ function mapRiskRowItem(r: {
     initialHr: r.initial_hr !== null && r.initial_hr !== undefined ? Number(r.initial_hr) : null,
     initialScore:
       r.initial_score !== null && r.initial_score !== undefined ? Number(r.initial_score) : null,
-    initialLevelRank: (Number(r.initial_level_rank) || 1) as 1 | 2 | 3 | 4,
-    initialLevelFa: r.initial_level_fa,
+    initialLevelRank:
+      rawRank !== null && Number.isFinite(rawRank)
+        ? (Math.min(5, Math.max(1, rawRank)) as 1 | 2 | 3 | 4 | 5)
+        : null,
+    initialLevelFa: r.initial_level_fa || 'ارزیابی‌نشده',
+    levelSource:
+      r.level_source === 'measured' ||
+      r.level_source === 'imported' ||
+      r.level_source === 'manual' ||
+      r.level_source === 'catalog_default'
+        ? r.level_source
+        : undefined,
+    levelBasis: r.level_basis ?? null,
     workerCount: Number(r.worker_count) || 1,
     measuredValue:
       r.measured_value !== null && r.measured_value !== undefined
@@ -258,7 +275,7 @@ export async function getRiskMapData(): Promise<RiskMapResponse> {
       SELECT
         unit_id,
         category,
-        COUNT(*) FILTER (WHERE initial_level_rank = 4)::int AS high_count,
+        COUNT(*) FILTER (WHERE initial_level_rank >= 4)::int AS high_count,
         COUNT(*)::int AS total_count
       FROM vw_fact_risk
       GROUP BY unit_id, category;
@@ -427,8 +444,10 @@ export async function getTopPriorityRiskRows(
     initial_er: number | null;
     initial_hr: number | null;
     initial_score: string | number | null;
-    initial_level_rank: number;
+    initial_level_rank: number | null;
     initial_level_fa: string;
+    level_source: string | null;
+    level_basis: string | null;
     worker_count: number;
     measured_value: string | number | null;
     measured_text: string | null;
@@ -456,6 +475,8 @@ export async function getTopPriorityRiskRows(
       fr.initial_score,
       fr.initial_level_rank,
       fr.initial_level_fa,
+      fr.level_source,
+      fr.level_basis,
       fr.worker_count,
       fr.measured_value,
       fr.measured_text,
@@ -473,12 +494,14 @@ export async function getTopPriorityRiskRows(
       FROM vw_factor_action_links fal
       WHERE fal.factor_result_id = fr.factor_result_id
     ) act ON TRUE
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM vw_factor_action_links fal
-      WHERE fal.factor_result_id = fr.factor_result_id
-        AND fal.status_code IN ('approved', 'in_progress')
-    )
+    WHERE fr.initial_level_rank IS NOT NULL
+      AND fr.level_source <> 'catalog_default'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM vw_factor_action_links fal
+        WHERE fal.factor_result_id = fr.factor_result_id
+          AND fal.status_code IN ('approved', 'in_progress')
+      )
     ORDER BY ${orderSql}
     ${activeMethod === 'simple' ? 'LIMIT $1' : 'LIMIT 1500'};
     `,
@@ -562,7 +585,7 @@ export async function listAgentRiskGroups(
         fr.factor_name,
         fr.category,
         COUNT(*)::int AS total_count,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4)::int AS high_count,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4)::int AS high_count,
         COUNT(*) FILTER (WHERE fr.initial_level_rank = 3)::int AS moderate_count,
         COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count
       FROM vw_fact_risk fr
@@ -570,7 +593,7 @@ export async function listAgentRiskGroups(
       ${clause}
       GROUP BY fr.factor_name, fr.category
       ORDER BY
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) DESC,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) DESC,
         COUNT(*) DESC,
         fr.factor_name ASC
       LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx};
@@ -670,8 +693,10 @@ export async function listAgentGroupRiskRows(
       initial_er: number | null;
       initial_hr: number | null;
       initial_score: string | number | null;
-      initial_level_rank: number;
+      initial_level_rank: number | null;
       initial_level_fa: string;
+      level_source: string | null;
+      level_basis: string | null;
       worker_count: number;
       measured_value: string | number | null;
       measured_text: string | null;
@@ -698,6 +723,8 @@ export async function listAgentGroupRiskRows(
         fr.initial_score,
         fr.initial_level_rank,
         fr.initial_level_fa,
+        fr.level_source,
+        fr.level_basis,
         fr.worker_count,
         fr.measured_value,
         fr.measured_text,
@@ -793,7 +820,7 @@ export async function resolveFilteredFactorIdsForAgent(params: {
     SELECT fr.factor_result_id
     FROM vw_fact_risk fr
     WHERE ${conds.join(' AND ')}
-    ORDER BY fr.initial_level_rank DESC, fr.factor_result_id ASC;
+    ORDER BY fr.initial_level_rank DESC NULLS LAST, fr.factor_result_id ASC;
     `,
     sqlParams
   );
@@ -824,8 +851,10 @@ export async function getRiskRowDetail(
     initial_er: number | null;
     initial_hr: number | null;
     initial_score: string | number | null;
-    initial_level_rank: number;
+    initial_level_rank: number | null;
     initial_level_fa: string;
+    level_source: string | null;
+    level_basis: string | null;
     worker_count: number;
     measured_value: string | number | null;
     measured_text: string | null;
@@ -859,6 +888,8 @@ export async function getRiskRowDetail(
       fr.initial_score,
       fr.initial_level_rank,
       fr.initial_level_fa,
+      fr.level_source,
+      fr.level_basis,
       fr.worker_count,
       fr.measured_value,
       fr.measured_text,

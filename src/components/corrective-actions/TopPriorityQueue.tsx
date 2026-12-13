@@ -77,7 +77,9 @@ export const TopPriorityQueue: React.FC<TopPriorityQueueProps> = ({
                 : row.oel && row.oel > 0 && row.measuredValue !== null
                 ? Number((row.measuredValue / row.oel).toFixed(2))
                 : null;
+            const isVeryHigh = (row.initialLevelRank ?? 0) >= 5;
             const isHigh = row.initialLevelRank === 4;
+            const isUnassessed = row.initialLevelRank === null || row.initialLevelRank === undefined;
 
             return (
               <div
@@ -100,6 +102,12 @@ export const TopPriorityQueue: React.FC<TopPriorityQueueProps> = ({
                       <span>{row.complexName}</span>
                       <span aria-hidden="true">/</span>
                       <span>{row.unitName}</span>
+                      {row.levelBasis && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-slate-600">{row.levelBasis}</span>
+                        </>
+                      )}
                       {row.hasAction && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -120,12 +128,20 @@ export const TopPriorityQueue: React.FC<TopPriorityQueueProps> = ({
                   )}
                   <span
                     className={`px-2.5 py-1 rounded-lg border font-black ${
-                      isHigh
-                        ? 'bg-rose-50 text-rose-800 border-rose-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                      isUnassessed
+                        ? 'bg-slate-100 text-slate-700 border-slate-300'
+                        : isVeryHigh
+                        ? 'bg-red-50 text-red-900 border-red-300'
+                        : isHigh
+                        ? 'bg-orange-50 text-orange-900 border-orange-300'
+                        : row.initialLevelRank === 3
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     }`}
                   >
-                    R = {rVal} ({row.initialLevelFa})
+                    {isUnassessed
+                      ? `R = — (${row.initialLevelFa || 'ارزیابی‌نشده'})`
+                      : `R = ${rVal} (${row.initialLevelFa})`}
                   </span>
                   <span className="flex items-center gap-1 text-slate-700 font-bold">
                     <Users className="w-3.5 h-3.5 text-slate-400" />

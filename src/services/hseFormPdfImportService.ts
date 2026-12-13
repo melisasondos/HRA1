@@ -376,101 +376,172 @@ interface CatalogAliasRule {
   patterns: string[];
 }
 
+function normalizeAgentAliasToken(raw: string): string {
+  return normalizePersianText(raw)
+    .toLowerCase()
+    .replace(/\s*\(\s*/g, ' (')
+    .replace(/\)\s*/g, ') ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function isGarbageOrControlAgentName(rawName: string): boolean {
+  const norm = normalizeAgentAliasToken(rawName);
+  if (!norm) return true;
+  if (isEmptyFormPlaceholder(norm)) return true;
+  // Single-character non-informative letters like "n" or bare punctuation/numbers
+  if (/^[a-z0-9]$/.test(norm)) return true;
+  // Ambiguous short non-chemical noise tokens explicitly observed in broken OCR
+  if (norm === 'mn') return true;
+  // Control instructions / PPE sentences mistakenly placed into the agent column
+  const controlKeywords = [
+    'استفاده از',
+    'آموزش',
+    'دستکش',
+    'ماسک',
+    'عینک',
+    'گوشی',
+    'سایبان',
+    'کلاه',
+    'کفش',
+    'تهویه',
+    'رعایت',
+    'نصب تابلو',
+    'انجام کار',
+    'نوشیدن آب',
+    'دستورالعمل',
+    'ffp2',
+    'msds',
+  ];
+  if (norm.length >= 20 && controlKeywords.some((kw) => norm.includes(kw))) {
+    return true;
+  }
+  if (controlKeywords.some((kw) => norm.startsWith(kw))) {
+    return true;
+  }
+  return false;
+}
+
 const HSE_FORM_CATALOG_ALIASES: CatalogAliasRule[] = [
   // Physical
-  { category: 'physical', catalogKey: 'phy_noise', patterns: ['صدا', 'سر و صدا', 'تراز فشار صوت', 'noise'] },
-  { category: 'physical', catalogKey: 'phy_lighting', patterns: ['روشنایی نامناسب', 'روشنایی', 'نور', 'illumination'] },
-  { category: 'physical', catalogKey: 'phy_wbgt', patterns: ['استرس حرارتی', 'تنش حرارتی', 'گرما', 'wbgt', 'heat stress'] },
+  { category: 'physical', catalogKey: 'phy_noise', patterns: ['صدا', 'سر و صدا', 'سروصدا', 'تراز فشار صوت', 'noise'] },
+  { category: 'physical', catalogKey: 'phy_wbv', patterns: ['ارتعاش', 'ارتعاش تمام بدن', 'ارتعاش کل بدن', 'ارتعاش تمام بدن (wbv)', 'wbv'] },
+  { category: 'physical', catalogKey: 'phy_hav', patterns: ['ارتعاش دست و بازو', 'ارتعاش (دست و بازو)', 'ارتعاش دست و بازو (hav)', 'hav'] },
+  { category: 'physical', catalogKey: 'phy_lighting', patterns: ['روشنایی نامناسب', 'روشنایی', 'روشنایی عمومی و موضعی', 'نور', 'illumination', 'lighting'] },
+  { category: 'physical', catalogKey: 'phy_wbgt', patterns: ['استرس حرارتی', 'استرس حرارتی (wbgt)', 'تنش حرارتی', 'گرما', 'wbgt', 'heat stress'] },
   { category: 'physical', catalogKey: 'phy_electric', patterns: ['میدانهای الکتریکی', 'میدان های الکتریکی', 'شدت میدان الکتریکی', 'electric field'] },
   { category: 'physical', catalogKey: 'phy_magnetic', patterns: ['میدانهای مغناطیسی', 'میدان های مغناطیسی', 'چگالی شار مغناطیسی', 'magnetic field'] },
-  { category: 'physical', catalogKey: 'phy_xgamma', patterns: ['پرتوهای یونیزه بویژه x', 'پرتوهای یونیزان', 'پرتوهای یونیزه', 'اشعه گاما', 'اشعه x', 'x و گاما'] },
-  { category: 'physical', catalogKey: 'phy_uv', patterns: ['پرتوهای ماوراءبنفش', 'پرتوهای ماوراء بنفش', 'ماوراء بنفش', 'ماوراءبنفش', 'uv'] },
-  { category: 'physical', catalogKey: 'phy_ir', patterns: ['پرتوهای مادون قرمز', 'مادون قرمز', 'ir'] },
+  { category: 'physical', catalogKey: 'phy_xgamma', patterns: ['پرتوهای یونیزه بویژه x', 'پرتوهای یونیزان', 'پرتوهای یونیزه', 'اشعه گاما', 'اشعه x', 'اشعه x و گاما', 'اشعه x و گاما (پرتوهای یون ساز)', 'x و گاما'] },
+  { category: 'physical', catalogKey: 'phy_uv', patterns: ['پرتوهای ماوراءبنفش', 'پرتوهای ماوراء بنفش', 'پرتوهای ماوراء بنفش (uv)', 'ماوراء بنفش', 'ماوراءبنفش', 'uv'] },
+  { category: 'physical', catalogKey: 'phy_ir', patterns: ['پرتوهای مادون قرمز', 'پرتوهای مادون قرمز (ir)', 'مادون قرمز', 'ir'] },
   // Chemical
-  { category: 'chemical', catalogKey: 'chem_naoh', patterns: ['سود سوزآور', 'سود سوز آور', 'هیدروکسید سدیم', 'sodium hydroxide', 'naoh'] },
-  { category: 'chemical', catalogKey: 'chem_h2so4', patterns: ['اسید سولفوریک', 'سولفوریک اسید', 'sulfuric acid', 'h2so4'] },
-  { category: 'chemical', catalogKey: 'chem_morpholine', patterns: ['مورفولین', 'مرفولین', 'morpholine'] },
-  { category: 'chemical', catalogKey: 'chem_cyclohexylamine', patterns: ['سیکلو هگزیل آمین', 'سیکلوهگزیل آمین', 'cyclohexylamine'] },
-  { category: 'chemical', catalogKey: 'chem_ammonia', patterns: ['آمونیاک', 'امونیاک', 'ammonia', 'nh3'] },
-  { category: 'chemical', catalogKey: 'chem_hcl', patterns: ['اسید کلریدریک', 'کلریدریک اسید', 'هیدروکلریک اسید', 'hydrochloric acid', 'hcl'] },
-  { category: 'chemical', catalogKey: 'chem_naocl', patterns: ['هیپوکلریت سدیم', 'آب ژاول', 'sodium hypochlorite', 'naocl'] },
-  { category: 'chemical', catalogKey: 'chem_n2h4', patterns: ['هیدرازین', 'hydrazine', 'n2h4'] },
-  { category: 'chemical', catalogKey: 'chem_benzene', patterns: ['بنزن', 'بخارات بنزن', 'benzene'] },
-  { category: 'chemical', catalogKey: 'chem_h2s', patterns: ['سولفید هیدروژن', 'هیدروژن سولفید', 'hydrogen sulfide', 'h2s'] },
-  { category: 'chemical', catalogKey: 'chem_cl2', patterns: ['گاز کلر', 'کلر', 'chlorine', 'cl2'] },
-  { category: 'chemical', catalogKey: 'chem_co', patterns: ['مونوکسید کربن', 'منوکسید کربن', 'carbon monoxide'] },
-  { category: 'chemical', catalogKey: 'chem_methanol', patterns: ['متانول', 'methanol'] },
-  { category: 'chemical', catalogKey: 'chem_gasoline', patterns: ['بنزین', 'gasoline'] },
-  { category: 'chemical', catalogKey: 'chem_thinner', patterns: ['تینر', 'thinner'] },
-  { category: 'chemical', catalogKey: 'chem_grease', patterns: ['گریس', 'grease'] },
-  { category: 'chemical', catalogKey: 'chem_rockwool', patterns: ['پشم سنگ', 'rock wool'] },
-  { category: 'chemical', catalogKey: 'chem_glasswool', patterns: ['پشم شیشه', 'glass wool'] },
-  { category: 'chemical', catalogKey: 'chem_trisodium', patterns: ['تری سدیم فسفات', 'tri-sodium phosphate'] },
-  { category: 'chemical', catalogKey: 'chem_biocide', patterns: ['بایوساید', 'بیوساید', 'biocide'] },
-  { category: 'chemical', catalogKey: 'chem_nalco', patterns: ['نالکو', 'nalco'] },
+  { category: 'chemical', catalogKey: 'chem_naoh', patterns: ['سود سوزآور', 'سود سوز آور', 'سود سوز اور', 'سود سوز آور (naoh)', 'سود سوز آور(naoh)', 'هیدروکسید سدیم', 'sodium hydroxide', 'sodium hydroxide (naoh)', 'naoh'] },
+  { category: 'chemical', catalogKey: 'chem_h2so4', patterns: ['اسید سولفوریک', 'سولفوریک اسید', 'sulfuric acid', 'sulfuric acid (h2so4)', 'h2so4'] },
+  { category: 'chemical', catalogKey: 'chem_morpholine', patterns: ['مورفولین', 'مرفولین', 'مورفلین', 'morpholine', 'morpholine (c4h9no)'] },
+  { category: 'chemical', catalogKey: 'chem_cyclohexylamine', patterns: ['سیکلو هگزیل آمین', 'سیکلو هگزیل امین', 'سیکلوهگزیل آمین', 'سیکلوهگزیل امین', 'سیکو هگزیل آمین', 'cyclohexylamine', 'cyclohexylamine (c6h13n)'] },
+  { category: 'chemical', catalogKey: 'chem_ammonia', patterns: ['آمونیاک', 'امونیاک', 'ammonia', 'ammonia (nh3)', 'nh3'] },
+  { category: 'chemical', catalogKey: 'chem_hcl', patterns: ['اسید کلریدریک', 'کلریدریک اسید', 'هیدروکلریک اسید', 'جوهر نمک', 'hydrochloric acid', 'hydrochloric acid (hcl)', 'hcl'] },
+  { category: 'chemical', catalogKey: 'chem_naocl', patterns: ['هیپوکلریت سدیم', 'آب ژاول', 'آب ژاول (کلر)', 'آب ژاول)(کلر)', 'آب ژاول ( کلر )', 'sodium hypochlorite', 'sodium hypochlorite (naocl)', 'naocl'] },
+  { category: 'chemical', catalogKey: 'chem_n2h4', patterns: ['هیدرازین', 'hydrazine', 'hydrazine (n2h4)', 'n2h4'] },
+  { category: 'chemical', catalogKey: 'chem_benzene', patterns: ['بنزن', 'بخارات بنزن', 'benzene', 'benzene (بنزن)'] },
+  { category: 'chemical', catalogKey: 'chem_h2s', patterns: ['سولفید هیدروژن', 'هیدروژن سولفید', 'hydrogen sulfide', 'hydrogen sulfide (h2s)', 'h2s'] },
+  { category: 'chemical', catalogKey: 'chem_cl2', patterns: ['گاز کلر', 'کلر', 'chlorine', 'chlorine gas', 'chlorine gas (cl2)', 'cl2', 'cl'] },
+  { category: 'chemical', catalogKey: 'chem_co', patterns: ['مونوکسید کربن', 'منوکسید کربن', 'carbon monoxide', 'carbon monoxide (co)', 'co'] },
+  { category: 'chemical', catalogKey: 'chem_methanol', patterns: ['متانول', 'methanol', 'methanol (ch3oh)'] },
+  { category: 'chemical', catalogKey: 'chem_gasoline', patterns: ['بنزین', 'gasoline', 'gasoline (بنزین)'] },
+  { category: 'chemical', catalogKey: 'chem_thinner', patterns: ['تینر', 'تینر فوری', 'تینر روغنی', 'تینر فوری و روغنی', 'thinner', 'thinner (تینر فوری و روغنی)'] },
+  { category: 'chemical', catalogKey: 'chem_grease', patterns: ['گریس', 'گریس نسوز', 'گریس صنعتی', 'grease', 'grease (گریس نسوز/صنعتی)'] },
+  { category: 'chemical', catalogKey: 'chem_rockwool', patterns: ['پشم سنگ', 'rock wool', 'rock wool (پشم سنگ)'] },
+  { category: 'chemical', catalogKey: 'chem_glasswool', patterns: ['پشم شیشه', 'glass wool', 'glass wool (پشم شیشه)'] },
+  { category: 'chemical', catalogKey: 'chem_trisodium', patterns: ['تری سدیم فسفات', 'tri-sodium phosphate', 'tri-sodium phosphate (na3po4)'] },
+  { category: 'chemical', catalogKey: 'chem_biocide', patterns: ['بایوساید', 'بیوساید', 'بایوساید برج خنک کننده', 'biocide', 'cw biocide'] },
+  { category: 'chemical', catalogKey: 'chem_nalco', patterns: ['نالکو', 'nalco', 'nalco-77335'] },
   { category: 'chemical', catalogKey: 'chem_sbs', patterns: ['بی سولفیت سدیم', 'سولفیت سدیم', 'sodium bisulphite', 'sbs'] },
-  { category: 'chemical', catalogKey: 'chem_turbotect', patterns: ['توربوتکت', 'turbotect'] },
-  { category: 'chemical', catalogKey: 'chem_ascarel', patterns: ['آسکارل', 'اسکارل', 'ascarel', 'pcb'] },
-  { category: 'chemical', catalogKey: 'chem_hydraulic', patterns: ['روغن هیدرولیک', 'hydraulic oil'] },
-  { category: 'chemical', catalogKey: 'chem_lubricant', patterns: ['روغن توربین', 'روغن کمپرسور', 'lubricant'] },
-  { category: 'chemical', catalogKey: 'chem_urea', patterns: ['اوره', 'urea'] },
+  { category: 'chemical', catalogKey: 'chem_turbotect', patterns: ['توربوتکت', 'turbotect', 'turbotect (turbine wash)'] },
+  { category: 'chemical', catalogKey: 'chem_ascarel', patterns: ['آسکارل', 'اسکارل', 'روغن آسکارل', 'ascarel', 'ascarel oil (pcb)', 'pcb'] },
+  { category: 'chemical', catalogKey: 'chem_hydraulic', patterns: ['روغن هیدرولیک', 'hydraulic oil', 'hydraulic oil (روغن هیدرولیک)'] },
+  { category: 'chemical', catalogKey: 'chem_lubricant', patterns: ['روغن توربین', 'روغن کمپرسور', 'روغن توربین و کمپرسور', 'lubricant', 'lubricant (روغن توربین و کمپرسور)'] },
+  { category: 'chemical', catalogKey: 'chem_epoxy', patterns: ['رنگ اپوکسی', 'epoxy color', 'epoxy', 'epoxy color (رنگ اپوکسی)'] },
+  { category: 'chemical', catalogKey: 'chem_sandblast', patterns: ['سندبلاست', 'سیلیس و سرباره', 'sand blast', 'sand blast (سیلیس و سرباره)'] },
+  { category: 'chemical', catalogKey: 'chem_urea', patterns: ['اوره', 'urea', 'urea ((nh2)2co)'] },
   // Ergonomic
-  { category: 'ergonomic', catalogKey: 'erg_niosh', patterns: ['برداشتن/حمل بار', 'برداشتن و حمل بار', 'حمل بار', 'بلند کردن بار'] },
-  { category: 'ergonomic', catalogKey: 'erg_rosa', patterns: ['کار با کامپیوتر', 'کار با رایانه', 'پوسچر نامناسب کار با رایانه', 'rosa'] },
+  { category: 'ergonomic', catalogKey: 'erg_niosh', patterns: ['برداشتن/حمل بار', 'برداشتن و حمل بار', 'حمل بار', 'بلند کردن بار', 'بلند کردن بار (wisha / niosh)'] },
+  { category: 'ergonomic', catalogKey: 'erg_rosa', patterns: ['کار با کامپیوتر', 'کار با رایانه', 'پوسچر نامناسب کار با رایانه', 'پوسچر نامناسب کار با رایانه (rosa)', 'rosa'] },
+  { category: 'ergonomic', catalogKey: 'erg_reba', patterns: ['پوسچر نامناسب تمام بدن', 'پوسچر نامناسب تمام بدن (reba)', 'reba'] },
+  { category: 'ergonomic', catalogKey: 'erg_rula', patterns: ['فشار اندام فوقانی', 'فشار اندام فوقانی (rula)', 'rula'] },
+  // Biological
+  { category: 'biological', catalogKey: 'bio_waste', patterns: ['پسماند و محیط'] },
+  { category: 'biological', catalogKey: 'bio_food_water', patterns: ['خوراکی (آب، غذا)', 'خوراکی (آب،غذا)'] },
+  { category: 'biological', catalogKey: 'bio_animals', patterns: ['موجودات زنده (حیوانات، حشرات)'] },
+  { category: 'biological', catalogKey: 'bio_cooling_water', patterns: ['آب غیرشرب (صنعتی، خنک کننده)', 'لژیونلا'] },
+  { category: 'biological', catalogKey: 'bio_human', patterns: ['ناقل انسانی'] },
+  // Psychosocial
+  { category: 'psychosocial', catalogKey: 'psy_demands', patterns: ['تقاضا', 'تقاضا (demands)'] },
+  { category: 'psychosocial', catalogKey: 'psy_control', patterns: ['کنترل', 'کنترل (control)'] },
+  { category: 'psychosocial', catalogKey: 'psy_role', patterns: ['نقش', 'نقش (role)'] },
+  { category: 'psychosocial', catalogKey: 'psy_support', patterns: ['حمایت', 'حمایت مدیریت و همکاران'] },
+  { category: 'psychosocial', catalogKey: 'psy_relationships', patterns: ['روابط', 'روابط کاری'] },
+  { category: 'psychosocial', catalogKey: 'psy_change', patterns: ['تغییر', 'مدیریت تغییر'] },
 ];
+
+const EXACT_ALIAS_LOOKUP: Map<string, string> = (() => {
+  const map = new Map<string, string>();
+  for (const item of COHRA_EXPOSURE_CATALOG) {
+    map.set(`${item.category}::${normalizeAgentAliasToken(item.name)}`, item.catalogKey);
+  }
+  for (const rule of HSE_FORM_CATALOG_ALIASES) {
+    for (const p of rule.patterns) {
+      map.set(`${rule.category}::${normalizeAgentAliasToken(p)}`, rule.catalogKey);
+    }
+  }
+  return map;
+})();
+
+function extractParentheticalPrefixTarget(norm: string): string | null {
+  const m = norm.match(/^عوامل\s+زیان\s*آور\s+(?:شیمیایی|فیزیکی|ارگونومی|بیولوژیکی|روانی)\s*\(([^()]+)\)$/);
+  return m ? normalizeAgentAliasToken(m[1]) : null;
+}
 
 export function matchAgentToCatalog(
   category: FiveHazardCategory,
   rawAgentName: string,
   harmfulAgents: HarmfulAgentItem[] = []
 ): { catalogKey?: string; isCustomAgent: boolean } {
-  const norm = normalizeCompareKey(rawAgentName);
-  if (!norm) {
+  const norm = normalizeAgentAliasToken(rawAgentName);
+  if (!norm || isGarbageOrControlAgentName(norm)) {
     return { isCustomAgent: true };
   }
 
-  // 1. Direct or exact alias match against COHRA_EXPOSURE_CATALOG
-  const directCohra = COHRA_EXPOSURE_CATALOG.find(
-    (item) =>
-      item.category === category &&
-      (normalizeCompareKey(item.name) === norm ||
-        normalizeCompareKey(item.name).includes(norm) ||
-        norm.includes(normalizeCompareKey(item.name)))
-  );
-  if (directCohra) {
-    return { catalogKey: directCohra.catalogKey, isCustomAgent: false };
+  // 1. Exact lookup against COHRA_EXPOSURE_CATALOG and strict normalized aliases (zero .includes()!)
+  const directKey = EXACT_ALIAS_LOOKUP.get(`${category}::${norm}`);
+  if (directKey) {
+    return { catalogKey: directKey, isCustomAgent: false };
   }
 
-  for (const rule of HSE_FORM_CATALOG_ALIASES) {
-    if (rule.category !== category) continue;
-    if (rule.patterns.some((p) => norm === p || norm.includes(p))) {
-      return { catalogKey: rule.catalogKey, isCustomAgent: false };
+  // 1b. Handle wrapped forms like "عوامل زیان آور شیمیایی (آمونیاک)" only when the inner token itself is an exact alias
+  const unwrapped = extractParentheticalPrefixTarget(norm);
+  if (unwrapped) {
+    const wrappedKey = EXACT_ALIAS_LOOKUP.get(`${category}::${unwrapped}`);
+    if (wrappedKey) {
+      return { catalogKey: wrappedKey, isCustomAgent: false };
     }
   }
 
-  // Special case: vibration with sub-qualifier
-  if (category === 'physical' && norm.includes('ارتعاش')) {
-    if (norm.includes('تمام بدن') || norm.includes('کل بدن') || norm.includes('wbv')) {
-      return { catalogKey: 'phy_wbv', isCustomAgent: false };
-    }
-    if (norm.includes('دست') || norm.includes('بازو') || norm.includes('hav')) {
-      return { catalogKey: 'phy_hav', isCustomAgent: false };
-    }
-  }
-
-  // 2. Match against admin harmful_agents catalog in DB (by exact name / englishName / parenthetical term)
+  // 2. Exact normalized match against admin harmful_agents table (no .includes())
   const dbMatch = harmfulAgents.find((ha) => {
     if (ha.category !== category) return false;
-    const haNorm = normalizeCompareKey(ha.name);
-    const haEnNorm = normalizeCompareKey(ha.englishName || '');
-    return (
-      haNorm === norm ||
-      (haEnNorm && haEnNorm === norm) ||
-      (norm.length >= 4 && (haNorm.includes(norm) || (haEnNorm && haEnNorm.includes(norm))))
-    );
+    const haNorm = normalizeAgentAliasToken(ha.name);
+    const haEnNorm = normalizeAgentAliasToken(ha.englishName || '');
+    return haNorm === norm || (Boolean(haEnNorm) && haEnNorm === norm);
   });
   if (dbMatch) {
-    return { isCustomAgent: false };
+    // Check if the matched harmfulAgent's canonical Persian/English name maps to a COHRA catalogKey
+    const viaName = EXACT_ALIAS_LOOKUP.get(`${category}::${normalizeAgentAliasToken(dbMatch.name)}`);
+    const viaEn = dbMatch.englishName
+      ? EXACT_ALIAS_LOOKUP.get(`${category}::${normalizeAgentAliasToken(dbMatch.englishName)}`)
+      : undefined;
+    const catalogKey = viaName || viaEn;
+    return catalogKey ? { catalogKey, isCustomAgent: false } : { isCustomAgent: false };
   }
 
   return { isCustomAgent: true };

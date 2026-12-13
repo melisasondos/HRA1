@@ -263,7 +263,7 @@ export interface ResidualRiskCalculation {
   er: number;
   hr: number;
   score: number; // 1..5 via ceil(sqrt(ER * HR))
-  levelRank: 1 | 2 | 3 | 4;
+  levelRank: 1 | 2 | 3 | 4 | 5;
   levelLabelFa: string;
   alarpWarning: boolean;
   alarpWarningMessage: string | null;
@@ -281,9 +281,17 @@ export function calculateCohraResidualRisk(erInput: number, hrInput: number): Re
 
   const rawScore = Math.ceil(Math.sqrt(erNum * hrNum));
   const score = Math.max(1, Math.min(5, rawScore));
-  const levelRank: 1 | 2 | 3 | 4 = score >= 4 ? 4 : score === 3 ? 3 : score === 2 ? 2 : 1;
+  const levelRank = score as 1 | 2 | 3 | 4 | 5;
   const levelLabelFa =
-    score >= 4 ? 'خیلی بالا' : score === 3 ? 'متوسط' : score === 2 ? 'پایین' : 'ناچیز';
+    score >= 5
+      ? 'خیلی بالا'
+      : score === 4
+      ? 'بالا'
+      : score === 3
+      ? 'متوسط'
+      : score === 2
+      ? 'پایین'
+      : 'ناچیز';
   const alarpWarning = score > 2;
   const alarpWarningMessage = alarpWarning
     ? 'بازبرآورد و بررسی ALARP: امتیاز ریسک باقی‌مانده بالاتر از ۲ است.'
@@ -510,7 +518,7 @@ export interface RiskRowForRules {
   oel: number | null;
   unitOfMeasure: string | null;
   initialScore: number | null;
-  initialLevelRank: number;
+  initialLevelRank: number | null;
   hazardCode: string | null;
   consequence: string | null;
 }
@@ -787,7 +795,7 @@ export async function evaluateRulesForRiskRowFromDb(
       oel: string | number | null;
       unit_of_measure: string | null;
       initial_score: string | number | null;
-      initial_level_rank: number;
+      initial_level_rank: number | null;
       hazard_code: string | null;
       consequence: string | null;
     }>(
@@ -841,7 +849,10 @@ export async function evaluateRulesForRiskRowFromDb(
     oel: rr.oel !== null && rr.oel !== undefined ? Number(rr.oel) : null,
     unitOfMeasure: rr.unit_of_measure,
     initialScore: rr.initial_score !== null && rr.initial_score !== undefined ? Number(rr.initial_score) : null,
-    initialLevelRank: Number(rr.initial_level_rank || 1),
+    initialLevelRank:
+      rr.initial_level_rank !== null && rr.initial_level_rank !== undefined
+        ? Number(rr.initial_level_rank)
+        : null,
     hazardCode: rr.hazard_code,
     consequence: rr.consequence,
   };

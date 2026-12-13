@@ -118,7 +118,7 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     groupTitle: 'گروه ۲ — تحلیل ریسک',
     title: 'توزیع سطح ریسک به تفکیک دسته‌ی عامل',
     whatItTells:
-      'تعداد عوامل ارزیابی‌شده در چهار تراز خیلی بالا تا ناچیز را برای پنج دسته خطرات (فیزیکی، شیمیایی، ارگونومی، بیولوژیکی و روانی) نشان می‌دهد.',
+      'تعداد عوامل ارزیابی‌شده در پنج تراز خیلی بالا تا ناچیز (و موارد ارزیابی‌نشده) را برای پنج دسته خطرات (فیزیکی، شیمیایی، ارگونومی، بیولوژیکی و روانی) نشان می‌دهد.',
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: false,
@@ -367,7 +367,8 @@ const FALLBACK_RISK_LEVELS = [
   { rank: 1, code: 'negligible', labelFa: 'ناچیز', labelEn: 'Negligible', colorHex: '#A7F3D0', sortOrder: 1 },
   { rank: 2, code: 'low', labelFa: 'پایین', labelEn: 'Low', colorHex: '#34D399', sortOrder: 2 },
   { rank: 3, code: 'moderate', labelFa: 'متوسط', labelEn: 'Moderate', colorHex: '#FBBF24', sortOrder: 3 },
-  { rank: 4, code: 'very_high', labelFa: 'خیلی بالا', labelEn: 'Very High', colorHex: '#EF4444', sortOrder: 4 },
+  { rank: 4, code: 'high', labelFa: 'بالا', labelEn: 'High', colorHex: '#F97316', sortOrder: 4 },
+  { rank: 5, code: 'very_high', labelFa: 'خیلی بالا', labelEn: 'Very High', colorHex: '#EF4444', sortOrder: 5 },
 ];
 
 export function deriveGroup1Metrics(overview: AnalyticsOverviewDto): Group1DerivedMetrics {
@@ -715,13 +716,15 @@ export function buildReportTableDataset(
       return {
         fileBaseName: 'risk-by-category',
         sheetName: 'ریسک به تفکیک دسته',
-        headers: ['دسته‌ی عامل', 'خیلی بالا', 'متوسط', 'پایین', 'ناچیز', 'مجموع'],
+        headers: ['دسته‌ی عامل', 'خیلی بالا', 'بالا', 'متوسط', 'پایین', 'ناچیز', 'ارزیابی‌نشده', 'مجموع ارزیابی‌شده'],
         rows: overview.riskByCategory.map((c) => [
           c.labelFa,
           c.veryHigh,
+          c.high ?? 0,
           c.moderate,
           c.low,
           c.negligible,
+          c.unassessed ?? 0,
           c.total,
         ]),
       };
@@ -734,24 +737,30 @@ export function buildReportTableDataset(
           'دسته‌بندی خطرات',
           'خیلی بالا (تعداد)',
           'خیلی بالا (%)',
+          'بالا (تعداد)',
+          'بالا (%)',
           'متوسط (تعداد)',
           'متوسط (%)',
           'پایین (تعداد)',
           'پایین (%)',
           'ناچیز (تعداد)',
           'ناچیز (%)',
-          'مجموع',
+          'ارزیابی‌نشده',
+          'مجموع ارزیابی‌شده',
         ],
         rows: overview.cumulativeMatrix.map((m) => [
           m.label,
           m.veryHigh,
           `${m.veryHighPct}%`,
+          m.high ?? 0,
+          `${m.highPct ?? 0}%`,
           m.moderate,
           `${m.moderatePct}%`,
           m.low,
           `${m.lowPct}%`,
           m.negligible,
           `${m.negligiblePct}%`,
+          m.unassessed ?? 0,
           m.total,
         ]),
       };

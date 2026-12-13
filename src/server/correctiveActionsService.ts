@@ -172,7 +172,7 @@ async function resolveAutoDueDateForFactorIds(params: {
 
   const rows = await executeSql<{
     initial_score: string | number | null;
-    initial_level_rank: number;
+    initial_level_rank: number | null;
     measured_value: string | number | null;
     oel: string | number | null;
   }>(
@@ -201,7 +201,10 @@ async function resolveAutoDueDateForFactorIds(params: {
 
   for (const r of rows) {
     const s = r.initial_score !== null && r.initial_score !== undefined ? Number(r.initial_score) : 0;
-    const rk = Number(r.initial_level_rank || 1);
+    const rk =
+      r.initial_level_rank !== null && r.initial_level_rank !== undefined
+        ? Number(r.initial_level_rank)
+        : 1;
     if (s > maxRiskScore) maxRiskScore = s;
     if (rk > maxRiskRank) maxRiskRank = rk;
     const mv = r.measured_value !== null && r.measured_value !== undefined ? Number(r.measured_value) : null;
@@ -390,9 +393,17 @@ export async function hydrateActionItem(id: string): Promise<CorrectiveActionIte
       er: Number(rr.er),
       hr: Number(rr.hr),
       score,
-      levelRank: (Number(rr.level_rank) || 1) as 1 | 2 | 3 | 4,
+      levelRank: (Math.min(5, Math.max(1, Number(rr.level_rank) || 1))) as 1 | 2 | 3 | 4 | 5,
       levelLabelFa:
-        score >= 4 ? 'خیلی بالا' : score === 3 ? 'متوسط' : score === 2 ? 'پایین' : 'ناچیز',
+        score >= 5
+          ? 'خیلی بالا'
+          : score === 4
+          ? 'بالا'
+          : score === 3
+          ? 'متوسط'
+          : score === 2
+          ? 'پایین'
+          : 'ناچیز',
       alarpWarning,
       alarpWarningMessage: alarpWarning
         ? 'بازبرآورد و بررسی ALARP: امتیاز ریسک باقی‌مانده بالاتر از ۲ است.'
@@ -1358,7 +1369,7 @@ export async function listRiskRowsForLinking(params: {
     initialEr: number | null;
     initialHr: number | null;
     initialScore: number | null;
-    initialLevelRank: number;
+    initialLevelRank: number | null;
     initialLevelFa: string;
     measuredValue: number | null;
     oel: number | null;
@@ -1394,7 +1405,7 @@ export async function listRiskRowsForLinking(params: {
       initial_er: number | null;
       initial_hr: number | null;
       initial_score: string | number | null;
-      initial_level_rank: number;
+      initial_level_rank: number | null;
       initial_level_fa: string;
       measured_value: string | number | null;
       oel: string | number | null;
@@ -1407,7 +1418,7 @@ export async function listRiskRowsForLinking(params: {
         initial_level_fa, measured_value, oel, unit_of_measure
       FROM vw_fact_risk
       ${whereSql}
-      ORDER BY initial_level_rank DESC, COALESCE(initial_score, initial_level_rank) DESC, factor_result_id DESC
+      ORDER BY initial_level_rank DESC NULLS LAST, COALESCE(initial_score, initial_level_rank, 0) DESC, factor_result_id DESC
       LIMIT $${limitIdx};
       `,
       sqlParams
@@ -1437,8 +1448,11 @@ export async function listRiskRowsForLinking(params: {
       initialEr: r.initial_er !== null ? Number(r.initial_er) : null,
       initialHr: r.initial_hr !== null ? Number(r.initial_hr) : null,
       initialScore: r.initial_score !== null ? Number(r.initial_score) : null,
-      initialLevelRank: Number(r.initial_level_rank),
-      initialLevelFa: r.initial_level_fa,
+      initialLevelRank:
+        r.initial_level_rank !== null && r.initial_level_rank !== undefined
+          ? Number(r.initial_level_rank)
+          : null,
+      initialLevelFa: r.initial_level_fa || 'ارزیابی‌نشده',
       measuredValue: r.measured_value !== null ? Number(r.measured_value) : null,
       oel: r.oel !== null ? Number(r.oel) : null,
       unitOfMeasure: r.unit_of_measure,

@@ -473,10 +473,10 @@ test('Incremental SQL migrations are repeatable (idempotent) and support control
   const factorRes = await executeSql<{ id: number }>(`
     INSERT INTO risk_factor_results (
       assessment_id, category, factor_key, factor_name,
-      measured_value, oel, unit_of_measure, initial_er, initial_hr, initial_score, initial_level_rank
+      measured_value, oel, unit_of_measure, initial_er, initial_hr, initial_score, initial_level_rank, level_source
     ) VALUES (
       ${assessmentId}, 'chemical', 'chem_benzene', 'بنزن',
-      2.5, 0.5, 'ppm', 4, 4, 4, 4
+      2.5, 0.5, 'ppm', 4, 4, 4, 4, 'measured'
     ) RETURNING id;
   `);
   const factorResultId = Number(factorRes[0].id);
@@ -583,12 +583,12 @@ test('Incremental SQL migrations are repeatable (idempotent) and support control
     INSERT INTO risk_factor_results (
       assessment_id, category, factor_key, factor_name,
       measured_value, measured_text, oel, unit_of_measure,
-      initial_er, initial_hr, initial_score, initial_level_rank
+      initial_er, initial_hr, initial_score, initial_level_rank, level_source
     ) VALUES
-      (${a1}, 'physical', 'phys_noise', 'صدا', 94, '94 dBA', 85, 'dBA', 4, 4, 4, 4),
-      (${a2}, 'physical', 'phys_noise', 'صدا', 88, '88 dBA', 85, 'dBA', 4, 4, 4, 4),
-      (${a1}, 'chemical', 'chem_toluene', 'تولوئن', 18, '18 ppm', 20, 'ppm', 3, 3, 3, 3),
-      (${a2}, 'ergonomic', 'erg_posture', 'پوسچر نامناسب', 2, '2', 1, 'score', 2, 2, 2, 2)
+      (${a1}, 'physical', 'phys_noise', 'صدا', 94, '94 dBA', 85, 'dBA', 4, 4, 4, 4, 'measured'),
+      (${a2}, 'physical', 'phys_noise', 'صدا', 88, '88 dBA', 85, 'dBA', 4, 4, 4, 4, 'measured'),
+      (${a1}, 'chemical', 'chem_toluene', 'تولوئن', 18, '18 ppm', 20, 'ppm', 3, 3, 3, 3, 'measured'),
+      (${a2}, 'ergonomic', 'erg_posture', 'پوسچر نامناسب', 2, '2', 1, 'score', 2, 2, 2, 2, 'measured')
     RETURNING id, factor_name;
   `);
   const noiseIds = frRows.filter((r) => r.factor_name === 'صدا').map((r) => Number(r.id));

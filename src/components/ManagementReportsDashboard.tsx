@@ -92,8 +92,9 @@ const CATEGORY_OPTIONS: ReadonlyArray<{ value: FiveHazardCategory; label: string
   { value: 'psychosocial', label: 'استرس شغلی و روانی' },
 ];
 
-const RISK_RANK_OPTIONS: ReadonlyArray<{ value: '4' | '3' | '2' | '1'; label: string }> = [
-  { value: '4', label: '۴ — خیلی بالا' },
+const RISK_RANK_OPTIONS: ReadonlyArray<{ value: '5' | '4' | '3' | '2' | '1'; label: string }> = [
+  { value: '5', label: '۵ — خیلی بالا' },
+  { value: '4', label: '۴ — بالا' },
   { value: '3', label: '۳ — متوسط' },
   { value: '2', label: '۲ — پایین' },
   { value: '1', label: '۱ — ناچیز' },
@@ -1192,10 +1193,12 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                               <tr className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
                                 <th className="py-2 px-3 text-right">ماتریس تجمیعی این شغل</th>
                                 <th className="py-2 px-2 text-red-700 dark:text-red-400">خیلی بالا</th>
+                                <th className="py-2 px-2 text-orange-700 dark:text-orange-400">بالا</th>
                                 <th className="py-2 px-2 text-amber-700 dark:text-amber-400">متوسط</th>
                                 <th className="py-2 px-2 text-emerald-700 dark:text-emerald-400">پایین</th>
                                 <th className="py-2 px-2 text-emerald-600 dark:text-emerald-300">ناچیز</th>
-                                <th className="py-2 px-2">مجموع</th>
+                                <th className="py-2 px-2 text-slate-500 dark:text-slate-400">ارزیابی‌نشده</th>
+                                <th className="py-2 px-2">مجموع ارزیابی‌شده</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1213,6 +1216,9 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                                     {formatFaNumber(row.veryHigh)} ({toFaDigits(row.veryHighPct)}%)
                                   </td>
                                   <td className="py-2 px-2 font-mono">
+                                    {formatFaNumber(row.high ?? 0)} ({toFaDigits(row.highPct ?? 0)}%)
+                                  </td>
+                                  <td className="py-2 px-2 font-mono">
                                     {formatFaNumber(row.moderate)} ({toFaDigits(row.moderatePct)}%)
                                   </td>
                                   <td className="py-2 px-2 font-mono">
@@ -1220,6 +1226,9 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                                   </td>
                                   <td className="py-2 px-2 font-mono">
                                     {formatFaNumber(row.negligible)} ({toFaDigits(row.negligiblePct)}%)
+                                  </td>
+                                  <td className="py-2 px-2 font-mono text-slate-500 dark:text-slate-400">
+                                    {formatFaNumber(row.unassessed ?? 0)}
                                   </td>
                                   <td className="py-2 px-2 font-mono font-bold">
                                     {formatFaNumber(row.total)}
@@ -1295,9 +1304,16 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                                         f.initialLevelRank
                                       )}`}
                                     >
-                                      {f.initialLevelFa}
-                                      {f.initialScore !== null ? ` (${toFaDigits(f.initialScore)})` : ''}
+                                      {f.initialLevelRank === null ? 'ارزیابی‌نشده' : f.initialLevelFa}
+                                      {f.initialLevelRank !== null && f.initialScore !== null
+                                        ? ` (${toFaDigits(f.initialScore)})`
+                                        : ''}
                                     </span>
+                                    {f.levelBasis && (
+                                      <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                        {toFaDigits(f.levelBasis)}
+                                      </div>
+                                    )}
                                   </td>
                                   <td className="py-2 px-2.5">
                                     {f.residualLevelFa ? (
@@ -1888,7 +1904,7 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                             onChange={(e) =>
                               setFilters((prev) => ({
                                 ...prev,
-                                riskRank: (e.target.value as '1' | '2' | '3' | '4') || undefined,
+                                riskRank: (e.target.value as AnalyticsFilterState['riskRank']) || undefined,
                               }))
                             }
                             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-teal-600"

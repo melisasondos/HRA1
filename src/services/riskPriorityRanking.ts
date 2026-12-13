@@ -3,7 +3,7 @@ export const TOP_PRIORITY_SORT_LABEL_FA =
 
 export interface PrioritySortableRiskRow {
   factorResultId: number;
-  initialLevelRank: number;
+  initialLevelRank: number | null;
   initialScore: number | null;
   workerCount: number;
   measuredValue: number | null;
@@ -12,20 +12,22 @@ export interface PrioritySortableRiskRow {
 }
 
 /**
- * Computes effective risk priority metric so COHRA levels (1..5, where rank 4 covers R=4 and R=5)
+ * Computes effective risk priority metric so COHRA levels (1..5)
  * are strictly ordered before worker count and OEL ratio.
+ * Unassessed rows (null) sort after assessed rows.
  */
 export function computeEffectiveRiskPriorityValue(row: {
-  initialLevelRank: number;
+  initialLevelRank: number | null;
   initialScore: number | null;
 }): number {
+  if (row.initialLevelRank === null || row.initialLevelRank === undefined) {
+    return 0;
+  }
   const rank = Number(row.initialLevelRank) || 1;
   const score =
     row.initialScore !== null && row.initialScore !== undefined && Number.isFinite(Number(row.initialScore))
       ? Number(row.initialScore)
       : rank;
-  // Rank 4 includes COHRA scores 4 and 5; normalize score <= 5 within rank to avoid
-  // raw stress count scores outranking higher-severity rank 4 rows.
   const boundedScore = Math.min(5, Math.max(1, score));
   return rank * 10 + boundedScore;
 }
@@ -81,8 +83,8 @@ export function compareTopPriorityRiskRows(
 export function getTopPrioritySqlOrderClause(alias = 'fr'): string {
   const p = alias ? `${alias}.` : '';
   return `
-    ${p}initial_level_rank DESC,
-    COALESCE(LEAST(${p}initial_score, 5), ${p}initial_level_rank::numeric) DESC,
+    ${p}initial_level_rank DESC NULLS LAST,
+    COALESCE(LEAST(${p}initial_score, 5), ${p}initial_level_rank::numeric, 0) DESC,
     COALESCE(${p}worker_count, 0) DESC,
     CASE
       WHEN ${p}oel IS NOT NULL AND ${p}oel > 0 AND ${p}measured_value IS NOT NULL

@@ -159,6 +159,19 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
         )}
       </div>
 
+      {summary?.levelSourceWarning?.show && summary.levelSourceWarning.message && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl bg-[#FEF9E7] border border-[#E9A23B]/40 px-3.5 py-2 text-xs text-slate-800"
+        >
+          <AlertTriangle
+            className="w-4 h-4 text-[#E9A23B] shrink-0"
+            aria-hidden="true"
+          />
+          <span>{summary.levelSourceWarning.message}</span>
+        </div>
+      )}
+
       {summaryError && (
         <div className="bg-white border border-[#D1495B]/40 rounded-2xl px-4 py-3 text-xs text-[#D1495B] flex items-center justify-between gap-3">
           <span>{summaryError}</span>
@@ -226,7 +239,7 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
                           )}٪)`}
                           className="h-full flex items-center justify-center text-[11px] font-black text-white tabular-nums transition-all overflow-hidden px-1"
                         >
-                          {seg.percent >= 8 ? `${toFaDigits(seg.percent)}٪` : ''}
+                          {seg.percent >= 6 ? `${toFaDigits(seg.percent)}٪` : ''}
                         </div>
                       ))
                   ) : (
@@ -237,7 +250,7 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
                 </div>
 
                 {/* Legend */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
                   {(summary?.portfolio.levels || []).map((seg) => {
                     const isZero = seg.count === 0;
                     return (
@@ -508,14 +521,14 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
 
           {/* Row 3: Two Pure SVG/CSS Horizontal Bar Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Left/First: سهم ریسک‌های نیازمند توجه به تفکیک مجتمع */}
+            {/* Left/First: سهم ریسک‌های سطح ۴ و ۵ از کل ریسک هر مجتمع */}
             <section className="bg-white border border-[#E3E8EE] rounded-2xl p-5 space-y-4">
               <div className="space-y-1">
                 <h2 className="text-sm font-black text-slate-900">
-                  سهم ریسک‌های نیازمند توجه به تفکیک مجتمع
+                  سهم ریسک‌های سطح ۴ و ۵ از کل ریسک هر مجتمع
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  درصد ریسک‌های غیرقابل قبول (اهمیت کم و بالاتر) از کل ریسک‌های همان مجتمع
+                  درصد و تعداد ریسک‌های سطح ۴ و ۵ از کل ریسک‌های ثبت‌شده در هر مجتمع (به ترتیب نزولی)
                 </p>
               </div>
 

@@ -76,6 +76,13 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
               isAnimationActive={!disableAnimation}
             />
             <Bar
+              dataKey="high"
+              stackId="a"
+              name="بالا"
+              fill={RISK_LEVEL_COLORS.high}
+              isAnimationActive={!disableAnimation}
+            />
+            <Bar
               dataKey="moderate"
               stackId="a"
               name="متوسط"
@@ -111,8 +118,11 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
               <th className="py-2 px-3 text-right" rowSpan={2}>
                 دسته‌بندی خطرات
               </th>
-              <th className="py-1.5 px-2 bg-red-500 text-white" colSpan={2}>
+              <th className="py-1.5 px-2 bg-red-600 text-white" colSpan={2}>
                 خیلی بالا
+              </th>
+              <th className="py-1.5 px-2 bg-orange-500 text-white" colSpan={2}>
+                بالا
               </th>
               <th className="py-1.5 px-2 bg-amber-400 text-slate-900" colSpan={2}>
                 متوسط
@@ -123,13 +133,18 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
               <th className="py-1.5 px-2 bg-emerald-200 text-slate-900" colSpan={2}>
                 ناچیز
               </th>
+              <th className="py-1.5 px-2 bg-slate-100 dark:bg-slate-700/70 text-slate-700 dark:text-slate-200" rowSpan={2}>
+                ارزیابی‌نشده
+              </th>
               <th className="py-1.5 px-2 bg-slate-200 dark:bg-slate-700" colSpan={2}>
-                مجموع
+                مجموع ارزیابی‌شده
               </th>
             </tr>
             <tr className="bg-slate-50 dark:bg-slate-800/80 text-[10px] font-bold border-b border-slate-200 dark:border-slate-700">
               <th className="py-1 px-1.5 text-red-700 dark:text-red-300">تعداد</th>
               <th className="py-1 px-1.5 text-red-700 dark:text-red-300">درصد</th>
+              <th className="py-1 px-1.5 text-orange-700 dark:text-orange-300">تعداد</th>
+              <th className="py-1 px-1.5 text-orange-700 dark:text-orange-300">درصد</th>
               <th className="py-1 px-1.5 text-amber-800 dark:text-amber-300">تعداد</th>
               <th className="py-1 px-1.5 text-amber-800 dark:text-amber-300">درصد</th>
               <th className="py-1 px-1.5 text-emerald-800 dark:text-emerald-300">تعداد</th>
@@ -160,6 +175,10 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
                   {formatFaNumber(row.veryHigh)}
                 </td>
                 <td className="py-2 px-1.5 font-mono">{toFaDigits(row.veryHighPct)}٪</td>
+                <td className="py-2 px-1.5 font-mono font-bold text-orange-600 dark:text-orange-400">
+                  {formatFaNumber(row.high ?? 0)}
+                </td>
+                <td className="py-2 px-1.5 font-mono">{toFaDigits(row.highPct ?? 0)}٪</td>
                 <td className="py-2 px-1.5 font-mono font-bold text-amber-600 dark:text-amber-400">
                   {formatFaNumber(row.moderate)}
                 </td>
@@ -172,6 +191,9 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
                   {formatFaNumber(row.negligible)}
                 </td>
                 <td className="py-2 px-1.5 font-mono">{toFaDigits(row.negligiblePct)}٪</td>
+                <td className="py-2 px-1.5 font-mono text-slate-500 dark:text-slate-400">
+                  {formatFaNumber(row.unassessed ?? 0)}
+                </td>
                 <td className="py-2 px-1.5 font-mono font-black bg-slate-50 dark:bg-slate-800/60">
                   {formatFaNumber(row.total)}
                 </td>
@@ -333,7 +355,7 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
                   <th className="py-2 px-3">مجتمع</th>
                   <th className="py-2 px-3">پوشش</th>
                   <th className="py-2 px-3">نفرات</th>
-                  <th className="py-2 px-3">خیلی بالا</th>
+                  <th className="py-2 px-3" title="مجموع ریسک‌های رتبه ۴ (بالا) و ۵ (خیلی بالا)">بالا / خیلی بالا</th>
                   <th className="py-2 px-3">شاخص وزندار</th>
                 </tr>
               </thead>
@@ -384,7 +406,7 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
                   <th className="py-2 px-3">واحد / مجتمع</th>
                   <th className="py-2 px-3">وضعیت</th>
                   <th className="py-2 px-3">نفرات</th>
-                  <th className="py-2 px-3">خیلی بالا</th>
+                  <th className="py-2 px-3" title="مجموع ریسک‌های رتبه ۴ (بالا) و ۵ (خیلی بالا)">بالا / خیلی بالا</th>
                   <th className="py-2 px-3">شاخص وزندار</th>
                 </tr>
               </thead>
@@ -456,7 +478,7 @@ export const RiskAnalysisChartsPanel: React.FC<RiskAnalysisChartsPanelProps> = (
             <th className="py-2 px-3">شغل / واحد</th>
             <th className="py-2 px-3">نفرات</th>
             <th className="py-2 px-3">دسته غالب</th>
-            <th className="py-2 px-3">خیلی بالا</th>
+            <th className="py-2 px-3" title="مجموع ریسک‌های رتبه ۴ (بالا) و ۵ (خیلی بالا)">بالا / خیلی بالا</th>
             <th className="py-2 px-3">اولیه ← باقیمانده</th>
             <th className="py-2 px-3">تاریخ</th>
           </tr>

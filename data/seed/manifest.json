@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "createdAt": "2026-12-12T03:44:06.422Z",
+  "createdAt": "2026-12-13T08:54:03.765Z",
   "totalTables": 37,
-  "totalRows": 20043,
-  "totalCompressedBytes": 1329452,
-  "totalUncompressedBytes": 18754968,
+  "totalRows": 20055,
+  "totalCompressedBytes": 1381279,
+  "totalUncompressedBytes": 19820508,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4557,
+      "compressedBytes": 4558,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8977,
+      "compressedBytes": 8979,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -639,7 +639,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3343,
+      "compressedBytes": 3344,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -893,9 +893,9 @@
     {
       "table": "risk_levels",
       "file": "risk_levels.json.gz",
-      "rowCount": 4,
-      "compressedBytes": 248,
-      "uncompressedBytes": 452,
+      "rowCount": 5,
+      "compressedBytes": 264,
+      "uncompressedBytes": 554,
       "columns": [
         {
           "columnName": "rank",
@@ -1234,8 +1234,8 @@
       "table": "exposure_activity_exposures",
       "file": "exposure_activity_exposures.json.gz",
       "rowCount": 6347,
-      "compressedBytes": 209276,
-      "uncompressedBytes": 6045115,
+      "compressedBytes": 209160,
+      "uncompressedBytes": 6045153,
       "columns": [
         {
           "columnName": "id",
@@ -1354,7 +1354,7 @@
       "table": "risk_assessments",
       "file": "risk_assessments.json.gz",
       "rowCount": 627,
-      "compressedBytes": 37270,
+      "compressedBytes": 37223,
       "uncompressedBytes": 542656,
       "columns": [
         {
@@ -1445,9 +1445,9 @@
     {
       "table": "risk_factor_results",
       "file": "risk_factor_results.json.gz",
-      "rowCount": 6029,
-      "compressedBytes": 112499,
-      "uncompressedBytes": 4589266,
+      "rowCount": 6040,
+      "compressedBytes": 164462,
+      "uncompressedBytes": 5654666,
       "columns": [
         {
           "columnName": "id",
@@ -1568,6 +1568,31 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "level_source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "level_basis",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "initial_er_default",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "initial_hr_default",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "initial_score_default",
+          "udtName": "numeric",
+          "dataType": "numeric"
         }
       ],
       "serialColumns": [
@@ -2138,7 +2163,7 @@
       "table": "control_action_library",
       "file": "control_action_library.json.gz",
       "rowCount": 201,
-      "compressedBytes": 14684,
+      "compressedBytes": 14691,
       "uncompressedBytes": 137660,
       "columns": [
         {
@@ -2148,6 +2173,11 @@
         },
         {
           "columnName": "category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "agent_key",
           "udtName": "text",
           "dataType": "text"
         },
@@ -2235,11 +2265,6 @@
           "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "agent_key",
-          "udtName": "text",
-          "dataType": "text"
         }
       ],
       "serialColumns": [

@@ -213,8 +213,10 @@ export function computeExpectedResidualCohra(params: {
   );
 
   const predictedResidualLevelFa =
-    predictedResidualScore >= 4
+    predictedResidualScore >= 5
       ? 'خیلی بالا'
+      : predictedResidualScore === 4
+      ? 'بالا'
       : predictedResidualScore === 3
       ? 'متوسط'
       : predictedResidualScore === 2
@@ -414,7 +416,7 @@ export function rankActions(
 
 export interface PriorityRiskRowForMcdm {
   factorResultId: number;
-  initialLevelRank: number;
+  initialLevelRank: number | null;
   initialScore: number | null;
   workerCount: number;
   measuredValue: number | null;

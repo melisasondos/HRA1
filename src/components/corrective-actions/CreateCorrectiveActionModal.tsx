@@ -201,14 +201,17 @@ function formatJobUnitLabel(jobTitle: string, unitName?: string | null): string 
 }
 
 function getRiskLevelFa(score: number): string {
-  if (score >= 4) return 'خیلی بالا';
+  if (score >= 5) return 'خیلی بالا';
+  if (score === 4) return 'بالا';
   if (score === 3) return 'متوسط';
   if (score === 2) return 'پایین';
   return 'ناچیز';
 }
 
-function getRiskBadgeTone(score: number): string {
-  if (score >= 4) return 'text-rose-800 bg-rose-50 border-rose-200';
+function getRiskBadgeTone(score: number | null): string {
+  if (score === null) return 'text-slate-700 bg-slate-100 border-slate-300';
+  if (score >= 5) return 'text-red-900 bg-red-50 border-red-300';
+  if (score === 4) return 'text-orange-900 bg-orange-50 border-orange-300';
   if (score === 3) return 'text-amber-800 bg-amber-50 border-amber-200';
   return 'text-emerald-800 bg-emerald-50 border-emerald-200';
 }
@@ -1312,7 +1315,9 @@ export const CreateCorrectiveActionModal: React.FC<CreateCorrectiveActionModalPr
                     {'، '}
                     بالاترین سطح{' '}
                     <strong className="font-mono">
-                      R={highestInitialDims.initialScore.toLocaleString('fa-IR')}
+                      {highestRiskRow && highestRiskRow.initialLevelRank === null && highestRiskRow.initialScore === null
+                        ? 'R=نامشخص (ارزیابی‌نشده)'
+                        : `R=${highestInitialDims.initialScore.toLocaleString('fa-IR')}`}
                     </strong>
                     {isLoadingRows ? ' (در حال دریافت...)' : ''}
                   </p>
@@ -1584,10 +1589,12 @@ export const CreateCorrectiveActionModal: React.FC<CreateCorrectiveActionModalPr
                                     </span>
                                     <span
                                       className={`px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 tabular-nums ${getRiskBadgeTone(
-                                        rVal
+                                        rr.initialLevelRank === null && rr.initialScore === null ? null : rVal
                                       )}`}
                                     >
-                                      R={rVal.toLocaleString('fa-IR')} ({rr.initialLevelFa})
+                                      {rr.initialLevelRank === null && rr.initialScore === null
+                                        ? `R=— (${rr.initialLevelFa || 'ارزیابی‌نشده'})`
+                                        : `R=${rVal.toLocaleString('fa-IR')} (${rr.initialLevelFa})`}
                                     </span>
                                   </label>
                                 );

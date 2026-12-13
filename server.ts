@@ -105,6 +105,7 @@ import {
   type BiDatasetKey,
 } from './src/server/biService.ts';
 import { clearDemoSeed, runDemoSeed } from './src/db/demoSeed.ts';
+import { recalculateAllCohraRisksAndCollectDiagnostics } from './src/server/cohraRecalculateService.ts';
 import {
   HsePdfValidationError,
   commitHsePdfBatch,
@@ -2437,6 +2438,9 @@ async function startServer() {
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else if (parsed.action === 'clear') {
             const result = await clearDemoSeed();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'recalculate_cohra') {
+            const result = await recalculateAllCohraRisksAndCollectDiagnostics();
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else {
             socket.end(JSON.stringify({ ok: false, error: 'Unsupported action' }) + '\n');

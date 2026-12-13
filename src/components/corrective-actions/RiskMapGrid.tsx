@@ -172,7 +172,7 @@ export const RiskMapGrid: React.FC<RiskMapGridProps> = ({
               {CATEGORY_COLUMNS.map((cat) => (
                 <div key={cat.key}>{cat.labelFa}</div>
               ))}
-              <div>جمع «بالا»</div>
+              <div>بالا / خیلی بالا</div>
             </div>
 
             {/* Complex Rows & Collapsible Unit Rows */}

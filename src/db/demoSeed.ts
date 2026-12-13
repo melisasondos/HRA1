@@ -205,6 +205,7 @@ export interface DemoSeedSummary {
   seededCorrectiveActions: number;
   riskDistribution: {
     veryHigh: number;
+    high?: number;
     moderate: number;
     low: number;
     negligible: number;
@@ -222,16 +223,18 @@ export interface ClearDemoSummary {
   remainingRealCorrectiveActions: number;
 }
 
-function rollTargetRank(rng: () => number, versionBias: 'v1' | 'v2' | 'single'): 1 | 2 | 3 | 4 {
+function rollTargetRank(rng: () => number, versionBias: 'v1' | 'v2' | 'single'): 1 | 2 | 3 | 4 | 5 {
   const r = rng();
   if (versionBias === 'v1') {
-    if (r < 0.22) return 4;
-    if (r < 0.55) return 3;
+    if (r < 0.08) return 5;
+    if (r < 0.24) return 4;
+    if (r < 0.57) return 3;
     if (r < 0.86) return 2;
     return 1;
   }
-  if (r < 0.15) return 4;
-  if (r < 0.43) return 3;
+  if (r < 0.05) return 5;
+  if (r < 0.17) return 4;
+  if (r < 0.45) return 3;
   if (r < 0.80) return 2;
   return 1;
 }
@@ -245,17 +248,25 @@ function formatNumMetric(value: number): string {
 
 function buildFactorValuesForTarget(
   item: CohraCatalogItem,
-  targetRank: 1 | 2 | 3 | 4,
+  targetRank: 1 | 2 | 3 | 4 | 5,
   rng: () => number,
   isVersionOne: boolean
 ): CohraWorksheetRowValues {
-  const base: CohraWorksheetRowValues = { ...item.defaults };
+  const base: CohraWorksheetRowValues = {
+    ...item.defaults,
+    isManualAssessment: true,
+    levelSource: 'imported',
+    levelBasis: 'داده نمونه (Demo Seed)',
+  };
 
   if (item.category === 'physical' || item.category === 'ergonomic') {
     let initialER = 2;
     let initialHR = 2;
-    if (targetRank === 4) {
-      initialHR = rng() < 0.35 ? 5 : 4;
+    if (targetRank === 5) {
+      initialHR = 5;
+      initialER = rng() < 0.5 ? 5 : 4;
+    } else if (targetRank === 4) {
+      initialHR = 4;
       initialER = rng() < 0.5 ? 4 : 3;
     } else if (targetRank === 3) {
       initialHR = 3;
@@ -288,13 +299,11 @@ function buildFactorValuesForTarget(
     if (item.category === 'physical' && Number.isFinite(oelNum) && oelNum > 0) {
       let measuredVal: number;
       if (item.catalogKey === 'phy_lighting') {
-        // Illumination minimum standard: keep below oel only cleanly or around standard
         measuredVal =
-          targetRank === 4 ? oelNum * 0.55 : targetRank === 3 ? oelNum * 0.78 : oelNum * 0.95;
-      } else if (targetRank === 4 && rng() < 0.45) {
-        // Authentic OEL exceedance
-        measuredVal = oelNum * (1.06 + rng() * 0.28);
-      } else if (targetRank === 4) {
+          targetRank >= 4 ? oelNum * 0.55 : targetRank === 3 ? oelNum * 0.78 : oelNum * 0.95;
+      } else if (targetRank >= 4 && rng() < 0.55) {
+        measuredVal = oelNum * (targetRank === 5 ? 1.35 + rng() * 0.4 : 1.06 + rng() * 0.28);
+      } else if (targetRank >= 4) {
         measuredVal = oelNum * (0.9 + rng() * 0.08);
       } else if (targetRank === 3) {
         measuredVal = oelNum * (0.65 + rng() * 0.25);
@@ -306,16 +315,16 @@ function buildFactorValuesForTarget(
       base.measuredExposure = formatNumMetric(measuredVal);
     } else if (item.category === 'ergonomic') {
       if (item.catalogKey === 'erg_niosh') {
-        const li = targetRank === 4 ? 1.55 : targetRank === 3 ? 1.15 : targetRank === 2 ? 0.82 : 0.48;
+        const li = targetRank >= 4 ? 1.55 : targetRank === 3 ? 1.15 : targetRank === 2 ? 0.82 : 0.48;
         base.measuredExposure = `LI = ${li.toFixed(2)}`;
       } else if (item.catalogKey === 'erg_reba') {
-        const sc = targetRank === 4 ? 9 : targetRank === 3 ? 6 : targetRank === 2 ? 3 : 2;
+        const sc = targetRank >= 4 ? 9 : targetRank === 3 ? 6 : targetRank === 2 ? 3 : 2;
         base.measuredExposure = `REBA = ${sc}`;
       } else if (item.catalogKey === 'erg_rosa') {
-        const sc = targetRank === 4 ? 7 : targetRank === 3 ? 5 : targetRank === 2 ? 3 : 2;
+        const sc = targetRank >= 4 ? 7 : targetRank === 3 ? 5 : targetRank === 2 ? 3 : 2;
         base.measuredExposure = `ROSA = ${sc}`;
       } else {
-        const sc = targetRank === 4 ? 6 : targetRank === 3 ? 4 : targetRank === 2 ? 2 : 1;
+        const sc = targetRank >= 4 ? 6 : targetRank === 3 ? 4 : targetRank === 2 ? 2 : 1;
         base.measuredExposure = `RULA = ${sc}`;
       }
     }
@@ -334,8 +343,11 @@ function buildFactorValuesForTarget(
   if (item.category === 'chemical') {
     let hr = 2;
     let er = 2;
-    if (targetRank === 4) {
-      hr = rng() < 0.4 ? 5 : 4;
+    if (targetRank === 5) {
+      hr = 5;
+      er = rng() < 0.55 ? 5 : 4;
+    } else if (targetRank === 4) {
+      hr = 4;
       er = rng() < 0.55 ? 4 : 3;
     } else if (targetRank === 3) {
       hr = 3;
@@ -361,9 +373,9 @@ function buildFactorValuesForTarget(
       base.oelTwa = formatNumMetric(ref.oel);
       base.alTwa = formatNumMetric(ref.al);
       let measured: number;
-      if (targetRank === 4 && rng() < 0.4) {
-        measured = ref.oel * (1.12 + rng() * 0.45);
-      } else if (targetRank === 4) {
+      if (targetRank >= 4 && rng() < 0.5) {
+        measured = ref.oel * (targetRank === 5 ? 1.4 + rng() * 0.5 : 1.12 + rng() * 0.3);
+      } else if (targetRank >= 4) {
         measured = ref.oel * (0.82 + rng() * 0.16);
       } else if (targetRank === 3) {
         measured = ref.oel * (0.5 + rng() * 0.3);
@@ -387,7 +399,10 @@ function buildFactorValuesForTarget(
   if (item.category === 'biological') {
     let sev = 2;
     let prob = 2;
-    if (targetRank === 4) {
+    if (targetRank === 5) {
+      sev = 5;
+      prob = 5;
+    } else if (targetRank === 4) {
       sev = 4;
       prob = rng() < 0.5 ? 4 : 3;
     } else if (targetRank === 3) {
@@ -714,7 +729,7 @@ export async function runDemoSeed(): Promise<DemoSeedSummary> {
   let minFactorsPerJob = Number.POSITIVE_INFINITY;
   let maxFactorsPerJob = 0;
 
-  const riskDist = { veryHigh: 0, moderate: 0, low: 0, negligible: 0 };
+  const riskDist = { veryHigh: 0, high: 0, moderate: 0, low: 0, negligible: 0 };
 
   // Predefined complexity profile spread across [8 .. 42] factors
   const factorCountBands: number[] = [];
@@ -814,12 +829,13 @@ export async function runDemoSeed(): Promise<DemoSeedSummary> {
     const latestRowsByKey: Record<string, CohraWorksheetRowValues> = {};
     selectedFactors.forEach((factor, fIdx) => {
       const baseRank = targetRanks[fIdx];
-      const latestRank: 1 | 2 | 3 | 4 =
+      const latestRank: 1 | 2 | 3 | 4 | 5 =
         hasTwoVersions && baseRank >= 3 && rng() < 0.35
-          ? ((baseRank - 1) as 1 | 2 | 3 | 4)
+          ? ((baseRank - 1) as 1 | 2 | 3 | 4 | 5)
           : baseRank;
 
-      if (latestRank === 4) riskDist.veryHigh += 1;
+      if (latestRank === 5) riskDist.veryHigh += 1;
+      else if (latestRank === 4) riskDist.high += 1;
       else if (latestRank === 3) riskDist.moderate += 1;
       else if (latestRank === 2) riskDist.low += 1;
       else riskDist.negligible += 1;

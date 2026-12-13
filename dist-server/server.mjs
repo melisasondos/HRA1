@@ -46648,9 +46648,9 @@ var init_schema2 = __esm({
     );
     riskLevels = pgTable("risk_levels", {
       rank: integer("rank").primaryKey(),
-      // 4=خیلی بالا, 3=متوسط, 2=پایین, 1=ناچیز
+      // 5=خیلی بالا, 4=بالا, 3=متوسط, 2=پایین, 1=ناچیز
       code: text("code").notNull().unique(),
-      // very_high | moderate | low | negligible
+      // very_high | high | moderate | low | negligible
       labelFa: text("label_fa").notNull(),
       labelEn: text("label_en").notNull(),
       colorHex: text("color_hex").notNull(),
@@ -46699,7 +46699,12 @@ var init_schema2 = __esm({
         initialEr: integer("initial_er"),
         initialHr: integer("initial_hr"),
         initialScore: numeric("initial_score", { precision: 10, scale: 2 }),
-        initialLevelRank: integer("initial_level_rank").notNull().references(() => riskLevels.rank),
+        initialLevelRank: integer("initial_level_rank").references(() => riskLevels.rank),
+        levelSource: text("level_source").notNull().default("catalog_default"),
+        levelBasis: text("level_basis"),
+        initialErDefault: integer("initial_er_default"),
+        initialHrDefault: integer("initial_hr_default"),
+        initialScoreDefault: numeric("initial_score_default", { precision: 10, scale: 2 }),
         residualEr: integer("residual_er"),
         residualHr: integer("residual_hr"),
         residualScore: numeric("residual_score", { precision: 10, scale: 2 }),
@@ -47262,15 +47267,16 @@ var init_db2 = __esm({
 
 // src/db/cohraExposureCatalog.ts
 function scoreToRiskLevel(score) {
-  if (score >= 4) return "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627";
-  if (score === 3) return "\u0645\u062A\u0648\u0633\u0637";
-  if (score === 2) return "\u067E\u0627\u06CC\u06CC\u0646";
+  if (score >= 5) return "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627";
+  if (score >= 4) return "\u0628\u0627\u0644\u0627";
+  if (score >= 3) return "\u0645\u062A\u0648\u0633\u0637";
+  if (score >= 2) return "\u067E\u0627\u06CC\u06CC\u0646";
   return "\u0646\u0627\u0686\u06CC\u0632";
 }
 function calcCohraRiskScoreAndLevel(er, hr2) {
   const safeEr = Math.max(1, Math.min(5, Number(er) || 1));
   const safeHr = Math.max(1, Math.min(5, Number(hr2) || 1));
-  const score = safeHr >= 5 ? 5 : Math.max(safeEr, safeHr);
+  const score = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(safeEr * safeHr))));
   return { score, level: scoreToRiskLevel(score) };
 }
 function calcBiologicalRiskScoreAndLevel(severity, probability) {
@@ -47291,9 +47297,9 @@ function findCatalogItem(catalogKey, category, agentName) {
     if (byKey) return byKey;
   }
   if (category && agentName) {
-    const norm = agentName.trim().toLowerCase();
+    const norm = agentName.replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
     return COHRA_EXPOSURE_CATALOG.find(
-      (item) => item.category === category && (item.name.toLowerCase() === norm || item.name.toLowerCase().includes(norm) || norm.includes(item.name.toLowerCase()))
+      (item) => item.category === category && item.name.replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase() === norm
     );
   }
   return void 0;
@@ -47454,7 +47460,7 @@ var init_cohraExposureCatalog = __esm({
           initialER: 3,
           initialHR: 4,
           initialRR: 4,
-          initialRL: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+          initialRL: "\u0628\u0627\u0644\u0627",
           recommendedControls: "\u0646\u0635\u0628 \u0635\u062F\u0627\u062E\u0641\u0647\u200C\u06A9\u0646\u060C \u0627\u062A\u0627\u0642\u06A9 \u06A9\u0646\u062A\u0631\u0644 \u0622\u06A9\u0648\u0633\u062A\u06CC\u06A9 \u0648 \u0627\u0644\u0632\u0627\u0645 \u06AF\u0648\u0634\u06CC \u062D\u0641\u0627\u0638\u062A\u06CC \u0645\u0646\u0627\u0633\u0628 (Plug/Muff)",
           residualER: 2,
           residualHR: 2,
@@ -47546,7 +47552,7 @@ var init_cohraExposureCatalog = __esm({
           initialER: 4,
           initialHR: 4,
           initialRR: 4,
-          initialRL: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+          initialRL: "\u0628\u0627\u0644\u0627",
           recommendedControls: "\u0631\u0698\u06CC\u0645 \u06A9\u0627\u0631-\u0627\u0633\u062A\u0631\u0627\u062D\u062A \u0628\u0631 \u0627\u0633\u0627\u0633 WBGT\u060C \u0627\u06CC\u0633\u062A\u06AF\u0627\u0647 \u062E\u0646\u06A9 \u0648 \u062A\u0648\u0632\u06CC\u0639 \u0645\u062D\u0644\u0648\u0644 \u0627\u0644\u06A9\u062A\u0631\u0648\u0644\u06CC\u062A",
           residualER: 2,
           residualHR: 2,
@@ -47661,7 +47667,7 @@ var init_cohraExposureCatalog = __esm({
           initialER: 1,
           initialHR: 4,
           initialRR: 4,
-          initialRL: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+          initialRL: "\u0628\u0627\u0644\u0627",
           recommendedControls: "\u062D\u0641\u0638 \u0634\u0639\u0627\u0639 \u0627\u06CC\u0645\u0646 \u062D\u06CC\u0646 \u062A\u0633\u062A NDT\u060C \u062F\u0632\u06CC\u0645\u062A\u0631 \u0641\u0631\u062F\u06CC TLD \u0648 \u06A9\u0648\u0644\u06CC\u0645\u0627\u062A\u0648\u0631 \u0633\u0631\u0628\u06CC",
           residualER: 1,
           residualHR: 2,
@@ -47738,7 +47744,7 @@ var init_cohraExposureCatalog = __esm({
           initialER: 4,
           initialHR: 4,
           initialRR: 4,
-          initialRL: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+          initialRL: "\u0628\u0627\u0644\u0627",
           recommendedControls: "\u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632 \u062A\u06CC\u0641\u0648\u0631\u060C \u062A\u0631\u0648\u0644\u06CC \u0645\u062A\u062D\u0631\u06A9 \u0648 \u062C\u0631\u062B\u0642\u06CC\u0644 \u0633\u0642\u0641\u06CC \u0648 \u0622\u0645\u0648\u0632\u0634 \u0627\u0635\u0648\u0644 \u0627\u0631\u06AF\u0648\u0646\u0648\u0645\u06CC \u062D\u0645\u0644 \u0628\u0627\u0631",
           residualER: 2,
           residualHR: 2,
@@ -47780,7 +47786,7 @@ var init_cohraExposureCatalog = __esm({
           initialER: 4,
           initialHR: 4,
           initialRR: 4,
-          initialRL: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+          initialRL: "\u0628\u0627\u0644\u0627",
           recommendedControls: "\u0627\u0635\u0644\u0627\u062D \u0627\u0631\u062A\u0641\u0627\u0639 \u0633\u06A9\u0648\u0647\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0648 \u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632 \u0627\u0628\u0632\u0627\u0631\u0647\u0627\u06CC \u062F\u0633\u062A\u0647\u200C\u0628\u0644\u0646\u062F \u0627\u0631\u06AF\u0648\u0646\u0648\u0645\u06CC\u06A9",
           residualER: 2,
           residualHR: 2,
@@ -47874,7 +47880,7 @@ var init_cohraExposureCatalog = __esm({
           severity: 4,
           probability: 3,
           bioInitialScore: 4,
-          bioInitialRL: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+          bioInitialRL: "\u0628\u0627\u0644\u0627",
           recommendedControls: "\u062A\u0632\u0631\u06CC\u0642 \u0628\u0631\u0646\u0627\u0645\u0647\u200C\u0631\u06CC\u0632\u06CC\u200C\u0634\u062F\u0647 \u0628\u0627\u06CC\u0648\u0633\u0627\u06CC\u062F\u060C \u0646\u0645\u0648\u0646\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0641\u0635\u0644\u06CC \u0644\u0698\u06CC\u0648\u0646\u0644\u0627 \u0648 \u0645\u0627\u0633\u06A9 FFP3",
           residualSeverity: 2,
           residualProbability: 1,
@@ -47910,7 +47916,7 @@ var init_cohraExposureCatalog = __esm({
           consequence: "\u062D\u062C\u0645 \u0628\u0627\u0644\u0627\u06CC \u06A9\u0627\u0631\u06CC \u062D\u06CC\u0646 \u062A\u0648\u0642\u0641\u0627\u062A \u0627\u0636\u0637\u0631\u0627\u0631\u06CC \u0648 \u0634\u06CC\u0641\u062A\u200C\u0647\u0627\u06CC \u0637\u0648\u0644\u0627\u0646\u06CC \u0646\u0648\u0628\u062A\u200C\u06A9\u0627\u0631\u06CC",
           stressRiskRank: 4,
           stressUnfavorableScore: 4,
-          stressInitialRL: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
+          stressInitialRL: "\u0628\u0627\u0644\u0627",
           recommendedControls: "\u0633\u0642\u0641 \u0633\u0627\u0639\u0627\u062A \u0627\u0636\u0627\u0641\u0647\u200C\u06A9\u0627\u0631\u06CC\u060C \u062A\u0642\u0648\u06CC\u062A \u062A\u06CC\u0645\u200C\u0647\u0627\u06CC \u0634\u06CC\u0641\u062A \u0648 \u0628\u0627\u0632\u0646\u06AF\u0631\u06CC \u0686\u06CC\u062F\u0645\u0627\u0646 \u0646\u0648\u0628\u062A\u200C\u06A9\u0627\u0631\u06CC",
           stressResidualScore: 2,
           stressResidualRL: "\u067E\u0627\u06CC\u06CC\u0646"
@@ -48010,8 +48016,1563 @@ var init_cohraExposureCatalog = __esm({
   }
 });
 
-// src/db/jalaliDate.ts
+// src/services/hseFormPdfImportService.ts
 function normalizeDigitsToAscii(input) {
+  return String(input || "").replace(/[۰-۹]/g, (d5) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d5))).replace(/[٠-٩]/g, (d5) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d5)));
+}
+function normalizePersianText(input) {
+  return normalizeDigitsToAscii(String(input || "")).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/[\u200c\u200d\u200e\u200f\u00a0]/g, " ").replace(/\s+/g, " ").trim();
+}
+function normalizeCompareKey(input) {
+  return normalizePersianText(input).toLowerCase();
+}
+function isEmptyFormPlaceholder(raw) {
+  if (raw === null || raw === void 0) return true;
+  const cleaned = normalizePersianText(String(raw));
+  if (!cleaned) return true;
+  return /^[-—–._…/\\:;|*\s]+$/.test(cleaned);
+}
+function cleanNullableText(raw) {
+  if (isEmptyFormPlaceholder(raw)) return void 0;
+  return normalizePersianText(String(raw));
+}
+function cleanVerbatimEvaluation(raw) {
+  if (raw === null || raw === void 0) return void 0;
+  const trimmed = String(raw).replace(/[\u200c\u200d\u200e\u200f\u00a0]/g, " ").replace(/\s+/g, " ").trim();
+  if (!trimmed || /^[-—–._…/\\:;|*\s]+$/.test(trimmed)) return void 0;
+  return normalizeDigitsToAscii(trimmed).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9");
+}
+function isZeroDurationOrEmptyCell(raw) {
+  if (isEmptyFormPlaceholder(raw)) return true;
+  const norm = normalizePersianText(String(raw)).toLowerCase();
+  return /^(?:0+(?:[./٫]0+)?)\s*(?:ساعته|ساعت|دقیقه|دقيقه|min|mins|hr|hrs|h)?$/.test(norm);
+}
+function cleanZeroableFormText(raw) {
+  const cleaned = cleanNullableText(raw);
+  if (!cleaned) return void 0;
+  if (/^0+(?:[./٫]0+)?$/.test(cleaned)) return void 0;
+  return cleaned;
+}
+function parseNullableInt(raw) {
+  if (raw === null || raw === void 0) return null;
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
+  }
+  const normalized = normalizePersianText(String(raw));
+  if (!normalized || isEmptyFormPlaceholder(normalized)) return null;
+  const match = normalized.match(/\d+/);
+  if (!match) return null;
+  const val = parseInt(match[0], 10);
+  return Number.isFinite(val) && val >= 0 ? val : null;
+}
+function parseDurationHours(raw) {
+  if (raw === null || raw === void 0) return null;
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw >= 0 ? Number(raw.toFixed(3)) : null;
+  }
+  const norm = normalizePersianText(String(raw)).toLowerCase();
+  if (!norm || isEmptyFormPlaceholder(norm)) return null;
+  if (/نیم\s*ساعت/.test(norm)) return 0.5;
+  if (/ربع\s*ساعت/.test(norm)) return 0.25;
+  if (/^یک\s*ساعت(?:\s|$)/.test(norm)) return 1;
+  if (/^دو\s*ساعت(?:\s|$)/.test(norm)) return 2;
+  const comboMatch = norm.match(/(\d+(?:[./٫]\d+)?)\s*(?:ساعته|ساعت|hr|hrs|h).*?(\d+(?:[./٫]\d+)?)\s*(?:دقیقه|دقيقه|min|m\b)/);
+  if (comboMatch) {
+    const hrs = parseFloat(comboMatch[1].replace(/[/٫]/g, "."));
+    const mins = parseFloat(comboMatch[2].replace(/[/٫]/g, "."));
+    if (Number.isFinite(hrs) && Number.isFinite(mins)) {
+      return Number((hrs + mins / 60).toFixed(3));
+    }
+  }
+  const minMatch = norm.match(/(\d+(?:[./٫]\d+)?)\s*(?:دقیقه|دقيقه|min|mins|minute|minutes)/);
+  if (minMatch) {
+    const mins = parseFloat(minMatch[1].replace(/[/٫]/g, "."));
+    return Number.isFinite(mins) ? Number((mins / 60).toFixed(3)) : null;
+  }
+  const hrMatch = norm.match(/(\d+(?:[./٫]\d+)?)\s*(?:ساعته|ساعت|hours|hour|hrs|hr|h\b)/);
+  if (hrMatch) {
+    const hrs = parseFloat(hrMatch[1].replace(/[/٫]/g, "."));
+    return Number.isFinite(hrs) ? Number(hrs.toFixed(3)) : null;
+  }
+  const bareMatch = norm.match(/^(\d+(?:[./٫]\d+)?)$/);
+  if (bareMatch) {
+    const hrs = parseFloat(bareMatch[1].replace(/[/٫]/g, "."));
+    return Number.isFinite(hrs) ? Number(hrs.toFixed(3)) : null;
+  }
+  return null;
+}
+function cleanJobTitleFromFilename(rawFileName) {
+  const baseName = String(rawFileName || "").split(/[\\/]/).pop() || "";
+  let title = baseName.replace(/\.pdf$/i, "");
+  title = normalizePersianText(title);
+  title = title.replace(/_+/g, " ");
+  title = title.replace(/\s*(?:\(\s*\d+\s*\)|\[\s*\d+\s*\])\s*$/g, "").replace(/\s*[-–—]?\s*(?:copy|کپی)(?:\s*\d+)?\s*$/gi, "");
+  const prefixes = [
+    /^(?:فرم\s*)?شناسنامه\s*بهداشت\s*حرفه\s*ای\s*شغل\s*[:\-–—]?\s*/i,
+    /^(?:فرم\s*)?شناسنامه\s*بهداشت\s*حرفه\s*ای\s*[:\-–—]?\s*/i,
+    /^(?:فرم\s*)?شناسنامه\s*شغلی\s*[:\-–—]?\s*/i,
+    /^(?:فرم\s*)?شناسنامه\s*شغل\s*[:\-–—]?\s*/i,
+    /^hse[\s_-]*605[\s_-]*f02\s*[:\-–—]?\s*/i
+  ];
+  for (const rx of prefixes) {
+    title = title.replace(rx, "");
+  }
+  title = title.replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, "").replace(/\s+/g, " ").trim();
+  const lower = title.toLowerCase();
+  const isGeneric = !title || title.length < 2 || /^\d+$/.test(title) || /^(?:sheet|page|صفحه|برگه|scan|doc|document|file|untitled|new|فایل)[\s\-_#]*\d*$/i.test(lower) || /^[a-f0-9\-_]{6,}$/i.test(title) && !/[آ-یa-z]/i.test(title.replace(/[a-f0-9\-_]/gi, ""));
+  return { cleaned: title, isGeneric };
+}
+function resolveComplexStrict(complexIdOrName, complexes) {
+  const raw = String(complexIdOrName || "").trim();
+  if (!raw) {
+    throw new Error("\u0627\u0646\u062A\u062E\u0627\u0628 \u06CC\u0627 \u0648\u0627\u0631\u062F \u06A9\u0631\u062F\u0646 \u0646\u0627\u0645 \u0645\u062C\u062A\u0645\u0639 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const byId = complexes.find((c4) => c4.id === raw);
+  if (byId) return byId;
+  const targetKey = normalizeCompareKey(raw);
+  const byName = complexes.find((c4) => normalizeCompareKey(c4.name) === targetKey);
+  if (byName) return byName;
+  throw new Error(
+    `\u0645\u062C\u062A\u0645\u0639 \xAB${raw}\xBB \u062F\u0631 \u0633\u0627\u0645\u0627\u0646\u0647 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F. \u0644\u0637\u0641\u0627\u064B \u06CC\u06A9\u06CC \u0627\u0632 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u062B\u0628\u062A\u200C\u0634\u062F\u0647 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F (\u0633\u0627\u062E\u062A \u0645\u062C\u062A\u0645\u0639 \u062C\u062F\u06CC\u062F \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A).`
+  );
+}
+function levenshtein(a3, b4) {
+  const m7 = a3.length;
+  const n3 = b4.length;
+  if (m7 === 0) return n3;
+  if (n3 === 0) return m7;
+  const dp = Array.from({ length: n3 + 1 }, (_4, i2) => i2);
+  for (let i2 = 1; i2 <= m7; i2++) {
+    let prev = dp[0];
+    dp[0] = i2;
+    for (let j3 = 1; j3 <= n3; j3++) {
+      const temp = dp[j3];
+      const cost = a3[i2 - 1] === b4[j3 - 1] ? 0 : 1;
+      dp[j3] = Math.min(dp[j3] + 1, dp[j3 - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[n3];
+}
+function stripUnitPrefix(norm) {
+  return norm.replace(/^واحد\s+/, "").trim();
+}
+function computeUnitSimilarity(aRaw, bRaw) {
+  const a3 = stripUnitPrefix(normalizeCompareKey(aRaw));
+  const b4 = stripUnitPrefix(normalizeCompareKey(bRaw));
+  if (!a3 || !b4) return 0;
+  if (a3 === b4) return 1;
+  const compactA = a3.replace(/[\s\-_().]/g, "");
+  const compactB = b4.replace(/[\s\-_().]/g, "");
+  if (compactA === compactB) return 0.96;
+  if (compactA.length >= 3 && compactB.length >= 3) {
+    if (compactA.includes(compactB) || compactB.includes(compactA)) {
+      const ratio = Math.min(compactA.length, compactB.length) / Math.max(compactA.length, compactB.length);
+      return Math.max(0.72, Number((0.7 + ratio * 0.25).toFixed(3)));
+    }
+  }
+  const tokensA = new Set(a3.split(/[\s\-_،,().]+/).filter(Boolean));
+  const tokensB = new Set(b4.split(/[\s\-_،,().]+/).filter(Boolean));
+  let inter = 0;
+  for (const t3 of tokensA) {
+    if (tokensB.has(t3)) inter++;
+  }
+  const unionSize = (/* @__PURE__ */ new Set([...tokensA, ...tokensB])).size;
+  const jaccard = unionSize > 0 ? inter / unionSize : 0;
+  const maxLen = Math.max(compactA.length, compactB.length);
+  const dist = levenshtein(compactA, compactB);
+  const editSim = maxLen > 0 ? Math.max(0, 1 - dist / maxLen) : 0;
+  return Number(Math.max(jaccard, editSim).toFixed(3));
+}
+function resolveUnitForComplex(requestedUnitName, complexId, units) {
+  const cleanName = normalizePersianText(requestedUnitName);
+  if (!cleanName) {
+    throw new Error("\u0646\u0627\u0645 \u0648\u0627\u062D\u062F \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const targetKey = normalizeCompareKey(cleanName);
+  const complexUnits = units.filter((u3) => u3.complexId === complexId);
+  const exact = complexUnits.find((u3) => normalizeCompareKey(u3.name) === targetKey);
+  if (exact) {
+    return {
+      requestedName: cleanName,
+      normalizedName: cleanName,
+      matchType: "exact",
+      exactUnitId: exact.id,
+      exactUnitName: exact.name,
+      candidates: [{ unitId: exact.id, unitName: exact.name, similarityScore: 1 }]
+    };
+  }
+  const candidates = complexUnits.map((u3) => ({
+    unitId: u3.id,
+    unitName: u3.name,
+    similarityScore: computeUnitSimilarity(cleanName, u3.name)
+  })).filter((c4) => c4.similarityScore >= 0.58).sort((a3, b4) => b4.similarityScore - a3.similarityScore).slice(0, 5);
+  if (candidates.length > 0) {
+    return {
+      requestedName: cleanName,
+      normalizedName: cleanName,
+      matchType: "approximate",
+      candidates
+    };
+  }
+  return {
+    requestedName: cleanName,
+    normalizedName: cleanName,
+    matchType: "new",
+    candidates: []
+  };
+}
+function normalizeAgentAliasToken(raw) {
+  return normalizePersianText(raw).toLowerCase().replace(/\s*\(\s*/g, " (").replace(/\)\s*/g, ") ").replace(/\s+/g, " ").trim();
+}
+function isGarbageOrControlAgentName(rawName) {
+  const norm = normalizeAgentAliasToken(rawName);
+  if (!norm) return true;
+  if (isEmptyFormPlaceholder(norm)) return true;
+  if (/^[a-z0-9]$/.test(norm)) return true;
+  if (norm === "mn") return true;
+  const controlKeywords = [
+    "\u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632",
+    "\u0622\u0645\u0648\u0632\u0634",
+    "\u062F\u0633\u062A\u06A9\u0634",
+    "\u0645\u0627\u0633\u06A9",
+    "\u0639\u06CC\u0646\u06A9",
+    "\u06AF\u0648\u0634\u06CC",
+    "\u0633\u0627\u06CC\u0628\u0627\u0646",
+    "\u06A9\u0644\u0627\u0647",
+    "\u06A9\u0641\u0634",
+    "\u062A\u0647\u0648\u06CC\u0647",
+    "\u0631\u0639\u0627\u06CC\u062A",
+    "\u0646\u0635\u0628 \u062A\u0627\u0628\u0644\u0648",
+    "\u0627\u0646\u062C\u0627\u0645 \u06A9\u0627\u0631",
+    "\u0646\u0648\u0634\u06CC\u062F\u0646 \u0622\u0628",
+    "\u062F\u0633\u062A\u0648\u0631\u0627\u0644\u0639\u0645\u0644",
+    "ffp2",
+    "msds"
+  ];
+  if (norm.length >= 20 && controlKeywords.some((kw) => norm.includes(kw))) {
+    return true;
+  }
+  if (controlKeywords.some((kw) => norm.startsWith(kw))) {
+    return true;
+  }
+  return false;
+}
+function extractParentheticalPrefixTarget(norm) {
+  const m7 = norm.match(/^عوامل\s+زیان\s*آور\s+(?:شیمیایی|فیزیکی|ارگونومی|بیولوژیکی|روانی)\s*\(([^()]+)\)$/);
+  return m7 ? normalizeAgentAliasToken(m7[1]) : null;
+}
+function matchAgentToCatalog(category, rawAgentName, harmfulAgents = []) {
+  const norm = normalizeAgentAliasToken(rawAgentName);
+  if (!norm || isGarbageOrControlAgentName(norm)) {
+    return { isCustomAgent: true };
+  }
+  const directKey = EXACT_ALIAS_LOOKUP.get(`${category}::${norm}`);
+  if (directKey) {
+    return { catalogKey: directKey, isCustomAgent: false };
+  }
+  const unwrapped = extractParentheticalPrefixTarget(norm);
+  if (unwrapped) {
+    const wrappedKey = EXACT_ALIAS_LOOKUP.get(`${category}::${unwrapped}`);
+    if (wrappedKey) {
+      return { catalogKey: wrappedKey, isCustomAgent: false };
+    }
+  }
+  const dbMatch = harmfulAgents.find((ha) => {
+    if (ha.category !== category) return false;
+    const haNorm = normalizeAgentAliasToken(ha.name);
+    const haEnNorm = normalizeAgentAliasToken(ha.englishName || "");
+    return haNorm === norm || Boolean(haEnNorm) && haEnNorm === norm;
+  });
+  if (dbMatch) {
+    const viaName = EXACT_ALIAS_LOOKUP.get(`${category}::${normalizeAgentAliasToken(dbMatch.name)}`);
+    const viaEn = dbMatch.englishName ? EXACT_ALIAS_LOOKUP.get(`${category}::${normalizeAgentAliasToken(dbMatch.englishName)}`) : void 0;
+    const catalogKey = viaName || viaEn;
+    return catalogKey ? { catalogKey, isCustomAgent: false } : { isCustomAgent: false };
+  }
+  return { isCustomAgent: true };
+}
+function buildActivitiesTitlesFromDuties(dutiesRaw, jobTitle, splitByDash) {
+  let clean = normalizePersianText(dutiesRaw || "");
+  clean = clean.replace(/^شرح\s*مختصری\s*از\s*وظایف(?:\s*و\s*مسئولیت\s*های\s*محوله\s*به\s*فرد\s*در\s*این\s*شغل)?\s*[:\-–—]?\s*/i, "").replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, "").trim();
+  if (isEmptyFormPlaceholder(clean)) {
+    const fallbackTitle = normalizePersianText(jobTitle).slice(0, 200) || "\u0634\u063A\u0644 \u0628\u062F\u0648\u0646 \u0639\u0646\u0648\u0627\u0646";
+    return {
+      dutiesText: "",
+      hasDuties: false,
+      activityTitle: fallbackTitle,
+      splitActivityTitles: [fallbackTitle]
+    };
+  }
+  const singleTitle = clean.length > 200 ? `${clean.slice(0, 197).trim()}...` : clean;
+  if (!splitByDash) {
+    return {
+      dutiesText: clean,
+      hasDuties: true,
+      activityTitle: singleTitle,
+      splitActivityTitles: [singleTitle]
+    };
+  }
+  const parts = clean.split(/\s*[-–—\n]\s*/g).map((p6) => p6.trim()).filter((p6) => p6.length > 0 && !isEmptyFormPlaceholder(p6)).map((p6) => p6.length > 200 ? `${p6.slice(0, 197).trim()}...` : p6);
+  const splitActivityTitles = parts.length > 0 ? parts : [singleTitle];
+  return {
+    dutiesText: clean,
+    hasDuties: true,
+    activityTitle: splitActivityTitles[0],
+    splitActivityTitles
+  };
+}
+function inferRoleAndWorkTypeFromJob(title, unitName) {
+  const t3 = normalizePersianText(title);
+  const u3 = normalizePersianText(unitName);
+  if (t3.includes("\u0645\u062F\u06CC\u0631") || t3.includes("\u0631\u0626\u06CC\u0633") || t3.includes("\u0633\u0631\u067E\u0631\u0633\u062A") || t3.includes("\u0645\u0639\u0627\u0648\u0646")) {
+    const isOps = u3.includes("\u0628\u0647\u0631\u0647 \u0628\u0631\u062F\u0627\u0631\u06CC") || u3.includes("\u062A\u0639\u0645\u06CC\u0631\u0627\u062A") || u3.includes("HSE");
+    return { roleType: "\u0645\u062F\u06CC\u0631\u06CC\u062A/\u0633\u0631\u067E\u0631\u0633\u062A\u06CC", workType: isOps ? "\u0627\u062F\u0627\u0631\u06CC \u0648 \u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" : "\u0627\u062F\u0627\u0631\u06CC" };
+  }
+  if (t3.includes("\u06A9\u0627\u0631\u0634\u0646\u0627\u0633") || t3.includes("\u0645\u0647\u0646\u062F\u0633") || t3.includes("HSE")) {
+    return {
+      roleType: "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633/\u0645\u0647\u0646\u062F\u0633",
+      workType: u3.includes("HSE") || u3.includes("\u062A\u0639\u0645\u06CC\u0631\u0627\u062A") ? "\u0627\u062F\u0627\u0631\u06CC \u0648 \u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" : "\u0627\u062F\u0627\u0631\u06CC"
+    };
+  }
+  if (t3.includes("\u062A\u06A9\u0646\u0633\u06CC\u0646") || t3.includes("\u0627\u0633\u062A\u0627\u062F\u06A9\u0627\u0631") || t3.includes("\u0627\u067E\u0631\u0627\u062A\u0648\u0631") || t3.includes("\u0646\u0648\u0628\u062A\u06A9\u0627\u0631")) {
+    return { roleType: "\u062A\u06A9\u0646\u0633\u06CC\u0646/\u0627\u0633\u062A\u0627\u062F\u06A9\u0627\u0631", workType: "\u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" };
+  }
+  return { roleType: "\u0633\u0627\u06CC\u0631", workType: "\u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" };
+}
+function buildPreviewJobItemFromRawForm(params) {
+  const { fileId, fileName, raw, existingJobsInUnit, harmfulAgents, splitByDash } = params;
+  const { cleaned: fileTitleCleaned, isGeneric } = cleanJobTitleFromFilename(fileName);
+  const formJobTitle = cleanNullableText(raw.jobTitle) || "";
+  const usedFormTitleFallback = isGeneric || !fileTitleCleaned;
+  const resolvedJobTitle = usedFormTitleFallback ? formJobTitle || fileTitleCleaned || fileName.replace(/\.pdf$/i, "") : fileTitleCleaned;
+  const normalizedTargetTitle = normalizeCompareKey(resolvedJobTitle);
+  const compactTargetTitle = normalizedTargetTitle.replace(/[\s\-_().]+/g, "");
+  const exactMatchedJob = existingJobsInUnit.find(
+    (j3) => normalizeCompareKey(j3.title) === normalizedTargetTitle
+  );
+  const compactMatches = !exactMatchedJob && compactTargetTitle ? existingJobsInUnit.filter(
+    (j3) => normalizeCompareKey(j3.title).replace(/[\s\-_().]+/g, "") === compactTargetTitle
+  ) : [];
+  const existingJob = exactMatchedJob || (compactMatches.length === 1 ? compactMatches[0] : void 0);
+  const officialWorkers = parseNullableInt(raw.officialWorkers);
+  const contractorWorkers = parseNullableInt(raw.contractorWorkers);
+  const subcontractorWorkers = parseNullableInt(raw.subcontractorWorkers);
+  let workerCount = parseNullableInt(raw.totalWorkers);
+  if (workerCount === null) {
+    const sum = (officialWorkers || 0) + (contractorWorkers || 0) + (subcontractorWorkers || 0);
+    const hasAnyPart = officialWorkers !== null || contractorWorkers !== null || subcontractorWorkers !== null;
+    if (hasAnyPart) workerCount = sum;
+  }
+  const dailyWorkHours = parseDurationHours(raw.dailyWorkHours ?? null);
+  const weeklyWorkHours = parseDurationHours(raw.weeklyWorkHours ?? null);
+  const dutiesInfo = buildActivitiesTitlesFromDuties(raw.dutiesText, resolvedJobTitle, splitByDash);
+  const exposures = [];
+  const categoryCounts = {
+    physical: 0,
+    chemical: 0,
+    ergonomic: 0,
+    biological: 0,
+    psychosocial: 0
+  };
+  let hasNeedsReview = false;
+  const processCategoryRows = (category, rows) => {
+    if (!Array.isArray(rows)) return;
+    rows.forEach((row, idx) => {
+      const rawName = cleanNullableText(row.agentName) || "";
+      const exposureType = cleanZeroableFormText(row.exposureType);
+      const rawDurationText = cleanNullableText(row.durationText);
+      const isZeroDuration = isZeroDurationOrEmptyCell(rawDurationText);
+      const durationText = isZeroDuration ? void 0 : rawDurationText;
+      const durationHours = durationText ? parseDurationHours(durationText) : null;
+      const rawExposureAmount = cleanNullableText(row.exposureAmount);
+      const oelLimit = cleanZeroableFormText(row.oelLimit);
+      const evaluation = cleanVerbatimEvaluation(row.evaluation);
+      const existingControls = cleanZeroableFormText(row.existingControls);
+      const requiredControls = cleanZeroableFormText(row.requiredControls);
+      const exposureAmount = rawExposureAmount && !/^0+(?:[./٫]0+)?$/.test(rawExposureAmount) ? rawExposureAmount : oelLimit || evaluation ? rawExposureAmount : void 0;
+      const hasNonNameData = Boolean(
+        exposureType || durationText || exposureAmount || oelLimit || evaluation || existingControls || requiredControls
+      );
+      if (!hasNonNameData) {
+        return;
+      }
+      let agentName = rawName;
+      let needsReview = false;
+      let reviewReason;
+      if (!agentName) {
+        needsReview = true;
+        hasNeedsReview = true;
+        reviewReason = "\u0631\u062F\u06CC\u0641 \u062F\u0627\u0631\u0627\u06CC \u062F\u0627\u062F\u0647 \u0648\u0644\u06CC \u0646\u0627\u0645 \u0639\u0627\u0645\u0644 \u062E\u0627\u0644\u06CC/\u0646\u0627\u062E\u0648\u0627\u0646\u0627 \u0627\u0633\u062A";
+        const rowLabel = row.rowNumber ? `\u0631\u062F\u06CC\u0641 ${row.rowNumber}` : `\u0631\u062F\u06CC\u0641 ${idx + 1}`;
+        agentName = `\u0639\u0627\u0645\u0644 \u0646\u0627\u0645\u0634\u062E\u0635 (${rowLabel}) - \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC`;
+      }
+      const catalogMatch = matchAgentToCatalog(category, agentName, harmfulAgents);
+      categoryCounts[category] += 1;
+      exposures.push({
+        id: `PREV-EXP-${fileId}-${category}-${idx + 1}`,
+        category,
+        agentName,
+        catalogKey: catalogMatch.catalogKey,
+        isCustomAgent: catalogMatch.isCustomAgent,
+        exposureType,
+        durationText,
+        durationHours,
+        exposureAmount,
+        oelLimit,
+        evaluation,
+        existingControls,
+        requiredControls,
+        needsReview,
+        reviewReason,
+        rowNumber: typeof row.rowNumber === "number" ? row.rowNumber : idx + 1
+      });
+    });
+  };
+  for (const cat of FIVE_CATEGORIES_ORDER) {
+    processCategoryRows(cat, raw[cat]);
+  }
+  const specialConditions = (Array.isArray(raw.specialConditions) ? raw.specialConditions : []).map((sc) => {
+    const factor = cleanNullableText(sc.factor);
+    const existingControls = cleanNullableText(sc.existingControls);
+    const requiredControls = cleanNullableText(sc.requiredControls);
+    if (!factor || !existingControls && !requiredControls) return null;
+    return { factor, existingControls, requiredControls };
+  }).filter((v5) => v5 !== null);
+  const ppeItems = Array.isArray(raw.ppeItems) ? Array.from(
+    new Set(
+      raw.ppeItems.map((p6) => cleanNullableText(p6)).filter((v5) => Boolean(v5))
+    )
+  ) : [];
+  const metadata2 = {
+    formCode: cleanNullableText(raw.formCode) || "HSE-605-F02",
+    weeklyWorkHours,
+    unitWorkType: cleanNullableText(raw.unitWorkType),
+    ppeItems,
+    workClothes: cleanNullableText(raw.workClothes),
+    mainAccidentFactor: cleanNullableText(raw.mainAccidentFactor),
+    measurementReference: cleanNullableText(raw.measurementReference),
+    measurementCompany: cleanNullableText(raw.measurementCompany),
+    measurementDate: cleanNullableText(raw.measurementDate),
+    occupationalDiseaseSummary: cleanNullableText(raw.occupationalDiseaseSummary),
+    nonOccupationalDiseaseSummary: cleanNullableText(raw.nonOccupationalDiseaseSummary),
+    preparedDate: cleanNullableText(raw.preparedDate),
+    lastReviewDate: cleanNullableText(raw.lastReviewDate),
+    specialConditions
+  };
+  const flags2 = [];
+  let status = "ready";
+  if (hasNeedsReview) {
+    flags2.push("\u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC");
+    status = "needs_review";
+  }
+  if (!dutiesInfo.hasDuties) {
+    flags2.push("\u0628\u062F\u0648\u0646 \u0634\u0631\u062D \u0648\u0638\u0627\u06CC\u0641");
+    if (status === "ready") status = "no_duties";
+  }
+  if (exposures.length === 0) {
+    flags2.push("\u0628\u062F\u0648\u0646 \u0645\u0648\u0627\u062C\u0647\u0647 \u062B\u0628\u062A\u200C\u0634\u062F\u0647");
+    if (status === "ready") status = "no_exposures";
+  }
+  return {
+    fileId,
+    fileName,
+    fileTitleCleaned,
+    usedFormTitleFallback,
+    formJobTitle,
+    jobTitle: resolvedJobTitle,
+    existingJobId: existingJob?.id,
+    existingJobWillReuse: Boolean(existingJob),
+    workerCount,
+    officialWorkers,
+    contractorWorkers,
+    subcontractorWorkers,
+    dailyWorkHours,
+    dutiesText: dutiesInfo.dutiesText,
+    activityTitle: dutiesInfo.activityTitle,
+    splitActivityTitles: dutiesInfo.splitActivityTitles,
+    status,
+    flags: flags2,
+    skip: false,
+    exposures,
+    categoryCounts,
+    metadata: metadata2
+  };
+}
+function nextUniqueSeqTag() {
+  localIdSeq = (localIdSeq + 1) % 1e6;
+  return `${Date.now().toString(36).toUpperCase()}-${localIdSeq.toString(36).toUpperCase()}-${Math.floor(Math.random() * 9e3 + 1e3)}`;
+}
+function previewExposureToActivityExposure(exp, existingId) {
+  const detailParts = [];
+  if (exp.exposureAmount) detailParts.push(`\u0645\u06CC\u0632\u0627\u0646: ${exp.exposureAmount}`);
+  if (exp.oelLimit) detailParts.push(`\u062D\u062F \u0645\u062C\u0627\u0632: ${exp.oelLimit}`);
+  if (exp.durationText) detailParts.push(`\u0645\u062F\u062A: ${exp.durationText}`);
+  if (exp.evaluation) detailParts.push(`\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC: ${exp.evaluation}`);
+  if (exp.exposureType) detailParts.push(`\u0646\u0648\u0639: ${exp.exposureType}`);
+  if (exp.existingControls) detailParts.push(`\u06A9\u0646\u062A\u0631\u0644 \u0645\u0648\u062C\u0648\u062F: ${exp.existingControls}`);
+  if (exp.requiredControls) detailParts.push(`\u06A9\u0646\u062A\u0631\u0644 \u0645\u0648\u0631\u062F \u0646\u06CC\u0627\u0632: ${exp.requiredControls}`);
+  return {
+    id: existingId || `EXP-PDF-${nextUniqueSeqTag()}`,
+    category: exp.category,
+    catalogKey: exp.catalogKey || void 0,
+    agentName: exp.agentName.trim(),
+    unit: exp.unit,
+    sourceOrDetails: detailParts.join(" | ") || void 0,
+    exposureDurationText: exp.durationText,
+    exposureDurationHours: exp.durationHours ?? null,
+    exposureAmount: exp.exposureAmount,
+    oelLimit: exp.oelLimit,
+    evaluation: exp.evaluation,
+    existingControls: exp.existingControls,
+    requiredControls: exp.requiredControls,
+    needsReview: Boolean(exp.needsReview),
+    isCustomAgent: Boolean(exp.isCustomAgent),
+    metadata: exp.reviewReason ? { reviewReason: exp.reviewReason } : void 0
+  };
+}
+function buildActivityNotesFromMetadata(meta) {
+  const lines = [`\u0641\u0631\u0645 \u0645\u0646\u0628\u0639: ${meta.formCode || "HSE-605-F02"}`];
+  if (meta.unitWorkType) lines.push(`\u0646\u0648\u0639 \u06A9\u0627\u0631 \u0648\u0627\u062D\u062F: ${meta.unitWorkType}`);
+  if (meta.weeklyWorkHours !== void 0 && meta.weeklyWorkHours !== null) {
+    lines.push(`\u0633\u0627\u0639\u0627\u062A \u06A9\u0627\u0631 \u0647\u0641\u062A\u06AF\u06CC: ${meta.weeklyWorkHours} \u0633\u0627\u0639\u062A`);
+  }
+  if (meta.ppeItems && meta.ppeItems.length > 0) {
+    lines.push(`PPE: ${meta.ppeItems.join("\u060C ")}`);
+  }
+  if (meta.workClothes) lines.push(`\u0644\u0628\u0627\u0633 \u06A9\u0627\u0631: ${meta.workClothes}`);
+  if (meta.mainAccidentFactor) lines.push(`\u0645\u0647\u0645\u200C\u062A\u0631\u06CC\u0646 \u0639\u0627\u0645\u0644 \u062D\u0627\u062F\u062B\u0647\u200C\u0633\u0627\u0632: ${meta.mainAccidentFactor}`);
+  if (meta.measurementReference || meta.measurementCompany || meta.measurementDate) {
+    const refParts = [
+      meta.measurementReference,
+      meta.measurementCompany ? `\u0634\u0631\u06A9\u062A: ${meta.measurementCompany}` : "",
+      meta.measurementDate ? `\u062A\u0627\u0631\u06CC\u062E: ${meta.measurementDate}` : ""
+    ].filter(Boolean);
+    lines.push(`\u0645\u0631\u062C\u0639 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC: ${refParts.join(" \xB7 ")}`);
+  }
+  if (meta.specialConditions && meta.specialConditions.length > 0) {
+    const scText = meta.specialConditions.map(
+      (s5) => `${s5.factor}${s5.existingControls ? ` [\u0645\u0648\u062C\u0648\u062F: ${s5.existingControls}]` : ""}${s5.requiredControls ? ` [\u0645\u0648\u0631\u062F \u0646\u06CC\u0627\u0632: ${s5.requiredControls}]` : ""}`
+    ).join(" | ");
+    lines.push(`\u0633\u0627\u06CC\u0631 \u0639\u0648\u0627\u0645\u0644/\u0634\u0631\u0627\u06CC\u0637 \u0648\u06CC\u0698\u0647: ${scText}`);
+  }
+  if (meta.preparedDate || meta.lastReviewDate) {
+    lines.push(
+      `\u062A\u0627\u0631\u06CC\u062E \u062A\u0647\u06CC\u0647: ${meta.preparedDate || "\u2014"} \xB7 \u0622\u062E\u0631\u06CC\u0646 \u0628\u0627\u0632\u0646\u06AF\u0631\u06CC: ${meta.lastReviewDate || "\u2014"}`
+    );
+  }
+  return lines.join("\n");
+}
+function applyPreviewJobToJobRecord(params) {
+  const { item, complexId, unitId, unitName, existingJob, splitByDash } = params;
+  const now = params.nowIso || (/* @__PURE__ */ new Date()).toISOString();
+  const cleanTitle = normalizePersianText(item.jobTitle);
+  if (!cleanTitle) {
+    throw new Error(`\u0639\u0646\u0648\u0627\u0646 \u0634\u063A\u0644 \u0628\u0631\u0627\u06CC \u0641\u0627\u06CC\u0644 \xAB${item.fileName}\xBB \u062E\u0627\u0644\u06CC \u0627\u0633\u062A.`);
+  }
+  const desiredTitles = splitByDash ? (item.splitActivityTitles && item.splitActivityTitles.length > 0 ? item.splitActivityTitles : [item.activityTitle]).map((t3) => normalizePersianText(t3)).filter(Boolean) : [normalizePersianText(item.activityTitle || cleanTitle)];
+  const finalTitles = desiredTitles.length > 0 ? desiredTitles : [cleanTitle];
+  const priorActivities = existingJob?.activities ? existingJob.activities.map((a3) => ({
+    ...a3,
+    exposures: Array.isArray(a3.exposures) ? [...a3.exposures] : []
+  })) : [];
+  const manualActivities = priorActivities.filter((a3) => a3.sourceTag !== HSE_PDF_SOURCE_TAG);
+  const priorPdfActivities = priorActivities.filter((a3) => a3.sourceTag === HSE_PDF_SOURCE_TAG);
+  const metaNotes = buildActivityNotesFromMetadata(item.metadata);
+  const fullDescription = [item.dutiesText, metaNotes].filter(Boolean).join("\n\n");
+  const durationMinutes = item.dailyWorkHours && item.dailyWorkHours > 0 ? Math.round(item.dailyWorkHours * 60) : 480;
+  let activitiesCreated = 0;
+  let activitiesUpdated = 0;
+  let exposuresAdded = 0;
+  let exposuresUpdated = 0;
+  const nextPdfActivities = finalTitles.map((actTitle, idx) => {
+    const existingPdfAct = priorPdfActivities.find(
+      (a3) => a3.metadata && typeof a3.metadata.splitIndex === "number" && a3.metadata.splitIndex === idx || idx === 0 && !splitByDash && priorPdfActivities.length === 1
+    ) || priorPdfActivities[idx];
+    const targetExposuresInput = idx === 0 ? item.exposures : [];
+    const existingExps = existingPdfAct?.exposures || [];
+    const nextExposures = targetExposuresInput.map((rawExp) => {
+      const targetKey = `${rawExp.category}::${normalizeCompareKey(rawExp.agentName)}`;
+      const matchedPrior = existingExps.find(
+        (pe3) => `${pe3.category}::${normalizeCompareKey(pe3.agentName)}` === targetKey
+      );
+      if (matchedPrior) {
+        exposuresUpdated += 1;
+      } else {
+        exposuresAdded += 1;
+      }
+      return previewExposureToActivityExposure(rawExp, matchedPrior?.id);
+    });
+    if (existingPdfAct) {
+      activitiesUpdated += 1;
+      return {
+        ...existingPdfAct,
+        title: actTitle.slice(0, 200),
+        taskType: "\u0631\u0648\u062A\u06CC\u0646",
+        frequency: "\u0631\u0648\u0632\u0627\u0646\u0647",
+        durationMinutes,
+        description: fullDescription,
+        sourceTag: HSE_PDF_SOURCE_TAG,
+        importFlags: [...item.flags],
+        metadata: {
+          ...item.metadata,
+          splitIndex: idx,
+          sourceFileName: item.fileName,
+          importedAt: now
+        },
+        exposures: nextExposures,
+        updatedAt: now
+      };
+    } else {
+      activitiesCreated += 1;
+      return {
+        id: `ACT-PDF-${nextUniqueSeqTag()}`,
+        title: actTitle.slice(0, 200),
+        taskType: "\u0631\u0648\u062A\u06CC\u0646",
+        frequency: "\u0631\u0648\u0632\u0627\u0646\u0647",
+        durationMinutes,
+        description: fullDescription,
+        sourceTag: HSE_PDF_SOURCE_TAG,
+        importFlags: [...item.flags],
+        metadata: {
+          ...item.metadata,
+          splitIndex: idx,
+          sourceFileName: item.fileName,
+          importedAt: now
+        },
+        exposures: nextExposures,
+        createdAt: now,
+        updatedAt: now
+      };
+    }
+  });
+  const mergedActivities = [...manualActivities, ...nextPdfActivities];
+  const uniqueAgentNames = Array.from(
+    new Set(
+      mergedActivities.flatMap((a3) => (a3.exposures || []).map((e) => e.agentName?.trim())).filter((v5) => Boolean(v5))
+    )
+  );
+  const inferred = inferRoleAndWorkTypeFromJob(cleanTitle, unitName);
+  let nextJob;
+  let action;
+  if (existingJob) {
+    action = "updated";
+    nextJob = {
+      ...existingJob,
+      // Strict requirement: NEVER overwrite existing workerCount!
+      workerCount: existingJob.workerCount,
+      officialWorkerCount: existingJob.officialWorkerCount !== void 0 && existingJob.officialWorkerCount !== null ? existingJob.officialWorkerCount : item.officialWorkers ?? void 0,
+      contractorWorkerCount: existingJob.contractorWorkerCount !== void 0 && existingJob.contractorWorkerCount !== null ? existingJob.contractorWorkerCount : item.contractorWorkers ?? void 0,
+      subcontractorWorkerCount: existingJob.subcontractorWorkerCount !== void 0 && existingJob.subcontractorWorkerCount !== null ? existingJob.subcontractorWorkerCount : item.subcontractorWorkers ?? void 0,
+      dailyWorkHours: existingJob.dailyWorkHours !== void 0 && existingJob.dailyWorkHours !== null ? existingJob.dailyWorkHours : item.dailyWorkHours ?? void 0,
+      exposureDurationHours: existingJob.exposureDurationHours && existingJob.exposureDurationHours.trim() ? existingJob.exposureDurationHours : item.dailyWorkHours !== null ? `${item.dailyWorkHours} \u0633\u0627\u0639\u062A` : existingJob.exposureDurationHours,
+      exposureAgents: uniqueAgentNames,
+      activities: mergedActivities,
+      updatedAt: now
+    };
+  } else {
+    action = "created";
+    const initialCount = item.workerCount !== null && item.workerCount > 0 ? item.workerCount : 1;
+    nextJob = {
+      id: `EXP-JOB-${nextUniqueSeqTag()}`,
+      complexId,
+      unitId,
+      title: cleanTitle,
+      roleType: inferred.roleType,
+      workType: item.metadata.unitWorkType || inferred.workType,
+      workerCount: initialCount,
+      officialWorkerCount: item.officialWorkers ?? void 0,
+      contractorWorkerCount: item.contractorWorkers ?? void 0,
+      subcontractorWorkerCount: item.subcontractorWorkers ?? void 0,
+      dailyWorkHours: item.dailyWorkHours ?? void 0,
+      segGroup: "",
+      exposureAgents: uniqueAgentNames,
+      exposureDurationHours: item.dailyWorkHours !== null ? `${item.dailyWorkHours} \u0633\u0627\u0639\u062A` : "",
+      existingControls: item.metadata.ppeItems?.join("\u060C ") || "",
+      exposureNotes: metaNotes,
+      activities: mergedActivities,
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+  const customAgents = item.exposures.filter((e) => e.isCustomAgent).map((e) => ({ category: e.category, agentName: e.agentName }));
+  const reviewItemsCount = item.exposures.filter((e) => e.needsReview).length;
+  return {
+    job: nextJob,
+    activitiesCreated,
+    activitiesUpdated,
+    itemReport: {
+      fileId: item.fileId,
+      fileName: item.fileName,
+      jobTitle: nextJob.title,
+      jobId: nextJob.id,
+      action,
+      activitiesSaved: nextPdfActivities.length,
+      exposuresAdded,
+      exposuresUpdated,
+      customAgents,
+      reviewItemsCount,
+      flags: [...item.flags]
+    }
+  };
+}
+function buildCreatedExposureUnit(complexId, unitName, existingUnits) {
+  const cleanName = normalizePersianText(unitName);
+  const existingExact = existingUnits.find(
+    (u3) => u3.complexId === complexId && normalizeCompareKey(u3.name) === normalizeCompareKey(cleanName)
+  );
+  if (existingExact) return existingExact;
+  return {
+    id: `UNT-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
+    complexId,
+    name: cleanName,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+var HSE_PDF_SOURCE_TAG, HSE_FORM_CATALOG_ALIASES, EXACT_ALIAS_LOOKUP, localIdSeq;
+var init_hseFormPdfImportService = __esm({
+  "src/services/hseFormPdfImportService.ts"() {
+    init_cohraExposureCatalog();
+    HSE_PDF_SOURCE_TAG = "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 HSE-605-F02";
+    HSE_FORM_CATALOG_ALIASES = [
+      // Physical
+      { category: "physical", catalogKey: "phy_noise", patterns: ["\u0635\u062F\u0627", "\u0633\u0631 \u0648 \u0635\u062F\u0627", "\u0633\u0631\u0648\u0635\u062F\u0627", "\u062A\u0631\u0627\u0632 \u0641\u0634\u0627\u0631 \u0635\u0648\u062A", "noise"] },
+      { category: "physical", catalogKey: "phy_wbv", patterns: ["\u0627\u0631\u062A\u0639\u0627\u0634", "\u0627\u0631\u062A\u0639\u0627\u0634 \u062A\u0645\u0627\u0645 \u0628\u062F\u0646", "\u0627\u0631\u062A\u0639\u0627\u0634 \u06A9\u0644 \u0628\u062F\u0646", "\u0627\u0631\u062A\u0639\u0627\u0634 \u062A\u0645\u0627\u0645 \u0628\u062F\u0646 (wbv)", "wbv"] },
+      { category: "physical", catalogKey: "phy_hav", patterns: ["\u0627\u0631\u062A\u0639\u0627\u0634 \u062F\u0633\u062A \u0648 \u0628\u0627\u0632\u0648", "\u0627\u0631\u062A\u0639\u0627\u0634 (\u062F\u0633\u062A \u0648 \u0628\u0627\u0632\u0648)", "\u0627\u0631\u062A\u0639\u0627\u0634 \u062F\u0633\u062A \u0648 \u0628\u0627\u0632\u0648 (hav)", "hav"] },
+      { category: "physical", catalogKey: "phy_lighting", patterns: ["\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC \u0646\u0627\u0645\u0646\u0627\u0633\u0628", "\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC", "\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC \u0639\u0645\u0648\u0645\u06CC \u0648 \u0645\u0648\u0636\u0639\u06CC", "\u0646\u0648\u0631", "illumination", "lighting"] },
+      { category: "physical", catalogKey: "phy_wbgt", patterns: ["\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC", "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (wbgt)", "\u062A\u0646\u0634 \u062D\u0631\u0627\u0631\u062A\u06CC", "\u06AF\u0631\u0645\u0627", "wbgt", "heat stress"] },
+      { category: "physical", catalogKey: "phy_electric", patterns: ["\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC", "\u0645\u06CC\u062F\u0627\u0646 \u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC", "\u0634\u062F\u062A \u0645\u06CC\u062F\u0627\u0646 \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC", "electric field"] },
+      { category: "physical", catalogKey: "phy_magnetic", patterns: ["\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC", "\u0645\u06CC\u062F\u0627\u0646 \u0647\u0627\u06CC \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC", "\u0686\u06AF\u0627\u0644\u06CC \u0634\u0627\u0631 \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC", "magnetic field"] },
+      { category: "physical", catalogKey: "phy_xgamma", patterns: ["\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646\u06CC\u0632\u0647 \u0628\u0648\u06CC\u0698\u0647 x", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646\u06CC\u0632\u0627\u0646", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646\u06CC\u0632\u0647", "\u0627\u0634\u0639\u0647 \u06AF\u0627\u0645\u0627", "\u0627\u0634\u0639\u0647 x", "\u0627\u0634\u0639\u0647 x \u0648 \u06AF\u0627\u0645\u0627", "\u0627\u0634\u0639\u0647 x \u0648 \u06AF\u0627\u0645\u0627 (\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646 \u0633\u0627\u0632)", "x \u0648 \u06AF\u0627\u0645\u0627"] },
+      { category: "physical", catalogKey: "phy_uv", patterns: ["\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u0648\u0631\u0627\u0621\u0628\u0646\u0641\u0634", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u0648\u0631\u0627\u0621 \u0628\u0646\u0641\u0634", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u0648\u0631\u0627\u0621 \u0628\u0646\u0641\u0634 (uv)", "\u0645\u0627\u0648\u0631\u0627\u0621 \u0628\u0646\u0641\u0634", "\u0645\u0627\u0648\u0631\u0627\u0621\u0628\u0646\u0641\u0634", "uv"] },
+      { category: "physical", catalogKey: "phy_ir", patterns: ["\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u062F\u0648\u0646 \u0642\u0631\u0645\u0632", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u062F\u0648\u0646 \u0642\u0631\u0645\u0632 (ir)", "\u0645\u0627\u062F\u0648\u0646 \u0642\u0631\u0645\u0632", "ir"] },
+      // Chemical
+      { category: "chemical", catalogKey: "chem_naoh", patterns: ["\u0633\u0648\u062F \u0633\u0648\u0632\u0622\u0648\u0631", "\u0633\u0648\u062F \u0633\u0648\u0632 \u0622\u0648\u0631", "\u0633\u0648\u062F \u0633\u0648\u0632 \u0627\u0648\u0631", "\u0633\u0648\u062F \u0633\u0648\u0632 \u0622\u0648\u0631 (naoh)", "\u0633\u0648\u062F \u0633\u0648\u0632 \u0622\u0648\u0631(naoh)", "\u0647\u06CC\u062F\u0631\u0648\u06A9\u0633\u06CC\u062F \u0633\u062F\u06CC\u0645", "sodium hydroxide", "sodium hydroxide (naoh)", "naoh"] },
+      { category: "chemical", catalogKey: "chem_h2so4", patterns: ["\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9", "\u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 \u0627\u0633\u06CC\u062F", "sulfuric acid", "sulfuric acid (h2so4)", "h2so4"] },
+      { category: "chemical", catalogKey: "chem_morpholine", patterns: ["\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646", "\u0645\u0631\u0641\u0648\u0644\u06CC\u0646", "\u0645\u0648\u0631\u0641\u0644\u06CC\u0646", "morpholine", "morpholine (c4h9no)"] },
+      { category: "chemical", catalogKey: "chem_cyclohexylamine", patterns: ["\u0633\u06CC\u06A9\u0644\u0648 \u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646", "\u0633\u06CC\u06A9\u0644\u0648 \u0647\u06AF\u0632\u06CC\u0644 \u0627\u0645\u06CC\u0646", "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646", "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0627\u0645\u06CC\u0646", "\u0633\u06CC\u06A9\u0648 \u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646", "cyclohexylamine", "cyclohexylamine (c6h13n)"] },
+      { category: "chemical", catalogKey: "chem_ammonia", patterns: ["\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9", "\u0627\u0645\u0648\u0646\u06CC\u0627\u06A9", "ammonia", "ammonia (nh3)", "nh3"] },
+      { category: "chemical", catalogKey: "chem_hcl", patterns: ["\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9", "\u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 \u0627\u0633\u06CC\u062F", "\u0647\u06CC\u062F\u0631\u0648\u06A9\u0644\u0631\u06CC\u06A9 \u0627\u0633\u06CC\u062F", "\u062C\u0648\u0647\u0631 \u0646\u0645\u06A9", "hydrochloric acid", "hydrochloric acid (hcl)", "hcl"] },
+      { category: "chemical", catalogKey: "chem_naocl", patterns: ["\u0647\u06CC\u067E\u0648\u06A9\u0644\u0631\u06CC\u062A \u0633\u062F\u06CC\u0645", "\u0622\u0628 \u0698\u0627\u0648\u0644", "\u0622\u0628 \u0698\u0627\u0648\u0644 (\u06A9\u0644\u0631)", "\u0622\u0628 \u0698\u0627\u0648\u0644)(\u06A9\u0644\u0631)", "\u0622\u0628 \u0698\u0627\u0648\u0644 ( \u06A9\u0644\u0631 )", "sodium hypochlorite", "sodium hypochlorite (naocl)", "naocl"] },
+      { category: "chemical", catalogKey: "chem_n2h4", patterns: ["\u0647\u06CC\u062F\u0631\u0627\u0632\u06CC\u0646", "hydrazine", "hydrazine (n2h4)", "n2h4"] },
+      { category: "chemical", catalogKey: "chem_benzene", patterns: ["\u0628\u0646\u0632\u0646", "\u0628\u062E\u0627\u0631\u0627\u062A \u0628\u0646\u0632\u0646", "benzene", "benzene (\u0628\u0646\u0632\u0646)"] },
+      { category: "chemical", catalogKey: "chem_h2s", patterns: ["\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646", "\u0647\u06CC\u062F\u0631\u0648\u0698\u0646 \u0633\u0648\u0644\u0641\u06CC\u062F", "hydrogen sulfide", "hydrogen sulfide (h2s)", "h2s"] },
+      { category: "chemical", catalogKey: "chem_cl2", patterns: ["\u06AF\u0627\u0632 \u06A9\u0644\u0631", "\u06A9\u0644\u0631", "chlorine", "chlorine gas", "chlorine gas (cl2)", "cl2", "cl"] },
+      { category: "chemical", catalogKey: "chem_co", patterns: ["\u0645\u0648\u0646\u0648\u06A9\u0633\u06CC\u062F \u06A9\u0631\u0628\u0646", "\u0645\u0646\u0648\u06A9\u0633\u06CC\u062F \u06A9\u0631\u0628\u0646", "carbon monoxide", "carbon monoxide (co)", "co"] },
+      { category: "chemical", catalogKey: "chem_methanol", patterns: ["\u0645\u062A\u0627\u0646\u0648\u0644", "methanol", "methanol (ch3oh)"] },
+      { category: "chemical", catalogKey: "chem_gasoline", patterns: ["\u0628\u0646\u0632\u06CC\u0646", "gasoline", "gasoline (\u0628\u0646\u0632\u06CC\u0646)"] },
+      { category: "chemical", catalogKey: "chem_thinner", patterns: ["\u062A\u06CC\u0646\u0631", "\u062A\u06CC\u0646\u0631 \u0641\u0648\u0631\u06CC", "\u062A\u06CC\u0646\u0631 \u0631\u0648\u063A\u0646\u06CC", "\u062A\u06CC\u0646\u0631 \u0641\u0648\u0631\u06CC \u0648 \u0631\u0648\u063A\u0646\u06CC", "thinner", "thinner (\u062A\u06CC\u0646\u0631 \u0641\u0648\u0631\u06CC \u0648 \u0631\u0648\u063A\u0646\u06CC)"] },
+      { category: "chemical", catalogKey: "chem_grease", patterns: ["\u06AF\u0631\u06CC\u0633", "\u06AF\u0631\u06CC\u0633 \u0646\u0633\u0648\u0632", "\u06AF\u0631\u06CC\u0633 \u0635\u0646\u0639\u062A\u06CC", "grease", "grease (\u06AF\u0631\u06CC\u0633 \u0646\u0633\u0648\u0632/\u0635\u0646\u0639\u062A\u06CC)"] },
+      { category: "chemical", catalogKey: "chem_rockwool", patterns: ["\u067E\u0634\u0645 \u0633\u0646\u06AF", "rock wool", "rock wool (\u067E\u0634\u0645 \u0633\u0646\u06AF)"] },
+      { category: "chemical", catalogKey: "chem_glasswool", patterns: ["\u067E\u0634\u0645 \u0634\u06CC\u0634\u0647", "glass wool", "glass wool (\u067E\u0634\u0645 \u0634\u06CC\u0634\u0647)"] },
+      { category: "chemical", catalogKey: "chem_trisodium", patterns: ["\u062A\u0631\u06CC \u0633\u062F\u06CC\u0645 \u0641\u0633\u0641\u0627\u062A", "tri-sodium phosphate", "tri-sodium phosphate (na3po4)"] },
+      { category: "chemical", catalogKey: "chem_biocide", patterns: ["\u0628\u0627\u06CC\u0648\u0633\u0627\u06CC\u062F", "\u0628\u06CC\u0648\u0633\u0627\u06CC\u062F", "\u0628\u0627\u06CC\u0648\u0633\u0627\u06CC\u062F \u0628\u0631\u062C \u062E\u0646\u06A9 \u06A9\u0646\u0646\u062F\u0647", "biocide", "cw biocide"] },
+      { category: "chemical", catalogKey: "chem_nalco", patterns: ["\u0646\u0627\u0644\u06A9\u0648", "nalco", "nalco-77335"] },
+      { category: "chemical", catalogKey: "chem_sbs", patterns: ["\u0628\u06CC \u0633\u0648\u0644\u0641\u06CC\u062A \u0633\u062F\u06CC\u0645", "\u0633\u0648\u0644\u0641\u06CC\u062A \u0633\u062F\u06CC\u0645", "sodium bisulphite", "sbs"] },
+      { category: "chemical", catalogKey: "chem_turbotect", patterns: ["\u062A\u0648\u0631\u0628\u0648\u062A\u06A9\u062A", "turbotect", "turbotect (turbine wash)"] },
+      { category: "chemical", catalogKey: "chem_ascarel", patterns: ["\u0622\u0633\u06A9\u0627\u0631\u0644", "\u0627\u0633\u06A9\u0627\u0631\u0644", "\u0631\u0648\u063A\u0646 \u0622\u0633\u06A9\u0627\u0631\u0644", "ascarel", "ascarel oil (pcb)", "pcb"] },
+      { category: "chemical", catalogKey: "chem_hydraulic", patterns: ["\u0631\u0648\u063A\u0646 \u0647\u06CC\u062F\u0631\u0648\u0644\u06CC\u06A9", "hydraulic oil", "hydraulic oil (\u0631\u0648\u063A\u0646 \u0647\u06CC\u062F\u0631\u0648\u0644\u06CC\u06A9)"] },
+      { category: "chemical", catalogKey: "chem_lubricant", patterns: ["\u0631\u0648\u063A\u0646 \u062A\u0648\u0631\u0628\u06CC\u0646", "\u0631\u0648\u063A\u0646 \u06A9\u0645\u067E\u0631\u0633\u0648\u0631", "\u0631\u0648\u063A\u0646 \u062A\u0648\u0631\u0628\u06CC\u0646 \u0648 \u06A9\u0645\u067E\u0631\u0633\u0648\u0631", "lubricant", "lubricant (\u0631\u0648\u063A\u0646 \u062A\u0648\u0631\u0628\u06CC\u0646 \u0648 \u06A9\u0645\u067E\u0631\u0633\u0648\u0631)"] },
+      { category: "chemical", catalogKey: "chem_epoxy", patterns: ["\u0631\u0646\u06AF \u0627\u067E\u0648\u06A9\u0633\u06CC", "epoxy color", "epoxy", "epoxy color (\u0631\u0646\u06AF \u0627\u067E\u0648\u06A9\u0633\u06CC)"] },
+      { category: "chemical", catalogKey: "chem_sandblast", patterns: ["\u0633\u0646\u062F\u0628\u0644\u0627\u0633\u062A", "\u0633\u06CC\u0644\u06CC\u0633 \u0648 \u0633\u0631\u0628\u0627\u0631\u0647", "sand blast", "sand blast (\u0633\u06CC\u0644\u06CC\u0633 \u0648 \u0633\u0631\u0628\u0627\u0631\u0647)"] },
+      { category: "chemical", catalogKey: "chem_urea", patterns: ["\u0627\u0648\u0631\u0647", "urea", "urea ((nh2)2co)"] },
+      // Ergonomic
+      { category: "ergonomic", catalogKey: "erg_niosh", patterns: ["\u0628\u0631\u062F\u0627\u0634\u062A\u0646/\u062D\u0645\u0644 \u0628\u0627\u0631", "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 \u0648 \u062D\u0645\u0644 \u0628\u0627\u0631", "\u062D\u0645\u0644 \u0628\u0627\u0631", "\u0628\u0644\u0646\u062F \u06A9\u0631\u062F\u0646 \u0628\u0627\u0631", "\u0628\u0644\u0646\u062F \u06A9\u0631\u062F\u0646 \u0628\u0627\u0631 (wisha / niosh)"] },
+      { category: "ergonomic", catalogKey: "erg_rosa", patterns: ["\u06A9\u0627\u0631 \u0628\u0627 \u06A9\u0627\u0645\u067E\u06CC\u0648\u062A\u0631", "\u06A9\u0627\u0631 \u0628\u0627 \u0631\u0627\u06CC\u0627\u0646\u0647", "\u067E\u0648\u0633\u0686\u0631 \u0646\u0627\u0645\u0646\u0627\u0633\u0628 \u06A9\u0627\u0631 \u0628\u0627 \u0631\u0627\u06CC\u0627\u0646\u0647", "\u067E\u0648\u0633\u0686\u0631 \u0646\u0627\u0645\u0646\u0627\u0633\u0628 \u06A9\u0627\u0631 \u0628\u0627 \u0631\u0627\u06CC\u0627\u0646\u0647 (rosa)", "rosa"] },
+      { category: "ergonomic", catalogKey: "erg_reba", patterns: ["\u067E\u0648\u0633\u0686\u0631 \u0646\u0627\u0645\u0646\u0627\u0633\u0628 \u062A\u0645\u0627\u0645 \u0628\u062F\u0646", "\u067E\u0648\u0633\u0686\u0631 \u0646\u0627\u0645\u0646\u0627\u0633\u0628 \u062A\u0645\u0627\u0645 \u0628\u062F\u0646 (reba)", "reba"] },
+      { category: "ergonomic", catalogKey: "erg_rula", patterns: ["\u0641\u0634\u0627\u0631 \u0627\u0646\u062F\u0627\u0645 \u0641\u0648\u0642\u0627\u0646\u06CC", "\u0641\u0634\u0627\u0631 \u0627\u0646\u062F\u0627\u0645 \u0641\u0648\u0642\u0627\u0646\u06CC (rula)", "rula"] },
+      // Biological
+      { category: "biological", catalogKey: "bio_waste", patterns: ["\u067E\u0633\u0645\u0627\u0646\u062F \u0648 \u0645\u062D\u06CC\u0637"] },
+      { category: "biological", catalogKey: "bio_food_water", patterns: ["\u062E\u0648\u0631\u0627\u06A9\u06CC (\u0622\u0628\u060C \u063A\u0630\u0627)", "\u062E\u0648\u0631\u0627\u06A9\u06CC (\u0622\u0628\u060C\u063A\u0630\u0627)"] },
+      { category: "biological", catalogKey: "bio_animals", patterns: ["\u0645\u0648\u062C\u0648\u062F\u0627\u062A \u0632\u0646\u062F\u0647 (\u062D\u06CC\u0648\u0627\u0646\u0627\u062A\u060C \u062D\u0634\u0631\u0627\u062A)"] },
+      { category: "biological", catalogKey: "bio_cooling_water", patterns: ["\u0622\u0628 \u063A\u06CC\u0631\u0634\u0631\u0628 (\u0635\u0646\u0639\u062A\u06CC\u060C \u062E\u0646\u06A9 \u06A9\u0646\u0646\u062F\u0647)", "\u0644\u0698\u06CC\u0648\u0646\u0644\u0627"] },
+      { category: "biological", catalogKey: "bio_human", patterns: ["\u0646\u0627\u0642\u0644 \u0627\u0646\u0633\u0627\u0646\u06CC"] },
+      // Psychosocial
+      { category: "psychosocial", catalogKey: "psy_demands", patterns: ["\u062A\u0642\u0627\u0636\u0627", "\u062A\u0642\u0627\u0636\u0627 (demands)"] },
+      { category: "psychosocial", catalogKey: "psy_control", patterns: ["\u06A9\u0646\u062A\u0631\u0644", "\u06A9\u0646\u062A\u0631\u0644 (control)"] },
+      { category: "psychosocial", catalogKey: "psy_role", patterns: ["\u0646\u0642\u0634", "\u0646\u0642\u0634 (role)"] },
+      { category: "psychosocial", catalogKey: "psy_support", patterns: ["\u062D\u0645\u0627\u06CC\u062A", "\u062D\u0645\u0627\u06CC\u062A \u0645\u062F\u06CC\u0631\u06CC\u062A \u0648 \u0647\u0645\u06A9\u0627\u0631\u0627\u0646"] },
+      { category: "psychosocial", catalogKey: "psy_relationships", patterns: ["\u0631\u0648\u0627\u0628\u0637", "\u0631\u0648\u0627\u0628\u0637 \u06A9\u0627\u0631\u06CC"] },
+      { category: "psychosocial", catalogKey: "psy_change", patterns: ["\u062A\u063A\u06CC\u06CC\u0631", "\u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u063A\u06CC\u06CC\u0631"] }
+    ];
+    EXACT_ALIAS_LOOKUP = (() => {
+      const map = /* @__PURE__ */ new Map();
+      for (const item of COHRA_EXPOSURE_CATALOG) {
+        map.set(`${item.category}::${normalizeAgentAliasToken(item.name)}`, item.catalogKey);
+      }
+      for (const rule of HSE_FORM_CATALOG_ALIASES) {
+        for (const p6 of rule.patterns) {
+          map.set(`${rule.category}::${normalizeAgentAliasToken(p6)}`, rule.catalogKey);
+        }
+      }
+      return map;
+    })();
+    localIdSeq = 0;
+  }
+});
+
+// src/services/cohraExposureCalculator.ts
+function toAsciiDigitsAndClean(raw) {
+  return String(raw || "").replace(/[۰-۹]/g, (d5) => String(FA_DIGITS.indexOf(d5))).replace(/[٠-٩]/g, (d5) => String(AR_DIGITS.indexOf(d5))).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(
+    /[\u030a\u02da\u00b0\u2103\u200c\u200d\u200e\u200f\u00a0]/g,
+    (ch) => ch === "\u030A" || ch === "\u02DA" || ch === "\xB0" ? "\xB0" : ch === "\u2103" ? "\xB0c" : " "
+  ).replace(/٫/g, ".").replace(/,/g, ".").replace(/\s+/g, " ").trim();
+}
+function formatFaNumberInline(n3) {
+  const s5 = Number.isInteger(n3) ? String(n3) : Number(n3.toFixed(4)).toString().replace(".", "/");
+  return s5.replace(/\d/g, (d5) => FA_DIGITS[Number(d5)]);
+}
+function detectUnitFromText(textNorm, catalogKey) {
+  const t3 = textNorm.toLowerCase();
+  if (/(?:mw\s*\/\s*cm3|mv\s*\/\s*m2|mw\s*\/\s*m3)/i.test(t3)) {
+    return { unit: "invalid", displayUnit: null, isDurationOnly: false, isCorruptedUnit: true };
+  }
+  if (/(?:\d\s*(?:(?:h|hr|hrs|min|mins)\b|ساعته|ساعت|دقیقه)|\(h\))/i.test(t3) && !/(?:ppm|ppb|mg|ug|db|lux|lx|wbgt|°c|درجه|mt|ut|µt|kv|v\/m|mw|m\/s2)/i.test(t3)) {
+    return { unit: "hr", displayUnit: null, isDurationOnly: true, isCorruptedUnit: false };
+  }
+  if (/(?:^|[\d\s(/.,])(?:db|dba)\b|دسی\s*بل|دسیبل/.test(t3) || catalogKey === "phy_noise" && /\d\s*d\b/.test(t3)) {
+    return { unit: "db", displayUnit: "dB", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/درجه\s*سانتی\s*گراد|سانتی\s*گراد|°\s*c|c°|\bc0\b|\d\s*c0\b|\d\s*c\b|\bc\s*\d/.test(t3)) {
+    return { unit: "degc", displayUnit: "\xB0C", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/(?:^|[\d\s(/.,])(?:lux|lx)\b|لوکس/.test(t3)) {
+    return { unit: "lux", displayUnit: "Lux", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/m\s*\/\s*s\s*[2²]|m\s*\/\s*s2/.test(t3)) {
+    return { unit: "m_s2", displayUnit: "m/s\xB2", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/mw\s*\/\s*cm\s*[2²]?/.test(t3)) {
+    return { unit: "mw_cm2", displayUnit: "mW/cm\xB2", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/\bw\s*\/\s*m\s*[2²]/.test(t3)) {
+    return { unit: "w_m2", displayUnit: "W/m\xB2", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/msv/.test(t3)) {
+    return { unit: "msv_yr", displayUnit: "mSv/yr", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/µt|μt|(?:^|[\d\s(/.,])ut\b|میکرو\s*تسلا|میکروتسلا/.test(t3)) {
+    return { unit: "ut", displayUnit: "\xB5T", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/(?:^|[\d\s(/.,])mt\b|میلی\s*تسلا|میلیتسلا/.test(t3)) {
+    return { unit: "mt", displayUnit: "mT", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/kv\s*\/\s*m/.test(t3)) {
+    return { unit: "kv_m", displayUnit: "kV/m", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/\bv\s*\/\s*m/.test(t3)) {
+    return { unit: "v_m", displayUnit: "V/m", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/(?:^|[\d\s(/.,])ppm\b/.test(t3)) {
+    return { unit: "ppm", displayUnit: "ppm", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/(?:^|[\d\s(/.,])ppb\b/.test(t3)) {
+    return { unit: "ppb", displayUnit: "ppb", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/mg\s*\/\s*m\s*[34³]|میلی\s*گرم\s*(?:بر|در)\s*متر\s*(?:مکعب|مکب)/.test(t3)) {
+    return { unit: "mg_m3", displayUnit: "mg/m\xB3", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/(?:µg|μg|ug)\s*\/\s*m\s*[3³]|میکرو\s*گرم\s*(?:بر|در)\s*متر\s*(?:مکعب|مکب)/.test(t3)) {
+    return { unit: "ug_m3", displayUnit: "\xB5g/m\xB3", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  if (/میکرو\s*گرم|میکروگرم|\b(?:µg|μg|ug)\b/.test(t3)) {
+    return { unit: "bare_ug", displayUnit: "\xB5g", isDurationOnly: false, isCorruptedUnit: false };
+  }
+  return { unit: null, displayUnit: null, isDurationOnly: false, isCorruptedUnit: false };
+}
+function normalizeDecimalSlashes(cleaned) {
+  return cleaned.replace(/\.\s*\/\s*(\d+)/g, "0.$1").replace(/(\d+)\s*\/\s*(\d+)/g, "$1.$2");
+}
+function isControlOrQualitativeText(cleanedLower) {
+  if (!cleanedLower) return true;
+  if (/^[-—–._…/\\:;|*\s]+$/.test(cleanedLower)) return true;
+  const controlTokens = [
+    "\u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632",
+    "\u0627\u0646\u062C\u0627\u0645 ",
+    "\u0646\u0635\u0628 ",
+    "\u06A9\u0627\u0647\u0634 ",
+    "\u0627\u0641\u0632\u0627\u06CC\u0634 ",
+    "\u06A9\u0646\u062A\u0631\u0644 ",
+    "\u0622\u0645\u0648\u0632\u0634",
+    "\u0631\u0639\u0627\u06CC\u062A ",
+    "\u0631\u0641\u0639 ",
+    "\u0645\u0637\u0644\u0648\u0628",
+    "\u0645\u062C\u0627\u0632",
+    "\u0646\u0627\u0645\u0637\u0644\u0648\u0628",
+    "\u063A\u06CC\u0631\u0645\u062C\u0627\u0632",
+    "\u067E\u0627\u06CC\u06CC\u0646 \u062A\u0631 \u0627\u0632 \u062D\u062F",
+    "\u0628\u0627\u0644\u0627\u062A\u0631 \u0627\u0632 \u062D\u062F",
+    "\u062F\u0631 \u062D\u062F \u0645\u062C\u0627\u0632",
+    "\u0646\u062A\u06CC\u062C\u0647 \u0627\u0639\u0644\u0627\u0645 \u0646\u0634\u062F",
+    "\u062B\u0628\u062A \u0646\u0634\u062F\u0647",
+    "\u062A\u0633\u062A \u0646\u0634\u062F\u0647",
+    "\u0639\u062F\u0645 \u062D\u0636\u0648\u0631",
+    "\u0646\u0648\u0634\u06CC\u062F\u0646 \u0622\u0628",
+    "\u062F\u0633\u062A\u0648\u0631\u0627\u0644\u0639\u0645\u0644",
+    "\u062A\u062C\u0647\u06CC\u0632\u0627\u062A \u062D\u0641\u0627\u0638\u062A",
+    "\u0648\u0633\u0627\u06CC\u0644 \u062D\u0641\u0627\u0638\u062A",
+    "\u0633\u0627\u06CC\u0628\u0627\u0646",
+    "\u062A\u0647\u0648\u06CC\u0647"
+  ];
+  return controlTokens.some((tok) => cleanedLower.includes(tok));
+}
+function parseMeasurementText(rawText, options = {}) {
+  const raw = rawText === null || rawText === void 0 ? "" : String(rawText).trim();
+  if (!raw) {
+    return {
+      raw: "",
+      value: null,
+      minVal: null,
+      maxVal: null,
+      unit: null,
+      displayUnit: null,
+      isRange: false,
+      isControlOrInvalidText: false,
+      isDurationOnly: false
+    };
+  }
+  const cleaned = toAsciiDigitsAndClean(raw);
+  const lower = cleaned.toLowerCase();
+  const unitInfo = detectUnitFromText(lower, options.catalogKey);
+  if (unitInfo.isCorruptedUnit) {
+    return {
+      raw,
+      value: null,
+      minVal: null,
+      maxVal: null,
+      unit: "invalid",
+      displayUnit: null,
+      isRange: false,
+      isControlOrInvalidText: true,
+      isDurationOnly: false
+    };
+  }
+  if (unitInfo.isDurationOnly) {
+    return {
+      raw,
+      value: null,
+      minVal: null,
+      maxVal: null,
+      unit: unitInfo.unit,
+      displayUnit: null,
+      isRange: false,
+      isControlOrInvalidText: false,
+      isDurationOnly: true
+    };
+  }
+  const textWithoutUnitNoise = normalizeDecimalSlashes(
+    cleaned.replace(/درجه\s*سانتی\s*گراد|سانتی\s*گراد|میلی\s*گرم\s*(?:بر|در)\s*متر\s*(?:مکعب|مکب)|میکرو\s*گرم\s*(?:بر|در)\s*متر\s*(?:مکعب|مکب)|میکرو\s*تسلا|میکروتسلا|میلی\s*تسلا|میلیتسلا|دسی\s*بل|دسیبل|لوکس/gi, " ").replace(/(?:mw\s*\/\s*cm\s*[2²]?|w\s*\/\s*m\s*[2²]|m\s*\/\s*s\s*[2²]|mg\s*\/\s*m\s*[34³]|(?:µg|μg|ug)\s*\/\s*m\s*[3³]|kv\s*\/\s*m|v\s*\/\s*m|msv\/yr|ppm|ppb|lux|lx|dba|db|c0|°c|c°|µt|μt|mt|ut)/gi, " ")
+  );
+  const matches = textWithoutUnitNoise.match(/\d+(?:\.\d+)?/g);
+  if (!matches || matches.length === 0 || isControlOrQualitativeText(lower)) {
+    const hasControlProse = isControlOrQualitativeText(lower);
+    if (!matches || matches.length === 0 || hasControlProse) {
+      return {
+        raw,
+        value: null,
+        minVal: null,
+        maxVal: null,
+        unit: unitInfo.unit,
+        displayUnit: unitInfo.displayUnit,
+        isRange: false,
+        isControlOrInvalidText: true,
+        isDurationOnly: false
+      };
+    }
+  }
+  const nums = matches.map(Number).filter((n3) => Number.isFinite(n3));
+  if (nums.length === 0) {
+    return {
+      raw,
+      value: null,
+      minVal: null,
+      maxVal: null,
+      unit: unitInfo.unit,
+      displayUnit: unitInfo.displayUnit,
+      isRange: false,
+      isControlOrInvalidText: true,
+      isDurationOnly: false
+    };
+  }
+  const minVal = Math.min(...nums);
+  const maxVal = Math.max(...nums);
+  const isRange = nums.length > 1;
+  const value = options.higherIsBetter ? minVal : maxVal;
+  return {
+    raw,
+    value,
+    minVal,
+    maxVal,
+    unit: unitInfo.unit,
+    displayUnit: unitInfo.displayUnit,
+    isRange,
+    isControlOrInvalidText: false,
+    isDurationOnly: false
+  };
+}
+function getUnitDimension(u3) {
+  if (!u3) return null;
+  if (u3 === "db") return "sound";
+  if (u3 === "degc") return "temp";
+  if (u3 === "lux") return "light";
+  if (u3 === "m_s2") return "vib";
+  if (u3 === "ppm" || u3 === "ppb") return "gas_ratio";
+  if (u3 === "mg_m3" || u3 === "ug_m3") return "mass_conc";
+  if (u3 === "t" || u3 === "mt" || u3 === "ut") return "magnetic";
+  if (u3 === "v_m" || u3 === "kv_m") return "electric";
+  if (u3 === "w_m2" || u3 === "mw_cm2") return "irradiance";
+  if (u3 === "msv_yr") return "dose";
+  if (u3 === "bare_ug") return "bare_ug";
+  return u3;
+}
+function isExpectedUnitForCatalog(catalogKey, category, unit) {
+  if (!unit) return true;
+  if (unit === "invalid" || unit === "hr" || unit === "min" || unit === "bare_ug") return false;
+  if (category === "chemical") {
+    return unit === "ppm" || unit === "ppb" || unit === "mg_m3" || unit === "ug_m3";
+  }
+  switch (catalogKey) {
+    case "phy_noise":
+      return unit === "db";
+    case "phy_wbgt":
+      return unit === "degc";
+    case "phy_lighting":
+      return unit === "lux";
+    case "phy_wbv":
+    case "phy_hav":
+      return unit === "m_s2";
+    case "phy_magnetic":
+      return unit === "t" || unit === "mt" || unit === "ut";
+    case "phy_electric":
+      return unit === "v_m" || unit === "kv_m" || unit === "t" || unit === "mt" || unit === "ut";
+    case "phy_uv":
+    case "phy_ir":
+      return unit === "w_m2" || unit === "mw_cm2";
+    case "phy_xgamma":
+      return unit === "msv_yr";
+    default:
+      return true;
+  }
+}
+function convertUnitToTarget(val, fromUnit, toUnit) {
+  if (!fromUnit || !toUnit || fromUnit === toUnit) return val;
+  if (getUnitDimension(fromUnit) !== getUnitDimension(toUnit)) return null;
+  if (fromUnit === "ppb" && toUnit === "ppm") return val / 1e3;
+  if (fromUnit === "ppm" && toUnit === "ppb") return val * 1e3;
+  if (fromUnit === "ug_m3" && toUnit === "mg_m3") return val / 1e3;
+  if (fromUnit === "mg_m3" && toUnit === "ug_m3") return val * 1e3;
+  if (fromUnit === "ut" && toUnit === "mt") return val / 1e3;
+  if (fromUnit === "mt" && toUnit === "ut") return val * 1e3;
+  if (fromUnit === "ut" && toUnit === "t") return val / 1e6;
+  if (fromUnit === "mt" && toUnit === "t") return val / 1e3;
+  if (fromUnit === "t" && toUnit === "mt") return val * 1e3;
+  if (fromUnit === "v_m" && toUnit === "kv_m") return val / 1e3;
+  if (fromUnit === "kv_m" && toUnit === "v_m") return val * 1e3;
+  if (fromUnit === "mw_cm2" && toUnit === "w_m2") return val * 10;
+  if (fromUnit === "w_m2" && toUnit === "mw_cm2") return val / 10;
+  return val;
+}
+function isPlausibleOelForAgent(catalogKey, oelVal) {
+  if (!(oelVal > 0)) return false;
+  switch (catalogKey) {
+    case "phy_noise":
+      return oelVal >= 35 && oelVal <= 120;
+    // Reject shifted duration/eval 1..3
+    case "phy_wbgt":
+      return oelVal >= 15 && oelVal <= 45;
+    // Reject shifted 1..3
+    case "phy_lighting":
+      return oelVal >= 20 && oelVal <= 3e3;
+    // Reject shifted 1..3
+    case "phy_uv":
+      return oelVal >= 1e-3 && oelVal <= 50;
+    // Note: 1 mW/cm2 IS valid for UV!
+    case "phy_ir":
+      return oelVal >= 1 && oelVal <= 500;
+    case "chem_co":
+      return oelVal >= 5;
+    // Reject shifted 3
+    default:
+      return true;
+  }
+}
+function computeChapter14ER(params) {
+  const { category, catalogKey, measured, oel } = params;
+  if (catalogKey === "phy_noise") {
+    if (oel <= 65) {
+      const er3 = measured < 65 ? 1 : measured <= 75 ? 4 : 5;
+      return { er: er3, al: 65 };
+    }
+    const al2 = Number((oel - 3).toFixed(2));
+    let er2 = 1;
+    if (measured > oel) er2 = 5;
+    else if (measured >= al2) er2 = 4;
+    else if (measured >= al2 - 5) er2 = 3;
+    else if (measured >= al2 - 15) er2 = 2;
+    else er2 = 1;
+    return { er: er2, al: al2 };
+  }
+  if (catalogKey === "phy_lighting") {
+    const ratio2 = measured / oel;
+    const al2 = Number((oel * 0.75).toFixed(2));
+    let er2 = 1;
+    if (ratio2 >= 1) er2 = 1;
+    else if (ratio2 >= 0.75) er2 = 2;
+    else if (ratio2 >= 0.5) er2 = 3;
+    else if (ratio2 >= 0.25) er2 = 4;
+    else er2 = 5;
+    return { er: er2, al: al2 };
+  }
+  if (catalogKey === "phy_wbgt") {
+    const diff = measured - oel;
+    const al2 = Number((oel - 2).toFixed(2));
+    let er2 = 1;
+    if (diff > 2) er2 = 5;
+    else if (diff > 0) er2 = 4;
+    else if (diff >= -2) er2 = 3;
+    else if (diff >= -5) er2 = 2;
+    else er2 = 1;
+    return { er: er2, al: al2 };
+  }
+  if (catalogKey === "phy_wbv" || catalogKey === "phy_hav") {
+    const ratio2 = measured / oel;
+    const al2 = Number((oel * 0.5).toFixed(4));
+    let er2 = 1;
+    if (ratio2 > 1) er2 = 5;
+    else if (ratio2 >= 0.75) er2 = 4;
+    else if (ratio2 >= 0.5) er2 = 3;
+    else if (ratio2 >= 0.25) er2 = 2;
+    else er2 = 1;
+    return { er: er2, al: al2 };
+  }
+  if (category === "chemical" || catalogKey === "phy_uv" || catalogKey === "phy_ir" || catalogKey === "phy_xgamma" || catalogKey === "phy_magnetic" || catalogKey === "phy_electric") {
+    const ratio2 = measured / oel;
+    const al2 = Number((oel * 0.5).toFixed(4));
+    let er2 = 1;
+    if (ratio2 > 1) er2 = 5;
+    else if (ratio2 >= 0.75) er2 = 4;
+    else if (ratio2 >= 0.5) er2 = 3;
+    else if (ratio2 >= 0.1) er2 = 2;
+    else er2 = 1;
+    return { er: er2, al: al2 };
+  }
+  const ratio = measured / oel;
+  const al = Number((oel * 0.5).toFixed(4));
+  const er = ratio > 1 ? 5 : ratio >= 0.75 ? 4 : ratio >= 0.5 ? 3 : ratio >= 0.1 ? 2 : 1;
+  return { er, al };
+}
+function getCatalogHr(catalogKey) {
+  if (!catalogKey) return null;
+  const item = COHRA_EXPOSURE_CATALOG.find((c4) => c4.catalogKey === catalogKey);
+  if (!item) return null;
+  if (item.category === "physical" || item.category === "ergonomic") {
+    return item.defaults.initialHR ?? null;
+  }
+  if (item.category === "chemical") {
+    return item.defaults.hr ?? null;
+  }
+  if (item.category === "biological") {
+    return item.defaults.severity ?? null;
+  }
+  return item.defaults.stressRiskRank ?? null;
+}
+function getCatalogDefaultsTriple(catalogKey, category) {
+  const item = catalogKey ? COHRA_EXPOSURE_CATALOG.find((c4) => c4.catalogKey === catalogKey) : void 0;
+  if (!item) {
+    if (category === "biological") return { erDefault: 2, hrDefault: 3, scoreDefault: 2 };
+    if (category === "psychosocial") return { erDefault: null, hrDefault: 3, scoreDefault: 3 };
+    return { erDefault: 2, hrDefault: 3, scoreDefault: 3 };
+  }
+  if (item.category === "physical" || item.category === "ergonomic") {
+    return {
+      erDefault: item.defaults.initialER ?? null,
+      hrDefault: item.defaults.initialHR ?? null,
+      scoreDefault: item.defaults.initialRR ?? null
+    };
+  }
+  if (item.category === "chemical") {
+    return {
+      erDefault: item.defaults.er ?? null,
+      hrDefault: item.defaults.hr ?? null,
+      scoreDefault: item.defaults.initialScore ?? null
+    };
+  }
+  if (item.category === "biological") {
+    return {
+      erDefault: item.defaults.probability ?? null,
+      hrDefault: item.defaults.severity ?? null,
+      scoreDefault: item.defaults.bioInitialScore ?? null
+    };
+  }
+  return {
+    erDefault: null,
+    hrDefault: item.defaults.stressRiskRank ?? null,
+    scoreDefault: item.defaults.stressUnfavorableScore ?? item.defaults.stressRiskRank ?? null
+  };
+}
+function aggregateExposuresConservatively(exposures, catalogKey, category) {
+  if (!exposures || exposures.length === 0) {
+    return { rawAmount: null, rawOel: null, rawUnit: null };
+  }
+  if (exposures.length === 1) {
+    const e = exposures[0];
+    return {
+      rawAmount: e.exposureAmount ?? null,
+      rawOel: e.oelLimit ?? null,
+      rawUnit: e.unit ?? null
+    };
+  }
+  const isLighting = catalogKey === "phy_lighting";
+  let bestPair = null;
+  for (const e of exposures) {
+    const amtParsed = parseMeasurementText(e.exposureAmount, {
+      higherIsBetter: isLighting,
+      catalogKey
+    });
+    const oelParsed = parseMeasurementText(e.oelLimit, {
+      higherIsBetter: !isLighting,
+      catalogKey
+    });
+    let score = -Infinity;
+    if (amtParsed.value !== null && oelParsed.value !== null && oelParsed.value > 0) {
+      const converted = convertUnitToTarget(
+        amtParsed.value,
+        amtParsed.unit ?? oelParsed.unit,
+        oelParsed.unit ?? amtParsed.unit
+      );
+      if (converted !== null) {
+        score = isLighting ? oelParsed.value / Math.max(converted, 1e-4) : converted / oelParsed.value;
+      }
+    } else if (amtParsed.value !== null) {
+      score = -1e3 + (isLighting ? -amtParsed.value : amtParsed.value);
+    }
+    if (!bestPair || score > bestPair.ratioScore) {
+      bestPair = {
+        rawAmount: e.exposureAmount ?? null,
+        rawOel: e.oelLimit ?? null,
+        rawUnit: e.unit ?? null,
+        ratioScore: score
+      };
+    }
+  }
+  return bestPair ?? {
+    rawAmount: exposures[0].exposureAmount ?? null,
+    rawOel: exposures[0].oelLimit ?? null,
+    rawUnit: exposures[0].unit ?? null
+  };
+}
+function calculateRealCohraFactorAssessment(params) {
+  const { category, agentName, exposures = [], savedValues } = params;
+  const verifiedMatch = matchAgentToCatalog(category, agentName, []);
+  const effectiveCatalogKey = verifiedMatch.catalogKey;
+  const isGarbage = isGarbageOrControlAgentName(agentName);
+  const isUnknownAgent = isGarbage || !effectiveCatalogKey;
+  const defaultsTriple = getCatalogDefaultsTriple(effectiveCatalogKey, category);
+  if (savedValues?.isManualAssessment) {
+    let er2 = null;
+    let hr3 = null;
+    let score2 = null;
+    let levelFa = "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647";
+    if (category === "physical" || category === "ergonomic") {
+      er2 = savedValues.initialER ?? null;
+      hr3 = savedValues.initialHR ?? null;
+      score2 = savedValues.initialRR ?? (er2 && hr3 ? calcCohraRiskScoreAndLevel(er2, hr3).score : null);
+    } else if (category === "chemical") {
+      er2 = savedValues.er ?? null;
+      hr3 = savedValues.hr ?? null;
+      score2 = savedValues.initialScore ?? (er2 && hr3 ? calcCohraRiskScoreAndLevel(er2, hr3).score : null);
+    } else if (category === "biological") {
+      er2 = savedValues.probability ?? null;
+      hr3 = savedValues.severity ?? null;
+      score2 = savedValues.bioInitialScore ?? null;
+    } else {
+      hr3 = savedValues.stressRiskRank ?? null;
+      score2 = savedValues.stressUnfavorableScore ?? savedValues.stressRiskRank ?? null;
+    }
+    const boundedRank = score2 !== null && Number.isFinite(score2) ? Math.min(5, Math.max(1, Math.round(score2))) : null;
+    if (boundedRank !== null) {
+      levelFa = scoreToRiskLevel(boundedRank);
+    }
+    const fallbackParsedAmt = parseMeasurementText(savedValues.measuredExposure, {
+      higherIsBetter: effectiveCatalogKey === "phy_lighting",
+      catalogKey: effectiveCatalogKey
+    });
+    const fallbackParsedOel = parseMeasurementText(savedValues.oelTwa, {
+      higherIsBetter: effectiveCatalogKey !== "phy_lighting",
+      catalogKey: effectiveCatalogKey
+    });
+    const residualScoreVal = savedValues.residualRR ?? savedValues.residualScore ?? savedValues.bioResidualScore ?? savedValues.stressResidualScore ?? null;
+    const residualLevelRank = residualScoreVal !== null && Number.isFinite(residualScoreVal) ? Math.min(5, Math.max(1, Math.round(residualScoreVal))) : null;
+    return {
+      catalogKey: effectiveCatalogKey,
+      isUnknownAgent,
+      measuredValue: fallbackParsedAmt.value,
+      measuredText: savedValues.measuredExposure?.trim() || null,
+      oel: fallbackParsedOel.value,
+      al: parseMeasurementText(savedValues.alTwa).value,
+      unitOfMeasure: savedValues.unit?.trim() || fallbackParsedAmt.displayUnit || null,
+      initialEr: er2,
+      initialHr: hr3,
+      initialScore: score2,
+      initialLevelRank: boundedRank,
+      initialLevelFa: levelFa,
+      levelSource: savedValues.levelSource || "manual",
+      levelBasis: savedValues.levelBasis?.trim() || "\u062B\u0628\u062A/\u0648\u06CC\u0631\u0627\u06CC\u0634 \u062F\u0633\u062A\u06CC \u062F\u0631 \u06A9\u0627\u0631\u0628\u0631\u06AF COHRA",
+      initialErDefault: defaultsTriple.erDefault,
+      initialHrDefault: defaultsTriple.hrDefault,
+      initialScoreDefault: defaultsTriple.scoreDefault,
+      residualEr: savedValues.residualER ?? savedValues.residualProbability ?? null,
+      residualHr: savedValues.residualHR ?? savedValues.residualSeverity ?? null,
+      residualScore: residualScoreVal,
+      residualLevelRank
+    };
+  }
+  if (category === "ergonomic" || category === "biological" || category === "psychosocial") {
+    return {
+      catalogKey: effectiveCatalogKey,
+      isUnknownAgent,
+      measuredValue: null,
+      measuredText: null,
+      oel: null,
+      al: null,
+      unitOfMeasure: null,
+      initialEr: null,
+      initialHr: null,
+      initialScore: null,
+      initialLevelRank: null,
+      initialLevelFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+      levelSource: "catalog_default",
+      levelBasis: isGarbage ? "\u0646\u0627\u0645 \u0639\u0627\u0645\u0644 \u0646\u0627\u0645\u0639\u062A\u0628\u0631/\u0646\u0627\u0645\u0634\u062E\u0635 (\u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0627\u0635\u0644\u0627\u062D)" : "\u067E\u06CC\u0634\u200C\u0641\u0631\u0636\u060C \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u06A9\u0645\u06CC\u0644 \u06A9\u0627\u0631\u0628\u0631\u06AF",
+      initialErDefault: defaultsTriple.erDefault,
+      initialHrDefault: defaultsTriple.hrDefault,
+      initialScoreDefault: defaultsTriple.scoreDefault,
+      residualEr: null,
+      residualHr: null,
+      residualScore: null,
+      residualLevelRank: null
+    };
+  }
+  const { rawAmount, rawOel, rawUnit } = aggregateExposuresConservatively(
+    exposures,
+    effectiveCatalogKey,
+    category
+  );
+  const isLighting = effectiveCatalogKey === "phy_lighting";
+  const catalogUnitStr = (effectiveCatalogKey ? COHRA_EXPOSURE_CATALOG.find((c4) => c4.catalogKey === effectiveCatalogKey)?.unit : void 0) || rawUnit || null;
+  const amtParsed = parseMeasurementText(rawAmount, {
+    higherIsBetter: isLighting,
+    catalogKey: effectiveCatalogKey
+  });
+  const oelParsed = parseMeasurementText(rawOel, {
+    higherIsBetter: !isLighting,
+    catalogKey: effectiveCatalogKey
+  });
+  const measuredText = rawAmount?.trim() || null;
+  if (amtParsed.isControlOrInvalidText || amtParsed.isDurationOnly || amtParsed.value === null) {
+    return {
+      catalogKey: effectiveCatalogKey,
+      isUnknownAgent,
+      measuredValue: null,
+      measuredText,
+      oel: oelParsed.value !== null && isPlausibleOelForAgent(effectiveCatalogKey, oelParsed.value) ? oelParsed.value : null,
+      al: null,
+      unitOfMeasure: oelParsed.displayUnit || catalogUnitStr,
+      initialEr: null,
+      initialHr: null,
+      initialScore: null,
+      initialLevelRank: null,
+      initialLevelFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+      levelSource: "catalog_default",
+      levelBasis: isGarbage ? "\u0646\u0627\u0645 \u0639\u0627\u0645\u0644 \u0646\u0627\u0645\u0639\u062A\u0628\u0631/\u0646\u0627\u0645\u0634\u062E\u0635" : amtParsed.isDurationOnly ? "\u0645\u062F\u062A \u0632\u0645\u0627\u0646 \u0628\u0647 \u062C\u0627\u06CC \u0645\u0642\u062F\u0627\u0631 \u0645\u0648\u0627\u062C\u0647\u0647 \u062B\u0628\u062A \u0634\u062F\u0647 \u0627\u0633\u062A" : amtParsed.isControlOrInvalidText ? "\u0645\u062A\u0646 \u06A9\u0646\u062A\u0631\u0644\u06CC \u06CC\u0627 \u0645\u0642\u062F\u0627\u0631 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u062F\u0631 \u0633\u062A\u0648\u0646 \u0645\u0648\u0627\u062C\u0647\u0647" : "\u0641\u0627\u0642\u062F \u0645\u0642\u062F\u0627\u0631 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0645\u0639\u062A\u0628\u0631",
+      initialErDefault: defaultsTriple.erDefault,
+      initialHrDefault: defaultsTriple.hrDefault,
+      initialScoreDefault: defaultsTriple.scoreDefault,
+      residualEr: null,
+      residualHr: null,
+      residualScore: null,
+      residualLevelRank: null
+    };
+  }
+  if (amtParsed.value === 0 && (oelParsed.value === null || oelParsed.value <= 0)) {
+    return {
+      catalogKey: effectiveCatalogKey,
+      isUnknownAgent,
+      measuredValue: null,
+      measuredText,
+      oel: null,
+      al: null,
+      unitOfMeasure: amtParsed.displayUnit || catalogUnitStr,
+      initialEr: null,
+      initialHr: null,
+      initialScore: null,
+      initialLevelRank: null,
+      initialLevelFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+      levelSource: "catalog_default",
+      levelBasis: "\u0645\u0642\u062F\u0627\u0631 \u0635\u0641\u0631 \u0628\u062F\u0648\u0646 \u062D\u062F \u0645\u062C\u0627\u0632 (OEL) \u0645\u0639\u062A\u0628\u0631",
+      initialErDefault: defaultsTriple.erDefault,
+      initialHrDefault: defaultsTriple.hrDefault,
+      initialScoreDefault: defaultsTriple.scoreDefault,
+      residualEr: null,
+      residualHr: null,
+      residualScore: null,
+      residualLevelRank: null
+    };
+  }
+  if (oelParsed.isControlOrInvalidText || oelParsed.isDurationOnly || oelParsed.value === null || !isPlausibleOelForAgent(effectiveCatalogKey, oelParsed.value)) {
+    return {
+      catalogKey: effectiveCatalogKey,
+      isUnknownAgent,
+      measuredValue: amtParsed.value,
+      measuredText,
+      oel: null,
+      al: null,
+      unitOfMeasure: amtParsed.displayUnit || catalogUnitStr,
+      initialEr: null,
+      initialHr: null,
+      initialScore: null,
+      initialLevelRank: null,
+      initialLevelFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+      levelSource: "catalog_default",
+      levelBasis: "\u0641\u0627\u0642\u062F \u062D\u062F \u0645\u062C\u0627\u0632 (OEL) \u0645\u0639\u062A\u0628\u0631",
+      initialErDefault: defaultsTriple.erDefault,
+      initialHrDefault: defaultsTriple.hrDefault,
+      initialScoreDefault: defaultsTriple.scoreDefault,
+      residualEr: null,
+      residualHr: null,
+      residualScore: null,
+      residualLevelRank: null
+    };
+  }
+  if (!isExpectedUnitForCatalog(effectiveCatalogKey, category, amtParsed.unit) || !isExpectedUnitForCatalog(effectiveCatalogKey, category, oelParsed.unit)) {
+    return {
+      catalogKey: effectiveCatalogKey,
+      isUnknownAgent,
+      measuredValue: amtParsed.value,
+      measuredText,
+      oel: oelParsed.value,
+      al: null,
+      unitOfMeasure: oelParsed.displayUnit || amtParsed.displayUnit || catalogUnitStr,
+      initialEr: null,
+      initialHr: null,
+      initialScore: null,
+      initialLevelRank: null,
+      initialLevelFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+      levelSource: "catalog_default",
+      levelBasis: `\u0646\u0627\u0633\u0627\u0632\u06AF\u0627\u0631\u06CC \u06CC\u0627 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0628\u0648\u062F\u0646 \u0648\u0627\u062D\u062F (${amtParsed.displayUnit || "\u0646\u0627\u0645\u0634\u062E\u0635"} \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 ${oelParsed.displayUnit || catalogUnitStr || "\u0646\u0627\u0645\u0634\u062E\u0635"})`,
+      initialErDefault: defaultsTriple.erDefault,
+      initialHrDefault: defaultsTriple.hrDefault,
+      initialScoreDefault: defaultsTriple.scoreDefault,
+      residualEr: null,
+      residualHr: null,
+      residualScore: null,
+      residualLevelRank: null
+    };
+  }
+  const targetUnit = oelParsed.unit ?? amtParsed.unit;
+  let normalizedMeasured = amtParsed.value;
+  if (amtParsed.unit && targetUnit && amtParsed.unit !== targetUnit) {
+    const converted = convertUnitToTarget(amtParsed.value, amtParsed.unit, targetUnit);
+    if (converted === null) {
+      return {
+        catalogKey: effectiveCatalogKey,
+        isUnknownAgent,
+        measuredValue: amtParsed.value,
+        measuredText,
+        oel: oelParsed.value,
+        al: null,
+        unitOfMeasure: oelParsed.displayUnit || amtParsed.displayUnit || catalogUnitStr,
+        initialEr: null,
+        initialHr: null,
+        initialScore: null,
+        initialLevelRank: null,
+        initialLevelFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+        levelSource: "catalog_default",
+        levelBasis: `\u0646\u0627\u0633\u0627\u0632\u06AF\u0627\u0631\u06CC \u0648\u0627\u062D\u062F (${amtParsed.displayUnit} \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 ${oelParsed.displayUnit})`,
+        initialErDefault: defaultsTriple.erDefault,
+        initialHrDefault: defaultsTriple.hrDefault,
+        initialScoreDefault: defaultsTriple.scoreDefault,
+        residualEr: null,
+        residualHr: null,
+        residualScore: null,
+        residualLevelRank: null
+      };
+    }
+    normalizedMeasured = converted;
+  }
+  const normalizedOel = oelParsed.value;
+  const displayUnit = oelParsed.displayUnit || amtParsed.displayUnit || catalogUnitStr || "";
+  const { er, al } = computeChapter14ER({
+    category,
+    catalogKey: effectiveCatalogKey,
+    measured: normalizedMeasured,
+    oel: normalizedOel
+  });
+  const hr2 = getCatalogHr(effectiveCatalogKey);
+  if (hr2 === null) {
+    return {
+      catalogKey: effectiveCatalogKey,
+      isUnknownAgent: true,
+      measuredValue: Number(normalizedMeasured.toFixed(4)),
+      measuredText,
+      oel: Number(normalizedOel.toFixed(4)),
+      al,
+      unitOfMeasure: displayUnit || null,
+      initialEr: er,
+      initialHr: null,
+      initialScore: null,
+      initialLevelRank: null,
+      initialLevelFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+      levelSource: "catalog_default",
+      levelBasis: `\u0639\u0627\u0645\u0644 \u0641\u0627\u0642\u062F \u06A9\u0644\u06CC\u062F \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF (HR \u0646\u0627\u0645\u0634\u062E\u0635) \u2014 ER=${formatFaNumberInline(er)} (${formatFaNumberInline(normalizedMeasured)} \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 ${formatFaNumberInline(normalizedOel)}${displayUnit ? " " + displayUnit : ""})`,
+      initialErDefault: null,
+      initialHrDefault: null,
+      initialScoreDefault: null,
+      residualEr: null,
+      residualHr: null,
+      residualScore: null,
+      residualLevelRank: null
+    };
+  }
+  const { score, level } = calcCohraRiskScoreAndLevel(er, hr2);
+  const rank = score;
+  const unitSuffix = displayUnit ? ` ${displayUnit}` : "";
+  const levelBasis = effectiveCatalogKey === "phy_noise" && normalizedOel <= 65 ? `${formatFaNumberInline(normalizedMeasured)} \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 ${formatFaNumberInline(normalizedOel)}${unitSuffix} (\u0627\u062F\u0627\u0631\u06CC)` : `${formatFaNumberInline(normalizedMeasured)} \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 ${formatFaNumberInline(normalizedOel)}${unitSuffix}`;
+  return {
+    catalogKey: effectiveCatalogKey,
+    isUnknownAgent: false,
+    measuredValue: Number(normalizedMeasured.toFixed(4)),
+    measuredText,
+    oel: Number(normalizedOel.toFixed(4)),
+    al,
+    unitOfMeasure: displayUnit || null,
+    initialEr: er,
+    initialHr: hr2,
+    initialScore: score,
+    initialLevelRank: rank,
+    initialLevelFa: level,
+    levelSource: "measured",
+    levelBasis,
+    initialErDefault: defaultsTriple.erDefault,
+    initialHrDefault: defaultsTriple.hrDefault,
+    initialScoreDefault: defaultsTriple.scoreDefault,
+    residualEr: null,
+    residualHr: null,
+    residualScore: null,
+    residualLevelRank: null
+  };
+}
+var FA_DIGITS, AR_DIGITS;
+var init_cohraExposureCalculator = __esm({
+  "src/services/cohraExposureCalculator.ts"() {
+    init_cohraExposureCatalog();
+    init_hseFormPdfImportService();
+    FA_DIGITS = "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9";
+    AR_DIGITS = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
+  }
+});
+
+// src/db/jalaliDate.ts
+function normalizeDigitsToAscii2(input) {
   return input.replace(/[۰-۹]/g, (d5) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d5))).replace(/[٠-٩]/g, (d5) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d5)));
 }
 function div(a3, b4) {
@@ -48122,7 +49683,7 @@ function gregorianToJalaliInfo(dateInput) {
     gm = dateInput.getUTCMonth() + 1;
     gd = dateInput.getUTCDate();
   } else {
-    const clean = normalizeDigitsToAscii(dateInput).trim();
+    const clean = normalizeDigitsToAscii2(dateInput).trim();
     const match = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (match) {
       gy = parseInt(match[1], 10);
@@ -48160,7 +49721,7 @@ function parseFlexibleDateToGregorianAndJalali(rawInput) {
   if (!rawInput || typeof rawInput !== "string") {
     return { gregorianDate: null, jalaliDate: null };
   }
-  const normalized = normalizeDigitsToAscii(rawInput).trim();
+  const normalized = normalizeDigitsToAscii2(rawInput).trim();
   if (!normalized) {
     return { gregorianDate: null, jalaliDate: null };
   }
@@ -48305,8 +49866,8 @@ function calculateCohraResidualRisk(erInput, hrInput) {
   }
   const rawScore = Math.ceil(Math.sqrt(erNum * hrNum));
   const score = Math.max(1, Math.min(5, rawScore));
-  const levelRank = score >= 4 ? 4 : score === 3 ? 3 : score === 2 ? 2 : 1;
-  const levelLabelFa = score >= 4 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : score === 3 ? "\u0645\u062A\u0648\u0633\u0637" : score === 2 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632";
+  const levelRank = score;
+  const levelLabelFa = score >= 5 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : score === 4 ? "\u0628\u0627\u0644\u0627" : score === 3 ? "\u0645\u062A\u0648\u0633\u0637" : score === 2 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632";
   const alarpWarning = score > 2;
   const alarpWarningMessage = alarpWarning ? "\u0628\u0627\u0632\u0628\u0631\u0622\u0648\u0631\u062F \u0648 \u0628\u0631\u0631\u0633\u06CC ALARP: \u0627\u0645\u062A\u06CC\u0627\u0632 \u0631\u06CC\u0633\u06A9 \u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0628\u0627\u0644\u0627\u062A\u0631 \u0627\u0632 \u06F2 \u0627\u0633\u062A." : null;
   return {
@@ -48576,7 +50137,7 @@ async function evaluateRulesForRiskRowFromDb(factorResultId, extraCandidateActio
     oel: rr.oel !== null && rr.oel !== void 0 ? Number(rr.oel) : null,
     unitOfMeasure: rr.unit_of_measure,
     initialScore: rr.initial_score !== null && rr.initial_score !== void 0 ? Number(rr.initial_score) : null,
-    initialLevelRank: Number(rr.initial_level_rank || 1),
+    initialLevelRank: rr.initial_level_rank !== null && rr.initial_level_rank !== void 0 ? Number(rr.initial_level_rank) : null,
     hazardCode: rr.hazard_code,
     consequence: rr.consequence
   };
@@ -48888,24 +50449,29 @@ import fs3 from "fs";
 import path2 from "path";
 function mapRiskLevelToRank(rawLevel, fallbackScore) {
   const clean = (rawLevel || "").trim().toLowerCase();
-  if (clean.includes("\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627") || clean.includes("\u0628\u0633\u06CC\u0627\u0631 \u0628\u0627\u0644\u0627") || clean === "\u0628\u0627\u0644\u0627" || clean === "very high" || clean === "very_high" || clean === "high") {
+  if (clean.includes("\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627") || clean.includes("\u0628\u0633\u06CC\u0627\u0631 \u0628\u0627\u0644\u0627") || clean === "very high" || clean === "very_high") {
+    return 5;
+  }
+  if (clean === "\u0628\u0627\u0644\u0627" || clean === "high") {
     return 4;
   }
   if (clean.includes("\u0645\u062A\u0648\u0633\u0637") || clean === "moderate" || clean === "medium") {
     return 3;
   }
-  if (clean.includes("\u067E\u0627\u06CC\u06CC\u0646") || clean === "low") {
+  if (clean.includes("\u067E\u0627\u06CC\u06CC\u0646") || clean === "\u06A9\u0645" || clean === "low") {
     return 2;
   }
   if (clean.includes("\u0646\u0627\u0686\u06CC\u0632") || clean === "negligible" || clean === "trivial") {
     return 1;
   }
-  if (typeof fallbackScore === "number" && Number.isFinite(fallbackScore)) {
+  if (typeof fallbackScore === "number" && Number.isFinite(fallbackScore) && fallbackScore > 0) {
+    if (fallbackScore >= 5) return 5;
     if (fallbackScore >= 4) return 4;
     if (fallbackScore >= 3) return 3;
     if (fallbackScore >= 2) return 2;
+    return 1;
   }
-  return 1;
+  return null;
 }
 function deriveChemicalHazardGroup(hr2, hazardCode) {
   const codeUpper = (hazardCode || "").toUpperCase();
@@ -48927,7 +50493,7 @@ function parseNumericMetric(raw) {
   if (typeof raw === "number") {
     return Number.isFinite(raw) ? raw : null;
   }
-  const normalized = normalizeDigitsToAscii(raw).trim();
+  const normalized = normalizeDigitsToAscii2(raw).trim();
   if (!normalized) return null;
   if (normalized.includes("%") || normalized.includes("\u066A")) return null;
   const match = normalized.match(/-?\d+(?:\.\d+)?/);
@@ -48985,58 +50551,62 @@ function inferFactorNameFromKey(key, category) {
 function extractNormalizedFactorsForJob(job, worksheet) {
   const rowsByKey = worksheet.rowsByKey || {};
   const grouped = computeJobUnionExposures(job.activities || [], rowsByKey);
+  const exposuresByUnionKey = /* @__PURE__ */ new Map();
+  for (const act of job.activities || []) {
+    for (const exp of act.exposures || []) {
+      if (!exp.agentName?.trim()) continue;
+      const uKey = buildUnionKey(exp);
+      const list = exposuresByUnionKey.get(uKey) || [];
+      list.push(exp);
+      exposuresByUnionKey.set(uKey, list);
+    }
+  }
   const seenKeys = /* @__PURE__ */ new Set();
   const result = [];
-  const pushRow = (category, factorKey, factorName, unitFallback, values) => {
-    const unitOfMeasure = values.unit || unitFallback || null;
-    const measuredText = values.measuredExposure?.trim() || null;
-    const measuredValue = parseNumericMetric(measuredText);
-    const oel = parseNumericMetric(values.oelTwa);
-    const al = parseNumericMetric(values.alTwa);
-    let initialEr = null;
-    let initialHr = null;
-    let initialScore = null;
-    let initialLevelRank = 1;
-    let residualEr = null;
-    let residualHr = null;
-    let residualScore = null;
-    let residualLevelRank = null;
-    let hazardCode = null;
-    let hazardGroup = null;
-    if (category === "physical" || category === "ergonomic") {
-      initialEr = values.initialER ?? null;
-      initialHr = values.initialHR ?? null;
-      initialScore = values.initialRR ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.initialRL, initialScore);
-      residualEr = values.residualER ?? null;
-      residualHr = values.residualHR ?? null;
-      residualScore = values.residualRR ?? null;
-      residualLevelRank = values.residualRL || residualScore !== null ? mapRiskLevelToRank(values.residualRL, residualScore) : null;
-    } else if (category === "chemical") {
-      initialEr = values.er ?? null;
-      initialHr = values.hr ?? null;
-      initialScore = values.initialScore ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.initialLevel, initialScore);
-      residualScore = values.residualScore ?? null;
-      residualLevelRank = values.residualLevel || residualScore !== null ? mapRiskLevelToRank(values.residualLevel, residualScore) : null;
-      hazardCode = values.hazardCode?.trim() || null;
-      hazardGroup = deriveChemicalHazardGroup(initialHr, hazardCode);
-    } else if (category === "biological") {
-      initialEr = values.probability ?? null;
-      initialHr = values.severity ?? null;
-      initialScore = values.bioInitialScore ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.bioInitialRL, initialScore);
-      residualEr = values.residualProbability ?? null;
-      residualHr = values.residualSeverity ?? null;
-      residualScore = values.bioResidualScore ?? null;
-      residualLevelRank = values.bioResidualRL || residualScore !== null ? mapRiskLevelToRank(values.bioResidualRL, residualScore) : null;
-    } else {
-      initialHr = values.stressRiskRank ?? null;
-      initialScore = values.stressUnfavorableScore ?? values.stressRiskRank ?? null;
-      initialLevelRank = mapRiskLevelToRank(values.stressInitialRL, initialScore);
-      residualScore = values.stressResidualScore ?? null;
-      residualLevelRank = values.stressResidualRL || residualScore !== null ? mapRiskLevelToRank(values.stressResidualRL, residualScore) : null;
+  const pushRow = (category, factorKey, factorName, catalogKey, unitFallback, values, savedValues, exposures) => {
+    const calculated = calculateRealCohraFactorAssessment({
+      category,
+      catalogKey,
+      agentName: factorName,
+      exposures,
+      savedValues
+    });
+    const unitOfMeasure = calculated.unitOfMeasure || values.unit || unitFallback || null;
+    const measuredText = calculated.measuredText;
+    const measuredValue = calculated.measuredValue;
+    const oel = calculated.oel;
+    const al = calculated.al;
+    const initialEr = calculated.initialEr;
+    const initialHr = calculated.initialHr;
+    const initialScore = calculated.initialScore;
+    const initialLevelRank = calculated.initialLevelRank;
+    let residualEr = calculated.residualEr;
+    let residualHr = calculated.residualHr;
+    let residualScore = calculated.residualScore;
+    let residualLevelRank = calculated.residualLevelRank;
+    if (savedValues?.isManualAssessment && residualLevelRank === null) {
+      if (category === "physical" || category === "ergonomic") {
+        residualEr = values.residualER ?? null;
+        residualHr = values.residualHR ?? null;
+        residualScore = values.residualRR ?? null;
+        residualLevelRank = values.residualRL || residualScore !== null ? mapRiskLevelToRank(values.residualRL, residualScore) : null;
+      } else if (category === "chemical") {
+        residualScore = values.residualScore ?? null;
+        residualLevelRank = values.residualLevel || residualScore !== null ? mapRiskLevelToRank(values.residualLevel, residualScore) : null;
+      } else if (category === "biological") {
+        residualEr = values.residualProbability ?? null;
+        residualHr = values.residualSeverity ?? null;
+        residualScore = values.bioResidualScore ?? null;
+        residualLevelRank = values.bioResidualRL || residualScore !== null ? mapRiskLevelToRank(values.bioResidualRL, residualScore) : null;
+      } else {
+        residualScore = values.stressResidualScore ?? null;
+        residualLevelRank = values.stressResidualRL || residualScore !== null ? mapRiskLevelToRank(values.stressResidualRL, residualScore) : null;
+      }
     }
+    const hazardCode = category === "chemical" ? values.hazardCode?.trim() || null : null;
+    const hazardGroup = category === "chemical" ? deriveChemicalHazardGroup(initialHr, hazardCode) : null;
+    const rawConsequence = values.consequence?.trim() || exposures.map((e) => e.consequence?.trim()).filter(Boolean)[0] || null;
+    const rawControls = values.recommendedControls?.trim() || exposures.map((e) => e.requiredControls?.trim() || e.existingControls?.trim()).filter(Boolean).join("\u061B ") || null;
     result.push({
       category,
       factorKey,
@@ -49050,14 +50620,19 @@ function extractNormalizedFactorsForJob(job, worksheet) {
       initialHr,
       initialScore,
       initialLevelRank,
+      levelSource: calculated.levelSource,
+      levelBasis: calculated.levelBasis,
+      initialErDefault: calculated.initialErDefault,
+      initialHrDefault: calculated.initialHrDefault,
+      initialScoreDefault: calculated.initialScoreDefault,
       residualEr,
       residualHr,
       residualScore,
       residualLevelRank,
       hazardCode,
       hazardGroup,
-      consequence: values.consequence?.trim() || null,
-      recommendedControls: values.recommendedControls?.trim() || null
+      consequence: rawConsequence,
+      recommendedControls: rawControls
     });
   };
   const categories = [
@@ -49070,14 +50645,34 @@ function extractNormalizedFactorsForJob(job, worksheet) {
   for (const cat of categories) {
     for (const row of grouped[cat]) {
       seenKeys.add(row.unionKey);
-      pushRow(cat, row.unionKey, row.agentName, row.unit, row.values);
+      pushRow(
+        cat,
+        row.unionKey,
+        row.agentName,
+        row.catalogKey,
+        row.unit,
+        row.values,
+        rowsByKey[row.unionKey],
+        exposuresByUnionKey.get(row.unionKey) || []
+      );
     }
   }
   for (const [key, values] of Object.entries(rowsByKey)) {
     if (seenKeys.has(key) || !values) continue;
     const cat = inferCategoryFromKey(key);
     const factorName = inferFactorNameFromKey(key, cat);
-    pushRow(cat, key, factorName, values.unit, values);
+    const rawSlug = key.includes("::") ? key.split("::").slice(1).join("::") : key;
+    const matchedCatalog = findCatalogItem(rawSlug, cat, factorName);
+    pushRow(
+      cat,
+      key,
+      factorName,
+      matchedCatalog?.catalogKey,
+      values.unit,
+      values,
+      values,
+      []
+    );
   }
   return result;
 }
@@ -49287,7 +50882,11 @@ async function ensureRelationalCohraSchema() {
         sort_order INT NOT NULL
       );
     `);
-    for (const rl of RISK_LEVEL_REFERENCE) {
+    await executeSql(
+      `UPDATE risk_levels SET code = 'high_pending' WHERE rank = 4 AND code = 'very_high';`
+    );
+    const sortedRiskLevels = [...RISK_LEVEL_REFERENCE].sort((a3, b4) => a3.rank - b4.rank);
+    for (const rl of sortedRiskLevels) {
       await executeSql(
         `
         INSERT INTO risk_levels (rank, code, label_fa, label_en, color_hex, sort_order)
@@ -49357,7 +50956,12 @@ async function ensureRelationalCohraSchema() {
         initial_er INT,
         initial_hr INT,
         initial_score NUMERIC(10, 2),
-        initial_level_rank INT NOT NULL REFERENCES risk_levels(rank),
+        initial_level_rank INT REFERENCES risk_levels(rank),
+        level_source TEXT NOT NULL DEFAULT 'catalog_default',
+        level_basis TEXT,
+        initial_er_default INT,
+        initial_hr_default INT,
+        initial_score_default NUMERIC(10, 2),
         residual_er INT,
         residual_hr INT,
         residual_score NUMERIC(10, 2),
@@ -49370,6 +50974,11 @@ async function ensureRelationalCohraSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
       ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS level_source TEXT NOT NULL DEFAULT 'catalog_default';
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS level_basis TEXT;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_er_default INT;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_hr_default INT;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_score_default NUMERIC(10, 2);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_assessment_id
         ON risk_factor_results(assessment_id);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_category
@@ -49380,9 +50989,22 @@ async function ensureRelationalCohraSchema() {
         ON risk_factor_results(is_demo);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_level_rank
         ON risk_factor_results(initial_level_rank);
+      CREATE INDEX IF NOT EXISTS idx_risk_factor_results_level_source
+        ON risk_factor_results(level_source);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_factor_name
         ON risk_factor_results(factor_name);
     `);
+    const nullableCheckRows = await executeSql(`
+      SELECT is_nullable
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'risk_factor_results'
+        AND column_name = 'initial_level_rank'
+      LIMIT 1;
+    `);
+    if (nullableCheckRows[0]?.is_nullable === "NO") {
+      await executeSql(`ALTER TABLE risk_factor_results ALTER COLUMN initial_level_rank DROP NOT NULL;`);
+    }
     await executeSql(`
       CREATE TABLE IF NOT EXISTS corrective_actions (
         id TEXT PRIMARY KEY,
@@ -50672,9 +52294,14 @@ async function ensureRelationalCohraSchema() {
         rfr.initial_hr,
         rfr.initial_score,
         rfr.initial_level_rank,
-        rl_init.label_fa AS initial_level_fa,
-        rl_init.label_en AS initial_level_en,
-        rl_init.color_hex AS initial_color_hex,
+        COALESCE(rl_init.label_fa, '\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647') AS initial_level_fa,
+        COALESCE(rl_init.label_en, 'Unassessed') AS initial_level_en,
+        COALESCE(rl_init.color_hex, '#94A3B8') AS initial_color_hex,
+        rfr.level_source,
+        rfr.level_basis,
+        rfr.initial_er_default,
+        rfr.initial_hr_default,
+        rfr.initial_score_default,
         rfr.residual_er,
         rfr.residual_hr,
         rfr.residual_score,
@@ -50697,7 +52324,7 @@ async function ensureRelationalCohraSchema() {
           ELSE NULL
         END AS risk_reduction_percent,
         CASE
-          WHEN rfr.residual_level_rank IS NOT NULL
+          WHEN rfr.residual_level_rank IS NOT NULL AND rfr.initial_level_rank IS NOT NULL
             THEN (rfr.initial_level_rank - rfr.residual_level_rank)
           ELSE NULL
         END AS level_rank_reduction,
@@ -50708,7 +52335,7 @@ async function ensureRelationalCohraSchema() {
       INNER JOIN exposure_jobs j ON j.id = la.job_id
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
-      INNER JOIN risk_levels rl_init ON rl_init.rank = rfr.initial_level_rank
+      LEFT JOIN risk_levels rl_init ON rl_init.rank = rfr.initial_level_rank
       LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank;
     `);
     await executeSql(`
@@ -51043,7 +52670,7 @@ async function ensureSingleJobInPostgres(run2, job, complexName, unitName) {
   );
 }
 function normalizeExposureAgentKey(name2) {
-  return normalizeDigitsToAscii(name2).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  return normalizeDigitsToAscii2(name2).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
 async function syncJobActivitiesWithRunner(run2, job) {
   const activities = Array.isArray(job.activities) ? job.activities : [];
@@ -51281,6 +52908,7 @@ async function syncJobCohraWorksheetToRelational(job, options = {}) {
           assessment_id, category, factor_key, factor_name,
           measured_value, measured_text, oel, al, unit_of_measure,
           initial_er, initial_hr, initial_score, initial_level_rank,
+          level_source, level_basis, initial_er_default, initial_hr_default, initial_score_default,
           residual_er, residual_hr, residual_score, residual_level_rank,
           hazard_code, hazard_group, consequence, recommended_controls, is_demo
         )
@@ -51288,8 +52916,9 @@ async function syncJobCohraWorksheetToRelational(job, options = {}) {
           $1, $2::hazard_category, $3, $4,
           $5, $6, $7, $8, $9,
           $10, $11, $12, $13,
-          $14, $15, $16, $17,
-          $18, $19, $20, $21, $22
+          $14, $15, $16, $17, $18,
+          $19, $20, $21, $22,
+          $23, $24, $25, $26, $27
         );
         `,
         [
@@ -51306,6 +52935,11 @@ async function syncJobCohraWorksheetToRelational(job, options = {}) {
           f5.initialHr,
           f5.initialScore,
           f5.initialLevelRank,
+          f5.levelSource,
+          f5.levelBasis,
+          f5.initialErDefault,
+          f5.initialHrDefault,
+          f5.initialScoreDefault,
           f5.residualEr,
           f5.residualHr,
           f5.residualScore,
@@ -51588,16 +53222,25 @@ var RISK_LEVEL_REFERENCE, relationalSchemaReadyPromise;
 var init_relationalCohraSync = __esm({
   "src/db/relationalCohraSync.ts"() {
     init_cohraExposureCatalog();
+    init_cohraExposureCalculator();
     init_db2();
     init_jalaliDate();
     init_correctiveActionRulesEngine();
     RISK_LEVEL_REFERENCE = [
       {
-        rank: 4,
+        rank: 5,
         code: "very_high",
         labelFa: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
         labelEn: "Very High",
-        colorHex: "#EF4444",
+        colorHex: "#8B1E2E",
+        sortOrder: 5
+      },
+      {
+        rank: 4,
+        code: "high",
+        labelFa: "\u0628\u0627\u0644\u0627",
+        labelEn: "High",
+        colorHex: "#D1495B",
         sortOrder: 4
       },
       {
@@ -51605,7 +53248,7 @@ var init_relationalCohraSync = __esm({
         code: "moderate",
         labelFa: "\u0645\u062A\u0648\u0633\u0637",
         labelEn: "Moderate",
-        colorHex: "#FBBF24",
+        colorHex: "#E9A23B",
         sortOrder: 3
       },
       {
@@ -51613,7 +53256,7 @@ var init_relationalCohraSync = __esm({
         code: "low",
         labelFa: "\u067E\u0627\u06CC\u06CC\u0646",
         labelEn: "Low",
-        colorHex: "#34D399",
+        colorHex: "#68A84F",
         sortOrder: 2
       },
       {
@@ -51621,7 +53264,7 @@ var init_relationalCohraSync = __esm({
         code: "negligible",
         labelFa: "\u0646\u0627\u0686\u06CC\u0632",
         labelEn: "Negligible",
-        colorHex: "#A7F3D0",
+        colorHex: "#4CA66B",
         sortOrder: 1
       }
     ];
@@ -66441,7 +68084,7 @@ function sanitizeAnalyticsFilters(raw) {
   const dateFrom = rawDateFrom ? parseFlexibleDateToGregorianAndJalali(rawDateFrom).gregorianDate ?? void 0 : void 0;
   const dateTo = rawDateTo ? parseFlexibleDateToGregorianAndJalali(rawDateTo).gregorianDate ?? void 0 : void 0;
   const rawRank = Number(raw.riskRank);
-  const riskRank = Number.isInteger(rawRank) && rawRank >= 1 && rawRank <= 4 ? rawRank : void 0;
+  const riskRank = Number.isInteger(rawRank) && rawRank >= 1 && rawRank <= 5 ? rawRank : void 0;
   return { complexId, unitId, category, dateFrom, dateTo, riskRank };
 }
 function buildFactRiskWhere(filters, options = {}) {
@@ -66500,29 +68143,36 @@ function buildOrgWhere(filters, alias = "o") {
 }
 function buildCumulativeMatrixFromCategoryCounts(byCat) {
   const sumCats = (cats) => {
+    let v5 = 0;
     let v42 = 0;
     let v32 = 0;
     let v22 = 0;
     let v1 = 0;
+    let unassessed = 0;
     for (const c4 of cats) {
       const counts = byCat.get(c4);
       if (counts) {
+        v5 += counts.v5 ?? 0;
         v42 += counts.v4;
         v32 += counts.v3;
         v22 += counts.v2;
         v1 += counts.v1;
+        unassessed += counts.unassessed ?? 0;
       }
     }
-    const total = v42 + v32 + v22 + v1;
+    const total = v5 + v42 + v32 + v22 + v1;
     return {
-      veryHigh: v42,
-      veryHighPct: pctRound(v42, total),
+      veryHigh: v5,
+      veryHighPct: pctRound(v5, total),
+      high: v42,
+      highPct: pctRound(v42, total),
       moderate: v32,
       moderatePct: pctRound(v32, total),
       low: v22,
       lowPct: pctRound(v22, total),
       negligible: v1,
       negligiblePct: pctRound(v1, total),
+      unassessed,
       total
     };
   };
@@ -66587,7 +68237,12 @@ async function getAnalyticsOverview(filters) {
   );
   const totalJobs = toNum(totalJobsRows[0]?.total_jobs);
   const assessedInScopeRows = await executeSql(
-    `SELECT COUNT(DISTINCT job_id) AS assessed_jobs FROM vw_fact_risk ${riskWhereOrgDate.clause};`,
+    `
+    SELECT COUNT(DISTINCT job_id) AS assessed_jobs
+    FROM vw_fact_risk
+    ${riskWhereOrgDate.clause ? `${riskWhereOrgDate.clause} AND` : "WHERE"}
+      initial_level_rank IS NOT NULL AND level_source <> 'catalog_default';
+    `,
     riskWhereOrgDate.params
   );
   const assessedJobs = toNum(assessedInScopeRows[0]?.assessed_jobs);
@@ -66596,9 +68251,9 @@ async function getAnalyticsOverview(filters) {
   const riskKpiRows = await executeSql(
     `
     SELECT
-      COUNT(*) FILTER (WHERE initial_level_rank = 4) AS very_high_count,
-      COALESCE(SUM(initial_score) FILTER (WHERE initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_initial_score,
-      COALESCE(SUM(residual_score) FILTER (WHERE initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_residual_score
+      COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS very_high_count,
+      COALESCE(SUM(initial_score) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default' AND initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_initial_score,
+      COALESCE(SUM(residual_score) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default' AND initial_score IS NOT NULL AND initial_score > 0 AND residual_score IS NOT NULL), 0) AS sum_residual_score
     FROM vw_fact_risk
     ${riskWhereAll.clause};
     `,
@@ -66664,10 +68319,12 @@ async function getAnalyticsOverview(filters) {
     `
     SELECT
       category,
-      COUNT(*) FILTER (WHERE initial_level_rank = 4) AS v4,
-      COUNT(*) FILTER (WHERE initial_level_rank = 3) AS v3,
-      COUNT(*) FILTER (WHERE initial_level_rank = 2) AS v2,
-      COUNT(*) FILTER (WHERE initial_level_rank = 1) AS v1,
+      COUNT(*) FILTER (WHERE initial_level_rank = 5 AND level_source <> 'catalog_default') AS v5,
+      COUNT(*) FILTER (WHERE initial_level_rank = 4 AND level_source <> 'catalog_default') AS v4,
+      COUNT(*) FILTER (WHERE initial_level_rank = 3 AND level_source <> 'catalog_default') AS v3,
+      COUNT(*) FILTER (WHERE initial_level_rank = 2 AND level_source <> 'catalog_default') AS v2,
+      COUNT(*) FILTER (WHERE initial_level_rank = 1 AND level_source <> 'catalog_default') AS v1,
+      COUNT(*) FILTER (WHERE initial_level_rank IS NULL OR level_source = 'catalog_default') AS unassessed,
       COUNT(*) AS total
     FROM vw_fact_risk
     ${riskWhereAll.clause}
@@ -66678,27 +68335,71 @@ async function getAnalyticsOverview(filters) {
   const byCatMap = /* @__PURE__ */ new Map();
   for (const r2 of catDistRows) {
     const cat = toSafeCategory(r2.category);
+    const v5 = toNum(r2.v5);
+    const v42 = toNum(r2.v4);
+    const v32 = toNum(r2.v3);
+    const v22 = toNum(r2.v2);
+    const v1 = toNum(r2.v1);
     byCatMap.set(cat, {
-      v4: toNum(r2.v4),
-      v3: toNum(r2.v3),
-      v2: toNum(r2.v2),
-      v1: toNum(r2.v1),
-      total: toNum(r2.total)
+      v5,
+      v4: v42,
+      v3: v32,
+      v2: v22,
+      v1,
+      unassessed: toNum(r2.unassessed),
+      total: v5 + v42 + v32 + v22 + v1
     });
   }
   const riskByCategory = VALID_CATEGORIES.map((cat) => {
-    const c4 = byCatMap.get(cat) || { v4: 0, v3: 0, v2: 0, v1: 0, total: 0 };
+    const c4 = byCatMap.get(cat) || { v5: 0, v4: 0, v3: 0, v2: 0, v1: 0, unassessed: 0, total: 0 };
     return {
       category: cat,
       labelFa: CATEGORY_LABEL_FA[cat],
-      veryHigh: c4.v4,
+      veryHigh: c4.v5,
+      high: c4.v4,
       moderate: c4.v3,
       low: c4.v2,
       negligible: c4.v1,
+      unassessed: c4.unassessed,
       total: c4.total
     };
   });
   const cumulativeMatrix = buildCumulativeMatrixFromCategoryCounts(byCatMap);
+  const riskLevelMetaRows = await executeSql(`
+    SELECT rank, code, label_fa, label_en, color_hex, sort_order
+    FROM risk_levels
+    ORDER BY sort_order ASC, rank ASC;
+  `);
+  const riskLevelsMeta = riskLevelMetaRows.map((rl) => ({
+    rank: toNum(rl.rank, 1),
+    code: rl.code,
+    labelFa: rl.label_fa,
+    labelEn: rl.label_en,
+    colorHex: rl.color_hex,
+    sortOrder: toNum(rl.sort_order, 1)
+  }));
+  const complexRankCountRows = await executeSql(
+    `
+    SELECT
+      complex_id,
+      initial_level_rank,
+      COUNT(*) AS cnt
+    FROM vw_fact_risk
+    ${riskWhereAll.clause ? `${riskWhereAll.clause} AND` : "WHERE"}
+      initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'
+    GROUP BY complex_id, initial_level_rank;
+    `,
+    riskWhereAll.params
+  );
+  const complexRankMap = /* @__PURE__ */ new Map();
+  for (const r2 of complexRankCountRows) {
+    const counts = complexRankMap.get(r2.complex_id) || {};
+    const rank = toNum(r2.initial_level_rank, 0);
+    if (rank >= 1) {
+      counts[rank] = (counts[rank] || 0) + toNum(r2.cnt);
+    }
+    complexRankMap.set(r2.complex_id, counts);
+  }
   const complexRankData = await queryComplexAggregation(filters);
   const unitRankData = await queryUnitAggregation(filters);
   const topJobsRows = await executeSql(
@@ -66706,7 +68407,8 @@ async function getAnalyticsOverview(filters) {
     WITH filtered AS (
       SELECT *
       FROM vw_fact_risk
-      ${riskWhereAll.clause}
+      ${riskWhereAll.clause ? `${riskWhereAll.clause} AND` : "WHERE"}
+        initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'
     ),
     job_cat_rank AS (
       SELECT
@@ -66715,6 +68417,7 @@ async function getAnalyticsOverview(filters) {
         ROW_NUMBER() OVER (
           PARTITION BY job_id
           ORDER BY
+            COUNT(*) FILTER (WHERE initial_level_rank = 5) DESC,
             COUNT(*) FILTER (WHERE initial_level_rank = 4) DESC,
             AVG(initial_level_rank) DESC,
             AVG(COALESCE(initial_score, initial_level_rank::numeric)) DESC,
@@ -66736,11 +68439,11 @@ async function getAnalyticsOverview(filters) {
         MAX(seg_code) AS seg_code,
         MAX(assessment_date_jalali) AS assessment_date_jalali,
         MAX(assessment_version) AS assessment_version,
-        COUNT(*) FILTER (WHERE initial_level_rank = 4) AS vh_count,
+        COUNT(*) FILTER (WHERE initial_level_rank >= 4) AS vh_count,
         COUNT(*) FILTER (WHERE initial_level_rank = 3) AS mod_count,
         COUNT(*) AS total_factors,
-        ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 2) AS avg_initial_score,
-        ROUND(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)), 2) AS avg_residual_score
+        ROUND(COALESCE(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 0), 2) AS avg_initial_score,
+        ROUND(COALESCE(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)), 0), 2) AS avg_residual_score
       FROM filtered
       GROUP BY job_id, job_title, unit_id, unit_name, complex_id, complex_name, complex_theme_color
     )
@@ -66822,9 +68525,9 @@ async function getAnalyticsOverview(filters) {
       complex_name,
       complex_theme_color,
       REPLACE(factor_key, 'psychosocial::', '') AS dim_key,
-      ROUND(AVG(initial_level_rank), 2) AS avg_rank,
-      ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 2) AS avg_score,
-      COUNT(*) AS cnt
+      ROUND(AVG(initial_level_rank) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 2) AS avg_rank,
+      ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 2) AS avg_score,
+      COUNT(*) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS cnt
     FROM vw_fact_risk
     ${stressWhere.clause ? `${stressWhere.clause} AND` : "WHERE"} category = 'psychosocial'
     GROUP BY unit_id, unit_name, complex_id, complex_name, complex_theme_color, REPLACE(factor_key, 'psychosocial::', '')
@@ -66850,12 +68553,12 @@ async function getAnalyticsOverview(filters) {
       };
       stressUnitMap.set(r2.unit_id, unitEntry);
     }
-    if (unitEntry.cells[r2.dim_key]) {
-      const avgRank = toNum(r2.avg_rank);
-      const levelFa = avgRank >= 3.5 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : avgRank >= 2.5 ? "\u0645\u062A\u0648\u0633\u0637" : avgRank >= 1.5 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632";
+    const avgRankNullable = toNullableNum(r2.avg_rank);
+    if (unitEntry.cells[r2.dim_key] && avgRankNullable !== null) {
+      const levelFa = avgRankNullable >= 4.5 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : avgRankNullable >= 3.5 ? "\u0628\u0627\u0644\u0627" : avgRankNullable >= 2.5 ? "\u0645\u062A\u0648\u0633\u0637" : avgRankNullable >= 1.5 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632";
       unitEntry.cells[r2.dim_key] = {
-        avgRank,
-        avgScore: toNum(r2.avg_score),
+        avgRank: avgRankNullable,
+        avgScore: toNullableNum(r2.avg_score),
         levelFa,
         count: toNum(r2.cnt)
       };
@@ -66962,6 +68665,18 @@ async function getAnalyticsOverview(filters) {
     lastAssessmentDateJalali: r2.assessment_date_jalali || "-",
     monthsSinceAssessment: toNum(r2.months_since)
   }));
+  const riskByComplexAndLevel = complexRows.filter((c4) => !filters.complexId || c4.complex_id === filters.complexId).map((c4) => {
+    const rankCounts = complexRankMap.get(c4.complex_id) || {};
+    const totalRisks = Object.values(rankCounts).reduce((s5, n3) => s5 + n3, 0);
+    return {
+      complexId: c4.complex_id,
+      complexName: c4.complex_name,
+      themeColor: toSafeThemeColor(c4.complex_theme_color),
+      totalRisks,
+      rankCounts
+    };
+  });
+  const inProgressActionsCount = actionsByResponsible.reduce((s5, a3) => s5 + a3.inProgress, 0);
   return {
     filtersApplied: filters,
     filterOptions: {
@@ -67002,7 +68717,10 @@ async function getAnalyticsOverview(filters) {
       perComplex: Array.from(tcComplexMap.values()),
       topOverall: topOverallCourses
     },
-    overdueReviews
+    overdueReviews,
+    riskLevelsMeta,
+    riskByComplexAndLevel,
+    inProgressActionsCount
   };
 }
 async function queryComplexAggregation(filters) {
@@ -67065,10 +68783,11 @@ async function queryComplexAggregation(filters) {
         COUNT(*) AS factors_in_job,
         AVG(COALESCE(fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_init,
         AVG(COALESCE(fr.residual_score, fr.residual_level_rank::numeric, fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_res,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) AS vh_init,
-        COUNT(*) FILTER (WHERE fr.residual_level_rank = 4) AS vh_res
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) AS vh_init,
+        COUNT(*) FILTER (WHERE fr.residual_level_rank >= 4) AS vh_res
       FROM vw_fact_risk fr
-      ${riskWhere}
+      ${riskWhere ? `${riskWhere} AND` : "WHERE"}
+        fr.initial_level_rank IS NOT NULL AND fr.level_source <> 'catalog_default'
       GROUP BY fr.complex_id, fr.job_id
     ),
     complex_risk AS (
@@ -67198,9 +68917,10 @@ async function queryUnitAggregation(filters) {
         fr.job_id,
         MAX(fr.worker_count) AS job_workers,
         AVG(COALESCE(fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_init,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) AS vh_init
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) AS vh_init
       FROM vw_fact_risk fr
-      ${riskWhere}
+      ${riskWhere ? `${riskWhere} AND` : "WHERE"}
+        fr.initial_level_rank IS NOT NULL AND fr.level_source <> 'catalog_default'
       GROUP BY fr.unit_id, fr.job_id
     ),
     unit_risk AS (
@@ -67329,12 +69049,12 @@ async function getAnalyticsTrend(filters) {
         COALESCE(TO_CHAR(ra.assessment_date, 'YYYY-MM-DD'), '') AS assessment_date,
         COALESCE(NULLIF(ra.assessment_date_jalali, ''), dd.jalali_date, '-') AS assessment_date_jalali,
         ra.status::text AS status,
-        ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_initial_score,
-        ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_residual_score,
-        ROUND(COALESCE(AVG(rfr.initial_level_rank), 0), 2) AS avg_initial_rank,
-        ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)), 0), 2) AS avg_residual_rank,
-        COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank = 4) AS vh_count,
-        COUNT(rfr.id) AS factor_count
+        ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_score,
+        ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_score,
+        ROUND(COALESCE(AVG(rfr.initial_level_rank) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_rank,
+        ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_rank,
+        COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank >= 4 AND rfr.level_source <> 'catalog_default') AS vh_count,
+        COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS factor_count
       FROM risk_assessments ra
       INNER JOIN exposure_jobs j ON j.id = ra.job_id
       LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
@@ -67370,13 +69090,13 @@ async function getAnalyticsTrend(filters) {
       ra.version,
       COALESCE(MAX(TO_CHAR(ra.assessment_date, 'YYYY-MM-DD')), '') AS assessment_date,
       COALESCE(MAX(NULLIF(ra.assessment_date_jalali, '')), MAX(dd.jalali_date), '-') AS assessment_date_jalali,
-      ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_initial_score,
-      ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)), 0), 2) AS avg_residual_score,
-      ROUND(COALESCE(AVG(rfr.initial_level_rank), 0), 2) AS avg_initial_rank,
-      ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)), 0), 2) AS avg_residual_rank,
-      COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank = 4) AS vh_count,
-      COUNT(rfr.id) AS factor_count,
-      COUNT(DISTINCT ra.job_id) AS job_count
+      ROUND(COALESCE(AVG(COALESCE(rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_score,
+      ROUND(COALESCE(AVG(COALESCE(rfr.residual_score, rfr.residual_level_rank::numeric, rfr.initial_score, rfr.initial_level_rank::numeric)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_score,
+      ROUND(COALESCE(AVG(rfr.initial_level_rank) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_initial_rank,
+      ROUND(COALESCE(AVG(COALESCE(rfr.residual_level_rank, rfr.initial_level_rank)) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default'), 0), 2) AS avg_residual_rank,
+      COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank >= 4 AND rfr.level_source <> 'catalog_default') AS vh_count,
+      COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS factor_count,
+      COUNT(DISTINCT ra.job_id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS job_count
     FROM risk_assessments ra
     INNER JOIN exposure_jobs j ON j.id = ra.job_id
     LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
@@ -67463,9 +69183,11 @@ async function getAnalyticsDrilldown(params) {
           MAX(fr.worker_count) AS job_workers,
           AVG(COALESCE(fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_init,
           AVG(COALESCE(fr.residual_score, fr.residual_level_rank::numeric, fr.initial_score, fr.initial_level_rank::numeric)) AS job_avg_res,
-          COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) AS vh_init
+          COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) AS vh_init
         FROM vw_fact_risk fr
         WHERE ${riskConds.join(" AND ")}
+          AND fr.initial_level_rank IS NOT NULL
+          AND fr.level_source <> 'catalog_default'
         GROUP BY fr.unit_id, fr.job_id
       ),
       unit_risk AS (
@@ -67585,8 +69307,8 @@ async function getAnalyticsDrilldown(params) {
           ROW_NUMBER() OVER (
             PARTITION BY job_id
             ORDER BY
-              COUNT(*) FILTER (WHERE initial_level_rank = 4) DESC,
-              AVG(initial_level_rank) DESC,
+              COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') DESC,
+              AVG(initial_level_rank) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') DESC NULLS LAST,
               COUNT(*) DESC
           ) AS rn
         FROM filtered
@@ -67597,11 +69319,11 @@ async function getAnalyticsDrilldown(params) {
           job_id,
           MAX(assessment_version) AS assessment_version,
           MAX(assessment_date_jalali) AS assessment_date_jalali,
-          COUNT(*) FILTER (WHERE initial_level_rank = 4) AS vh_count,
-          COUNT(*) FILTER (WHERE initial_level_rank = 3) AS mod_count,
+          COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS vh_count,
+          COUNT(*) FILTER (WHERE initial_level_rank = 3 AND level_source <> 'catalog_default') AS mod_count,
           COUNT(*) AS factor_count,
-          ROUND(AVG(COALESCE(initial_score, initial_level_rank::numeric)), 2) AS avg_initial_score,
-          ROUND(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)), 2) AS avg_residual_score
+          ROUND(COALESCE(AVG(COALESCE(initial_score, initial_level_rank::numeric)) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 0), 2) AS avg_initial_score,
+          ROUND(COALESCE(AVG(COALESCE(residual_score, residual_level_rank::numeric, initial_score, initial_level_rank::numeric)) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default'), 0), 2) AS avg_residual_score
         FROM filtered
         GROUP BY job_id
       )
@@ -67710,12 +69432,13 @@ async function getAnalyticsDrilldown(params) {
       factor_result_id, category, factor_key, factor_name,
       measured_text, measured_value, oel, al, unit_of_measure,
       initial_er, initial_hr, initial_score, initial_level_rank, initial_level_fa,
+      level_source, level_basis,
       residual_score, residual_level_rank, residual_level_fa,
       exposure_to_oel_ratio, risk_reduction_percent,
       hazard_code, hazard_group, recommended_controls
     FROM vw_fact_risk
     WHERE ${fConds.join(" AND ")}
-    ORDER BY initial_level_rank DESC, category ASC, factor_name ASC;
+    ORDER BY initial_level_rank DESC NULLS LAST, category ASC, factor_name ASC;
     `,
     factorSqlParams
   );
@@ -67723,10 +69446,12 @@ async function getAnalyticsDrilldown(params) {
     `
     SELECT
       category,
-      COUNT(*) FILTER (WHERE initial_level_rank = 4) AS v4,
-      COUNT(*) FILTER (WHERE initial_level_rank = 3) AS v3,
-      COUNT(*) FILTER (WHERE initial_level_rank = 2) AS v2,
-      COUNT(*) FILTER (WHERE initial_level_rank = 1) AS v1
+      COUNT(*) FILTER (WHERE initial_level_rank = 5 AND level_source <> 'catalog_default') AS v5,
+      COUNT(*) FILTER (WHERE initial_level_rank = 4 AND level_source <> 'catalog_default') AS v4,
+      COUNT(*) FILTER (WHERE initial_level_rank = 3 AND level_source <> 'catalog_default') AS v3,
+      COUNT(*) FILTER (WHERE initial_level_rank = 2 AND level_source <> 'catalog_default') AS v2,
+      COUNT(*) FILTER (WHERE initial_level_rank = 1 AND level_source <> 'catalog_default') AS v1,
+      COUNT(*) FILTER (WHERE initial_level_rank IS NULL OR level_source = 'catalog_default') AS unassessed
     FROM vw_fact_risk
     WHERE job_id = $1
     GROUP BY category;
@@ -67736,10 +69461,12 @@ async function getAnalyticsDrilldown(params) {
   const jobCatMap = /* @__PURE__ */ new Map();
   for (const r2 of jobCatDistRows) {
     jobCatMap.set(toSafeCategory(r2.category), {
+      v5: toNum(r2.v5),
       v4: toNum(r2.v4),
       v3: toNum(r2.v3),
       v2: toNum(r2.v2),
-      v1: toNum(r2.v1)
+      v1: toNum(r2.v1),
+      unassessed: toNum(r2.unassessed)
     });
   }
   const courseRows = await executeSql(
@@ -67808,8 +69535,10 @@ async function getAnalyticsDrilldown(params) {
         initialEr: toNullableNum(f5.initial_er),
         initialHr: toNullableNum(f5.initial_hr),
         initialScore: toNullableNum(f5.initial_score),
-        initialLevelRank: toNum(f5.initial_level_rank, 1),
-        initialLevelFa: f5.initial_level_fa,
+        initialLevelRank: toNullableNum(f5.initial_level_rank),
+        initialLevelFa: f5.initial_level_fa || "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+        levelSource: f5.level_source || void 0,
+        levelBasis: f5.level_basis || null,
         residualScore: toNullableNum(f5.residual_score),
         residualLevelRank: toNullableNum(f5.residual_level_rank),
         residualLevelFa: f5.residual_level_fa,
@@ -67982,7 +69711,7 @@ function computeExpectedResidualCohra(params) {
     1,
     5
   );
-  const predictedResidualLevelFa = predictedResidualScore >= 4 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : predictedResidualScore === 3 ? "\u0645\u062A\u0648\u0633\u0637" : predictedResidualScore === 2 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632";
+  const predictedResidualLevelFa = predictedResidualScore >= 5 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : predictedResidualScore === 4 ? "\u0628\u0627\u0644\u0627" : predictedResidualScore === 3 ? "\u0645\u062A\u0648\u0633\u0637" : predictedResidualScore === 2 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632";
   const expectedRiskReduction = Math.max(0, initialScore - predictedResidualScore);
   const alarpWarning = predictedResidualScore >= 4;
   const complementaryActionHint = alarpWarning ? `\u0647\u0634\u062F\u0627\u0631 ALARP: \u0628\u0627 \u0627\u06CC\u0646 \u0627\u0642\u062F\u0627\u0645 \u0628\u0647\u200C\u062A\u0646\u0647\u0627\u06CC\u06CC\u060C \u0631\u06CC\u0633\u06A9 \u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u067E\u06CC\u0634\u200C\u0628\u06CC\u0646\u06CC\u200C\u0634\u062F\u0647 ${predictedResidualScore} (${predictedResidualLevelFa}) \u062E\u0648\u0627\u0647\u062F \u0628\u0648\u062F\u061B \u0627\u0642\u062F\u0627\u0645 \u062A\u06A9\u0645\u06CC\u0644\u06CC \u06CC\u0627 \u06A9\u0646\u062A\u0631\u0644 \u062F\u0631 \u0633\u0637\u062D \u0628\u0627\u0644\u0627\u062A\u0631 \u0644\u0627\u0632\u0645 \u0627\u0633\u062A.` : null;
@@ -68205,8 +69934,8 @@ var TOP_PRIORITY_SORT_LABEL_FA = "\u0645\u0631\u062A\u0628\u200C\u0633\u0627\u06
 function getTopPrioritySqlOrderClause(alias = "fr") {
   const p6 = alias ? `${alias}.` : "";
   return `
-    ${p6}initial_level_rank DESC,
-    COALESCE(LEAST(${p6}initial_score, 5), ${p6}initial_level_rank::numeric) DESC,
+    ${p6}initial_level_rank DESC NULLS LAST,
+    COALESCE(LEAST(${p6}initial_score, 5), ${p6}initial_level_rank::numeric, 0) DESC,
     COALESCE(${p6}worker_count, 0) DESC,
     CASE
       WHEN ${p6}oel IS NOT NULL AND ${p6}oel > 0 AND ${p6}measured_value IS NOT NULL
@@ -68266,7 +69995,7 @@ function buildAgentRiskWhereClause(filters, alias = "fr") {
     params.push(filters.category);
   }
   if (filters.riskLevel === "high") {
-    conds.push(`${p6}initial_level_rank = 4`);
+    conds.push(`${p6}initial_level_rank >= 4`);
   } else if (filters.riskLevel === "moderate") {
     conds.push(`${p6}initial_level_rank = 3`);
   }
@@ -68299,6 +70028,7 @@ function buildAgentRiskWhereClause(filters, alias = "fr") {
 function mapRiskRowItem(r2) {
   const category = toFiveCategory(r2.category);
   const actionsCount = Number(r2.actions_count ?? 0);
+  const rawRank = r2.initial_level_rank !== null && r2.initial_level_rank !== void 0 ? Number(r2.initial_level_rank) : null;
   return {
     factorResultId: Number(r2.factor_result_id),
     jobId: r2.job_id,
@@ -68314,8 +70044,10 @@ function mapRiskRowItem(r2) {
     initialEr: r2.initial_er !== null && r2.initial_er !== void 0 ? Number(r2.initial_er) : null,
     initialHr: r2.initial_hr !== null && r2.initial_hr !== void 0 ? Number(r2.initial_hr) : null,
     initialScore: r2.initial_score !== null && r2.initial_score !== void 0 ? Number(r2.initial_score) : null,
-    initialLevelRank: Number(r2.initial_level_rank) || 1,
-    initialLevelFa: r2.initial_level_fa,
+    initialLevelRank: rawRank !== null && Number.isFinite(rawRank) ? Math.min(5, Math.max(1, rawRank)) : null,
+    initialLevelFa: r2.initial_level_fa || "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
+    levelSource: r2.level_source === "measured" || r2.level_source === "imported" || r2.level_source === "manual" || r2.level_source === "catalog_default" ? r2.level_source : void 0,
+    levelBasis: r2.level_basis ?? null,
     workerCount: Number(r2.worker_count) || 1,
     measuredValue: r2.measured_value !== null && r2.measured_value !== void 0 ? Number(r2.measured_value) : null,
     measuredText: r2.measured_text,
@@ -68355,7 +70087,7 @@ async function getRiskMapData() {
       SELECT
         unit_id,
         category,
-        COUNT(*) FILTER (WHERE initial_level_rank = 4)::int AS high_count,
+        COUNT(*) FILTER (WHERE initial_level_rank >= 4)::int AS high_count,
         COUNT(*)::int AS total_count
       FROM vw_fact_risk
       GROUP BY unit_id, category;
@@ -68506,6 +70238,8 @@ async function getTopPriorityRiskRows(limit = 10, method = "simple") {
       fr.initial_score,
       fr.initial_level_rank,
       fr.initial_level_fa,
+      fr.level_source,
+      fr.level_basis,
       fr.worker_count,
       fr.measured_value,
       fr.measured_text,
@@ -68523,12 +70257,14 @@ async function getTopPriorityRiskRows(limit = 10, method = "simple") {
       FROM vw_factor_action_links fal
       WHERE fal.factor_result_id = fr.factor_result_id
     ) act ON TRUE
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM vw_factor_action_links fal
-      WHERE fal.factor_result_id = fr.factor_result_id
-        AND fal.status_code IN ('approved', 'in_progress')
-    )
+    WHERE fr.initial_level_rank IS NOT NULL
+      AND fr.level_source <> 'catalog_default'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM vw_factor_action_links fal
+        WHERE fal.factor_result_id = fr.factor_result_id
+          AND fal.status_code IN ('approved', 'in_progress')
+      )
     ORDER BY ${orderSql}
     ${activeMethod === "simple" ? "LIMIT $1" : "LIMIT 1500"};
     `,
@@ -68589,7 +70325,7 @@ async function listAgentRiskGroups(filters) {
         fr.factor_name,
         fr.category,
         COUNT(*)::int AS total_count,
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4)::int AS high_count,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4)::int AS high_count,
         COUNT(*) FILTER (WHERE fr.initial_level_rank = 3)::int AS moderate_count,
         COUNT(DISTINCT fal.action_id) FILTER (WHERE fal.status_code <> 'rejected')::int AS actions_count
       FROM vw_fact_risk fr
@@ -68597,7 +70333,7 @@ async function listAgentRiskGroups(filters) {
       ${clause}
       GROUP BY fr.factor_name, fr.category
       ORDER BY
-        COUNT(*) FILTER (WHERE fr.initial_level_rank = 4) DESC,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4) DESC,
         COUNT(*) DESC,
         fr.factor_name ASC
       LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx};
@@ -68682,6 +70418,8 @@ async function listAgentGroupRiskRows(params) {
         fr.initial_score,
         fr.initial_level_rank,
         fr.initial_level_fa,
+        fr.level_source,
+        fr.level_basis,
         fr.worker_count,
         fr.measured_value,
         fr.measured_text,
@@ -68755,7 +70493,7 @@ async function resolveFilteredFactorIdsForAgent(params) {
     SELECT fr.factor_result_id
     FROM vw_fact_risk fr
     WHERE ${conds.join(" AND ")}
-    ORDER BY fr.initial_level_rank DESC, fr.factor_result_id ASC;
+    ORDER BY fr.initial_level_rank DESC NULLS LAST, fr.factor_result_id ASC;
     `,
     sqlParams
   );
@@ -68781,6 +70519,8 @@ async function getRiskRowDetail(factorResultId) {
       fr.initial_score,
       fr.initial_level_rank,
       fr.initial_level_fa,
+      fr.level_source,
+      fr.level_basis,
       fr.worker_count,
       fr.measured_value,
       fr.measured_text,
@@ -69012,7 +70752,7 @@ async function resolveAutoDueDateForFactorIds(params) {
   let sampleOel = null;
   for (const r2 of rows) {
     const s5 = r2.initial_score !== null && r2.initial_score !== void 0 ? Number(r2.initial_score) : 0;
-    const rk = Number(r2.initial_level_rank || 1);
+    const rk = r2.initial_level_rank !== null && r2.initial_level_rank !== void 0 ? Number(r2.initial_level_rank) : 1;
     if (s5 > maxRiskScore) maxRiskScore = s5;
     if (rk > maxRiskRank) maxRiskRank = rk;
     const mv = r2.measured_value !== null && r2.measured_value !== void 0 ? Number(r2.measured_value) : null;
@@ -69127,8 +70867,8 @@ async function hydrateActionItem(id) {
       er: Number(rr.er),
       hr: Number(rr.hr),
       score,
-      levelRank: Number(rr.level_rank) || 1,
-      levelLabelFa: score >= 4 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : score === 3 ? "\u0645\u062A\u0648\u0633\u0637" : score === 2 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632",
+      levelRank: Math.min(5, Math.max(1, Number(rr.level_rank) || 1)),
+      levelLabelFa: score >= 5 ? "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627" : score === 4 ? "\u0628\u0627\u0644\u0627" : score === 3 ? "\u0645\u062A\u0648\u0633\u0637" : score === 2 ? "\u067E\u0627\u06CC\u06CC\u0646" : "\u0646\u0627\u0686\u06CC\u0632",
       alarpWarning,
       alarpWarningMessage: alarpWarning ? "\u0628\u0627\u0632\u0628\u0631\u0622\u0648\u0631\u062F \u0648 \u0628\u0631\u0631\u0633\u06CC ALARP: \u0627\u0645\u062A\u06CC\u0627\u0632 \u0631\u06CC\u0633\u06A9 \u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0628\u0627\u0644\u0627\u062A\u0631 \u0627\u0632 \u06F2 \u0627\u0633\u062A." : null,
       measuredAt: rr.measured_at,
@@ -69840,7 +71580,7 @@ async function listRiskRowsForLinking(params = {}) {
         initial_level_fa, measured_value, oel, unit_of_measure
       FROM vw_fact_risk
       ${whereSql}
-      ORDER BY initial_level_rank DESC, COALESCE(initial_score, initial_level_rank) DESC, factor_result_id DESC
+      ORDER BY initial_level_rank DESC NULLS LAST, COALESCE(initial_score, initial_level_rank, 0) DESC, factor_result_id DESC
       LIMIT $${limitIdx};
       `,
       sqlParams
@@ -69869,8 +71609,8 @@ async function listRiskRowsForLinking(params = {}) {
       initialEr: r2.initial_er !== null ? Number(r2.initial_er) : null,
       initialHr: r2.initial_hr !== null ? Number(r2.initial_hr) : null,
       initialScore: r2.initial_score !== null ? Number(r2.initial_score) : null,
-      initialLevelRank: Number(r2.initial_level_rank),
-      initialLevelFa: r2.initial_level_fa,
+      initialLevelRank: r2.initial_level_rank !== null && r2.initial_level_rank !== void 0 ? Number(r2.initial_level_rank) : null,
+      initialLevelFa: r2.initial_level_fa || "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647",
       measuredValue: r2.measured_value !== null ? Number(r2.measured_value) : null,
       oel: r2.oel !== null ? Number(r2.oel) : null,
       unitOfMeasure: r2.unit_of_measure
@@ -71904,6 +73644,36 @@ function toNum2(value, fallback = 0) {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
 }
+var FA_DIGITS2 = ["\u06F0", "\u06F1", "\u06F2", "\u06F3", "\u06F4", "\u06F5", "\u06F6", "\u06F7", "\u06F8", "\u06F9"];
+function formatFaInt(value) {
+  const safe = Math.max(0, Math.round(toNum2(value, 0)));
+  return safe.toLocaleString("en-US").replace(/,/g, "\u060C").replace(/\d/g, (d5) => FA_DIGITS2[Number(d5)] ?? d5);
+}
+function buildLevelSourceWarningBanner(params) {
+  if (!params.hasLevelSourceColumn) {
+    return {
+      show: true,
+      mode: "missing_column",
+      count: 0,
+      message: "\u0633\u0637\u062D \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627 \u0641\u0639\u0644\u0627\u064B \u0628\u0631 \u067E\u0627\u06CC\u0647\u200C\u06CC \u0645\u0642\u0627\u062F\u06CC\u0631 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0627\u0633\u062A \u0648 \u0647\u0646\u0648\u0632 \u0627\u0632 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627 \u0645\u062D\u0627\u0633\u0628\u0647 \u0646\u0634\u062F\u0647\u061B \u0622\u0645\u0627\u0631 \u0627\u06CC\u0646 \u0635\u0641\u062D\u0647 \u0646\u0647\u0627\u06CC\u06CC \u0646\u06CC\u0633\u062A."
+    };
+  }
+  const count = Math.max(0, Math.round(toNum2(params.catalogDefaultCount, 0)));
+  if (count > 0) {
+    return {
+      show: true,
+      mode: "catalog_default",
+      count,
+      message: `${formatFaInt(count)} \u0631\u062F\u06CC\u0641 \u0647\u0646\u0648\u0632 \u0633\u0637\u062D \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u062F\u0627\u0631\u0646\u062F \u0648 \u062F\u0631 \u0622\u0645\u0627\u0631 \u0633\u0637\u062D\u200C\u0647\u0627 \u0644\u062D\u0627\u0638 \u0646\u0634\u062F\u0647\u200C\u0627\u0646\u062F.`
+    };
+  }
+  return {
+    show: false,
+    mode: "clean",
+    count: 0,
+    message: null
+  };
+}
 function distributeIntegerPercentages(counts) {
   const total = counts.reduce((acc, n3) => acc + Math.max(0, n3), 0);
   if (total <= 0) {
@@ -71943,57 +73713,69 @@ function normalizeRiskLevelsSummary(rankCounts, riskLevelsMeta = []) {
   for (const m7 of riskLevelsMeta) {
     metaMap.set(Number(m7.rank), m7);
   }
-  let acceptable = 0;
-  let lowImportance = 0;
-  let moderateImportance = 0;
-  let higher = 0;
+  let negligible = 0;
+  let low = 0;
+  let moderate = 0;
+  let high = 0;
+  let veryHigh = 0;
   for (const row of rankCounts) {
     const rank = Number(row.rank);
     const count = Math.max(0, Math.round(toNum2(row.count, 0)));
-    if (rank <= 1) acceptable += count;
-    else if (rank === 2) lowImportance += count;
-    else if (rank === 3) moderateImportance += count;
-    else higher += count;
+    if (rank <= 1) negligible += count;
+    else if (rank === 2) low += count;
+    else if (rank === 3) moderate += count;
+    else if (rank === 4) high += count;
+    else veryHigh += count;
   }
-  const totalRisks = acceptable + lowImportance + moderateImportance + higher;
+  const totalRisks = negligible + low + moderate + high + veryHigh;
+  const hasRank5Meta = metaMap.has(5);
+  const negligibleLabel = metaMap.get(1)?.labelFa || "\u0646\u0627\u0686\u06CC\u0632";
+  const lowLabel = metaMap.get(2)?.labelFa || "\u067E\u0627\u06CC\u06CC\u0646";
+  const moderateLabel = metaMap.get(3)?.labelFa || "\u0645\u062A\u0648\u0633\u0637";
+  const highLabel = hasRank5Meta ? metaMap.get(4)?.labelFa || "\u0628\u0627\u0644\u0627" : "\u0628\u0627\u0644\u0627";
+  const veryHighLabel = metaMap.get(5)?.labelFa || metaMap.get(4)?.labelFa || "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627";
   const baseSegments = [
     {
-      key: "acceptable",
-      labelFa: "\u0642\u0627\u0628\u0644 \u0642\u0628\u0648\u0644",
-      sourceLabelFa: metaMap.get(1)?.labelFa || "\u0646\u0627\u0686\u06CC\u0632",
+      key: "negligible",
+      labelFa: negligibleLabel,
+      sourceLabelFa: negligibleLabel,
       rank: 1,
-      count: acceptable,
+      count: negligible,
       color: "#4CA66B"
     },
     {
-      key: "lowImportance",
-      labelFa: "\u0627\u0647\u0645\u06CC\u062A \u06A9\u0645",
-      sourceLabelFa: metaMap.get(2)?.labelFa || "\u067E\u0627\u06CC\u06CC\u0646",
+      key: "low",
+      labelFa: lowLabel,
+      sourceLabelFa: lowLabel,
       rank: 2,
-      count: lowImportance,
+      count: low,
+      color: "#68A84F"
+    },
+    {
+      key: "moderate",
+      labelFa: moderateLabel,
+      sourceLabelFa: moderateLabel,
+      rank: 3,
+      count: moderate,
       color: "#E9A23B"
     },
     {
-      key: "moderateImportance",
-      labelFa: "\u0627\u0647\u0645\u06CC\u062A \u0645\u062A\u0648\u0633\u0637",
-      sourceLabelFa: metaMap.get(3)?.labelFa || "\u0645\u062A\u0648\u0633\u0637",
-      rank: 3,
-      count: moderateImportance,
-      color: "#D1495B",
-      opacity: higher > 0 ? 0.68 : 1
+      key: "high",
+      labelFa: highLabel,
+      sourceLabelFa: metaMap.get(4)?.labelFa || highLabel,
+      rank: 4,
+      count: high,
+      color: "#D1495B"
+    },
+    {
+      key: "veryHigh",
+      labelFa: veryHighLabel,
+      sourceLabelFa: veryHighLabel,
+      rank: 5,
+      count: veryHigh,
+      color: "#8B1E2E"
     }
   ];
-  if (higher > 0 || metaMap.has(4) || metaMap.has(5)) {
-    baseSegments.push({
-      key: "higher",
-      labelFa: "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627 (\u0633\u0637\u062D \u06F4 \u0648 \u06F5)",
-      sourceLabelFa: metaMap.get(4)?.labelFa || "\u062E\u06CC\u0644\u06CC \u0628\u0627\u0644\u0627",
-      rank: 4,
-      count: higher,
-      color: "#D1495B",
-      opacity: 1
-    });
-  }
   const percents = distributeIntegerPercentages(baseSegments.map((s5) => s5.count));
   const levels = baseSegments.map((seg, i2) => ({
     ...seg,
@@ -72080,7 +73862,7 @@ function buildComplexAttentionShare(rows) {
     const totalRisks = Math.max(0, Math.round(toNum2(r2.totalRisks, 0)));
     const attentionRisks = Math.max(0, Math.min(totalRisks, Math.round(toNum2(r2.attentionRisks, 0))));
     const attentionPercent = totalRisks > 0 ? Math.round(attentionRisks / totalRisks * 1e3) / 10 : 0;
-    const color = attentionPercent >= 80 ? "#D1495B" : attentionPercent >= 45 ? "#E9A23B" : "#4CA66B";
+    const color = attentionPercent >= 30 ? "#D1495B" : attentionPercent >= 20 ? "#E9A23B" : "#4CA66B";
     return {
       complexId: r2.complexId,
       complexName: r2.complexName,
@@ -72118,7 +73900,8 @@ async function getHomeSummary(options) {
     complexAttentionRows,
     highRiskFactorRows,
     agentRows,
-    aliasRows
+    aliasRows,
+    levelSourceColRows
   ] = await Promise.all([
     executeSql(`
       SELECT name
@@ -72133,20 +73916,24 @@ async function getHomeSummary(options) {
           SELECT NULLIF(TRIM(assessment_date_jalali), '')
           FROM risk_assessments
           WHERE assessment_date IS NOT NULL
-          ORDER BY assessment_date DESC, updated_at DESC NULLS LAST, id DESC
+          ORDER BY assessment_date DESC, created_at DESC, id DESC
           LIMIT 1
         ) AS latest_jalali
       FROM (
-        SELECT COALESCE(updated_at, created_at) AS ts FROM risk_assessments
+        SELECT created_at AS ts FROM risk_assessments
         UNION ALL
-        SELECT updated_at AS ts FROM corrective_actions
+        SELECT COALESCE(updated_at, created_at) AS ts FROM corrective_actions
         UNION ALL
         SELECT created_at AS ts FROM risk_factor_results
       ) t;
     `),
     executeSql(`
-      SELECT initial_level_rank AS rank, COUNT(*) AS cnt
+      SELECT
+        initial_level_rank AS rank,
+        COUNT(*) AS cnt
       FROM vw_fact_risk
+      WHERE initial_level_rank IS NOT NULL
+        AND level_source <> 'catalog_default'
       GROUP BY initial_level_rank;
     `),
     executeSql(`
@@ -72157,10 +73944,10 @@ async function getHomeSummary(options) {
     executeSql(`
       SELECT
         (SELECT COUNT(DISTINCT job_id) FROM vw_dim_org) AS total_jobs,
-        (SELECT COUNT(DISTINCT job_id) FROM vw_fact_risk) AS assessed_jobs,
+        (SELECT COUNT(DISTINCT job_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_jobs,
         (SELECT COUNT(DISTINCT unit_id) FROM vw_dim_org) AS total_units,
-        (SELECT COUNT(DISTINCT unit_id) FROM vw_fact_risk) AS assessed_units,
-        (SELECT COUNT(DISTINCT complex_id) FROM vw_fact_risk) AS assessed_complexes;
+        (SELECT COUNT(DISTINCT unit_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_units,
+        (SELECT COUNT(DISTINCT complex_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_complexes;
     `),
     executeSql(`
       SELECT
@@ -72168,11 +73955,13 @@ async function getHomeSummary(options) {
           SELECT COUNT(*)
           FROM vw_fact_risk fr
           WHERE fr.initial_level_rank >= 4
+            AND fr.level_source <> 'catalog_default'
         ) AS high_risk_count,
         (
           SELECT COUNT(*)
           FROM vw_fact_risk fr
           WHERE fr.initial_level_rank >= 4
+            AND fr.level_source <> 'catalog_default'
             AND NOT EXISTS (
               SELECT 1
               FROM vw_factor_action_links fal
@@ -72183,13 +73972,12 @@ async function getHomeSummary(options) {
         (
           SELECT COUNT(*)
           FROM corrective_actions
-          WHERE status_code = 'in_progress' OR status = '\u062F\u0631 \u062D\u0627\u0644 \u0627\u062C\u0631\u0627'
+          WHERE status_code = 'in_progress'
         ) AS in_progress_actions_count,
         (
           SELECT COUNT(*)
           FROM corrective_actions
           WHERE status_code IN ('proposed', 'approved')
-             OR status IN ('\u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u06CC', '\u062A\u0623\u06CC\u06CC\u062F\u0634\u062F\u0647')
         ) AS pending_approval_actions_count;
     `),
     executeSql(`
@@ -72210,8 +73998,8 @@ async function getHomeSummary(options) {
       SELECT
         complex_id,
         complex_name,
-        COUNT(*) AS total_risks,
-        COUNT(*) FILTER (WHERE initial_level_rank >= 2) AS attention_risks
+        COUNT(*) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS total_risks,
+        COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS attention_risks
       FROM vw_fact_risk
       GROUP BY complex_id, complex_name;
     `),
@@ -72219,6 +74007,7 @@ async function getHomeSummary(options) {
       SELECT factor_name, COUNT(*) AS cnt
       FROM vw_fact_risk
       WHERE initial_level_rank >= 4
+        AND level_source <> 'catalog_default'
       GROUP BY factor_name;
     `),
     executeSql(`
@@ -72228,8 +74017,31 @@ async function getHomeSummary(options) {
     executeSql(`
       SELECT agent_key, alias_norm
       FROM control_action_alias;
+    `),
+    executeSql(`
+      SELECT EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'risk_factor_results'
+          AND column_name = 'level_source'
+      ) AS has_level_source;
     `)
   ]);
+  const hasLevelSourceColumn = Boolean(levelSourceColRows[0]?.has_level_source);
+  let catalogDefaultCount = 0;
+  if (hasLevelSourceColumn) {
+    const defaultCountRows = await executeSql(`
+      SELECT COUNT(*) AS cnt
+      FROM risk_factor_results
+      WHERE level_source = 'catalog_default';
+    `);
+    catalogDefaultCount = toNum2(defaultCountRows[0]?.cnt, 0);
+  }
+  const levelSourceWarning = buildLevelSourceWarningBanner({
+    hasLevelSourceColumn,
+    catalogDefaultCount
+  });
   const portfolioNormalized = normalizeRiskLevelsSummary(
     rankCountRows.map((r2) => ({ rank: toNum2(r2.rank), count: toNum2(r2.cnt) })),
     riskLevelMetaRows.map((m7) => ({
@@ -72274,6 +74086,7 @@ async function getHomeSummary(options) {
     companyName: companyRows[0]?.name || "\u067E\u0627\u0644\u0627\u06CC\u0634\u06AF\u0627\u0647 \u0628\u0646\u062F\u0631 \u0627\u0645\u0627\u0645 \u062E\u0645\u06CC\u0646\u06CC (BIPC)",
     lastUpdatedAt: lastUpdatedRows[0]?.last_updated_at || null,
     lastUpdatedJalali: lastUpdatedRows[0]?.latest_jalali || null,
+    levelSourceWarning,
     portfolio: {
       totalRisks: portfolioNormalized.totalRisks,
       assessedComplexesCount: toNum2(orgRow?.assessed_complexes),
@@ -72534,7 +74347,7 @@ function parseUpdatedSinceParam(raw) {
       "INVALID_UPDATED_SINCE"
     );
   }
-  const trimmed = normalizeDigitsToAscii(raw).trim();
+  const trimmed = normalizeDigitsToAscii2(raw).trim();
   if (!trimmed) return null;
   if (trimmed.length > 64) {
     throw new BiQueryValidationError(
@@ -72792,13 +74605,15 @@ var CATEGORY_CHAPTER_META = {
 function rollTargetRank(rng, versionBias) {
   const r2 = rng();
   if (versionBias === "v1") {
-    if (r2 < 0.22) return 4;
-    if (r2 < 0.55) return 3;
+    if (r2 < 0.08) return 5;
+    if (r2 < 0.24) return 4;
+    if (r2 < 0.57) return 3;
     if (r2 < 0.86) return 2;
     return 1;
   }
-  if (r2 < 0.15) return 4;
-  if (r2 < 0.43) return 3;
+  if (r2 < 0.05) return 5;
+  if (r2 < 0.17) return 4;
+  if (r2 < 0.45) return 3;
   if (r2 < 0.8) return 2;
   return 1;
 }
@@ -72809,12 +74624,20 @@ function formatNumMetric(value) {
   return value.toFixed(3);
 }
 function buildFactorValuesForTarget(item, targetRank, rng, isVersionOne) {
-  const base = { ...item.defaults };
+  const base = {
+    ...item.defaults,
+    isManualAssessment: true,
+    levelSource: "imported",
+    levelBasis: "\u062F\u0627\u062F\u0647 \u0646\u0645\u0648\u0646\u0647 (Demo Seed)"
+  };
   if (item.category === "physical" || item.category === "ergonomic") {
     let initialER = 2;
     let initialHR = 2;
-    if (targetRank === 4) {
-      initialHR = rng() < 0.35 ? 5 : 4;
+    if (targetRank === 5) {
+      initialHR = 5;
+      initialER = rng() < 0.5 ? 5 : 4;
+    } else if (targetRank === 4) {
+      initialHR = 4;
       initialER = rng() < 0.5 ? 4 : 3;
     } else if (targetRank === 3) {
       initialHR = 3;
@@ -72841,10 +74664,10 @@ function buildFactorValuesForTarget(item, targetRank, rng, isVersionOne) {
     if (item.category === "physical" && Number.isFinite(oelNum) && oelNum > 0) {
       let measuredVal;
       if (item.catalogKey === "phy_lighting") {
-        measuredVal = targetRank === 4 ? oelNum * 0.55 : targetRank === 3 ? oelNum * 0.78 : oelNum * 0.95;
-      } else if (targetRank === 4 && rng() < 0.45) {
-        measuredVal = oelNum * (1.06 + rng() * 0.28);
-      } else if (targetRank === 4) {
+        measuredVal = targetRank >= 4 ? oelNum * 0.55 : targetRank === 3 ? oelNum * 0.78 : oelNum * 0.95;
+      } else if (targetRank >= 4 && rng() < 0.55) {
+        measuredVal = oelNum * (targetRank === 5 ? 1.35 + rng() * 0.4 : 1.06 + rng() * 0.28);
+      } else if (targetRank >= 4) {
         measuredVal = oelNum * (0.9 + rng() * 0.08);
       } else if (targetRank === 3) {
         measuredVal = oelNum * (0.65 + rng() * 0.25);
@@ -72856,16 +74679,16 @@ function buildFactorValuesForTarget(item, targetRank, rng, isVersionOne) {
       base.measuredExposure = formatNumMetric(measuredVal);
     } else if (item.category === "ergonomic") {
       if (item.catalogKey === "erg_niosh") {
-        const li = targetRank === 4 ? 1.55 : targetRank === 3 ? 1.15 : targetRank === 2 ? 0.82 : 0.48;
+        const li = targetRank >= 4 ? 1.55 : targetRank === 3 ? 1.15 : targetRank === 2 ? 0.82 : 0.48;
         base.measuredExposure = `LI = ${li.toFixed(2)}`;
       } else if (item.catalogKey === "erg_reba") {
-        const sc = targetRank === 4 ? 9 : targetRank === 3 ? 6 : targetRank === 2 ? 3 : 2;
+        const sc = targetRank >= 4 ? 9 : targetRank === 3 ? 6 : targetRank === 2 ? 3 : 2;
         base.measuredExposure = `REBA = ${sc}`;
       } else if (item.catalogKey === "erg_rosa") {
-        const sc = targetRank === 4 ? 7 : targetRank === 3 ? 5 : targetRank === 2 ? 3 : 2;
+        const sc = targetRank >= 4 ? 7 : targetRank === 3 ? 5 : targetRank === 2 ? 3 : 2;
         base.measuredExposure = `ROSA = ${sc}`;
       } else {
-        const sc = targetRank === 4 ? 6 : targetRank === 3 ? 4 : targetRank === 2 ? 2 : 1;
+        const sc = targetRank >= 4 ? 6 : targetRank === 3 ? 4 : targetRank === 2 ? 2 : 1;
         base.measuredExposure = `RULA = ${sc}`;
       }
     }
@@ -72882,8 +74705,11 @@ function buildFactorValuesForTarget(item, targetRank, rng, isVersionOne) {
   if (item.category === "chemical") {
     let hr2 = 2;
     let er = 2;
-    if (targetRank === 4) {
-      hr2 = rng() < 0.4 ? 5 : 4;
+    if (targetRank === 5) {
+      hr2 = 5;
+      er = rng() < 0.55 ? 5 : 4;
+    } else if (targetRank === 4) {
+      hr2 = 4;
       er = rng() < 0.55 ? 4 : 3;
     } else if (targetRank === 3) {
       hr2 = 3;
@@ -72905,9 +74731,9 @@ function buildFactorValuesForTarget(item, targetRank, rng, isVersionOne) {
       base.oelTwa = formatNumMetric(ref.oel);
       base.alTwa = formatNumMetric(ref.al);
       let measured;
-      if (targetRank === 4 && rng() < 0.4) {
-        measured = ref.oel * (1.12 + rng() * 0.45);
-      } else if (targetRank === 4) {
+      if (targetRank >= 4 && rng() < 0.5) {
+        measured = ref.oel * (targetRank === 5 ? 1.4 + rng() * 0.5 : 1.12 + rng() * 0.3);
+      } else if (targetRank >= 4) {
         measured = ref.oel * (0.82 + rng() * 0.16);
       } else if (targetRank === 3) {
         measured = ref.oel * (0.5 + rng() * 0.3);
@@ -72929,7 +74755,10 @@ function buildFactorValuesForTarget(item, targetRank, rng, isVersionOne) {
   if (item.category === "biological") {
     let sev = 2;
     let prob = 2;
-    if (targetRank === 4) {
+    if (targetRank === 5) {
+      sev = 5;
+      prob = 5;
+    } else if (targetRank === 4) {
       sev = 4;
       prob = rng() < 0.5 ? 4 : 3;
     } else if (targetRank === 3) {
@@ -73192,7 +75021,7 @@ async function runDemoSeed() {
   let totalFactorsInserted = 0;
   let minFactorsPerJob = Number.POSITIVE_INFINITY;
   let maxFactorsPerJob = 0;
-  const riskDist = { veryHigh: 0, moderate: 0, low: 0, negligible: 0 };
+  const riskDist = { veryHigh: 0, high: 0, moderate: 0, low: 0, negligible: 0 };
   const factorCountBands = [];
   for (let i2 = 0; i2 < targetJobs.length; i2 += 1) {
     if (i2 < 10) factorCountBands.push(8 + Math.floor(rng() * 7));
@@ -73272,7 +75101,8 @@ async function runDemoSeed() {
     selectedFactors.forEach((factor, fIdx) => {
       const baseRank = targetRanks[fIdx];
       const latestRank = hasTwoVersions && baseRank >= 3 && rng() < 0.35 ? baseRank - 1 : baseRank;
-      if (latestRank === 4) riskDist.veryHigh += 1;
+      if (latestRank === 5) riskDist.veryHigh += 1;
+      else if (latestRank === 4) riskDist.high += 1;
       else if (latestRank === 3) riskDist.moderate += 1;
       else if (latestRank === 2) riskDist.low += 1;
       else riskDist.negligible += 1;
@@ -73458,738 +75288,559 @@ async function runDemoSeed() {
   };
 }
 
+// src/server/cohraRecalculateService.ts
+init_db2();
+init_postgresLocal();
+init_cohraExposureCatalog();
+init_relationalCohraSync();
+init_cohraExposureCalculator();
+init_hseFormPdfImportService();
+function normalizeAgentKey(name2) {
+  return String(name2 || "").replace(/[۰-۹]/g, (d5) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d5))).replace(/[٠-٩]/g, (d5) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d5))).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+async function recalculateAllCohraRisksAndCollectDiagnostics() {
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  let exposuresTotal = 0;
+  let exposuresCatalogKeyUpdated = 0;
+  let factorRowsTotal = 0;
+  let factorRowsUpdated = 0;
+  let factorRowsInsertedForSplitAgents = 0;
+  let factorRowsManualPreserved = 0;
+  let factorRowsMeasured = 0;
+  let factorRowsCatalogDefault = 0;
+  let assessmentsSourceHashUpdated = 0;
+  let localJsonJobsUpdated = 0;
+  const hasInMemoryLocalDb = localDb.isInitialized();
+  const dbSnapshot = hasInMemoryLocalDb ? localDb.getDb() : null;
+  const jobsById = new Map((dbSnapshot?.exposureJobs || []).map((j3) => [j3.id, j3]));
+  if (dbSnapshot && Array.isArray(dbSnapshot.exposureJobs)) {
+    for (const job of dbSnapshot.exposureJobs) {
+      let jobModified = false;
+      for (const act of job.activities || []) {
+        for (const exp of act.exposures || []) {
+          const matched = matchAgentToCatalog(exp.category, exp.agentName, []);
+          const nextCatalogKey = matched.catalogKey || void 0;
+          if ((exp.catalogKey || void 0) !== nextCatalogKey) {
+            exp.catalogKey = nextCatalogKey;
+            jobModified = true;
+          }
+        }
+      }
+      if (jobModified) {
+        localJsonJobsUpdated += 1;
+      }
+    }
+    if (localJsonJobsUpdated > 0) {
+      localDb.saveJsonOnlySync();
+    }
+  }
+  await withDbTransaction(async (run2) => {
+    const dbExposures = await run2(`
+      SELECT
+        id, job_id, activity_id, category, catalog_key, agent_name, normalized_agent_name,
+        unit_of_measure, source_or_details, consequence, exposure_duration_text,
+        exposure_duration_hours, exposure_amount, oel_limit, evaluation_text,
+        existing_controls, required_controls, needs_review, is_custom_agent
+      FROM exposure_activity_exposures
+      ORDER BY job_id ASC, activity_id ASC, id ASC;
+    `);
+    exposuresTotal = dbExposures.length;
+    const exposuresByJobCategoryName = /* @__PURE__ */ new Map();
+    const exposuresByJobUnionKey = /* @__PURE__ */ new Map();
+    const exposuresByJob = /* @__PURE__ */ new Map();
+    for (const row of dbExposures) {
+      const matched = matchAgentToCatalog(row.category, row.agent_name, []);
+      const nextCatalogKey = matched.catalogKey ?? null;
+      if ((row.catalog_key ?? null) !== nextCatalogKey) {
+        await run2(
+          `UPDATE exposure_activity_exposures SET catalog_key = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2;`,
+          [nextCatalogKey, row.id]
+        );
+        exposuresCatalogKeyUpdated += 1;
+        row.catalog_key = nextCatalogKey;
+      }
+      const expItem = {
+        id: row.id,
+        category: row.category,
+        catalogKey: nextCatalogKey ?? void 0,
+        agentName: row.agent_name,
+        unit: row.unit_of_measure ?? void 0,
+        sourceOrDetails: row.source_or_details ?? void 0,
+        consequence: row.consequence ?? void 0,
+        exposureDurationText: row.exposure_duration_text ?? void 0,
+        exposureDurationHours: row.exposure_duration_hours !== null ? Number(row.exposure_duration_hours) : null,
+        exposureAmount: row.exposure_amount ?? void 0,
+        oelLimit: row.oel_limit ?? void 0,
+        evaluation: row.evaluation_text ?? void 0,
+        existingControls: row.existing_controls ?? void 0,
+        requiredControls: row.required_controls ?? void 0,
+        needsReview: row.needs_review,
+        isCustomAgent: row.is_custom_agent
+      };
+      const nameKey = `${row.job_id}::${row.category}::${normalizeAgentKey(row.agent_name)}`;
+      const nameList = exposuresByJobCategoryName.get(nameKey);
+      if (nameList) nameList.push(expItem);
+      else exposuresByJobCategoryName.set(nameKey, [expItem]);
+      const unionKey = `${row.job_id}::${buildUnionKey(expItem)}`;
+      const unionList = exposuresByJobUnionKey.get(unionKey);
+      if (unionList) unionList.push(expItem);
+      else exposuresByJobUnionKey.set(unionKey, [expItem]);
+      const jobList = exposuresByJob.get(row.job_id);
+      if (jobList) jobList.push(row);
+      else exposuresByJob.set(row.job_id, [row]);
+    }
+    const dbFactors = await run2(`
+      SELECT
+        rfr.id, rfr.assessment_id, ra.job_id, rfr.category, rfr.factor_key, rfr.factor_name,
+        rfr.level_source, rfr.level_basis, rfr.initial_er, rfr.initial_hr, rfr.initial_score,
+        rfr.initial_level_rank, rfr.initial_er_default, rfr.initial_hr_default, rfr.initial_score_default,
+        rfr.measured_value, rfr.measured_text, rfr.oel, rfr.al, rfr.unit_of_measure, rfr.is_demo
+      FROM risk_factor_results rfr
+      JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+      ORDER BY rfr.assessment_id ASC, rfr.id ASC;
+    `);
+    factorRowsTotal = dbFactors.length;
+    const existingKeysByAssessment = /* @__PURE__ */ new Map();
+    for (const f5 of dbFactors) {
+      const set = existingKeysByAssessment.get(f5.assessment_id) ?? /* @__PURE__ */ new Set();
+      set.add(f5.factor_key);
+      existingKeysByAssessment.set(f5.assessment_id, set);
+    }
+    for (const rfr of dbFactors) {
+      const jobObj = jobsById.get(rfr.job_id);
+      const savedValues = jobObj?.cohraWorksheet?.rowsByKey?.[rfr.factor_key];
+      const isManualRow = rfr.level_source === "manual" || Boolean(savedValues?.isManualAssessment);
+      if (isManualRow) {
+        factorRowsManualPreserved += 1;
+        const catalogRef = findCatalogItem(
+          rfr.factor_key.includes("::") ? rfr.factor_key.split("::").slice(1).join("::") : void 0,
+          rfr.category,
+          rfr.factor_name
+        );
+        if (catalogRef && (rfr.initial_er_default === null || rfr.initial_hr_default === null || rfr.initial_score_default === null)) {
+          const calcDefaults = calculateRealCohraFactorAssessment({
+            category: rfr.category,
+            agentName: rfr.factor_name,
+            catalogKey: catalogRef.catalogKey,
+            exposures: []
+          });
+          await run2(
+            `
+            UPDATE risk_factor_results
+            SET
+              initial_er_default = COALESCE(initial_er_default, $2),
+              initial_hr_default = COALESCE(initial_hr_default, $3),
+              initial_score_default = COALESCE(initial_score_default, $4)
+            WHERE id = $1;
+            `,
+            [
+              rfr.id,
+              calcDefaults.initialErDefault,
+              calcDefaults.initialHrDefault,
+              calcDefaults.initialScoreDefault
+            ]
+          );
+        }
+        continue;
+      }
+      const nameLookupKey = `${rfr.job_id}::${rfr.category}::${normalizeAgentKey(rfr.factor_name)}`;
+      const unionLookupKey = `${rfr.job_id}::${rfr.factor_key}`;
+      const matchedExposures = exposuresByJobCategoryName.get(nameLookupKey) ?? exposuresByJobUnionKey.get(unionLookupKey) ?? [];
+      const calculated = calculateRealCohraFactorAssessment({
+        category: rfr.category,
+        agentName: rfr.factor_name,
+        exposures: matchedExposures,
+        savedValues: void 0
+      });
+      const desiredFactorKey = buildUnionKey({
+        category: rfr.category,
+        catalogKey: calculated.catalogKey,
+        agentName: rfr.factor_name
+      });
+      const assessmentKeySet = existingKeysByAssessment.get(rfr.assessment_id);
+      let effectiveFactorKey = rfr.factor_key;
+      if (desiredFactorKey !== rfr.factor_key && assessmentKeySet && !assessmentKeySet.has(desiredFactorKey)) {
+        assessmentKeySet.delete(rfr.factor_key);
+        assessmentKeySet.add(desiredFactorKey);
+        effectiveFactorKey = desiredFactorKey;
+      }
+      const unitFallback = matchedExposures.find((e) => e.unit)?.unit || rfr.unit_of_measure;
+      const effectiveUnit = calculated.unitOfMeasure || unitFallback || null;
+      const sameNum = (a3, b4) => (a3 === null || a3 === void 0 ? null : Number(a3)) === (b4 === null ? null : Number(b4));
+      const sameStr = (a3, b4) => (a3 ?? null) === (b4 ?? null);
+      const isUnchanged = effectiveFactorKey === rfr.factor_key && sameNum(rfr.measured_value, calculated.measuredValue) && sameStr(rfr.measured_text, calculated.measuredText) && sameNum(rfr.oel, calculated.oel) && sameNum(rfr.al, calculated.al) && sameStr(rfr.unit_of_measure, effectiveUnit) && sameNum(rfr.initial_er, calculated.initialEr) && sameNum(rfr.initial_hr, calculated.initialHr) && sameNum(rfr.initial_score, calculated.initialScore) && sameNum(rfr.initial_level_rank, calculated.initialLevelRank) && sameStr(rfr.level_source, calculated.levelSource) && sameStr(rfr.level_basis, calculated.levelBasis) && sameNum(rfr.initial_er_default, calculated.initialErDefault) && sameNum(rfr.initial_hr_default, calculated.initialHrDefault) && sameNum(rfr.initial_score_default, calculated.initialScoreDefault);
+      if (!isUnchanged) {
+        await run2(
+          `
+          UPDATE risk_factor_results
+          SET
+            factor_key = $2,
+            measured_value = $3,
+            measured_text = $4,
+            oel = $5,
+            al = $6,
+            unit_of_measure = $7,
+            initial_er = $8,
+            initial_hr = $9,
+            initial_score = $10,
+            initial_level_rank = $11,
+            level_source = $12,
+            level_basis = $13,
+            initial_er_default = $14,
+            initial_hr_default = $15,
+            initial_score_default = $16,
+            residual_er = $17,
+            residual_hr = $18,
+            residual_score = $19,
+            residual_level_rank = $20
+          WHERE id = $1;
+          `,
+          [
+            rfr.id,
+            effectiveFactorKey,
+            calculated.measuredValue,
+            calculated.measuredText,
+            calculated.oel,
+            calculated.al,
+            effectiveUnit,
+            calculated.initialEr,
+            calculated.initialHr,
+            calculated.initialScore,
+            calculated.initialLevelRank,
+            calculated.levelSource,
+            calculated.levelBasis,
+            calculated.initialErDefault,
+            calculated.initialHrDefault,
+            calculated.initialScoreDefault,
+            calculated.residualEr,
+            calculated.residualHr,
+            calculated.residualScore,
+            calculated.residualLevelRank
+          ]
+        );
+        factorRowsUpdated += 1;
+      }
+      if (calculated.levelSource === "measured") factorRowsMeasured += 1;
+      else factorRowsCatalogDefault += 1;
+    }
+    if (dbSnapshot && Array.isArray(dbSnapshot.exposureJobs)) {
+      const latestAssessments = await run2(`
+        SELECT DISTINCT ON (job_id) id, job_id, is_demo, source_hash
+        FROM risk_assessments
+        ORDER BY job_id, version DESC, id DESC;
+      `);
+      const latestAssessmentByJob = new Map(latestAssessments.map((a3) => [a3.job_id, a3]));
+      for (const job of dbSnapshot.exposureJobs) {
+        if (!job.cohraWorksheet) continue;
+        const factors = extractNormalizedFactorsForJob(job, job.cohraWorksheet);
+        const latestAssessment = latestAssessmentByJob.get(job.id);
+        if (latestAssessment) {
+          const existingSet = existingKeysByAssessment.get(latestAssessment.id) ?? /* @__PURE__ */ new Set();
+          for (const f5 of factors) {
+            if (!existingSet.has(f5.factorKey)) {
+              await run2(
+                `
+                INSERT INTO risk_factor_results (
+                  assessment_id, category, factor_key, factor_name,
+                  measured_value, measured_text, oel, al, unit_of_measure,
+                  initial_er, initial_hr, initial_score, initial_level_rank,
+                  level_source, level_basis, initial_er_default, initial_hr_default, initial_score_default,
+                  residual_er, residual_hr, residual_score, residual_level_rank,
+                  hazard_code, hazard_group, consequence, recommended_controls, is_demo
+                )
+                VALUES (
+                  $1, $2::hazard_category, $3, $4,
+                  $5, $6, $7, $8, $9,
+                  $10, $11, $12, $13,
+                  $14, $15, $16, $17, $18,
+                  $19, $20, $21, $22,
+                  $23, $24, $25, $26, $27
+                )
+                ON CONFLICT (assessment_id, factor_key) DO NOTHING;
+                `,
+                [
+                  latestAssessment.id,
+                  f5.category,
+                  f5.factorKey,
+                  f5.factorName,
+                  f5.measuredValue,
+                  f5.measuredText,
+                  f5.oel,
+                  f5.al,
+                  f5.unitOfMeasure,
+                  f5.initialEr,
+                  f5.initialHr,
+                  f5.initialScore,
+                  f5.initialLevelRank,
+                  f5.levelSource,
+                  f5.levelBasis,
+                  f5.initialErDefault,
+                  f5.initialHrDefault,
+                  f5.initialScoreDefault,
+                  f5.residualEr,
+                  f5.residualHr,
+                  f5.residualScore,
+                  f5.residualLevelRank,
+                  f5.hazardCode,
+                  f5.hazardGroup,
+                  f5.consequence,
+                  f5.recommendedControls,
+                  Boolean(latestAssessment.is_demo)
+                ]
+              );
+              existingSet.add(f5.factorKey);
+              factorRowsInsertedForSplitAgents += 1;
+            }
+          }
+          const updatedHash = computeAssessmentSourceHash(job, job.cohraWorksheet, factors);
+          if (latestAssessment.source_hash !== updatedHash) {
+            await run2(`UPDATE risk_assessments SET source_hash = $1 WHERE id = $2;`, [
+              updatedHash,
+              latestAssessment.id
+            ]);
+            assessmentsSourceHashUpdated += 1;
+          }
+        }
+      }
+    }
+  });
+  try {
+    await executeSql(`
+      REINDEX TABLE risk_assessments;
+      REINDEX TABLE risk_factor_results;
+      REINDEX TABLE exposure_activity_exposures;
+      ANALYZE risk_assessments;
+      ANALYZE risk_factor_results;
+      ANALYZE exposure_activity_exposures;
+    `);
+  } catch (err2) {
+    console.warn("[Recalculate COHRA] Post-update REINDEX/ANALYZE skipped:", err2);
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  const categoryDistRows = await executeSql(`
+    SELECT
+      category::text AS category,
+      SUM(CASE WHEN initial_level_rank = 1 THEN 1 ELSE 0 END) AS rank1,
+      SUM(CASE WHEN initial_level_rank = 2 THEN 1 ELSE 0 END) AS rank2,
+      SUM(CASE WHEN initial_level_rank = 3 THEN 1 ELSE 0 END) AS rank3,
+      SUM(CASE WHEN initial_level_rank = 4 THEN 1 ELSE 0 END) AS rank4,
+      SUM(CASE WHEN initial_level_rank = 5 THEN 1 ELSE 0 END) AS rank5,
+      SUM(CASE WHEN initial_level_rank IS NULL THEN 1 ELSE 0 END) AS unassessed,
+      COUNT(*) AS total
+    FROM vw_fact_risk
+    GROUP BY category
+    ORDER BY category ASC;
+  `);
+  const allFactExposures = await executeSql(`
+    SELECT
+      factor_result_id,
+      job_id,
+      job_title,
+      complex_name,
+      category::text AS category,
+      factor_name,
+      measured_text,
+      measured_value,
+      oel,
+      initial_level_rank,
+      initial_level_fa,
+      level_basis
+    FROM vw_fact_risk
+    ORDER BY factor_result_id ASC;
+  `);
+  const allExpEvalRows = await executeSql(`
+    SELECT job_id, category::text AS category, agent_name, evaluation_text
+    FROM exposure_activity_exposures;
+  `);
+  const evalsByJobCatName = /* @__PURE__ */ new Map();
+  const unknownMap = /* @__PURE__ */ new Map();
+  for (const e of allExpEvalRows) {
+    const norm = normalizeAgentKey(e.agent_name);
+    const k4 = `${e.job_id}::${e.category}::${norm}`;
+    const evalClean = (e.evaluation_text || "").replace(/\s+/g, " ").trim();
+    if (evalClean) {
+      const list = evalsByJobCatName.get(k4) || [];
+      list.push(evalClean);
+      evalsByJobCatName.set(k4, list);
+    }
+    const matched = matchAgentToCatalog(e.category, e.agent_name, []);
+    const isGarbage = isGarbageOrControlAgentName(e.agent_name);
+    if (!matched.catalogKey || isGarbage) {
+      const uKey = `${e.category}::${e.agent_name.trim()}`;
+      const existing = unknownMap.get(uKey);
+      if (existing) {
+        existing.rowCount += 1;
+      } else {
+        unknownMap.set(uKey, {
+          category: e.category,
+          agentName: e.agent_name.trim(),
+          rowCount: 1,
+          isGarbageOrControl: isGarbage,
+          sampleEvaluationText: evalClean || null
+        });
+      }
+    }
+  }
+  const crossTabCounts = /* @__PURE__ */ new Map();
+  const contradictionsSample = [];
+  let contradictionsCount = 0;
+  for (const r2 of allFactExposures) {
+    const k4 = `${r2.job_id}::${r2.category}::${normalizeAgentKey(r2.factor_name)}`;
+    const evals = evalsByJobCatName.get(k4) || [];
+    const distinctEvals = Array.from(new Set(evals));
+    const evalSummary = distinctEvals.length > 0 ? distinctEvals.join(" | ") : "(\u0628\u062F\u0648\u0646 evaluation_text)";
+    const ctKey = `${r2.initial_level_rank ?? "NULL"}::${evalSummary}`;
+    const bucket = crossTabCounts.get(ctKey);
+    if (bucket) {
+      bucket.rowCount += 1;
+    } else {
+      crossTabCounts.set(ctKey, {
+        initialLevelRank: r2.initial_level_rank,
+        levelLabelFa: r2.initial_level_fa,
+        evaluationText: evalSummary,
+        rowCount: 1
+      });
+    }
+    const evalNorm = normalizeAgentKey(evalSummary);
+    const saysPermissible = evalNorm.includes("\u0645\u062C\u0627\u0632") && !evalNorm.includes("\u063A\u06CC\u0631") || evalNorm.includes("\u06A9\u0645\u062A\u0631 \u0627\u0632 \u062D\u062F") || evalNorm.includes("\u0642\u0627\u0628\u0644 \u0642\u0628\u0648\u0644");
+    const saysActionNeeded = evalNorm.includes("\u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0627\u0642\u062F\u0627\u0645") || evalNorm.includes("\u063A\u06CC\u0631\u0645\u062C\u0627\u0632") || evalNorm.includes("\u0641\u0648\u0642 \u0628\u062D\u0631\u0627\u0646\u06CC") || evalNorm.includes("\u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F") || evalNorm.includes("\u063A\u06CC\u0631\u0642\u0627\u0628\u0644 \u0642\u0628\u0648\u0644");
+    if (r2.initial_level_rank !== null) {
+      if (saysPermissible && r2.initial_level_rank >= 4) {
+        contradictionsCount += 1;
+        if (contradictionsSample.length < 30) {
+          contradictionsSample.push({
+            factorResultId: r2.factor_result_id,
+            jobTitle: r2.job_title,
+            category: r2.category,
+            factorName: r2.factor_name,
+            measuredText: r2.measured_text,
+            oel: r2.oel !== null ? Number(r2.oel) : null,
+            initialLevelRank: r2.initial_level_rank,
+            evaluationText: evalSummary,
+            levelBasis: r2.level_basis,
+            reason: "evaluation_text \u0645\u062C\u0627\u0632 \u0627\u0633\u062A \u0627\u0645\u0627 \u0633\u0637\u062D \u0645\u062D\u0627\u0633\u0628\u0647\u200C\u0634\u062F\u0647 >= \u06F4 \u0627\u0633\u062A"
+          });
+        }
+      } else if (saysActionNeeded && r2.initial_level_rank <= 2) {
+        contradictionsCount += 1;
+        if (contradictionsSample.length < 30) {
+          contradictionsSample.push({
+            factorResultId: r2.factor_result_id,
+            jobTitle: r2.job_title,
+            category: r2.category,
+            factorName: r2.factor_name,
+            measuredText: r2.measured_text,
+            oel: r2.oel !== null ? Number(r2.oel) : null,
+            initialLevelRank: r2.initial_level_rank,
+            evaluationText: evalSummary,
+            levelBasis: r2.level_basis,
+            reason: "evaluation_text \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0627\u0642\u062F\u0627\u0645 \u0627\u0633\u062A \u0627\u0645\u0627 \u0633\u0637\u062D \u0645\u062D\u0627\u0633\u0628\u0647\u200C\u0634\u062F\u0647 <= \u06F2 \u0627\u0633\u062A"
+          });
+        }
+      }
+    }
+  }
+  const officeNoiseRows = await executeSql(`
+    SELECT
+      factor_result_id, job_title, complex_name, measured_value, measured_text, oel,
+      initial_er, initial_hr, initial_score, initial_level_rank, level_source, level_basis
+    FROM vw_fact_risk
+    WHERE factor_key = 'physical::phy_noise'
+      AND initial_level_rank IS NOT NULL
+      AND oel <= 65
+    ORDER BY measured_value DESC NULLS LAST, factor_result_id ASC
+    LIMIT 2;
+  `);
+  const highNoiseRows = await executeSql(`
+    SELECT
+      factor_result_id, job_title, complex_name, measured_value, measured_text, oel,
+      initial_er, initial_hr, initial_score, initial_level_rank, level_source, level_basis
+    FROM vw_fact_risk
+    WHERE factor_key = 'physical::phy_noise'
+      AND initial_level_rank IS NOT NULL
+      AND oel > 65
+    ORDER BY initial_level_rank DESC, measured_value DESC NULLS LAST, factor_result_id ASC
+    LIMIT 5;
+  `);
+  const noiseSeenIds = /* @__PURE__ */ new Set();
+  const noiseCombined = [...officeNoiseRows, ...highNoiseRows].filter((r2) => {
+    if (noiseSeenIds.has(r2.factor_result_id)) return false;
+    noiseSeenIds.add(r2.factor_result_id);
+    return true;
+  }).slice(0, 5);
+  const sulfuricSamples = await executeSql(`
+    SELECT
+      factor_result_id, job_title, complex_name, measured_value, measured_text, oel,
+      initial_er, initial_hr, initial_score, initial_level_rank, level_source, level_basis
+    FROM vw_fact_risk
+    WHERE factor_key = 'chemical::chem_h2so4'
+    ORDER BY initial_level_rank DESC NULLS LAST, measured_value DESC NULLS LAST, factor_result_id ASC
+    LIMIT 5;
+  `);
+  const toSample = (r2) => ({
+    factorResultId: r2.factor_result_id,
+    jobTitle: r2.job_title,
+    complexName: r2.complex_name,
+    measuredValue: r2.measured_value !== null ? Number(r2.measured_value) : null,
+    measuredText: r2.measured_text,
+    oel: r2.oel !== null ? Number(r2.oel) : null,
+    initialEr: r2.initial_er,
+    initialHr: r2.initial_hr,
+    initialScore: r2.initial_score !== null ? Number(r2.initial_score) : null,
+    initialLevelRank: r2.initial_level_rank,
+    levelSource: r2.level_source,
+    levelBasis: r2.level_basis
+  });
+  return {
+    summary: {
+      exposuresTotal,
+      exposuresCatalogKeyUpdated,
+      factorRowsTotal,
+      factorRowsUpdated,
+      factorRowsInsertedForSplitAgents,
+      factorRowsManualPreserved,
+      factorRowsMeasured,
+      factorRowsCatalogDefault,
+      assessmentsSourceHashUpdated,
+      localJsonJobsUpdated
+    },
+    crossTab: {
+      rows: Array.from(crossTabCounts.values()).sort((a3, b4) => {
+        const ra = a3.initialLevelRank ?? -1;
+        const rb = b4.initialLevelRank ?? -1;
+        if (rb !== ra) return rb - ra;
+        return b4.rowCount - a3.rowCount;
+      }),
+      contradictionsCount,
+      contradictionsSample
+    },
+    categoryDistribution: categoryDistRows.map((c4) => ({
+      category: c4.category,
+      rank1: Number(c4.rank1 ?? 0),
+      rank2: Number(c4.rank2 ?? 0),
+      rank3: Number(c4.rank3 ?? 0),
+      rank4: Number(c4.rank4 ?? 0),
+      rank5: Number(c4.rank5 ?? 0),
+      unassessed: Number(c4.unassessed ?? 0),
+      total: Number(c4.total ?? 0)
+    })),
+    unknownAgents: Array.from(unknownMap.values()).sort(
+      (a3, b4) => b4.rowCount - a3.rowCount || a3.category.localeCompare(b4.category)
+    ),
+    noiseSamples: noiseCombined.map(toSample),
+    sulfuricAcidSamples: sulfuricSamples.map(toSample)
+  };
+}
+
 // src/server/hseFormPdfExtractor.ts
 import zlib2 from "zlib";
 init_db2();
 init_postgresLocal();
 init_relationalCohraSync();
-
-// src/services/hseFormPdfImportService.ts
-init_cohraExposureCatalog();
-var HSE_PDF_SOURCE_TAG = "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 HSE-605-F02";
-function normalizeDigitsToAscii2(input) {
-  return String(input || "").replace(/[۰-۹]/g, (d5) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d5))).replace(/[٠-٩]/g, (d5) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d5)));
-}
-function normalizePersianText(input) {
-  return normalizeDigitsToAscii2(String(input || "")).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/[\u200c\u200d\u200e\u200f\u00a0]/g, " ").replace(/\s+/g, " ").trim();
-}
-function normalizeCompareKey(input) {
-  return normalizePersianText(input).toLowerCase();
-}
-function isEmptyFormPlaceholder(raw) {
-  if (raw === null || raw === void 0) return true;
-  const cleaned = normalizePersianText(String(raw));
-  if (!cleaned) return true;
-  return /^[-—–._…/\\:;|*\s]+$/.test(cleaned);
-}
-function cleanNullableText(raw) {
-  if (isEmptyFormPlaceholder(raw)) return void 0;
-  return normalizePersianText(String(raw));
-}
-function cleanVerbatimEvaluation(raw) {
-  if (raw === null || raw === void 0) return void 0;
-  const trimmed = String(raw).replace(/[\u200c\u200d\u200e\u200f\u00a0]/g, " ").replace(/\s+/g, " ").trim();
-  if (!trimmed || /^[-—–._…/\\:;|*\s]+$/.test(trimmed)) return void 0;
-  return normalizeDigitsToAscii2(trimmed).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9");
-}
-function isZeroDurationOrEmptyCell(raw) {
-  if (isEmptyFormPlaceholder(raw)) return true;
-  const norm = normalizePersianText(String(raw)).toLowerCase();
-  return /^(?:0+(?:[./٫]0+)?)\s*(?:ساعته|ساعت|دقیقه|دقيقه|min|mins|hr|hrs|h)?$/.test(norm);
-}
-function cleanZeroableFormText(raw) {
-  const cleaned = cleanNullableText(raw);
-  if (!cleaned) return void 0;
-  if (/^0+(?:[./٫]0+)?$/.test(cleaned)) return void 0;
-  return cleaned;
-}
-function parseNullableInt(raw) {
-  if (raw === null || raw === void 0) return null;
-  if (typeof raw === "number") {
-    return Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
-  }
-  const normalized = normalizePersianText(String(raw));
-  if (!normalized || isEmptyFormPlaceholder(normalized)) return null;
-  const match = normalized.match(/\d+/);
-  if (!match) return null;
-  const val = parseInt(match[0], 10);
-  return Number.isFinite(val) && val >= 0 ? val : null;
-}
-function parseDurationHours(raw) {
-  if (raw === null || raw === void 0) return null;
-  if (typeof raw === "number") {
-    return Number.isFinite(raw) && raw >= 0 ? Number(raw.toFixed(3)) : null;
-  }
-  const norm = normalizePersianText(String(raw)).toLowerCase();
-  if (!norm || isEmptyFormPlaceholder(norm)) return null;
-  if (/نیم\s*ساعت/.test(norm)) return 0.5;
-  if (/ربع\s*ساعت/.test(norm)) return 0.25;
-  if (/^یک\s*ساعت(?:\s|$)/.test(norm)) return 1;
-  if (/^دو\s*ساعت(?:\s|$)/.test(norm)) return 2;
-  const comboMatch = norm.match(/(\d+(?:[./٫]\d+)?)\s*(?:ساعته|ساعت|hr|hrs|h).*?(\d+(?:[./٫]\d+)?)\s*(?:دقیقه|دقيقه|min|m\b)/);
-  if (comboMatch) {
-    const hrs = parseFloat(comboMatch[1].replace(/[/٫]/g, "."));
-    const mins = parseFloat(comboMatch[2].replace(/[/٫]/g, "."));
-    if (Number.isFinite(hrs) && Number.isFinite(mins)) {
-      return Number((hrs + mins / 60).toFixed(3));
-    }
-  }
-  const minMatch = norm.match(/(\d+(?:[./٫]\d+)?)\s*(?:دقیقه|دقيقه|min|mins|minute|minutes)/);
-  if (minMatch) {
-    const mins = parseFloat(minMatch[1].replace(/[/٫]/g, "."));
-    return Number.isFinite(mins) ? Number((mins / 60).toFixed(3)) : null;
-  }
-  const hrMatch = norm.match(/(\d+(?:[./٫]\d+)?)\s*(?:ساعته|ساعت|hours|hour|hrs|hr|h\b)/);
-  if (hrMatch) {
-    const hrs = parseFloat(hrMatch[1].replace(/[/٫]/g, "."));
-    return Number.isFinite(hrs) ? Number(hrs.toFixed(3)) : null;
-  }
-  const bareMatch = norm.match(/^(\d+(?:[./٫]\d+)?)$/);
-  if (bareMatch) {
-    const hrs = parseFloat(bareMatch[1].replace(/[/٫]/g, "."));
-    return Number.isFinite(hrs) ? Number(hrs.toFixed(3)) : null;
-  }
-  return null;
-}
-function cleanJobTitleFromFilename(rawFileName) {
-  const baseName = String(rawFileName || "").split(/[\\/]/).pop() || "";
-  let title = baseName.replace(/\.pdf$/i, "");
-  title = normalizePersianText(title);
-  title = title.replace(/_+/g, " ");
-  title = title.replace(/\s*(?:\(\s*\d+\s*\)|\[\s*\d+\s*\])\s*$/g, "").replace(/\s*[-–—]?\s*(?:copy|کپی)(?:\s*\d+)?\s*$/gi, "");
-  const prefixes = [
-    /^(?:فرم\s*)?شناسنامه\s*بهداشت\s*حرفه\s*ای\s*شغل\s*[:\-–—]?\s*/i,
-    /^(?:فرم\s*)?شناسنامه\s*بهداشت\s*حرفه\s*ای\s*[:\-–—]?\s*/i,
-    /^(?:فرم\s*)?شناسنامه\s*شغلی\s*[:\-–—]?\s*/i,
-    /^(?:فرم\s*)?شناسنامه\s*شغل\s*[:\-–—]?\s*/i,
-    /^hse[\s_-]*605[\s_-]*f02\s*[:\-–—]?\s*/i
-  ];
-  for (const rx of prefixes) {
-    title = title.replace(rx, "");
-  }
-  title = title.replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, "").replace(/\s+/g, " ").trim();
-  const lower = title.toLowerCase();
-  const isGeneric = !title || title.length < 2 || /^\d+$/.test(title) || /^(?:sheet|page|صفحه|برگه|scan|doc|document|file|untitled|new|فایل)[\s\-_#]*\d*$/i.test(lower) || /^[a-f0-9\-_]{6,}$/i.test(title) && !/[آ-یa-z]/i.test(title.replace(/[a-f0-9\-_]/gi, ""));
-  return { cleaned: title, isGeneric };
-}
-function resolveComplexStrict(complexIdOrName, complexes) {
-  const raw = String(complexIdOrName || "").trim();
-  if (!raw) {
-    throw new Error("\u0627\u0646\u062A\u062E\u0627\u0628 \u06CC\u0627 \u0648\u0627\u0631\u062F \u06A9\u0631\u062F\u0646 \u0646\u0627\u0645 \u0645\u062C\u062A\u0645\u0639 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
-  }
-  const byId = complexes.find((c4) => c4.id === raw);
-  if (byId) return byId;
-  const targetKey = normalizeCompareKey(raw);
-  const byName = complexes.find((c4) => normalizeCompareKey(c4.name) === targetKey);
-  if (byName) return byName;
-  throw new Error(
-    `\u0645\u062C\u062A\u0645\u0639 \xAB${raw}\xBB \u062F\u0631 \u0633\u0627\u0645\u0627\u0646\u0647 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F. \u0644\u0637\u0641\u0627\u064B \u06CC\u06A9\u06CC \u0627\u0632 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u062B\u0628\u062A\u200C\u0634\u062F\u0647 \u0631\u0627 \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F (\u0633\u0627\u062E\u062A \u0645\u062C\u062A\u0645\u0639 \u062C\u062F\u06CC\u062F \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A).`
-  );
-}
-function levenshtein(a3, b4) {
-  const m7 = a3.length;
-  const n3 = b4.length;
-  if (m7 === 0) return n3;
-  if (n3 === 0) return m7;
-  const dp = Array.from({ length: n3 + 1 }, (_4, i2) => i2);
-  for (let i2 = 1; i2 <= m7; i2++) {
-    let prev = dp[0];
-    dp[0] = i2;
-    for (let j3 = 1; j3 <= n3; j3++) {
-      const temp = dp[j3];
-      const cost = a3[i2 - 1] === b4[j3 - 1] ? 0 : 1;
-      dp[j3] = Math.min(dp[j3] + 1, dp[j3 - 1] + 1, prev + cost);
-      prev = temp;
-    }
-  }
-  return dp[n3];
-}
-function stripUnitPrefix(norm) {
-  return norm.replace(/^واحد\s+/, "").trim();
-}
-function computeUnitSimilarity(aRaw, bRaw) {
-  const a3 = stripUnitPrefix(normalizeCompareKey(aRaw));
-  const b4 = stripUnitPrefix(normalizeCompareKey(bRaw));
-  if (!a3 || !b4) return 0;
-  if (a3 === b4) return 1;
-  const compactA = a3.replace(/[\s\-_().]/g, "");
-  const compactB = b4.replace(/[\s\-_().]/g, "");
-  if (compactA === compactB) return 0.96;
-  if (compactA.length >= 3 && compactB.length >= 3) {
-    if (compactA.includes(compactB) || compactB.includes(compactA)) {
-      const ratio = Math.min(compactA.length, compactB.length) / Math.max(compactA.length, compactB.length);
-      return Math.max(0.72, Number((0.7 + ratio * 0.25).toFixed(3)));
-    }
-  }
-  const tokensA = new Set(a3.split(/[\s\-_،,().]+/).filter(Boolean));
-  const tokensB = new Set(b4.split(/[\s\-_،,().]+/).filter(Boolean));
-  let inter = 0;
-  for (const t3 of tokensA) {
-    if (tokensB.has(t3)) inter++;
-  }
-  const unionSize = (/* @__PURE__ */ new Set([...tokensA, ...tokensB])).size;
-  const jaccard = unionSize > 0 ? inter / unionSize : 0;
-  const maxLen = Math.max(compactA.length, compactB.length);
-  const dist = levenshtein(compactA, compactB);
-  const editSim = maxLen > 0 ? Math.max(0, 1 - dist / maxLen) : 0;
-  return Number(Math.max(jaccard, editSim).toFixed(3));
-}
-function resolveUnitForComplex(requestedUnitName, complexId, units) {
-  const cleanName = normalizePersianText(requestedUnitName);
-  if (!cleanName) {
-    throw new Error("\u0646\u0627\u0645 \u0648\u0627\u062D\u062F \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
-  }
-  const targetKey = normalizeCompareKey(cleanName);
-  const complexUnits = units.filter((u3) => u3.complexId === complexId);
-  const exact = complexUnits.find((u3) => normalizeCompareKey(u3.name) === targetKey);
-  if (exact) {
-    return {
-      requestedName: cleanName,
-      normalizedName: cleanName,
-      matchType: "exact",
-      exactUnitId: exact.id,
-      exactUnitName: exact.name,
-      candidates: [{ unitId: exact.id, unitName: exact.name, similarityScore: 1 }]
-    };
-  }
-  const candidates = complexUnits.map((u3) => ({
-    unitId: u3.id,
-    unitName: u3.name,
-    similarityScore: computeUnitSimilarity(cleanName, u3.name)
-  })).filter((c4) => c4.similarityScore >= 0.58).sort((a3, b4) => b4.similarityScore - a3.similarityScore).slice(0, 5);
-  if (candidates.length > 0) {
-    return {
-      requestedName: cleanName,
-      normalizedName: cleanName,
-      matchType: "approximate",
-      candidates
-    };
-  }
-  return {
-    requestedName: cleanName,
-    normalizedName: cleanName,
-    matchType: "new",
-    candidates: []
-  };
-}
-var HSE_FORM_CATALOG_ALIASES = [
-  // Physical
-  { category: "physical", catalogKey: "phy_noise", patterns: ["\u0635\u062F\u0627", "\u0633\u0631 \u0648 \u0635\u062F\u0627", "\u062A\u0631\u0627\u0632 \u0641\u0634\u0627\u0631 \u0635\u0648\u062A", "noise"] },
-  { category: "physical", catalogKey: "phy_lighting", patterns: ["\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC \u0646\u0627\u0645\u0646\u0627\u0633\u0628", "\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC", "\u0646\u0648\u0631", "illumination"] },
-  { category: "physical", catalogKey: "phy_wbgt", patterns: ["\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC", "\u062A\u0646\u0634 \u062D\u0631\u0627\u0631\u062A\u06CC", "\u06AF\u0631\u0645\u0627", "wbgt", "heat stress"] },
-  { category: "physical", catalogKey: "phy_electric", patterns: ["\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC", "\u0645\u06CC\u062F\u0627\u0646 \u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC", "\u0634\u062F\u062A \u0645\u06CC\u062F\u0627\u0646 \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC", "electric field"] },
-  { category: "physical", catalogKey: "phy_magnetic", patterns: ["\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC", "\u0645\u06CC\u062F\u0627\u0646 \u0647\u0627\u06CC \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC", "\u0686\u06AF\u0627\u0644\u06CC \u0634\u0627\u0631 \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC", "magnetic field"] },
-  { category: "physical", catalogKey: "phy_xgamma", patterns: ["\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646\u06CC\u0632\u0647 \u0628\u0648\u06CC\u0698\u0647 x", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646\u06CC\u0632\u0627\u0646", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646\u06CC\u0632\u0647", "\u0627\u0634\u0639\u0647 \u06AF\u0627\u0645\u0627", "\u0627\u0634\u0639\u0647 x", "x \u0648 \u06AF\u0627\u0645\u0627"] },
-  { category: "physical", catalogKey: "phy_uv", patterns: ["\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u0648\u0631\u0627\u0621\u0628\u0646\u0641\u0634", "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u0648\u0631\u0627\u0621 \u0628\u0646\u0641\u0634", "\u0645\u0627\u0648\u0631\u0627\u0621 \u0628\u0646\u0641\u0634", "\u0645\u0627\u0648\u0631\u0627\u0621\u0628\u0646\u0641\u0634", "uv"] },
-  { category: "physical", catalogKey: "phy_ir", patterns: ["\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u062F\u0648\u0646 \u0642\u0631\u0645\u0632", "\u0645\u0627\u062F\u0648\u0646 \u0642\u0631\u0645\u0632", "ir"] },
-  // Chemical
-  { category: "chemical", catalogKey: "chem_naoh", patterns: ["\u0633\u0648\u062F \u0633\u0648\u0632\u0622\u0648\u0631", "\u0633\u0648\u062F \u0633\u0648\u0632 \u0622\u0648\u0631", "\u0647\u06CC\u062F\u0631\u0648\u06A9\u0633\u06CC\u062F \u0633\u062F\u06CC\u0645", "sodium hydroxide", "naoh"] },
-  { category: "chemical", catalogKey: "chem_h2so4", patterns: ["\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9", "\u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 \u0627\u0633\u06CC\u062F", "sulfuric acid", "h2so4"] },
-  { category: "chemical", catalogKey: "chem_morpholine", patterns: ["\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646", "\u0645\u0631\u0641\u0648\u0644\u06CC\u0646", "morpholine"] },
-  { category: "chemical", catalogKey: "chem_cyclohexylamine", patterns: ["\u0633\u06CC\u06A9\u0644\u0648 \u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646", "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646", "cyclohexylamine"] },
-  { category: "chemical", catalogKey: "chem_ammonia", patterns: ["\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9", "\u0627\u0645\u0648\u0646\u06CC\u0627\u06A9", "ammonia", "nh3"] },
-  { category: "chemical", catalogKey: "chem_hcl", patterns: ["\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9", "\u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 \u0627\u0633\u06CC\u062F", "\u0647\u06CC\u062F\u0631\u0648\u06A9\u0644\u0631\u06CC\u06A9 \u0627\u0633\u06CC\u062F", "hydrochloric acid", "hcl"] },
-  { category: "chemical", catalogKey: "chem_naocl", patterns: ["\u0647\u06CC\u067E\u0648\u06A9\u0644\u0631\u06CC\u062A \u0633\u062F\u06CC\u0645", "\u0622\u0628 \u0698\u0627\u0648\u0644", "sodium hypochlorite", "naocl"] },
-  { category: "chemical", catalogKey: "chem_n2h4", patterns: ["\u0647\u06CC\u062F\u0631\u0627\u0632\u06CC\u0646", "hydrazine", "n2h4"] },
-  { category: "chemical", catalogKey: "chem_benzene", patterns: ["\u0628\u0646\u0632\u0646", "\u0628\u062E\u0627\u0631\u0627\u062A \u0628\u0646\u0632\u0646", "benzene"] },
-  { category: "chemical", catalogKey: "chem_h2s", patterns: ["\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646", "\u0647\u06CC\u062F\u0631\u0648\u0698\u0646 \u0633\u0648\u0644\u0641\u06CC\u062F", "hydrogen sulfide", "h2s"] },
-  { category: "chemical", catalogKey: "chem_cl2", patterns: ["\u06AF\u0627\u0632 \u06A9\u0644\u0631", "\u06A9\u0644\u0631", "chlorine", "cl2"] },
-  { category: "chemical", catalogKey: "chem_co", patterns: ["\u0645\u0648\u0646\u0648\u06A9\u0633\u06CC\u062F \u06A9\u0631\u0628\u0646", "\u0645\u0646\u0648\u06A9\u0633\u06CC\u062F \u06A9\u0631\u0628\u0646", "carbon monoxide"] },
-  { category: "chemical", catalogKey: "chem_methanol", patterns: ["\u0645\u062A\u0627\u0646\u0648\u0644", "methanol"] },
-  { category: "chemical", catalogKey: "chem_gasoline", patterns: ["\u0628\u0646\u0632\u06CC\u0646", "gasoline"] },
-  { category: "chemical", catalogKey: "chem_thinner", patterns: ["\u062A\u06CC\u0646\u0631", "thinner"] },
-  { category: "chemical", catalogKey: "chem_grease", patterns: ["\u06AF\u0631\u06CC\u0633", "grease"] },
-  { category: "chemical", catalogKey: "chem_rockwool", patterns: ["\u067E\u0634\u0645 \u0633\u0646\u06AF", "rock wool"] },
-  { category: "chemical", catalogKey: "chem_glasswool", patterns: ["\u067E\u0634\u0645 \u0634\u06CC\u0634\u0647", "glass wool"] },
-  { category: "chemical", catalogKey: "chem_trisodium", patterns: ["\u062A\u0631\u06CC \u0633\u062F\u06CC\u0645 \u0641\u0633\u0641\u0627\u062A", "tri-sodium phosphate"] },
-  { category: "chemical", catalogKey: "chem_biocide", patterns: ["\u0628\u0627\u06CC\u0648\u0633\u0627\u06CC\u062F", "\u0628\u06CC\u0648\u0633\u0627\u06CC\u062F", "biocide"] },
-  { category: "chemical", catalogKey: "chem_nalco", patterns: ["\u0646\u0627\u0644\u06A9\u0648", "nalco"] },
-  { category: "chemical", catalogKey: "chem_sbs", patterns: ["\u0628\u06CC \u0633\u0648\u0644\u0641\u06CC\u062A \u0633\u062F\u06CC\u0645", "\u0633\u0648\u0644\u0641\u06CC\u062A \u0633\u062F\u06CC\u0645", "sodium bisulphite", "sbs"] },
-  { category: "chemical", catalogKey: "chem_turbotect", patterns: ["\u062A\u0648\u0631\u0628\u0648\u062A\u06A9\u062A", "turbotect"] },
-  { category: "chemical", catalogKey: "chem_ascarel", patterns: ["\u0622\u0633\u06A9\u0627\u0631\u0644", "\u0627\u0633\u06A9\u0627\u0631\u0644", "ascarel", "pcb"] },
-  { category: "chemical", catalogKey: "chem_hydraulic", patterns: ["\u0631\u0648\u063A\u0646 \u0647\u06CC\u062F\u0631\u0648\u0644\u06CC\u06A9", "hydraulic oil"] },
-  { category: "chemical", catalogKey: "chem_lubricant", patterns: ["\u0631\u0648\u063A\u0646 \u062A\u0648\u0631\u0628\u06CC\u0646", "\u0631\u0648\u063A\u0646 \u06A9\u0645\u067E\u0631\u0633\u0648\u0631", "lubricant"] },
-  { category: "chemical", catalogKey: "chem_urea", patterns: ["\u0627\u0648\u0631\u0647", "urea"] },
-  // Ergonomic
-  { category: "ergonomic", catalogKey: "erg_niosh", patterns: ["\u0628\u0631\u062F\u0627\u0634\u062A\u0646/\u062D\u0645\u0644 \u0628\u0627\u0631", "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 \u0648 \u062D\u0645\u0644 \u0628\u0627\u0631", "\u062D\u0645\u0644 \u0628\u0627\u0631", "\u0628\u0644\u0646\u062F \u06A9\u0631\u062F\u0646 \u0628\u0627\u0631"] },
-  { category: "ergonomic", catalogKey: "erg_rosa", patterns: ["\u06A9\u0627\u0631 \u0628\u0627 \u06A9\u0627\u0645\u067E\u06CC\u0648\u062A\u0631", "\u06A9\u0627\u0631 \u0628\u0627 \u0631\u0627\u06CC\u0627\u0646\u0647", "\u067E\u0648\u0633\u0686\u0631 \u0646\u0627\u0645\u0646\u0627\u0633\u0628 \u06A9\u0627\u0631 \u0628\u0627 \u0631\u0627\u06CC\u0627\u0646\u0647", "rosa"] }
-];
-function matchAgentToCatalog(category, rawAgentName, harmfulAgents = []) {
-  const norm = normalizeCompareKey(rawAgentName);
-  if (!norm) {
-    return { isCustomAgent: true };
-  }
-  const directCohra = COHRA_EXPOSURE_CATALOG.find(
-    (item) => item.category === category && (normalizeCompareKey(item.name) === norm || normalizeCompareKey(item.name).includes(norm) || norm.includes(normalizeCompareKey(item.name)))
-  );
-  if (directCohra) {
-    return { catalogKey: directCohra.catalogKey, isCustomAgent: false };
-  }
-  for (const rule of HSE_FORM_CATALOG_ALIASES) {
-    if (rule.category !== category) continue;
-    if (rule.patterns.some((p6) => norm === p6 || norm.includes(p6))) {
-      return { catalogKey: rule.catalogKey, isCustomAgent: false };
-    }
-  }
-  if (category === "physical" && norm.includes("\u0627\u0631\u062A\u0639\u0627\u0634")) {
-    if (norm.includes("\u062A\u0645\u0627\u0645 \u0628\u062F\u0646") || norm.includes("\u06A9\u0644 \u0628\u062F\u0646") || norm.includes("wbv")) {
-      return { catalogKey: "phy_wbv", isCustomAgent: false };
-    }
-    if (norm.includes("\u062F\u0633\u062A") || norm.includes("\u0628\u0627\u0632\u0648") || norm.includes("hav")) {
-      return { catalogKey: "phy_hav", isCustomAgent: false };
-    }
-  }
-  const dbMatch = harmfulAgents.find((ha) => {
-    if (ha.category !== category) return false;
-    const haNorm = normalizeCompareKey(ha.name);
-    const haEnNorm = normalizeCompareKey(ha.englishName || "");
-    return haNorm === norm || haEnNorm && haEnNorm === norm || norm.length >= 4 && (haNorm.includes(norm) || haEnNorm && haEnNorm.includes(norm));
-  });
-  if (dbMatch) {
-    return { isCustomAgent: false };
-  }
-  return { isCustomAgent: true };
-}
-function buildActivitiesTitlesFromDuties(dutiesRaw, jobTitle, splitByDash) {
-  let clean = normalizePersianText(dutiesRaw || "");
-  clean = clean.replace(/^شرح\s*مختصری\s*از\s*وظایف(?:\s*و\s*مسئولیت\s*های\s*محوله\s*به\s*فرد\s*در\s*این\s*شغل)?\s*[:\-–—]?\s*/i, "").replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, "").trim();
-  if (isEmptyFormPlaceholder(clean)) {
-    const fallbackTitle = normalizePersianText(jobTitle).slice(0, 200) || "\u0634\u063A\u0644 \u0628\u062F\u0648\u0646 \u0639\u0646\u0648\u0627\u0646";
-    return {
-      dutiesText: "",
-      hasDuties: false,
-      activityTitle: fallbackTitle,
-      splitActivityTitles: [fallbackTitle]
-    };
-  }
-  const singleTitle = clean.length > 200 ? `${clean.slice(0, 197).trim()}...` : clean;
-  if (!splitByDash) {
-    return {
-      dutiesText: clean,
-      hasDuties: true,
-      activityTitle: singleTitle,
-      splitActivityTitles: [singleTitle]
-    };
-  }
-  const parts = clean.split(/\s*[-–—\n]\s*/g).map((p6) => p6.trim()).filter((p6) => p6.length > 0 && !isEmptyFormPlaceholder(p6)).map((p6) => p6.length > 200 ? `${p6.slice(0, 197).trim()}...` : p6);
-  const splitActivityTitles = parts.length > 0 ? parts : [singleTitle];
-  return {
-    dutiesText: clean,
-    hasDuties: true,
-    activityTitle: splitActivityTitles[0],
-    splitActivityTitles
-  };
-}
-function inferRoleAndWorkTypeFromJob(title, unitName) {
-  const t3 = normalizePersianText(title);
-  const u3 = normalizePersianText(unitName);
-  if (t3.includes("\u0645\u062F\u06CC\u0631") || t3.includes("\u0631\u0626\u06CC\u0633") || t3.includes("\u0633\u0631\u067E\u0631\u0633\u062A") || t3.includes("\u0645\u0639\u0627\u0648\u0646")) {
-    const isOps = u3.includes("\u0628\u0647\u0631\u0647 \u0628\u0631\u062F\u0627\u0631\u06CC") || u3.includes("\u062A\u0639\u0645\u06CC\u0631\u0627\u062A") || u3.includes("HSE");
-    return { roleType: "\u0645\u062F\u06CC\u0631\u06CC\u062A/\u0633\u0631\u067E\u0631\u0633\u062A\u06CC", workType: isOps ? "\u0627\u062F\u0627\u0631\u06CC \u0648 \u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" : "\u0627\u062F\u0627\u0631\u06CC" };
-  }
-  if (t3.includes("\u06A9\u0627\u0631\u0634\u0646\u0627\u0633") || t3.includes("\u0645\u0647\u0646\u062F\u0633") || t3.includes("HSE")) {
-    return {
-      roleType: "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633/\u0645\u0647\u0646\u062F\u0633",
-      workType: u3.includes("HSE") || u3.includes("\u062A\u0639\u0645\u06CC\u0631\u0627\u062A") ? "\u0627\u062F\u0627\u0631\u06CC \u0648 \u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" : "\u0627\u062F\u0627\u0631\u06CC"
-    };
-  }
-  if (t3.includes("\u062A\u06A9\u0646\u0633\u06CC\u0646") || t3.includes("\u0627\u0633\u062A\u0627\u062F\u06A9\u0627\u0631") || t3.includes("\u0627\u067E\u0631\u0627\u062A\u0648\u0631") || t3.includes("\u0646\u0648\u0628\u062A\u06A9\u0627\u0631")) {
-    return { roleType: "\u062A\u06A9\u0646\u0633\u06CC\u0646/\u0627\u0633\u062A\u0627\u062F\u06A9\u0627\u0631", workType: "\u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" };
-  }
-  return { roleType: "\u0633\u0627\u06CC\u0631", workType: "\u0639\u0645\u0644\u06CC\u0627\u062A\u06CC" };
-}
-function buildPreviewJobItemFromRawForm(params) {
-  const { fileId, fileName, raw, existingJobsInUnit, harmfulAgents, splitByDash } = params;
-  const { cleaned: fileTitleCleaned, isGeneric } = cleanJobTitleFromFilename(fileName);
-  const formJobTitle = cleanNullableText(raw.jobTitle) || "";
-  const usedFormTitleFallback = isGeneric || !fileTitleCleaned;
-  const resolvedJobTitle = usedFormTitleFallback ? formJobTitle || fileTitleCleaned || fileName.replace(/\.pdf$/i, "") : fileTitleCleaned;
-  const normalizedTargetTitle = normalizeCompareKey(resolvedJobTitle);
-  const compactTargetTitle = normalizedTargetTitle.replace(/[\s\-_().]+/g, "");
-  const exactMatchedJob = existingJobsInUnit.find(
-    (j3) => normalizeCompareKey(j3.title) === normalizedTargetTitle
-  );
-  const compactMatches = !exactMatchedJob && compactTargetTitle ? existingJobsInUnit.filter(
-    (j3) => normalizeCompareKey(j3.title).replace(/[\s\-_().]+/g, "") === compactTargetTitle
-  ) : [];
-  const existingJob = exactMatchedJob || (compactMatches.length === 1 ? compactMatches[0] : void 0);
-  const officialWorkers = parseNullableInt(raw.officialWorkers);
-  const contractorWorkers = parseNullableInt(raw.contractorWorkers);
-  const subcontractorWorkers = parseNullableInt(raw.subcontractorWorkers);
-  let workerCount = parseNullableInt(raw.totalWorkers);
-  if (workerCount === null) {
-    const sum = (officialWorkers || 0) + (contractorWorkers || 0) + (subcontractorWorkers || 0);
-    const hasAnyPart = officialWorkers !== null || contractorWorkers !== null || subcontractorWorkers !== null;
-    if (hasAnyPart) workerCount = sum;
-  }
-  const dailyWorkHours = parseDurationHours(raw.dailyWorkHours ?? null);
-  const weeklyWorkHours = parseDurationHours(raw.weeklyWorkHours ?? null);
-  const dutiesInfo = buildActivitiesTitlesFromDuties(raw.dutiesText, resolvedJobTitle, splitByDash);
-  const exposures = [];
-  const categoryCounts = {
-    physical: 0,
-    chemical: 0,
-    ergonomic: 0,
-    biological: 0,
-    psychosocial: 0
-  };
-  let hasNeedsReview = false;
-  const processCategoryRows = (category, rows) => {
-    if (!Array.isArray(rows)) return;
-    rows.forEach((row, idx) => {
-      const rawName = cleanNullableText(row.agentName) || "";
-      const exposureType = cleanZeroableFormText(row.exposureType);
-      const rawDurationText = cleanNullableText(row.durationText);
-      const isZeroDuration = isZeroDurationOrEmptyCell(rawDurationText);
-      const durationText = isZeroDuration ? void 0 : rawDurationText;
-      const durationHours = durationText ? parseDurationHours(durationText) : null;
-      const rawExposureAmount = cleanNullableText(row.exposureAmount);
-      const oelLimit = cleanZeroableFormText(row.oelLimit);
-      const evaluation = cleanVerbatimEvaluation(row.evaluation);
-      const existingControls = cleanZeroableFormText(row.existingControls);
-      const requiredControls = cleanZeroableFormText(row.requiredControls);
-      const exposureAmount = rawExposureAmount && !/^0+(?:[./٫]0+)?$/.test(rawExposureAmount) ? rawExposureAmount : oelLimit || evaluation ? rawExposureAmount : void 0;
-      const hasNonNameData = Boolean(
-        exposureType || durationText || exposureAmount || oelLimit || evaluation || existingControls || requiredControls
-      );
-      if (!hasNonNameData) {
-        return;
-      }
-      let agentName = rawName;
-      let needsReview = false;
-      let reviewReason;
-      if (!agentName) {
-        needsReview = true;
-        hasNeedsReview = true;
-        reviewReason = "\u0631\u062F\u06CC\u0641 \u062F\u0627\u0631\u0627\u06CC \u062F\u0627\u062F\u0647 \u0648\u0644\u06CC \u0646\u0627\u0645 \u0639\u0627\u0645\u0644 \u062E\u0627\u0644\u06CC/\u0646\u0627\u062E\u0648\u0627\u0646\u0627 \u0627\u0633\u062A";
-        const rowLabel = row.rowNumber ? `\u0631\u062F\u06CC\u0641 ${row.rowNumber}` : `\u0631\u062F\u06CC\u0641 ${idx + 1}`;
-        agentName = `\u0639\u0627\u0645\u0644 \u0646\u0627\u0645\u0634\u062E\u0635 (${rowLabel}) - \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC`;
-      }
-      const catalogMatch = matchAgentToCatalog(category, agentName, harmfulAgents);
-      categoryCounts[category] += 1;
-      exposures.push({
-        id: `PREV-EXP-${fileId}-${category}-${idx + 1}`,
-        category,
-        agentName,
-        catalogKey: catalogMatch.catalogKey,
-        isCustomAgent: catalogMatch.isCustomAgent,
-        exposureType,
-        durationText,
-        durationHours,
-        exposureAmount,
-        oelLimit,
-        evaluation,
-        existingControls,
-        requiredControls,
-        needsReview,
-        reviewReason,
-        rowNumber: typeof row.rowNumber === "number" ? row.rowNumber : idx + 1
-      });
-    });
-  };
-  for (const cat of FIVE_CATEGORIES_ORDER) {
-    processCategoryRows(cat, raw[cat]);
-  }
-  const specialConditions = (Array.isArray(raw.specialConditions) ? raw.specialConditions : []).map((sc) => {
-    const factor = cleanNullableText(sc.factor);
-    const existingControls = cleanNullableText(sc.existingControls);
-    const requiredControls = cleanNullableText(sc.requiredControls);
-    if (!factor || !existingControls && !requiredControls) return null;
-    return { factor, existingControls, requiredControls };
-  }).filter((v5) => v5 !== null);
-  const ppeItems = Array.isArray(raw.ppeItems) ? Array.from(
-    new Set(
-      raw.ppeItems.map((p6) => cleanNullableText(p6)).filter((v5) => Boolean(v5))
-    )
-  ) : [];
-  const metadata2 = {
-    formCode: cleanNullableText(raw.formCode) || "HSE-605-F02",
-    weeklyWorkHours,
-    unitWorkType: cleanNullableText(raw.unitWorkType),
-    ppeItems,
-    workClothes: cleanNullableText(raw.workClothes),
-    mainAccidentFactor: cleanNullableText(raw.mainAccidentFactor),
-    measurementReference: cleanNullableText(raw.measurementReference),
-    measurementCompany: cleanNullableText(raw.measurementCompany),
-    measurementDate: cleanNullableText(raw.measurementDate),
-    occupationalDiseaseSummary: cleanNullableText(raw.occupationalDiseaseSummary),
-    nonOccupationalDiseaseSummary: cleanNullableText(raw.nonOccupationalDiseaseSummary),
-    preparedDate: cleanNullableText(raw.preparedDate),
-    lastReviewDate: cleanNullableText(raw.lastReviewDate),
-    specialConditions
-  };
-  const flags2 = [];
-  let status = "ready";
-  if (hasNeedsReview) {
-    flags2.push("\u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC");
-    status = "needs_review";
-  }
-  if (!dutiesInfo.hasDuties) {
-    flags2.push("\u0628\u062F\u0648\u0646 \u0634\u0631\u062D \u0648\u0638\u0627\u06CC\u0641");
-    if (status === "ready") status = "no_duties";
-  }
-  if (exposures.length === 0) {
-    flags2.push("\u0628\u062F\u0648\u0646 \u0645\u0648\u0627\u062C\u0647\u0647 \u062B\u0628\u062A\u200C\u0634\u062F\u0647");
-    if (status === "ready") status = "no_exposures";
-  }
-  return {
-    fileId,
-    fileName,
-    fileTitleCleaned,
-    usedFormTitleFallback,
-    formJobTitle,
-    jobTitle: resolvedJobTitle,
-    existingJobId: existingJob?.id,
-    existingJobWillReuse: Boolean(existingJob),
-    workerCount,
-    officialWorkers,
-    contractorWorkers,
-    subcontractorWorkers,
-    dailyWorkHours,
-    dutiesText: dutiesInfo.dutiesText,
-    activityTitle: dutiesInfo.activityTitle,
-    splitActivityTitles: dutiesInfo.splitActivityTitles,
-    status,
-    flags: flags2,
-    skip: false,
-    exposures,
-    categoryCounts,
-    metadata: metadata2
-  };
-}
-var localIdSeq = 0;
-function nextUniqueSeqTag() {
-  localIdSeq = (localIdSeq + 1) % 1e6;
-  return `${Date.now().toString(36).toUpperCase()}-${localIdSeq.toString(36).toUpperCase()}-${Math.floor(Math.random() * 9e3 + 1e3)}`;
-}
-function previewExposureToActivityExposure(exp, existingId) {
-  const detailParts = [];
-  if (exp.exposureAmount) detailParts.push(`\u0645\u06CC\u0632\u0627\u0646: ${exp.exposureAmount}`);
-  if (exp.oelLimit) detailParts.push(`\u062D\u062F \u0645\u062C\u0627\u0632: ${exp.oelLimit}`);
-  if (exp.durationText) detailParts.push(`\u0645\u062F\u062A: ${exp.durationText}`);
-  if (exp.evaluation) detailParts.push(`\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC: ${exp.evaluation}`);
-  if (exp.exposureType) detailParts.push(`\u0646\u0648\u0639: ${exp.exposureType}`);
-  if (exp.existingControls) detailParts.push(`\u06A9\u0646\u062A\u0631\u0644 \u0645\u0648\u062C\u0648\u062F: ${exp.existingControls}`);
-  if (exp.requiredControls) detailParts.push(`\u06A9\u0646\u062A\u0631\u0644 \u0645\u0648\u0631\u062F \u0646\u06CC\u0627\u0632: ${exp.requiredControls}`);
-  return {
-    id: existingId || `EXP-PDF-${nextUniqueSeqTag()}`,
-    category: exp.category,
-    catalogKey: exp.catalogKey || void 0,
-    agentName: exp.agentName.trim(),
-    unit: exp.unit,
-    sourceOrDetails: detailParts.join(" | ") || void 0,
-    exposureDurationText: exp.durationText,
-    exposureDurationHours: exp.durationHours ?? null,
-    exposureAmount: exp.exposureAmount,
-    oelLimit: exp.oelLimit,
-    evaluation: exp.evaluation,
-    existingControls: exp.existingControls,
-    requiredControls: exp.requiredControls,
-    needsReview: Boolean(exp.needsReview),
-    isCustomAgent: Boolean(exp.isCustomAgent),
-    metadata: exp.reviewReason ? { reviewReason: exp.reviewReason } : void 0
-  };
-}
-function buildActivityNotesFromMetadata(meta) {
-  const lines = [`\u0641\u0631\u0645 \u0645\u0646\u0628\u0639: ${meta.formCode || "HSE-605-F02"}`];
-  if (meta.unitWorkType) lines.push(`\u0646\u0648\u0639 \u06A9\u0627\u0631 \u0648\u0627\u062D\u062F: ${meta.unitWorkType}`);
-  if (meta.weeklyWorkHours !== void 0 && meta.weeklyWorkHours !== null) {
-    lines.push(`\u0633\u0627\u0639\u0627\u062A \u06A9\u0627\u0631 \u0647\u0641\u062A\u06AF\u06CC: ${meta.weeklyWorkHours} \u0633\u0627\u0639\u062A`);
-  }
-  if (meta.ppeItems && meta.ppeItems.length > 0) {
-    lines.push(`PPE: ${meta.ppeItems.join("\u060C ")}`);
-  }
-  if (meta.workClothes) lines.push(`\u0644\u0628\u0627\u0633 \u06A9\u0627\u0631: ${meta.workClothes}`);
-  if (meta.mainAccidentFactor) lines.push(`\u0645\u0647\u0645\u200C\u062A\u0631\u06CC\u0646 \u0639\u0627\u0645\u0644 \u062D\u0627\u062F\u062B\u0647\u200C\u0633\u0627\u0632: ${meta.mainAccidentFactor}`);
-  if (meta.measurementReference || meta.measurementCompany || meta.measurementDate) {
-    const refParts = [
-      meta.measurementReference,
-      meta.measurementCompany ? `\u0634\u0631\u06A9\u062A: ${meta.measurementCompany}` : "",
-      meta.measurementDate ? `\u062A\u0627\u0631\u06CC\u062E: ${meta.measurementDate}` : ""
-    ].filter(Boolean);
-    lines.push(`\u0645\u0631\u062C\u0639 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC: ${refParts.join(" \xB7 ")}`);
-  }
-  if (meta.specialConditions && meta.specialConditions.length > 0) {
-    const scText = meta.specialConditions.map(
-      (s5) => `${s5.factor}${s5.existingControls ? ` [\u0645\u0648\u062C\u0648\u062F: ${s5.existingControls}]` : ""}${s5.requiredControls ? ` [\u0645\u0648\u0631\u062F \u0646\u06CC\u0627\u0632: ${s5.requiredControls}]` : ""}`
-    ).join(" | ");
-    lines.push(`\u0633\u0627\u06CC\u0631 \u0639\u0648\u0627\u0645\u0644/\u0634\u0631\u0627\u06CC\u0637 \u0648\u06CC\u0698\u0647: ${scText}`);
-  }
-  if (meta.preparedDate || meta.lastReviewDate) {
-    lines.push(
-      `\u062A\u0627\u0631\u06CC\u062E \u062A\u0647\u06CC\u0647: ${meta.preparedDate || "\u2014"} \xB7 \u0622\u062E\u0631\u06CC\u0646 \u0628\u0627\u0632\u0646\u06AF\u0631\u06CC: ${meta.lastReviewDate || "\u2014"}`
-    );
-  }
-  return lines.join("\n");
-}
-function applyPreviewJobToJobRecord(params) {
-  const { item, complexId, unitId, unitName, existingJob, splitByDash } = params;
-  const now = params.nowIso || (/* @__PURE__ */ new Date()).toISOString();
-  const cleanTitle = normalizePersianText(item.jobTitle);
-  if (!cleanTitle) {
-    throw new Error(`\u0639\u0646\u0648\u0627\u0646 \u0634\u063A\u0644 \u0628\u0631\u0627\u06CC \u0641\u0627\u06CC\u0644 \xAB${item.fileName}\xBB \u062E\u0627\u0644\u06CC \u0627\u0633\u062A.`);
-  }
-  const desiredTitles = splitByDash ? (item.splitActivityTitles && item.splitActivityTitles.length > 0 ? item.splitActivityTitles : [item.activityTitle]).map((t3) => normalizePersianText(t3)).filter(Boolean) : [normalizePersianText(item.activityTitle || cleanTitle)];
-  const finalTitles = desiredTitles.length > 0 ? desiredTitles : [cleanTitle];
-  const priorActivities = existingJob?.activities ? existingJob.activities.map((a3) => ({
-    ...a3,
-    exposures: Array.isArray(a3.exposures) ? [...a3.exposures] : []
-  })) : [];
-  const manualActivities = priorActivities.filter((a3) => a3.sourceTag !== HSE_PDF_SOURCE_TAG);
-  const priorPdfActivities = priorActivities.filter((a3) => a3.sourceTag === HSE_PDF_SOURCE_TAG);
-  const metaNotes = buildActivityNotesFromMetadata(item.metadata);
-  const fullDescription = [item.dutiesText, metaNotes].filter(Boolean).join("\n\n");
-  const durationMinutes = item.dailyWorkHours && item.dailyWorkHours > 0 ? Math.round(item.dailyWorkHours * 60) : 480;
-  let activitiesCreated = 0;
-  let activitiesUpdated = 0;
-  let exposuresAdded = 0;
-  let exposuresUpdated = 0;
-  const nextPdfActivities = finalTitles.map((actTitle, idx) => {
-    const existingPdfAct = priorPdfActivities.find(
-      (a3) => a3.metadata && typeof a3.metadata.splitIndex === "number" && a3.metadata.splitIndex === idx || idx === 0 && !splitByDash && priorPdfActivities.length === 1
-    ) || priorPdfActivities[idx];
-    const targetExposuresInput = idx === 0 ? item.exposures : [];
-    const existingExps = existingPdfAct?.exposures || [];
-    const nextExposures = targetExposuresInput.map((rawExp) => {
-      const targetKey = `${rawExp.category}::${normalizeCompareKey(rawExp.agentName)}`;
-      const matchedPrior = existingExps.find(
-        (pe3) => `${pe3.category}::${normalizeCompareKey(pe3.agentName)}` === targetKey
-      );
-      if (matchedPrior) {
-        exposuresUpdated += 1;
-      } else {
-        exposuresAdded += 1;
-      }
-      return previewExposureToActivityExposure(rawExp, matchedPrior?.id);
-    });
-    if (existingPdfAct) {
-      activitiesUpdated += 1;
-      return {
-        ...existingPdfAct,
-        title: actTitle.slice(0, 200),
-        taskType: "\u0631\u0648\u062A\u06CC\u0646",
-        frequency: "\u0631\u0648\u0632\u0627\u0646\u0647",
-        durationMinutes,
-        description: fullDescription,
-        sourceTag: HSE_PDF_SOURCE_TAG,
-        importFlags: [...item.flags],
-        metadata: {
-          ...item.metadata,
-          splitIndex: idx,
-          sourceFileName: item.fileName,
-          importedAt: now
-        },
-        exposures: nextExposures,
-        updatedAt: now
-      };
-    } else {
-      activitiesCreated += 1;
-      return {
-        id: `ACT-PDF-${nextUniqueSeqTag()}`,
-        title: actTitle.slice(0, 200),
-        taskType: "\u0631\u0648\u062A\u06CC\u0646",
-        frequency: "\u0631\u0648\u0632\u0627\u0646\u0647",
-        durationMinutes,
-        description: fullDescription,
-        sourceTag: HSE_PDF_SOURCE_TAG,
-        importFlags: [...item.flags],
-        metadata: {
-          ...item.metadata,
-          splitIndex: idx,
-          sourceFileName: item.fileName,
-          importedAt: now
-        },
-        exposures: nextExposures,
-        createdAt: now,
-        updatedAt: now
-      };
-    }
-  });
-  const mergedActivities = [...manualActivities, ...nextPdfActivities];
-  const uniqueAgentNames = Array.from(
-    new Set(
-      mergedActivities.flatMap((a3) => (a3.exposures || []).map((e) => e.agentName?.trim())).filter((v5) => Boolean(v5))
-    )
-  );
-  const inferred = inferRoleAndWorkTypeFromJob(cleanTitle, unitName);
-  let nextJob;
-  let action;
-  if (existingJob) {
-    action = "updated";
-    nextJob = {
-      ...existingJob,
-      // Strict requirement: NEVER overwrite existing workerCount!
-      workerCount: existingJob.workerCount,
-      officialWorkerCount: existingJob.officialWorkerCount !== void 0 && existingJob.officialWorkerCount !== null ? existingJob.officialWorkerCount : item.officialWorkers ?? void 0,
-      contractorWorkerCount: existingJob.contractorWorkerCount !== void 0 && existingJob.contractorWorkerCount !== null ? existingJob.contractorWorkerCount : item.contractorWorkers ?? void 0,
-      subcontractorWorkerCount: existingJob.subcontractorWorkerCount !== void 0 && existingJob.subcontractorWorkerCount !== null ? existingJob.subcontractorWorkerCount : item.subcontractorWorkers ?? void 0,
-      dailyWorkHours: existingJob.dailyWorkHours !== void 0 && existingJob.dailyWorkHours !== null ? existingJob.dailyWorkHours : item.dailyWorkHours ?? void 0,
-      exposureDurationHours: existingJob.exposureDurationHours && existingJob.exposureDurationHours.trim() ? existingJob.exposureDurationHours : item.dailyWorkHours !== null ? `${item.dailyWorkHours} \u0633\u0627\u0639\u062A` : existingJob.exposureDurationHours,
-      exposureAgents: uniqueAgentNames,
-      activities: mergedActivities,
-      updatedAt: now
-    };
-  } else {
-    action = "created";
-    const initialCount = item.workerCount !== null && item.workerCount > 0 ? item.workerCount : 1;
-    nextJob = {
-      id: `EXP-JOB-${nextUniqueSeqTag()}`,
-      complexId,
-      unitId,
-      title: cleanTitle,
-      roleType: inferred.roleType,
-      workType: item.metadata.unitWorkType || inferred.workType,
-      workerCount: initialCount,
-      officialWorkerCount: item.officialWorkers ?? void 0,
-      contractorWorkerCount: item.contractorWorkers ?? void 0,
-      subcontractorWorkerCount: item.subcontractorWorkers ?? void 0,
-      dailyWorkHours: item.dailyWorkHours ?? void 0,
-      segGroup: "",
-      exposureAgents: uniqueAgentNames,
-      exposureDurationHours: item.dailyWorkHours !== null ? `${item.dailyWorkHours} \u0633\u0627\u0639\u062A` : "",
-      existingControls: item.metadata.ppeItems?.join("\u060C ") || "",
-      exposureNotes: metaNotes,
-      activities: mergedActivities,
-      createdAt: now,
-      updatedAt: now
-    };
-  }
-  const customAgents = item.exposures.filter((e) => e.isCustomAgent).map((e) => ({ category: e.category, agentName: e.agentName }));
-  const reviewItemsCount = item.exposures.filter((e) => e.needsReview).length;
-  return {
-    job: nextJob,
-    activitiesCreated,
-    activitiesUpdated,
-    itemReport: {
-      fileId: item.fileId,
-      fileName: item.fileName,
-      jobTitle: nextJob.title,
-      jobId: nextJob.id,
-      action,
-      activitiesSaved: nextPdfActivities.length,
-      exposuresAdded,
-      exposuresUpdated,
-      customAgents,
-      reviewItemsCount,
-      flags: [...item.flags]
-    }
-  };
-}
-function buildCreatedExposureUnit(complexId, unitName, existingUnits) {
-  const cleanName = normalizePersianText(unitName);
-  const existingExact = existingUnits.find(
-    (u3) => u3.complexId === complexId && normalizeCompareKey(u3.name) === normalizeCompareKey(cleanName)
-  );
-  if (existingExact) return existingExact;
-  return {
-    id: `UNT-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
-    complexId,
-    name: cleanName,
-    createdAt: (/* @__PURE__ */ new Date()).toISOString()
-  };
-}
-
-// src/server/hseFormPdfExtractor.ts
+init_hseFormPdfImportService();
+init_hseFormPdfImportService();
 init_cohraExposureCatalog();
 var MAX_FILES_PER_BATCH = 30;
 var MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -76762,6 +78413,9 @@ ${formatted}`
             socket.end(JSON.stringify({ ok: true, result }) + "\n");
           } else if (parsed.action === "clear") {
             const result = await clearDemoSeed();
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "recalculate_cohra") {
+            const result = await recalculateAllCohraRisksAndCollectDiagnostics();
             socket.end(JSON.stringify({ ok: true, result }) + "\n");
           } else {
             socket.end(JSON.stringify({ ok: false, error: "Unsupported action" }) + "\n");

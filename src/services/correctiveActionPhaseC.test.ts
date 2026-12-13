@@ -561,10 +561,10 @@ test('Phase C Offline DB integration: library, defaults, FTS top-3, RBAC, audit_
         assessment_id, category, factor_key, factor_name,
         measured_value, measured_text, oel, unit_of_measure,
         initial_er, initial_hr, initial_score, initial_level_rank,
-        hazard_code, recommended_controls
+        level_source, hazard_code, recommended_controls
       ) VALUES
-        (${Number(ra1[0].id)}, 'chemical', 'chem_benzene', 'بنزن', 3, '3 ppm', 0.5, 'ppm', 5, 4, 5, 4, 'H350', 'نصب تهویه موضعی در محل تخلیه'),
-        (${Number(ra2[0].id)}, 'ergonomic', 'erg_lifting', 'حمل دستی بار', 1.8, '1.8 LI', 1, 'LI', 4, 3, 4, 4, NULL, 'تأمین لیفتراک برقی')
+        (${Number(ra1[0].id)}, 'chemical', 'chem_benzene', 'بنزن', 3, '3 ppm', 0.5, 'ppm', 5, 4, 5, 4, 'measured', 'H350', 'نصب تهویه موضعی در محل تخلیه'),
+        (${Number(ra2[0].id)}, 'ergonomic', 'erg_lifting', 'حمل دستی بار', 1.8, '1.8 LI', 1, 'LI', 4, 3, 4, 4, 'measured', NULL, 'تأمین لیفتراک برقی')
       RETURNING id, factor_name;
     `);
     const benzeneId = Number(frRows.find((r) => r.factor_name === 'بنزن')!.id);

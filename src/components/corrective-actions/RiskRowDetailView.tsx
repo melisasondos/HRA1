@@ -38,7 +38,15 @@ function computeResidualPreview(er: number, hr: number): {
   const safeHr = Math.min(5, Math.max(1, Math.round(hr || 1)));
   const score = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(safeEr * safeHr))));
   const levelLabelFa =
-    score >= 4 ? 'خیلی بالا' : score === 3 ? 'متوسط' : score === 2 ? 'پایین' : 'ناچیز';
+    score >= 5
+      ? 'خیلی بالا'
+      : score === 4
+      ? 'بالا'
+      : score === 3
+      ? 'متوسط'
+      : score === 2
+      ? 'پایین'
+      : 'ناچیز';
   return { score, alarpWarning: score > 2, levelLabelFa };
 }
 
@@ -169,8 +177,13 @@ export const RiskRowDetailView: React.FC<RiskRowDetailViewProps> = ({
         <div>
           <span className="text-[11px] text-slate-500 block">ER / HR / R</span>
           <strong className="text-slate-900 font-mono">
-            ER={riskRow.initialEr ?? '—'} · HR={riskRow.initialHr ?? '—'} · R={rVal} ({riskRow.initialLevelFa})
+            ER={riskRow.initialEr ?? '—'} · HR={riskRow.initialHr ?? '—'} · R={rVal ?? '—'} ({riskRow.initialLevelFa || 'ارزیابی‌نشده'})
           </strong>
+          {riskRow.levelBasis && (
+            <span className="text-[10px] text-slate-600 block mt-0.5">
+              {riskRow.levelSource === 'catalog_default' ? `پیش‌فرض کاتالوگ: ${riskRow.levelBasis}` : riskRow.levelBasis}
+            </span>
+          )}
         </div>
         <div>
           <span className="text-[11px] text-slate-500 block">میزان اندازه‌گیری و حد مجاز</span>

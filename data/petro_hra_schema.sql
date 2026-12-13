@@ -1,8 +1,8 @@
 -- =========================================================================
 -- PetroHRA PostgreSQL Relational Database Schema Dump
 -- Driver: PostgreSQL 16 (Local Server Hard Drive - PGlite)
--- Target Location: /tmp/petrohra_postgres_local
--- Generated: 2026-12-12T04:23:33.068Z
+-- Target Location: /tmp/petrohra-test-pg
+-- Generated: 2026-12-13T08:57:35.501Z
 -- =========================================================================
 
 SELECT * FROM companies;

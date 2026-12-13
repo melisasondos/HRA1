@@ -52,10 +52,13 @@ export function CustomRtlChartTooltip({
 
 export function getRiskRankCellStyle(rank: number | null): string {
   if (rank === null) {
-    return 'bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400';
+    return 'bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
+  }
+  if (rank >= 4.5) {
+    return 'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200 border border-red-200 dark:border-red-800/60';
   }
   if (rank >= 3.5) {
-    return 'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200 border border-red-200 dark:border-red-800/60';
+    return 'bg-orange-100 dark:bg-orange-950/60 text-orange-900 dark:text-orange-200 border border-orange-200 dark:border-orange-800/60';
   }
   if (rank >= 2.5) {
     return 'bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60';
@@ -75,9 +78,11 @@ export function getAssessmentStatusFa(status: string | null): string {
 
 export const RISK_LEVEL_COLORS = {
   veryHigh: '#ef4444',
+  high: '#f97316',
   moderate: '#fbbf24',
   low: '#34d399',
   negligible: '#a7f3d0',
+  unassessed: '#94a3b8',
 } as const;
 
 export const ACTION_STATUS_COLORS = {

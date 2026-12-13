@@ -64,7 +64,7 @@ export const OverviewChartsPanel: React.FC<OverviewChartsPanelProps> = ({
               <span className="inline-flex items-center gap-1 text-red-700 dark:text-red-300 font-bold">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  سطح بالاتر «خیلی بالا» (جدا نمایش‌داده‌شده):{' '}
+                  سطح بالا و خیلی بالا (رتبه ۴ و ۵):{' '}
                   {formatFaNumber(g1.chart1Totals.higherRisksSum)} مورد
                 </span>
               </span>
@@ -155,7 +155,7 @@ export const OverviewChartsPanel: React.FC<OverviewChartsPanelProps> = ({
               {g1.hasHigherLevels && (
                 <Bar
                   dataKey="higherRisks"
-                  name="خیلی بالا (سطح بالاتر)"
+                  name="بالا و خیلی بالا (رتبه ۴ و ۵)"
                   fill={OVERVIEW_COLORS.higherRisk}
                   isAnimationActive={!disableAnimation}
                 >
@@ -199,7 +199,7 @@ export const OverviewChartsPanel: React.FC<OverviewChartsPanelProps> = ({
           </div>
           {g1.hasHigherLevels && (
             <div className="rounded-xl border border-rose-300 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/40 p-2.5">
-              <div className="text-[11px] font-bold text-rose-900 dark:text-rose-200">خیلی بالا (جدا)</div>
+              <div className="text-[11px] font-bold text-rose-900 dark:text-rose-200">بالا و خیلی بالا (رتبه ۴ و ۵)</div>
               <div className="text-base font-black font-mono text-rose-900 dark:text-rose-200 mt-0.5">
                 {formatFaNumber(g1.chart1Totals.higherRisksSum)}
               </div>

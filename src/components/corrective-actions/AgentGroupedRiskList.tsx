@@ -435,7 +435,10 @@ export const AgentGroupedRiskList: React.FC<AgentGroupedRiskListProps> = ({
                           {rowsState.rows.map((row) => {
                             const isChecked = manuallySelected.includes(row.factorResultId);
                             const rVal = row.initialScore ?? row.initialLevelRank;
+                            const isVeryHigh = (row.initialLevelRank ?? 0) >= 5;
                             const isHigh = row.initialLevelRank === 4;
+                            const isUnassessed =
+                              row.initialLevelRank === null || row.initialLevelRank === undefined;
 
                             return (
                               <div
@@ -459,7 +462,12 @@ export const AgentGroupedRiskList: React.FC<AgentGroupedRiskListProps> = ({
                                       <span>{row.complexName}</span>
                                       <span aria-hidden="true">/</span>
                                       <span>{row.unitName}</span>
-                                      {row.measuredText && (
+                                      {row.levelBasis ? (
+                                        <>
+                                          <span aria-hidden="true">·</span>
+                                          <span className="text-slate-600">{row.levelBasis}</span>
+                                        </>
+                                      ) : row.measuredText ? (
                                         <>
                                           <span aria-hidden="true">·</span>
                                           <span className="font-mono text-slate-600">
@@ -467,7 +475,7 @@ export const AgentGroupedRiskList: React.FC<AgentGroupedRiskListProps> = ({
                                             {row.oel ? ` (OEL: ${row.oel})` : ''}
                                           </span>
                                         </>
-                                      )}
+                                      ) : null}
                                     </div>
                                   </div>
                                 </label>
@@ -475,14 +483,20 @@ export const AgentGroupedRiskList: React.FC<AgentGroupedRiskListProps> = ({
                                 <div className="flex flex-wrap items-center gap-2.5 shrink-0 text-[11px] tabular-nums">
                                   <span
                                     className={`px-2 py-0.5 rounded-lg border font-black ${
-                                      isHigh
-                                        ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                      isUnassessed
+                                        ? 'bg-slate-100 text-slate-700 border-slate-300'
+                                        : isVeryHigh
+                                        ? 'bg-red-50 text-red-900 border-red-300'
+                                        : isHigh
+                                        ? 'bg-orange-50 text-orange-900 border-orange-300'
                                         : row.initialLevelRank === 3
                                         ? 'bg-amber-50 text-amber-800 border-amber-200'
                                         : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                     }`}
                                   >
-                                    R = {rVal} ({row.initialLevelFa})
+                                    {isUnassessed
+                                      ? `R = — (${row.initialLevelFa || 'ارزیابی‌نشده'})`
+                                      : `R = ${rVal} (${row.initialLevelFa})`}
                                   </span>
 
                                   <span className="flex items-center gap-1 text-slate-700 font-bold">
