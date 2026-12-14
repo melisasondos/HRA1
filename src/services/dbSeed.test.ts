@@ -39,6 +39,8 @@ test('db:seed restores empty PostgreSQL database from data/seed/*.json.gz with e
     assert.equal(firstReport.countsByTable.harmful_agents, 13);
     assert.equal(firstReport.countsByTable.control_rule, 6);
     assert.equal(firstReport.countsByTable.mcdm_weight, 6);
+    assert.equal(firstReport.countsByTable.org_summary_complex, 8);
+    assert.equal(firstReport.countsByTable.org_summary_assessment, 807);
 
     // 2. Verify BI views & RAG FTS work on seeded database
     const viewRiskCount = await executeSql<{ cnt: number }>(

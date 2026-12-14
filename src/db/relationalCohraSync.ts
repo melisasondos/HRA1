@@ -1136,6 +1136,108 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       );
     `);
 
+    // 6j. Organizational Summary Import Tables ("برگه خلاصه فایل مجتمع‌ها")
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS org_summary_complex (
+        id SERIAL PRIMARY KEY,
+        complex TEXT NOT NULL,
+        matched_complex_id TEXT REFERENCES exposure_complexes(id) ON DELETE SET NULL,
+        jobs_updated INT NOT NULL DEFAULT 0,
+        risks_total INT NOT NULL DEFAULT 0,
+        acceptable INT NOT NULL DEFAULT 0,
+        low INT NOT NULL DEFAULT 0,
+        medium INT NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT 'برگه خلاصه فایل مجتمع‌ها',
+        normalized_key TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_org_summary_complex_norm_key UNIQUE (normalized_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_org_summary_complex_matched_id
+        ON org_summary_complex(matched_complex_id);
+
+      CREATE TABLE IF NOT EXISTS org_summary_assessment (
+        id SERIAL PRIMARY KEY,
+        complex TEXT NOT NULL,
+        unit TEXT,
+        job TEXT NOT NULL,
+        employees_official INT NOT NULL DEFAULT 0,
+        employees_contract INT NOT NULL DEFAULT 0,
+        risks_total INT NOT NULL DEFAULT 0,
+        acceptable INT NOT NULL DEFAULT 0,
+        low INT NOT NULL DEFAULT 0,
+        medium INT NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT 'برگه خلاصه فایل مجتمع‌ها',
+        matched_complex_id TEXT REFERENCES exposure_complexes(id) ON DELETE SET NULL,
+        matched_unit_id TEXT REFERENCES exposure_units(id) ON DELETE SET NULL,
+        matched_job_id TEXT REFERENCES exposure_jobs(id) ON DELETE SET NULL,
+        match_status TEXT NOT NULL DEFAULT 'unmatched',
+        match_reason TEXT NOT NULL DEFAULT '',
+        normalized_key TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_org_summary_assessment_norm_key UNIQUE (normalized_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_org_summary_assessment_status
+        ON org_summary_assessment(match_status);
+      CREATE INDEX IF NOT EXISTS idx_org_summary_assessment_job_id
+        ON org_summary_assessment(matched_job_id);
+      CREATE INDEX IF NOT EXISTS idx_org_summary_assessment_complex_id
+        ON org_summary_assessment(matched_complex_id);
+    `);
+
+    // 6k. Proposed OEL Reference Table (Review-only suggestions, no mutations to risk_factor_results)
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS oel_reference (
+        id SERIAL PRIMARY KEY,
+        agent_key TEXT NOT NULL,
+        matched_control_agent_key TEXT REFERENCES control_action_agent(key) ON DELETE SET NULL,
+        category TEXT NOT NULL,
+        canonical_name TEXT NOT NULL,
+        oel_value NUMERIC(14, 4),
+        unit TEXT,
+        basis TEXT NOT NULL DEFAULT 'نامشخص',
+        source_row_count INT NOT NULL DEFAULT 0,
+        total_exposure_rows INT NOT NULL DEFAULT 0,
+        top_oel_count INT NOT NULL DEFAULT 0,
+        conflict BOOLEAN NOT NULL DEFAULT FALSE,
+        conflict_candidates TEXT,
+        distinct_oels JSONB NOT NULL DEFAULT '[]'::jsonb,
+        distinct_oels_text TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'proposed',
+        notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_oel_reference_agent_key UNIQUE (agent_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_oel_reference_category
+        ON oel_reference(category);
+      CREATE INDEX IF NOT EXISTS idx_oel_reference_conflict
+        ON oel_reference(conflict);
+    `);
+
+    // 6l. Official Iran OEL Reference Table (Empty until official list file is supplied)
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS oel_official (
+        id SERIAL PRIMARY KEY,
+        substance_name TEXT NOT NULL,
+        original_name TEXT,
+        aliases JSONB NOT NULL DEFAULT '[]'::jsonb,
+        cas_number TEXT,
+        twa NUMERIC(14, 4),
+        stel NUMERIC(14, 4),
+        ceiling NUMERIC(14, 4),
+        unit TEXT,
+        edition_year TEXT,
+        notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_oel_official_substance_name UNIQUE (substance_name)
+      );
+      CREATE INDEX IF NOT EXISTS idx_oel_official_cas_number
+        ON oel_official(cas_number);
+    `);
+
     // Self-heal PGlite catalog metadata if snapshot lost pg_attrdef / pg_index / pg_constraint rows or catalog indexes
     if (!isExternalPostgresConfigured()) {
       let seqCacheBroken = false;

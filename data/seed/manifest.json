@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "createdAt": "2026-12-13T08:54:03.765Z",
-  "totalTables": 37,
-  "totalRows": 20055,
-  "totalCompressedBytes": 1381279,
-  "totalUncompressedBytes": 19820508,
+  "createdAt": "2026-12-14T11:53:48.907Z",
+  "totalTables": 41,
+  "totalRows": 20897,
+  "totalCompressedBytes": 1401789,
+  "totalUncompressedBytes": 20315493,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4558,
+      "compressedBytes": 4557,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8979,
+      "compressedBytes": 8977,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -1446,7 +1446,7 @@
       "table": "risk_factor_results",
       "file": "risk_factor_results.json.gz",
       "rowCount": 6040,
-      "compressedBytes": 164462,
+      "compressedBytes": 157758,
       "uncompressedBytes": 5654666,
       "columns": [
         {
@@ -1520,6 +1520,31 @@
           "dataType": "integer"
         },
         {
+          "columnName": "level_source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "level_basis",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "initial_er_default",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "initial_hr_default",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "initial_score_default",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
           "columnName": "residual_er",
           "udtName": "int4",
           "dataType": "integer"
@@ -1568,31 +1593,185 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
-        },
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "org_summary_complex",
+      "file": "org_summary_complex.json.gz",
+      "rowCount": 8,
+      "compressedBytes": 582,
+      "uncompressedBytes": 2581,
+      "columns": [
         {
-          "columnName": "level_source",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "level_basis",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "initial_er_default",
+          "columnName": "id",
           "udtName": "int4",
           "dataType": "integer"
         },
         {
-          "columnName": "initial_hr_default",
+          "columnName": "complex",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "matched_complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "jobs_updated",
           "udtName": "int4",
           "dataType": "integer"
         },
         {
-          "columnName": "initial_score_default",
-          "udtName": "numeric",
-          "dataType": "numeric"
+          "columnName": "risks_total",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "acceptable",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "low",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "medium",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "normalized_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "org_summary_assessment",
+      "file": "org_summary_assessment.json.gz",
+      "rowCount": 807,
+      "compressedBytes": 22889,
+      "uncompressedBytes": 469433,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "complex",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "employees_official",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "employees_contract",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "risks_total",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "acceptable",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "low",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "medium",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "matched_complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "matched_unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "matched_job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "match_status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "match_reason",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "normalized_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
         }
       ],
       "serialColumns": [
@@ -2151,6 +2330,190 @@
         },
         {
           "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "oel_reference",
+      "file": "oel_reference.json.gz",
+      "rowCount": 27,
+      "compressedBytes": 3724,
+      "uncompressedBytes": 22969,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "agent_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "matched_control_agent_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "canonical_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "oel_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "basis",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_row_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "total_exposure_rows",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "top_oel_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "conflict",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "conflict_candidates",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "distinct_oels",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "distinct_oels_text",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "oel_official",
+      "file": "oel_official.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "substance_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "original_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "aliases",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "cas_number",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "twa",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "stel",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "ceiling",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "edition_year",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
         }

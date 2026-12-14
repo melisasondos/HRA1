@@ -635,3 +635,132 @@ export const ragQueryLogs = pgTable(
     index('idx_rag_query_logs_created_at').on(table.createdAt),
   ]
 );
+
+// =========================================================================
+// ORGANIZATIONAL SUMMARY IMPORT TABLES ("برگه خلاصه فایل مجتمع‌ها")
+// =========================================================================
+
+export const orgSummaryComplex = pgTable(
+  'org_summary_complex',
+  {
+    id: serial('id').primaryKey(),
+    complex: text('complex').notNull(),
+    matchedComplexId: text('matched_complex_id').references(() => exposureComplexes.id, {
+      onDelete: 'set null',
+    }),
+    jobsUpdated: integer('jobs_updated').notNull().default(0),
+    risksTotal: integer('risks_total').notNull().default(0),
+    acceptable: integer('acceptable').notNull().default(0),
+    low: integer('low').notNull().default(0),
+    medium: integer('medium').notNull().default(0),
+    source: text('source').notNull().default('برگه خلاصه فایل مجتمع‌ها'),
+    normalizedKey: text('normalized_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_org_summary_complex_norm_key').on(table.normalizedKey),
+    index('idx_org_summary_complex_matched_id').on(table.matchedComplexId),
+  ]
+);
+
+export const orgSummaryAssessment = pgTable(
+  'org_summary_assessment',
+  {
+    id: serial('id').primaryKey(),
+    complex: text('complex').notNull(),
+    unit: text('unit'),
+    job: text('job').notNull(),
+    employeesOfficial: integer('employees_official').notNull().default(0),
+    employeesContract: integer('employees_contract').notNull().default(0),
+    risksTotal: integer('risks_total').notNull().default(0),
+    acceptable: integer('acceptable').notNull().default(0),
+    low: integer('low').notNull().default(0),
+    medium: integer('medium').notNull().default(0),
+    source: text('source').notNull().default('برگه خلاصه فایل مجتمع‌ها'),
+    matchedComplexId: text('matched_complex_id').references(() => exposureComplexes.id, {
+      onDelete: 'set null',
+    }),
+    matchedUnitId: text('matched_unit_id').references(() => exposureUnits.id, {
+      onDelete: 'set null',
+    }),
+    matchedJobId: text('matched_job_id').references(() => exposureJobs.id, {
+      onDelete: 'set null',
+    }),
+    matchStatus: text('match_status').notNull().default('unmatched'), // 'exact' | 'partial' | 'unmatched'
+    matchReason: text('match_reason').notNull().default(''),
+    normalizedKey: text('normalized_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_org_summary_assessment_norm_key').on(table.normalizedKey),
+    index('idx_org_summary_assessment_status').on(table.matchStatus),
+    index('idx_org_summary_assessment_job_id').on(table.matchedJobId),
+    index('idx_org_summary_assessment_complex_id').on(table.matchedComplexId),
+  ]
+);
+
+// =========================================================================
+// PROPOSED OEL REFERENCE TABLE (Derived from exposure_activity_exposures)
+// =========================================================================
+
+export const oelReference = pgTable(
+  'oel_reference',
+  {
+    id: serial('id').primaryKey(),
+    agentKey: text('agent_key').notNull(),
+    matchedControlAgentKey: text('matched_control_agent_key'),
+    category: text('category').notNull(),
+    canonicalName: text('canonical_name').notNull(),
+    oelValue: numeric('oel_value', { precision: 14, scale: 4 }),
+    unit: text('unit'),
+    basis: text('basis').notNull().default('نامشخص'), // 'TWA' | 'STEL' | 'نامشخص'
+    sourceRowCount: integer('source_row_count').notNull().default(0),
+    totalExposureRows: integer('total_exposure_rows').notNull().default(0),
+    topOelCount: integer('top_oel_count').notNull().default(0),
+    conflict: boolean('conflict').notNull().default(false),
+    conflictCandidates: text('conflict_candidates'),
+    distinctOels: jsonb('distinct_oels')
+      .$type<Array<{ value: number; unit: string | null; count: number }>>()
+      .notNull()
+      .default([]),
+    distinctOelsText: text('distinct_oels_text').notNull().default(''),
+    status: text('status').notNull().default('proposed'), // 'proposed' | 'approved'
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_oel_reference_agent_key').on(table.agentKey),
+    index('idx_oel_reference_category').on(table.category),
+    index('idx_oel_reference_conflict').on(table.conflict),
+  ]
+);
+
+// =========================================================================
+// OFFICIAL IRAN OEL REFERENCE TABLE (Populated solely from official file)
+// =========================================================================
+
+export const oelOfficial = pgTable(
+  'oel_official',
+  {
+    id: serial('id').primaryKey(),
+    substanceName: text('substance_name').notNull(),
+    originalName: text('original_name'),
+    aliases: jsonb('aliases').$type<string[]>().notNull().default([]),
+    casNumber: text('cas_number'),
+    twa: numeric('twa', { precision: 14, scale: 4 }),
+    stel: numeric('stel', { precision: 14, scale: 4 }),
+    ceiling: numeric('ceiling', { precision: 14, scale: 4 }),
+    unit: text('unit'),
+    editionYear: text('edition_year'),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_oel_official_substance_name').on(table.substanceName),
+    index('idx_oel_official_cas_number').on(table.casNumber),
+  ]
+);

@@ -1299,8 +1299,8 @@ var require_node = __commonJS({
           }
           break;
         case "FILE":
-          var fs9 = __require("fs");
-          stream2 = new fs9.SyncWriteStream(fd2, { autoClose: false });
+          var fs10 = __require("fs");
+          stream2 = new fs10.SyncWriteStream(fd2, { autoClose: false });
           stream2._type = "fs";
           break;
         case "PIPE":
@@ -14102,11 +14102,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path8) {
-      if (!path8 || typeof path8 !== "string") {
+    function lookup(path9) {
+      if (!path9 || typeof path9 !== "string") {
         return false;
       }
-      var extension3 = extname("x." + path8).toLowerCase().substr(1);
+      var extension3 = extname("x." + path9).toLowerCase().substr(1);
       if (!extension3) {
         return false;
       }
@@ -17890,7 +17890,7 @@ var require_path_to_regexp = __commonJS({
   "node_modules/path-to-regexp/index.js"(exports, module2) {
     module2.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
-    function pathToRegexp(path8, keys, options) {
+    function pathToRegexp(path9, keys, options) {
       options = options || {};
       keys = keys || [];
       var strict = options.strict;
@@ -17904,8 +17904,8 @@ var require_path_to_regexp = __commonJS({
       var pos = 0;
       var backtrack = "";
       var m7;
-      if (path8 instanceof RegExp) {
-        while (m7 = MATCHING_GROUP_REGEXP.exec(path8.source)) {
+      if (path9 instanceof RegExp) {
+        while (m7 = MATCHING_GROUP_REGEXP.exec(path9.source)) {
           if (m7[0][0] === "\\") continue;
           keys.push({
             name: m7[1] || name2++,
@@ -17913,18 +17913,18 @@ var require_path_to_regexp = __commonJS({
             offset: m7.index
           });
         }
-        return path8;
+        return path9;
       }
-      if (Array.isArray(path8)) {
-        path8 = path8.map(function(value) {
+      if (Array.isArray(path9)) {
+        path9 = path9.map(function(value) {
           return pathToRegexp(value, keys, options).source;
         });
-        return new RegExp(path8.join("|"), flags2);
+        return new RegExp(path9.join("|"), flags2);
       }
-      if (typeof path8 !== "string") {
+      if (typeof path9 !== "string") {
         throw new TypeError("path must be a string, array of strings, or regular expression");
       }
-      path8 = path8.replace(
+      path9 = path9.replace(
         /\\.|(\/)?(\.)?:(\w+)(\(.*?\))?(\*)?(\?)?|[.*]|\/\(/g,
         function(match, slash, format, key, capture, star, optional, offset) {
           if (match[0] === "\\") {
@@ -17941,7 +17941,7 @@ var require_path_to_regexp = __commonJS({
           if (slash || format) {
             backtrack = "";
           } else {
-            backtrack += path8.slice(pos, offset);
+            backtrack += path9.slice(pos, offset);
           }
           pos = offset + match.length;
           if (match === "*") {
@@ -17971,7 +17971,7 @@ var require_path_to_regexp = __commonJS({
           return result;
         }
       );
-      while (m7 = MATCHING_GROUP_REGEXP.exec(path8)) {
+      while (m7 = MATCHING_GROUP_REGEXP.exec(path9)) {
         if (m7[0][0] === "\\") continue;
         if (keysOffset + i2 === keys.length || keys[keysOffset + i2].offset > m7.index) {
           keys.splice(keysOffset + i2, 0, {
@@ -17983,13 +17983,13 @@ var require_path_to_regexp = __commonJS({
         }
         i2++;
       }
-      path8 += strict ? "" : path8[path8.length - 1] === "/" ? "?" : "/?";
+      path9 += strict ? "" : path9[path9.length - 1] === "/" ? "?" : "/?";
       if (end) {
-        path8 += "$";
-      } else if (path8[path8.length - 1] !== "/") {
-        path8 += lookahead ? "(?=/|$)" : "(?:/|$)";
+        path9 += "$";
+      } else if (path9[path9.length - 1] !== "/") {
+        path9 += lookahead ? "(?=/|$)" : "(?:/|$)";
       }
-      return new RegExp("^" + path8, flags2);
+      return new RegExp("^" + path9, flags2);
     }
   }
 });
@@ -18002,19 +18002,19 @@ var require_layer = __commonJS({
     var debug = require_src()("express:router:layer");
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     module2.exports = Layer;
-    function Layer(path8, options, fn2) {
+    function Layer(path9, options, fn2) {
       if (!(this instanceof Layer)) {
-        return new Layer(path8, options, fn2);
+        return new Layer(path9, options, fn2);
       }
-      debug("new %o", path8);
+      debug("new %o", path9);
       var opts = options || {};
       this.handle = fn2;
       this.name = fn2.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.regexp = pathRegexp(path8, this.keys = [], opts);
-      this.regexp.fast_star = path8 === "*";
-      this.regexp.fast_slash = path8 === "/" && opts.end === false;
+      this.regexp = pathRegexp(path9, this.keys = [], opts);
+      this.regexp.fast_star = path9 === "*";
+      this.regexp.fast_slash = path9 === "/" && opts.end === false;
     }
     Layer.prototype.handle_error = function handle_error(error, req, res, next) {
       var fn2 = this.handle;
@@ -18038,20 +18038,20 @@ var require_layer = __commonJS({
         next(err2);
       }
     };
-    Layer.prototype.match = function match(path8) {
+    Layer.prototype.match = function match(path9) {
       var match2;
-      if (path8 != null) {
+      if (path9 != null) {
         if (this.regexp.fast_slash) {
           this.params = {};
           this.path = "";
           return true;
         }
         if (this.regexp.fast_star) {
-          this.params = { "0": decode_param(path8) };
-          this.path = path8;
+          this.params = { "0": decode_param(path9) };
+          this.path = path9;
           return true;
         }
-        match2 = this.regexp.exec(path8);
+        match2 = this.regexp.exec(path9);
       }
       if (!match2) {
         this.params = void 0;
@@ -18144,10 +18144,10 @@ var require_route = __commonJS({
     var slice = Array.prototype.slice;
     var toString = Object.prototype.toString;
     module2.exports = Route;
-    function Route(path8) {
-      this.path = path8;
+    function Route(path9) {
+      this.path = path9;
       this.stack = [];
-      debug("new %o", path8);
+      debug("new %o", path9);
       this.methods = {};
     }
     Route.prototype._handles_method = function _handles_method(method) {
@@ -18359,8 +18359,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err2);
         }
-        var path8 = getPathname(req);
-        if (path8 == null) {
+        var path9 = getPathname(req);
+        if (path9 == null) {
           return done(layerError);
         }
         var layer;
@@ -18368,7 +18368,7 @@ var require_router = __commonJS({
         var route;
         while (match !== true && idx < stack.length) {
           layer = stack[idx++];
-          match = matchLayer(layer, path8);
+          match = matchLayer(layer, path9);
           route = layer.route;
           if (typeof match !== "boolean") {
             layerError = layerError || match;
@@ -18406,18 +18406,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handle_request(req, res, next);
           } else {
-            trim_prefix(layer, layerError, layerPath, path8);
+            trim_prefix(layer, layerError, layerPath, path9);
           }
           sync = 0;
         });
       }
-      function trim_prefix(layer, layerError, layerPath, path8) {
+      function trim_prefix(layer, layerError, layerPath, path9) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path8.slice(0, layerPath.length)) {
+          if (layerPath !== path9.slice(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          var c4 = path8[layerPath.length];
+          var c4 = path9[layerPath.length];
           if (c4 && c4 !== "/" && c4 !== ".") return next(layerError);
           debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
@@ -18495,7 +18495,7 @@ var require_router = __commonJS({
     };
     proto.use = function use(fn2) {
       var offset = 0;
-      var path8 = "/";
+      var path9 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -18503,7 +18503,7 @@ var require_router = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path8 = fn2;
+          path9 = fn2;
         }
       }
       var callbacks = flatten(slice.call(arguments, offset));
@@ -18515,8 +18515,8 @@ var require_router = __commonJS({
         if (typeof fn2 !== "function") {
           throw new TypeError("Router.use() requires a middleware function but got a " + gettype(fn2));
         }
-        debug("use %o %s", path8, fn2.name || "<anonymous>");
-        var layer = new Layer(path8, {
+        debug("use %o %s", path9, fn2.name || "<anonymous>");
+        var layer = new Layer(path9, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -18526,9 +18526,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    proto.route = function route(path8) {
-      var route2 = new Route(path8);
-      var layer = new Layer(path8, {
+    proto.route = function route(path9) {
+      var route2 = new Route(path9);
+      var layer = new Layer(path9, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -18538,8 +18538,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      proto[method] = function(path8) {
-        var route = this.route(path8);
+      proto[method] = function(path9) {
+        var route = this.route(path9);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -18575,9 +18575,9 @@ var require_router = __commonJS({
       }
       return toString.call(obj).replace(objectRegExp, "$1");
     }
-    function matchLayer(layer, path8) {
+    function matchLayer(layer, path9) {
       try {
-        return layer.match(path8);
+        return layer.match(path9);
       } catch (err2) {
         return err2;
       }
@@ -18695,13 +18695,13 @@ var require_view = __commonJS({
   "node_modules/express/lib/view.js"(exports, module2) {
     "use strict";
     var debug = require_src()("express:view");
-    var path8 = __require("path");
-    var fs9 = __require("fs");
-    var dirname = path8.dirname;
-    var basename = path8.basename;
-    var extname = path8.extname;
-    var join2 = path8.join;
-    var resolve2 = path8.resolve;
+    var path9 = __require("path");
+    var fs10 = __require("fs");
+    var dirname = path9.dirname;
+    var basename = path9.basename;
+    var extname = path9.extname;
+    var join2 = path9.join;
+    var resolve2 = path9.resolve;
     module2.exports = View2;
     function View2(name2, options) {
       var opts = options || {};
@@ -18730,17 +18730,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View2.prototype.lookup = function lookup(name2) {
-      var path9;
+      var path10;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name2);
-      for (var i2 = 0; i2 < roots.length && !path9; i2++) {
+      for (var i2 = 0; i2 < roots.length && !path10; i2++) {
         var root = roots[i2];
         var loc = resolve2(root, name2);
         var dir = dirname(loc);
         var file = basename(loc);
-        path9 = this.resolve(dir, file);
+        path10 = this.resolve(dir, file);
       }
-      return path9;
+      return path10;
     };
     View2.prototype.render = function render(options, callback) {
       debug('render "%s"', this.path);
@@ -18748,21 +18748,21 @@ var require_view = __commonJS({
     };
     View2.prototype.resolve = function resolve3(dir, file) {
       var ext = this.ext;
-      var path9 = join2(dir, file);
-      var stat = tryStat(path9);
+      var path10 = join2(dir, file);
+      var stat = tryStat(path10);
       if (stat && stat.isFile()) {
-        return path9;
+        return path10;
       }
-      path9 = join2(dir, basename(file, ext), "index" + ext);
-      stat = tryStat(path9);
+      path10 = join2(dir, basename(file, ext), "index" + ext);
+      stat = tryStat(path10);
       if (stat && stat.isFile()) {
-        return path9;
+        return path10;
       }
     };
-    function tryStat(path9) {
-      debug('stat "%s"', path9);
+    function tryStat(path10) {
+      debug('stat "%s"', path10);
       try {
-        return fs9.statSync(path9);
+        return fs10.statSync(path10);
       } catch (e) {
         return void 0;
       }
@@ -19116,8 +19116,8 @@ var require_types = __commonJS({
 // node_modules/mime/mime.js
 var require_mime = __commonJS({
   "node_modules/mime/mime.js"(exports, module2) {
-    var path8 = __require("path");
-    var fs9 = __require("fs");
+    var path9 = __require("path");
+    var fs10 = __require("fs");
     function Mime() {
       this.types = /* @__PURE__ */ Object.create(null);
       this.extensions = /* @__PURE__ */ Object.create(null);
@@ -19138,7 +19138,7 @@ var require_mime = __commonJS({
     };
     Mime.prototype.load = function(file) {
       this._loading = file;
-      var map = {}, content = fs9.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
+      var map = {}, content = fs10.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
       lines.forEach(function(line2) {
         var fields = line2.replace(/\s*#.*|^\s*|\s*$/g, "").split(/\s+/);
         map[fields.shift()] = fields;
@@ -19146,8 +19146,8 @@ var require_mime = __commonJS({
       this.define(map);
       this._loading = null;
     };
-    Mime.prototype.lookup = function(path9, fallback) {
-      var ext = path9.replace(/^.*[\.\/\\]/, "").toLowerCase();
+    Mime.prototype.lookup = function(path10, fallback) {
+      var ext = path10.replace(/^.*[\.\/\\]/, "").toLowerCase();
       return this.types[ext] || fallback || this.default_type;
     };
     Mime.prototype.extension = function(mimeType) {
@@ -19376,33 +19376,33 @@ var require_send = __commonJS({
     var escapeHtml = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
-    var fs9 = __require("fs");
+    var fs10 = __require("fs");
     var mime = require_mime();
     var ms = require_ms2();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path8 = __require("path");
+    var path9 = __require("path");
     var statuses = require_statuses();
     var Stream = __require("stream");
     var util = __require("util");
-    var extname = path8.extname;
-    var join2 = path8.join;
-    var normalize = path8.normalize;
-    var resolve2 = path8.resolve;
-    var sep = path8.sep;
+    var extname = path9.extname;
+    var join2 = path9.join;
+    var normalize = path9.normalize;
+    var resolve2 = path9.resolve;
+    var sep = path9.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module2.exports = send;
     module2.exports.mime = mime;
-    function send(req, path9, options) {
-      return new SendStream(req, path9, options);
+    function send(req, path10, options) {
+      return new SendStream(req, path10, options);
     }
-    function SendStream(req, path9, options) {
+    function SendStream(req, path10, options) {
       Stream.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path9;
+      this.path = path10;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -19448,8 +19448,8 @@ var require_send = __commonJS({
       this._index = index3;
       return this;
     }, "send.index: pass index as option");
-    SendStream.prototype.root = function root(path9) {
-      this._root = resolve2(String(path9));
+    SendStream.prototype.root = function root(path10) {
+      this._root = resolve2(String(path10));
       debug("root %s", this._root);
       return this;
     };
@@ -19562,10 +19562,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path9) {
+    SendStream.prototype.redirect = function redirect(path10) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path9);
+        this.emit("directory", res, path10);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -19585,42 +19585,42 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path9 = decode(this.path);
-      if (path9 === -1) {
+      var path10 = decode(this.path);
+      if (path10 === -1) {
         this.error(400);
         return res;
       }
-      if (~path9.indexOf("\0")) {
+      if (~path10.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path9) {
-          path9 = normalize("." + sep + path9);
+        if (path10) {
+          path10 = normalize("." + sep + path10);
         }
-        if (UP_PATH_REGEXP.test(path9)) {
-          debug('malicious path "%s"', path9);
+        if (UP_PATH_REGEXP.test(path10)) {
+          debug('malicious path "%s"', path10);
           this.error(403);
           return res;
         }
-        parts = path9.split(sep);
-        path9 = normalize(join2(root, path9));
+        parts = path10.split(sep);
+        path10 = normalize(join2(root, path10));
       } else {
-        if (UP_PATH_REGEXP.test(path9)) {
-          debug('malicious path "%s"', path9);
+        if (UP_PATH_REGEXP.test(path10)) {
+          debug('malicious path "%s"', path10);
           this.error(403);
           return res;
         }
-        parts = normalize(path9).split(sep);
-        path9 = resolve2(path9);
+        parts = normalize(path10).split(sep);
+        path10 = resolve2(path10);
       }
       if (containsDotFile(parts)) {
         var access = this._dotfiles;
         if (access === void 0) {
           access = parts[parts.length - 1][0] === "." ? this._hidden ? "allow" : "ignore" : "allow";
         }
-        debug('%s dotfile "%s"', access, path9);
+        debug('%s dotfile "%s"', access, path10);
         switch (access) {
           case "allow":
             break;
@@ -19634,13 +19634,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path9);
+        this.sendIndex(path10);
         return res;
       }
-      this.sendFile(path9);
+      this.sendFile(path10);
       return res;
     };
-    SendStream.prototype.send = function send2(path9, stat) {
+    SendStream.prototype.send = function send2(path10, stat) {
       var len = stat.size;
       var options = this.options;
       var opts = {};
@@ -19652,9 +19652,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path9);
-      this.setHeader(path9, stat);
-      this.type(path9);
+      debug('pipe "%s"', path10);
+      this.setHeader(path10, stat);
+      this.type(path10);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -19703,28 +19703,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path9, opts);
+      this.stream(path10, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path9) {
+    SendStream.prototype.sendFile = function sendFile(path10) {
       var i2 = 0;
       var self = this;
-      debug('stat "%s"', path9);
-      fs9.stat(path9, function onstat(err2, stat) {
-        if (err2 && err2.code === "ENOENT" && !extname(path9) && path9[path9.length - 1] !== sep) {
+      debug('stat "%s"', path10);
+      fs10.stat(path10, function onstat(err2, stat) {
+        if (err2 && err2.code === "ENOENT" && !extname(path10) && path10[path10.length - 1] !== sep) {
           return next(err2);
         }
         if (err2) return self.onStatError(err2);
-        if (stat.isDirectory()) return self.redirect(path9);
-        self.emit("file", path9, stat);
-        self.send(path9, stat);
+        if (stat.isDirectory()) return self.redirect(path10);
+        self.emit("file", path10, stat);
+        self.send(path10, stat);
       });
       function next(err2) {
         if (self._extensions.length <= i2) {
           return err2 ? self.onStatError(err2) : self.error(404);
         }
-        var p6 = path9 + "." + self._extensions[i2++];
+        var p6 = path10 + "." + self._extensions[i2++];
         debug('stat "%s"', p6);
-        fs9.stat(p6, function(err3, stat) {
+        fs10.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19732,7 +19732,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path9) {
+    SendStream.prototype.sendIndex = function sendIndex(path10) {
       var i2 = -1;
       var self = this;
       function next(err2) {
@@ -19740,9 +19740,9 @@ var require_send = __commonJS({
           if (err2) return self.onStatError(err2);
           return self.error(404);
         }
-        var p6 = join2(path9, self._index[i2]);
+        var p6 = join2(path10, self._index[i2]);
         debug('stat "%s"', p6);
-        fs9.stat(p6, function(err3, stat) {
+        fs10.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19751,10 +19751,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path9, options) {
+    SendStream.prototype.stream = function stream(path10, options) {
       var self = this;
       var res = this.res;
-      var stream2 = fs9.createReadStream(path9, options);
+      var stream2 = fs10.createReadStream(path10, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -19769,10 +19769,10 @@ var require_send = __commonJS({
         self.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path9) {
+    SendStream.prototype.type = function type(path10) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var type2 = mime.lookup(path9);
+      var type2 = mime.lookup(path10);
       if (!type2) {
         debug("no content-type");
         return;
@@ -19781,9 +19781,9 @@ var require_send = __commonJS({
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2 + (charset ? "; charset=" + charset : ""));
     };
-    SendStream.prototype.setHeader = function setHeader(path9, stat) {
+    SendStream.prototype.setHeader = function setHeader(path10, stat) {
       var res = this.res;
-      this.emit("headers", res, path9, stat);
+      this.emit("headers", res, path10, stat);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -19842,9 +19842,9 @@ var require_send = __commonJS({
       }
       return err2 instanceof Error ? createError(status, err2, { expose: false }) : createError(status, err2);
     }
-    function decode(path9) {
+    function decode(path10) {
       try {
-        return decodeURIComponent(path9);
+        return decodeURIComponent(path10);
       } catch (err2) {
         return -1;
       }
@@ -20769,10 +20769,10 @@ var require_utils2 = __commonJS({
     var querystring = __require("querystring");
     exports.etag = createETagGenerator({ weak: false });
     exports.wetag = createETagGenerator({ weak: true });
-    exports.isAbsolute = function(path8) {
-      if ("/" === path8[0]) return true;
-      if (":" === path8[1] && ("\\" === path8[2] || "/" === path8[2])) return true;
-      if ("\\\\" === path8.substring(0, 2)) return true;
+    exports.isAbsolute = function(path9) {
+      if ("/" === path9[0]) return true;
+      if (":" === path9[1] && ("\\" === path9[2] || "/" === path9[2])) return true;
+      if ("\\\\" === path9.substring(0, 2)) return true;
     };
     exports.flatten = deprecate.function(
       flatten,
@@ -20984,7 +20984,7 @@ var require_application = __commonJS({
     };
     app.use = function use(fn2) {
       var offset = 0;
-      var path8 = "/";
+      var path9 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -20992,7 +20992,7 @@ var require_application = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path8 = fn2;
+          path9 = fn2;
         }
       }
       var fns = flatten(slice.call(arguments, offset));
@@ -21003,12 +21003,12 @@ var require_application = __commonJS({
       var router = this._router;
       fns.forEach(function(fn3) {
         if (!fn3 || !fn3.handle || !fn3.set) {
-          return router.use(path8, fn3);
+          return router.use(path9, fn3);
         }
-        debug(".use app under %s", path8);
-        fn3.mountpath = path8;
+        debug(".use app under %s", path9);
+        fn3.mountpath = path9;
         fn3.parent = this;
-        router.use(path8, function mounted_app(req, res, next) {
+        router.use(path9, function mounted_app(req, res, next) {
           var orig = req.app;
           fn3.handle(req, res, function(err2) {
             setPrototypeOf(req, orig.request);
@@ -21020,9 +21020,9 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app.route = function route(path8) {
+    app.route = function route(path9) {
       this.lazyrouter();
-      return this._router.route(path8);
+      return this._router.route(path9);
     };
     app.engine = function engine(ext, fn2) {
       if (typeof fn2 !== "function") {
@@ -21073,7 +21073,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app.path = function path8() {
+    app.path = function path9() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app.enabled = function enabled(setting) {
@@ -21089,19 +21089,19 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app[method] = function(path8) {
+      app[method] = function(path9) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path8);
+          return this.set(path9);
         }
         this.lazyrouter();
-        var route = this._router.route(path8);
+        var route = this._router.route(path9);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app.all = function all(path8) {
+    app.all = function all(path9) {
       this.lazyrouter();
-      var route = this._router.route(path8);
+      var route = this._router.route(path9);
       var args2 = slice.call(arguments, 1);
       for (var i2 = 0; i2 < methods.length; i2++) {
         route[methods[i2]].apply(route, args2);
@@ -21860,7 +21860,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path8() {
+    defineGetter(req, "path", function path9() {
       return parse(this).pathname;
     });
     defineGetter(req, "hostname", function hostname() {
@@ -22182,7 +22182,7 @@ var require_response = __commonJS({
     var http2 = __require("http");
     var isAbsolute = require_utils2().isAbsolute;
     var onFinished = require_on_finished();
-    var path8 = __require("path");
+    var path9 = __require("path");
     var statuses = require_statuses();
     var merge = require_utils_merge();
     var sign = require_cookie_signature().sign;
@@ -22191,9 +22191,9 @@ var require_response = __commonJS({
     var setCharset = require_utils2().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path8.extname;
+    var extname = path9.extname;
     var mime = send.mime;
-    var resolve2 = path8.resolve;
+    var resolve2 = path9.resolve;
     var vary = require_vary();
     var res = Object.create(http2.ServerResponse.prototype);
     module2.exports = res;
@@ -22370,26 +22370,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body2);
     };
-    res.sendFile = function sendFile(path9, options, callback) {
+    res.sendFile = function sendFile(path10, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path9) {
+      if (!path10) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path9 !== "string") {
+      if (typeof path10 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !isAbsolute(path9)) {
+      if (!opts.root && !isAbsolute(path10)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path9);
+      var pathname = encodeURI(path10);
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
@@ -22399,7 +22399,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.sendfile = function(path9, options, callback) {
+    res.sendfile = function(path10, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
@@ -22409,7 +22409,7 @@ var require_response = __commonJS({
         done = options;
         opts = {};
       }
-      var file = send(req, path9, opts);
+      var file = send(req, path10, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
         if (err2 && err2.code === "EISDIR") return next();
@@ -22422,7 +22422,7 @@ var require_response = __commonJS({
       res.sendfile,
       "res.sendfile: Use res.sendFile instead"
     );
-    res.download = function download(path9, filename, options, callback) {
+    res.download = function download(path10, filename, options, callback) {
       var done = callback;
       var name2 = filename;
       var opts = options || null;
@@ -22439,7 +22439,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name2 || path9)
+        "Content-Disposition": contentDisposition(name2 || path10)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -22452,7 +22452,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve2(path9) : path9;
+      var fullPath = !opts.root ? resolve2(path10) : path10;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -22753,11 +22753,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path8 = parseUrl(req).pathname;
-        if (path8 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path8 = "";
+        var path9 = parseUrl(req).pathname;
+        if (path9 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path9 = "";
         }
-        var stream = send(req, path8, opts);
+        var stream = send(req, path9, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -22896,8 +22896,8 @@ var require_express2 = __commonJS({
 // node_modules/dotenv/lib/main.js
 var require_main = __commonJS({
   "node_modules/dotenv/lib/main.js"(exports, module2) {
-    var fs9 = __require("fs");
-    var path8 = __require("path");
+    var fs10 = __require("fs");
+    var path9 = __require("path");
     var os3 = __require("os");
     var crypto7 = __require("crypto");
     var TIPS = [
@@ -23028,7 +23028,7 @@ var require_main = __commonJS({
       if (options && options.path && options.path.length > 0) {
         if (Array.isArray(options.path)) {
           for (const filepath of options.path) {
-            if (fs9.existsSync(filepath)) {
+            if (fs10.existsSync(filepath)) {
               possibleVaultPath = filepath.endsWith(".vault") ? filepath : `${filepath}.vault`;
             }
           }
@@ -23036,15 +23036,15 @@ var require_main = __commonJS({
           possibleVaultPath = options.path.endsWith(".vault") ? options.path : `${options.path}.vault`;
         }
       } else {
-        possibleVaultPath = path8.resolve(process.cwd(), ".env.vault");
+        possibleVaultPath = path9.resolve(process.cwd(), ".env.vault");
       }
-      if (fs9.existsSync(possibleVaultPath)) {
+      if (fs10.existsSync(possibleVaultPath)) {
         return possibleVaultPath;
       }
       return null;
     }
     function _resolveHome(envPath) {
-      return envPath[0] === "~" ? path8.join(os3.homedir(), envPath.slice(1)) : envPath;
+      return envPath[0] === "~" ? path9.join(os3.homedir(), envPath.slice(1)) : envPath;
     }
     function _configVault(options) {
       const debug = parseBoolean(process.env.DOTENV_CONFIG_DEBUG || options && options.debug);
@@ -23061,7 +23061,7 @@ var require_main = __commonJS({
       return { parsed };
     }
     function configDotenv(options) {
-      const dotenvPath = path8.resolve(process.cwd(), ".env");
+      const dotenvPath = path9.resolve(process.cwd(), ".env");
       let encoding = "utf8";
       let processEnv = process.env;
       if (options && options.processEnv != null) {
@@ -23089,13 +23089,13 @@ var require_main = __commonJS({
       }
       let lastError;
       const parsedAll = {};
-      for (const path9 of optionPaths) {
+      for (const path10 of optionPaths) {
         try {
-          const parsed = DotenvModule.parse(fs9.readFileSync(path9, { encoding }));
+          const parsed = DotenvModule.parse(fs10.readFileSync(path10, { encoding }));
           DotenvModule.populate(parsedAll, parsed, options);
         } catch (e) {
           if (debug) {
-            _debug(`failed to load ${path9} ${e.message}`);
+            _debug(`failed to load ${path10} ${e.message}`);
           }
           lastError = e;
         }
@@ -23108,7 +23108,7 @@ var require_main = __commonJS({
         const shortPaths = [];
         for (const filePath of optionPaths) {
           try {
-            const relative = path8.relative(process.cwd(), filePath);
+            const relative = path9.relative(process.cwd(), filePath);
             shortPaths.push(relative);
           } catch (e) {
             if (debug) {
@@ -24821,15 +24821,15 @@ var require_pg_connection_string = __commonJS({
       if (config.sslnegotiation === "direct" && config.ssl === void 0) {
         config.ssl = true;
       }
-      const fs9 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
+      const fs10 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
       if (config.sslcert) {
-        config.ssl.cert = fs9.readFileSync(config.sslcert).toString();
+        config.ssl.cert = fs10.readFileSync(config.sslcert).toString();
       }
       if (config.sslkey) {
-        config.ssl.key = fs9.readFileSync(config.sslkey).toString();
+        config.ssl.key = fs10.readFileSync(config.sslkey).toString();
       }
       if (config.sslrootcert) {
-        config.ssl.ca = fs9.readFileSync(config.sslrootcert).toString();
+        config.ssl.ca = fs10.readFileSync(config.sslrootcert).toString();
       }
       if (options.useLibpqCompat && config.uselibpqcompat) {
         throw new Error("Both useLibpqCompat and uselibpqcompat are set. Please use only one of them.");
@@ -26657,7 +26657,7 @@ var require_split2 = __commonJS({
 var require_helper = __commonJS({
   "node_modules/pgpass/lib/helper.js"(exports, module2) {
     "use strict";
-    var path8 = __require("path");
+    var path9 = __require("path");
     var Stream = __require("stream").Stream;
     var split = require_split2();
     var util = __require("util");
@@ -26696,7 +26696,7 @@ var require_helper = __commonJS({
     };
     module2.exports.getFileName = function(rawEnv) {
       var env = rawEnv || process.env;
-      var file = env.PGPASSFILE || (isWin ? path8.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path8.join(env.HOME || "./", ".pgpass"));
+      var file = env.PGPASSFILE || (isWin ? path9.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path9.join(env.HOME || "./", ".pgpass"));
       return file;
     };
     module2.exports.usePgPass = function(stats, fname) {
@@ -26828,16 +26828,16 @@ var require_helper = __commonJS({
 var require_lib3 = __commonJS({
   "node_modules/pgpass/lib/index.js"(exports, module2) {
     "use strict";
-    var path8 = __require("path");
-    var fs9 = __require("fs");
+    var path9 = __require("path");
+    var fs10 = __require("fs");
     var helper = require_helper();
     module2.exports = function(connInfo, cb) {
       var file = helper.getFileName();
-      fs9.stat(file, function(err2, stat) {
+      fs10.stat(file, function(err2, stat) {
         if (err2 || !helper.usePgPass(stat, file)) {
           return cb(void 0);
         }
-        var st3 = fs9.createReadStream(file);
+        var st3 = fs10.createReadStream(file);
         helper.getPassword(connInfo, st3, cb);
       });
     };
@@ -30061,7 +30061,7 @@ var init_selection_proxy = __esm({
 function mapResultRow(columns, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns.reduce(
-    (result2, { path: path8, field }, columnIndex) => {
+    (result2, { path: path9, field }, columnIndex) => {
       let decoder;
       if (is(field, Column)) {
         decoder = field;
@@ -30073,8 +30073,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         decoder = field.sql.decoder;
       }
       let node = result2;
-      for (const [pathChunkIndex, pathChunk] of path8.entries()) {
-        if (pathChunkIndex < path8.length - 1) {
+      for (const [pathChunkIndex, pathChunk] of path9.entries()) {
+        if (pathChunkIndex < path9.length - 1) {
           if (!(pathChunk in node)) {
             node[pathChunk] = {};
           }
@@ -30082,8 +30082,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         } else {
           const rawValue = row[columnIndex];
           const value = node[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path8.length === 2) {
-            const objectName = path8[0];
+          if (joinsNotNullableMap && is(field, Column) && path9.length === 2) {
+            const objectName = path9[0];
             if (!(objectName in nullifyMap)) {
               nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
             } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
@@ -46453,6 +46453,10 @@ __export(schema_exports, {
   exposureUnits: () => exposureUnits,
   hazardCategoryEnum: () => hazardCategoryEnum,
   nioshReferenceTables: () => nioshReferenceTables,
+  oelOfficial: () => oelOfficial,
+  oelReference: () => oelReference,
+  orgSummaryAssessment: () => orgSummaryAssessment,
+  orgSummaryComplex: () => orgSummaryComplex,
   ragQueryLogs: () => ragQueryLogs,
   ragSearchSettings: () => ragSearchSettings,
   referenceValues: () => referenceValues,
@@ -46464,7 +46468,7 @@ __export(schema_exports, {
   users: () => users,
   workers: () => workers
 });
-var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs;
+var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial;
 var init_schema2 = __esm({
   "src/db/schema.ts"() {
     init_pg_core();
@@ -46998,6 +47002,119 @@ var init_schema2 = __esm({
       (table) => [
         index("idx_rag_query_logs_state").on(table.resultState),
         index("idx_rag_query_logs_created_at").on(table.createdAt)
+      ]
+    );
+    orgSummaryComplex = pgTable(
+      "org_summary_complex",
+      {
+        id: serial("id").primaryKey(),
+        complex: text("complex").notNull(),
+        matchedComplexId: text("matched_complex_id").references(() => exposureComplexes.id, {
+          onDelete: "set null"
+        }),
+        jobsUpdated: integer("jobs_updated").notNull().default(0),
+        risksTotal: integer("risks_total").notNull().default(0),
+        acceptable: integer("acceptable").notNull().default(0),
+        low: integer("low").notNull().default(0),
+        medium: integer("medium").notNull().default(0),
+        source: text("source").notNull().default("\u0628\u0631\u06AF\u0647 \u062E\u0644\u0627\u0635\u0647 \u0641\u0627\u06CC\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627"),
+        normalizedKey: text("normalized_key").notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_org_summary_complex_norm_key").on(table.normalizedKey),
+        index("idx_org_summary_complex_matched_id").on(table.matchedComplexId)
+      ]
+    );
+    orgSummaryAssessment = pgTable(
+      "org_summary_assessment",
+      {
+        id: serial("id").primaryKey(),
+        complex: text("complex").notNull(),
+        unit: text("unit"),
+        job: text("job").notNull(),
+        employeesOfficial: integer("employees_official").notNull().default(0),
+        employeesContract: integer("employees_contract").notNull().default(0),
+        risksTotal: integer("risks_total").notNull().default(0),
+        acceptable: integer("acceptable").notNull().default(0),
+        low: integer("low").notNull().default(0),
+        medium: integer("medium").notNull().default(0),
+        source: text("source").notNull().default("\u0628\u0631\u06AF\u0647 \u062E\u0644\u0627\u0635\u0647 \u0641\u0627\u06CC\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627"),
+        matchedComplexId: text("matched_complex_id").references(() => exposureComplexes.id, {
+          onDelete: "set null"
+        }),
+        matchedUnitId: text("matched_unit_id").references(() => exposureUnits.id, {
+          onDelete: "set null"
+        }),
+        matchedJobId: text("matched_job_id").references(() => exposureJobs.id, {
+          onDelete: "set null"
+        }),
+        matchStatus: text("match_status").notNull().default("unmatched"),
+        // 'exact' | 'partial' | 'unmatched'
+        matchReason: text("match_reason").notNull().default(""),
+        normalizedKey: text("normalized_key").notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_org_summary_assessment_norm_key").on(table.normalizedKey),
+        index("idx_org_summary_assessment_status").on(table.matchStatus),
+        index("idx_org_summary_assessment_job_id").on(table.matchedJobId),
+        index("idx_org_summary_assessment_complex_id").on(table.matchedComplexId)
+      ]
+    );
+    oelReference = pgTable(
+      "oel_reference",
+      {
+        id: serial("id").primaryKey(),
+        agentKey: text("agent_key").notNull(),
+        matchedControlAgentKey: text("matched_control_agent_key"),
+        category: text("category").notNull(),
+        canonicalName: text("canonical_name").notNull(),
+        oelValue: numeric("oel_value", { precision: 14, scale: 4 }),
+        unit: text("unit"),
+        basis: text("basis").notNull().default("\u0646\u0627\u0645\u0634\u062E\u0635"),
+        // 'TWA' | 'STEL' | 'نامشخص'
+        sourceRowCount: integer("source_row_count").notNull().default(0),
+        totalExposureRows: integer("total_exposure_rows").notNull().default(0),
+        topOelCount: integer("top_oel_count").notNull().default(0),
+        conflict: boolean("conflict").notNull().default(false),
+        conflictCandidates: text("conflict_candidates"),
+        distinctOels: jsonb("distinct_oels").$type().notNull().default([]),
+        distinctOelsText: text("distinct_oels_text").notNull().default(""),
+        status: text("status").notNull().default("proposed"),
+        // 'proposed' | 'approved'
+        notes: text("notes"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_oel_reference_agent_key").on(table.agentKey),
+        index("idx_oel_reference_category").on(table.category),
+        index("idx_oel_reference_conflict").on(table.conflict)
+      ]
+    );
+    oelOfficial = pgTable(
+      "oel_official",
+      {
+        id: serial("id").primaryKey(),
+        substanceName: text("substance_name").notNull(),
+        originalName: text("original_name"),
+        aliases: jsonb("aliases").$type().notNull().default([]),
+        casNumber: text("cas_number"),
+        twa: numeric("twa", { precision: 14, scale: 4 }),
+        stel: numeric("stel", { precision: 14, scale: 4 }),
+        ceiling: numeric("ceiling", { precision: 14, scale: 4 }),
+        unit: text("unit"),
+        editionYear: text("edition_year"),
+        notes: text("notes"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_oel_official_substance_name").on(table.substanceName),
+        index("idx_oel_official_cas_number").on(table.casNumber)
       ]
     );
   }
@@ -51293,6 +51410,102 @@ async function ensureRelationalCohraSchema() {
         updated_by_role TEXT,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+    `);
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS org_summary_complex (
+        id SERIAL PRIMARY KEY,
+        complex TEXT NOT NULL,
+        matched_complex_id TEXT REFERENCES exposure_complexes(id) ON DELETE SET NULL,
+        jobs_updated INT NOT NULL DEFAULT 0,
+        risks_total INT NOT NULL DEFAULT 0,
+        acceptable INT NOT NULL DEFAULT 0,
+        low INT NOT NULL DEFAULT 0,
+        medium INT NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT '\u0628\u0631\u06AF\u0647 \u062E\u0644\u0627\u0635\u0647 \u0641\u0627\u06CC\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627',
+        normalized_key TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_org_summary_complex_norm_key UNIQUE (normalized_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_org_summary_complex_matched_id
+        ON org_summary_complex(matched_complex_id);
+
+      CREATE TABLE IF NOT EXISTS org_summary_assessment (
+        id SERIAL PRIMARY KEY,
+        complex TEXT NOT NULL,
+        unit TEXT,
+        job TEXT NOT NULL,
+        employees_official INT NOT NULL DEFAULT 0,
+        employees_contract INT NOT NULL DEFAULT 0,
+        risks_total INT NOT NULL DEFAULT 0,
+        acceptable INT NOT NULL DEFAULT 0,
+        low INT NOT NULL DEFAULT 0,
+        medium INT NOT NULL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT '\u0628\u0631\u06AF\u0647 \u062E\u0644\u0627\u0635\u0647 \u0641\u0627\u06CC\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627',
+        matched_complex_id TEXT REFERENCES exposure_complexes(id) ON DELETE SET NULL,
+        matched_unit_id TEXT REFERENCES exposure_units(id) ON DELETE SET NULL,
+        matched_job_id TEXT REFERENCES exposure_jobs(id) ON DELETE SET NULL,
+        match_status TEXT NOT NULL DEFAULT 'unmatched',
+        match_reason TEXT NOT NULL DEFAULT '',
+        normalized_key TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_org_summary_assessment_norm_key UNIQUE (normalized_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_org_summary_assessment_status
+        ON org_summary_assessment(match_status);
+      CREATE INDEX IF NOT EXISTS idx_org_summary_assessment_job_id
+        ON org_summary_assessment(matched_job_id);
+      CREATE INDEX IF NOT EXISTS idx_org_summary_assessment_complex_id
+        ON org_summary_assessment(matched_complex_id);
+    `);
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS oel_reference (
+        id SERIAL PRIMARY KEY,
+        agent_key TEXT NOT NULL,
+        matched_control_agent_key TEXT REFERENCES control_action_agent(key) ON DELETE SET NULL,
+        category TEXT NOT NULL,
+        canonical_name TEXT NOT NULL,
+        oel_value NUMERIC(14, 4),
+        unit TEXT,
+        basis TEXT NOT NULL DEFAULT '\u0646\u0627\u0645\u0634\u062E\u0635',
+        source_row_count INT NOT NULL DEFAULT 0,
+        total_exposure_rows INT NOT NULL DEFAULT 0,
+        top_oel_count INT NOT NULL DEFAULT 0,
+        conflict BOOLEAN NOT NULL DEFAULT FALSE,
+        conflict_candidates TEXT,
+        distinct_oels JSONB NOT NULL DEFAULT '[]'::jsonb,
+        distinct_oels_text TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'proposed',
+        notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_oel_reference_agent_key UNIQUE (agent_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_oel_reference_category
+        ON oel_reference(category);
+      CREATE INDEX IF NOT EXISTS idx_oel_reference_conflict
+        ON oel_reference(conflict);
+    `);
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS oel_official (
+        id SERIAL PRIMARY KEY,
+        substance_name TEXT NOT NULL,
+        original_name TEXT,
+        aliases JSONB NOT NULL DEFAULT '[]'::jsonb,
+        cas_number TEXT,
+        twa NUMERIC(14, 4),
+        stel NUMERIC(14, 4),
+        ceiling NUMERIC(14, 4),
+        unit TEXT,
+        edition_year TEXT,
+        notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_oel_official_substance_name UNIQUE (substance_name)
+      );
+      CREATE INDEX IF NOT EXISTS idx_oel_official_cas_number
+        ON oel_official(cas_number);
     `);
     if (!isExternalPostgresConfigured()) {
       let seqCacheBroken = false;
@@ -60655,8 +60868,8 @@ var import_dotenv = __toESM(require_main(), 1);
 import http from "http";
 import net from "net";
 import os2 from "os";
-import path7 from "path";
-import fs8 from "fs";
+import path8 from "path";
+import fs9 from "fs";
 import { fileURLToPath as fileURLToPath2 } from "url";
 
 // src/db/localDb.ts
@@ -75834,6 +76047,897 @@ async function recalculateAllCohraRisksAndCollectDiagnostics() {
   };
 }
 
+// src/server/orgSummaryImportService.ts
+init_db2();
+init_postgresLocal();
+init_relationalCohraSync();
+import fs8 from "fs";
+import path7 from "path";
+var ORG_SUMMARY_DEFAULT_SOURCE_LABEL = "\u0628\u0631\u06AF\u0647 \u062E\u0644\u0627\u0635\u0647 \u0641\u0627\u06CC\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627";
+var ORG_SUMMARY_DEFAULT_FILE_PATH = path7.join(
+  APP_ROOT_DIR,
+  "public/assets/aistudio/org-summary-import_a555e509.json"
+);
+var PERSIAN_DIGIT_MAP = "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9";
+var ARABIC_DIGIT_MAP = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
+var COMPLEX_COMPACT_ALIASES = {
+  "\u0633\u062A\u0627\u062F\u06CC\u0628\u0646\u062F\u0631\u0627\u0645\u0627\u0645": "CMP-HQ"
+};
+function normalizeOrgName(input) {
+  return String(input ?? "").replace(/[\u200c\u200f\u200e\ufeff]/g, " ").replace(/[يئ]/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[آأإ]/g, "\u0627").replace(/ة/g, "\u0647").replace(/[۰-۹]/g, (ch) => String(PERSIAN_DIGIT_MAP.indexOf(ch))).replace(/[٠-٩]/g, (ch) => String(ARABIC_DIGIT_MAP.indexOf(ch))).replace(/[-_./،,;؛()[\]]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function compactOrgName(input) {
+  return normalizeOrgName(input).replace(/\s+/g, "");
+}
+function tokenizeOrgUnitSorted(input) {
+  return normalizeOrgName(input).split(" ").filter(Boolean).sort().join("|");
+}
+function buildOrgSummaryAssessmentNormalizedKey(complex, unit, job) {
+  const c4 = compactOrgName(complex);
+  const u3 = unit !== null && unit !== void 0 && compactOrgName(unit) !== "" ? compactOrgName(unit) : "__NULL__";
+  const j3 = compactOrgName(job);
+  return `${c4}::${u3}::${j3}`;
+}
+function levenshteinDistance(a3, b4) {
+  if (a3 === b4) return 0;
+  if (a3.length === 0) return b4.length;
+  if (b4.length === 0) return a3.length;
+  const prev = new Array(b4.length + 1);
+  const curr = new Array(b4.length + 1);
+  for (let j3 = 0; j3 <= b4.length; j3 += 1) prev[j3] = j3;
+  for (let i2 = 1; i2 <= a3.length; i2 += 1) {
+    curr[0] = i2;
+    for (let j3 = 1; j3 <= b4.length; j3 += 1) {
+      const cost = a3[i2 - 1] === b4[j3 - 1] ? 0 : 1;
+      curr[j3] = Math.min(prev[j3] + 1, curr[j3 - 1] + 1, prev[j3 - 1] + cost);
+    }
+    for (let j3 = 0; j3 <= b4.length; j3 += 1) prev[j3] = curr[j3];
+  }
+  return prev[b4.length];
+}
+function resolveOrgSummaryComplexId(complexName, complexes) {
+  const targetCompact = compactOrgName(complexName);
+  if (!targetCompact) {
+    return { complexId: null, complexName: null, isExactNormalizedName: false };
+  }
+  for (const c4 of complexes) {
+    if (compactOrgName(c4.name) === targetCompact) {
+      return { complexId: c4.id, complexName: c4.name, isExactNormalizedName: true };
+    }
+  }
+  const aliasId = COMPLEX_COMPACT_ALIASES[targetCompact];
+  if (aliasId) {
+    const found = complexes.find((c4) => c4.id === aliasId);
+    if (found) {
+      return { complexId: found.id, complexName: found.name, isExactNormalizedName: false };
+    }
+  }
+  return { complexId: null, complexName: null, isExactNormalizedName: false };
+}
+function isFuzzyJobCandidate(sourceCompact, dbCompact) {
+  if (!sourceCompact || !dbCompact) return false;
+  if (sourceCompact === dbCompact) return true;
+  if (levenshteinDistance(sourceCompact, dbCompact) <= 2) return true;
+  const minLen = Math.min(sourceCompact.length, dbCompact.length);
+  if (minLen >= 6 && (dbCompact.startsWith(sourceCompact) || sourceCompact.startsWith(dbCompact))) {
+    return true;
+  }
+  return false;
+}
+function pickBestFuzzyJob(sourceCompact, candidates) {
+  const scored = candidates.map((job) => {
+    const jt2 = compactOrgName(job.title);
+    if (!isFuzzyJobCandidate(sourceCompact, jt2)) return null;
+    return {
+      job,
+      dist: levenshteinDistance(sourceCompact, jt2),
+      lenDiff: Math.abs(jt2.length - sourceCompact.length)
+    };
+  }).filter((item) => item !== null);
+  if (scored.length === 0) return null;
+  scored.sort((a3, b4) => a3.dist - b4.dist || a3.lenDiff - b4.lenDiff || a3.job.id.localeCompare(b4.job.id));
+  return scored[0].job;
+}
+function matchOrgSummaryJob(row, catalog) {
+  const complexResolution = resolveOrgSummaryComplexId(row.complex, catalog.complexes);
+  if (!complexResolution.complexId) {
+    return {
+      matchedComplexId: null,
+      matchedComplexName: null,
+      matchedUnitId: null,
+      matchedUnitName: null,
+      matchedJobId: null,
+      matchedJobTitle: null,
+      matchStatus: "unmatched",
+      matchReason: "complex_not_found"
+    };
+  }
+  const cId = complexResolution.complexId;
+  const cName = complexResolution.complexName;
+  const isComplexExact = complexResolution.isExactNormalizedName;
+  const cUnits = catalog.units.filter((u3) => u3.complexId === cId);
+  const cJobs = catalog.jobs.filter((j3) => j3.complexId === cId);
+  const unitById = new Map(catalog.units.map((u3) => [u3.id, u3]));
+  const uCompact = row.unit ? compactOrgName(row.unit) : "";
+  const jCompact = compactOrgName(row.job);
+  if (uCompact !== "") {
+    const exactUnitIds = new Set(cUnits.filter((u3) => compactOrgName(u3.name) === uCompact).map((u3) => u3.id));
+    if (exactUnitIds.size > 0) {
+      const exactJob = cJobs.find((j3) => exactUnitIds.has(j3.unitId) && compactOrgName(j3.title) === jCompact);
+      if (exactJob) {
+        const matchedUnit = unitById.get(exactJob.unitId);
+        return {
+          matchedComplexId: cId,
+          matchedComplexName: cName,
+          matchedUnitId: exactJob.unitId,
+          matchedUnitName: matchedUnit?.name ?? null,
+          matchedJobId: exactJob.id,
+          matchedJobTitle: exactJob.title,
+          matchStatus: isComplexExact ? "exact" : "partial",
+          matchReason: isComplexExact ? "exact_normalized" : "complex_alias_exact_unit_job"
+        };
+      }
+      const exactUnitJobs = cJobs.filter((j3) => exactUnitIds.has(j3.unitId));
+      const fuzzyJob = pickBestFuzzyJob(jCompact, exactUnitJobs);
+      if (fuzzyJob) {
+        const matchedUnit = unitById.get(fuzzyJob.unitId);
+        return {
+          matchedComplexId: cId,
+          matchedComplexName: cName,
+          matchedUnitId: fuzzyJob.unitId,
+          matchedUnitName: matchedUnit?.name ?? null,
+          matchedJobId: fuzzyJob.id,
+          matchedJobTitle: fuzzyJob.title,
+          matchStatus: "partial",
+          matchReason: "job_spelling_or_prefix"
+        };
+      }
+    }
+    const sortedSourceUnit = tokenizeOrgUnitSorted(row.unit);
+    if (sortedSourceUnit) {
+      const tokenUnitIds = new Set(
+        cUnits.filter((u3) => tokenizeOrgUnitSorted(u3.name) === sortedSourceUnit).map((u3) => u3.id)
+      );
+      if (tokenUnitIds.size > 0) {
+        const exactInTokenUnit = cJobs.find(
+          (j3) => tokenUnitIds.has(j3.unitId) && compactOrgName(j3.title) === jCompact
+        );
+        if (exactInTokenUnit) {
+          const matchedUnit = unitById.get(exactInTokenUnit.unitId);
+          return {
+            matchedComplexId: cId,
+            matchedComplexName: cName,
+            matchedUnitId: exactInTokenUnit.unitId,
+            matchedUnitName: matchedUnit?.name ?? null,
+            matchedJobId: exactInTokenUnit.id,
+            matchedJobTitle: exactInTokenUnit.title,
+            matchStatus: "partial",
+            matchReason: "unit_token_order"
+          };
+        }
+        const fuzzyInTokenUnit = pickBestFuzzyJob(
+          jCompact,
+          cJobs.filter((j3) => tokenUnitIds.has(j3.unitId))
+        );
+        if (fuzzyInTokenUnit) {
+          const matchedUnit = unitById.get(fuzzyInTokenUnit.unitId);
+          return {
+            matchedComplexId: cId,
+            matchedComplexName: cName,
+            matchedUnitId: fuzzyInTokenUnit.unitId,
+            matchedUnitName: matchedUnit?.name ?? null,
+            matchedJobId: fuzzyInTokenUnit.id,
+            matchedJobTitle: fuzzyInTokenUnit.title,
+            matchStatus: "partial",
+            matchReason: "unit_token_order_and_job_fuzzy"
+          };
+        }
+      }
+    }
+    const closeUnitIds = new Set(
+      cUnits.filter((u3) => levenshteinDistance(compactOrgName(u3.name), uCompact) <= 1).map((u3) => u3.id)
+    );
+    if (closeUnitIds.size > 0) {
+      const exactInCloseUnit = cJobs.find(
+        (j3) => closeUnitIds.has(j3.unitId) && compactOrgName(j3.title) === jCompact
+      );
+      if (exactInCloseUnit) {
+        const matchedUnit = unitById.get(exactInCloseUnit.unitId);
+        return {
+          matchedComplexId: cId,
+          matchedComplexName: cName,
+          matchedUnitId: exactInCloseUnit.unitId,
+          matchedUnitName: matchedUnit?.name ?? null,
+          matchedJobId: exactInCloseUnit.id,
+          matchedJobTitle: exactInCloseUnit.title,
+          matchStatus: "partial",
+          matchReason: "unit_spelling_close"
+        };
+      }
+    }
+    const fallbackUnitId = exactUnitIds.size > 0 ? Array.from(exactUnitIds)[0] : null;
+    const fallbackUnitName = fallbackUnitId ? unitById.get(fallbackUnitId)?.name ?? null : null;
+    return {
+      matchedComplexId: cId,
+      matchedComplexName: cName,
+      matchedUnitId: fallbackUnitId,
+      matchedUnitName: fallbackUnitName,
+      matchedJobId: null,
+      matchedJobTitle: null,
+      matchStatus: "unmatched",
+      matchReason: fallbackUnitId ? "job_not_found_in_unit" : "unit_and_job_not_found"
+    };
+  }
+  const unitNullExactCandidates = cJobs.filter((j3) => compactOrgName(j3.title) === jCompact);
+  if (unitNullExactCandidates.length === 1) {
+    const matched = unitNullExactCandidates[0];
+    const matchedUnit = unitById.get(matched.unitId);
+    return {
+      matchedComplexId: cId,
+      matchedComplexName: cName,
+      matchedUnitId: matched.unitId,
+      matchedUnitName: matchedUnit?.name ?? null,
+      matchedJobId: matched.id,
+      matchedJobTitle: matched.title,
+      matchStatus: "partial",
+      matchReason: "unit_null_unique_in_complex"
+    };
+  }
+  if (unitNullExactCandidates.length > 1) {
+    return {
+      matchedComplexId: cId,
+      matchedComplexName: cName,
+      matchedUnitId: null,
+      matchedUnitName: null,
+      matchedJobId: null,
+      matchedJobTitle: null,
+      matchStatus: "unmatched",
+      matchReason: "unit_null_ambiguous_in_complex"
+    };
+  }
+  const unitNullFuzzy = pickBestFuzzyJob(jCompact, cJobs);
+  if (unitNullFuzzy) {
+    const matchedUnit = unitById.get(unitNullFuzzy.unitId);
+    return {
+      matchedComplexId: cId,
+      matchedComplexName: cName,
+      matchedUnitId: unitNullFuzzy.unitId,
+      matchedUnitName: matchedUnit?.name ?? null,
+      matchedJobId: unitNullFuzzy.id,
+      matchedJobTitle: unitNullFuzzy.title,
+      matchStatus: "partial",
+      matchReason: "unit_null_job_fuzzy"
+    };
+  }
+  return {
+    matchedComplexId: cId,
+    matchedComplexName: cName,
+    matchedUnitId: null,
+    matchedUnitName: null,
+    matchedJobId: null,
+    matchedJobTitle: null,
+    matchStatus: "unmatched",
+    matchReason: "unit_null_job_not_found"
+  };
+}
+async function importOrgSummaryFromFile(options) {
+  const filePath = options?.filePath || ORG_SUMMARY_DEFAULT_FILE_PATH;
+  const sourceLabel = options?.sourceLabel || ORG_SUMMARY_DEFAULT_SOURCE_LABEL;
+  if (!fs8.existsSync(filePath)) {
+    throw new Error(`\u0641\u0627\u06CC\u0644 \u0648\u0631\u0648\u062F\u06CC \u062E\u0644\u0627\u0635\u0647 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F: ${filePath}`);
+  }
+  const rawText = fs8.readFileSync(filePath, "utf8");
+  const payload = JSON.parse(rawText);
+  if (!Array.isArray(payload.summary) || !Array.isArray(payload.jobs)) {
+    throw new Error("\u0633\u0627\u062E\u062A\u0627\u0631 JSON \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A\u061B \u0622\u0631\u0627\u06CC\u0647\u200C\u0647\u0627\u06CC summary \u0648 jobs \u0627\u0644\u0632\u0627\u0645\u06CC \u0647\u0633\u062A\u0646\u062F.");
+  }
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const beforeCountRows = await executeSql(
+    `SELECT COUNT(*) AS cnt FROM risk_factor_results;`
+  );
+  const riskFactorResultsCountBefore = Number(beforeCountRows[0]?.cnt ?? 0);
+  const [complexRows, unitRows, jobRows] = await Promise.all([
+    executeSql(`SELECT id, name FROM exposure_complexes ORDER BY id;`),
+    executeSql(
+      `SELECT id, complex_id, name FROM exposure_units ORDER BY id;`
+    ),
+    executeSql(
+      `SELECT id, complex_id, unit_id, title FROM exposure_jobs ORDER BY id;`
+    )
+  ]);
+  const complexes = complexRows.map((r2) => ({ id: r2.id, name: r2.name }));
+  const units = unitRows.map((r2) => ({
+    id: r2.id,
+    complexId: r2.complex_id,
+    name: r2.name
+  }));
+  const jobs = jobRows.map((r2) => ({
+    id: r2.id,
+    complexId: r2.complex_id,
+    unitId: r2.unit_id,
+    title: r2.title
+  }));
+  const partialBreakdownByReason = {};
+  const partialSamplesByReason = {};
+  const unmatchedRows = [];
+  let exactCount = 0;
+  let partialCount = 0;
+  let unmatchedCount = 0;
+  const perComplexCounts = /* @__PURE__ */ new Map();
+  await withDbTransaction(async (run2) => {
+    for (const s5 of payload.summary) {
+      const complexNormKey = compactOrgName(s5.complex);
+      const resolution = resolveOrgSummaryComplexId(s5.complex, complexes);
+      await run2(
+        `
+        INSERT INTO org_summary_complex (
+          complex, matched_complex_id, jobs_updated, risks_total,
+          acceptable, low, medium, source, normalized_key, created_at, updated_at
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ON CONFLICT (normalized_key) DO UPDATE SET
+          complex = EXCLUDED.complex,
+          matched_complex_id = EXCLUDED.matched_complex_id,
+          jobs_updated = EXCLUDED.jobs_updated,
+          risks_total = EXCLUDED.risks_total,
+          acceptable = EXCLUDED.acceptable,
+          low = EXCLUDED.low,
+          medium = EXCLUDED.medium,
+          source = EXCLUDED.source,
+          updated_at = CASE
+            WHEN org_summary_complex.complex IS DISTINCT FROM EXCLUDED.complex
+              OR org_summary_complex.matched_complex_id IS DISTINCT FROM EXCLUDED.matched_complex_id
+              OR org_summary_complex.jobs_updated IS DISTINCT FROM EXCLUDED.jobs_updated
+              OR org_summary_complex.risks_total IS DISTINCT FROM EXCLUDED.risks_total
+              OR org_summary_complex.acceptable IS DISTINCT FROM EXCLUDED.acceptable
+              OR org_summary_complex.low IS DISTINCT FROM EXCLUDED.low
+              OR org_summary_complex.medium IS DISTINCT FROM EXCLUDED.medium
+              OR org_summary_complex.source IS DISTINCT FROM EXCLUDED.source
+            THEN CURRENT_TIMESTAMP
+            ELSE org_summary_complex.updated_at
+          END;
+        `,
+        [
+          s5.complex,
+          resolution.complexId,
+          Number(s5.jobs_updated) || 0,
+          Number(s5.risks_total) || 0,
+          Number(s5.acceptable) || 0,
+          Number(s5.low) || 0,
+          Number(s5.medium) || 0,
+          sourceLabel,
+          complexNormKey
+        ]
+      );
+    }
+    for (const row of payload.jobs) {
+      const normalizedKey = buildOrgSummaryAssessmentNormalizedKey(row.complex, row.unit, row.job);
+      const match = matchOrgSummaryJob(row, { complexes, units, jobs });
+      const complexKey = compactOrgName(row.complex);
+      const bucket = perComplexCounts.get(complexKey) ?? {
+        total: 0,
+        exact: 0,
+        partial: 0,
+        unmatched: 0
+      };
+      bucket.total += 1;
+      if (match.matchStatus === "exact") {
+        exactCount += 1;
+        bucket.exact += 1;
+      } else if (match.matchStatus === "partial") {
+        partialCount += 1;
+        bucket.partial += 1;
+        partialBreakdownByReason[match.matchReason] = (partialBreakdownByReason[match.matchReason] ?? 0) + 1;
+        if (!partialSamplesByReason[match.matchReason]) {
+          partialSamplesByReason[match.matchReason] = [];
+        }
+        if (partialSamplesByReason[match.matchReason].length < 5) {
+          partialSamplesByReason[match.matchReason].push({
+            complex: row.complex,
+            unit: row.unit,
+            job: row.job,
+            matchedComplex: match.matchedComplexName,
+            matchedUnit: match.matchedUnitName,
+            matchedJob: match.matchedJobTitle,
+            matchedJobId: match.matchedJobId,
+            reason: match.matchReason
+          });
+        }
+      } else {
+        unmatchedCount += 1;
+        bucket.unmatched += 1;
+        unmatchedRows.push({
+          complex: row.complex,
+          unit: row.unit,
+          job: row.job,
+          employeesOfficial: Number(row.employees_official) || 0,
+          employeesContract: Number(row.employees_contract) || 0,
+          risksTotal: Number(row.risks_total) || 0,
+          acceptable: Number(row.acceptable) || 0,
+          low: Number(row.low) || 0,
+          medium: Number(row.medium) || 0,
+          reason: match.matchReason
+        });
+      }
+      perComplexCounts.set(complexKey, bucket);
+      await run2(
+        `
+        INSERT INTO org_summary_assessment (
+          complex, unit, job, employees_official, employees_contract,
+          risks_total, acceptable, low, medium, source,
+          matched_complex_id, matched_unit_id, matched_job_id,
+          match_status, match_reason, normalized_key, created_at, updated_at
+        )
+        VALUES (
+          $1, $2, $3, $4, $5,
+          $6, $7, $8, $9, $10,
+          $11, $12, $13,
+          $14, $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (normalized_key) DO UPDATE SET
+          complex = EXCLUDED.complex,
+          unit = EXCLUDED.unit,
+          job = EXCLUDED.job,
+          employees_official = EXCLUDED.employees_official,
+          employees_contract = EXCLUDED.employees_contract,
+          risks_total = EXCLUDED.risks_total,
+          acceptable = EXCLUDED.acceptable,
+          low = EXCLUDED.low,
+          medium = EXCLUDED.medium,
+          source = EXCLUDED.source,
+          matched_complex_id = EXCLUDED.matched_complex_id,
+          matched_unit_id = EXCLUDED.matched_unit_id,
+          matched_job_id = EXCLUDED.matched_job_id,
+          match_status = EXCLUDED.match_status,
+          match_reason = EXCLUDED.match_reason,
+          updated_at = CASE
+            WHEN org_summary_assessment.complex IS DISTINCT FROM EXCLUDED.complex
+              OR org_summary_assessment.unit IS DISTINCT FROM EXCLUDED.unit
+              OR org_summary_assessment.job IS DISTINCT FROM EXCLUDED.job
+              OR org_summary_assessment.employees_official IS DISTINCT FROM EXCLUDED.employees_official
+              OR org_summary_assessment.employees_contract IS DISTINCT FROM EXCLUDED.employees_contract
+              OR org_summary_assessment.risks_total IS DISTINCT FROM EXCLUDED.risks_total
+              OR org_summary_assessment.acceptable IS DISTINCT FROM EXCLUDED.acceptable
+              OR org_summary_assessment.low IS DISTINCT FROM EXCLUDED.low
+              OR org_summary_assessment.medium IS DISTINCT FROM EXCLUDED.medium
+              OR org_summary_assessment.source IS DISTINCT FROM EXCLUDED.source
+              OR org_summary_assessment.matched_complex_id IS DISTINCT FROM EXCLUDED.matched_complex_id
+              OR org_summary_assessment.matched_unit_id IS DISTINCT FROM EXCLUDED.matched_unit_id
+              OR org_summary_assessment.matched_job_id IS DISTINCT FROM EXCLUDED.matched_job_id
+              OR org_summary_assessment.match_status IS DISTINCT FROM EXCLUDED.match_status
+              OR org_summary_assessment.match_reason IS DISTINCT FROM EXCLUDED.match_reason
+            THEN CURRENT_TIMESTAMP
+            ELSE org_summary_assessment.updated_at
+          END;
+        `,
+        [
+          row.complex,
+          row.unit ?? null,
+          row.job,
+          Number(row.employees_official) || 0,
+          Number(row.employees_contract) || 0,
+          Number(row.risks_total) || 0,
+          Number(row.acceptable) || 0,
+          Number(row.low) || 0,
+          Number(row.medium) || 0,
+          sourceLabel,
+          match.matchedComplexId,
+          match.matchedUnitId,
+          match.matchedJobId,
+          match.matchStatus,
+          match.matchReason,
+          normalizedKey
+        ]
+      );
+    }
+  });
+  await checkpointDatabase();
+  const afterCountRows = await executeSql(
+    `SELECT COUNT(*) AS cnt FROM risk_factor_results;`
+  );
+  const riskFactorResultsCountAfter = Number(afterCountRows[0]?.cnt ?? 0);
+  const complexSummaryRows = payload.summary.map((s5) => {
+    const res = resolveOrgSummaryComplexId(s5.complex, complexes);
+    const counts = perComplexCounts.get(compactOrgName(s5.complex)) ?? {
+      total: 0,
+      exact: 0,
+      partial: 0,
+      unmatched: 0
+    };
+    return {
+      complex: s5.complex,
+      matchedComplexId: res.complexId,
+      jobsUpdated: Number(s5.jobs_updated) || 0,
+      risksTotal: Number(s5.risks_total) || 0,
+      acceptable: Number(s5.acceptable) || 0,
+      low: Number(s5.low) || 0,
+      medium: Number(s5.medium) || 0,
+      importedJobRows: counts.total,
+      matchedJobRowsExact: counts.exact,
+      matchedJobRowsPartial: counts.partial,
+      unmatchedJobRows: counts.unmatched
+    };
+  });
+  return {
+    source: sourceLabel,
+    filePath,
+    complexRowsUpserted: payload.summary.length,
+    assessmentRowsTotal: payload.jobs.length,
+    exactCount,
+    partialCount,
+    unmatchedCount,
+    partialBreakdownByReason,
+    partialSamplesByReason,
+    unmatchedRows,
+    complexSummaryRows,
+    riskFactorResultsCountBefore,
+    riskFactorResultsCountAfter
+  };
+}
+
+// src/server/oelReferenceService.ts
+init_db2();
+init_postgresLocal();
+init_relationalCohraSync();
+init_cohraExposureCalculator();
+var MULTI_AGENT_NOTES = {
+  chem_amine: "\u0634\u0627\u0645\u0644 \u0686\u0646\u062F \u0645\u0627\u062F\u0647 \u0628\u0627 OEL \u0645\u062A\u0641\u0627\u0648\u062A (\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646 \u0648 \u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644\u200C\u0622\u0645\u06CC\u0646)",
+  chem_solvent: "\u0634\u0627\u0645\u0644 \u0686\u0646\u062F \u062D\u0644\u0627\u0644 \u0622\u0644\u06CC \u0628\u0627 OEL \u0645\u062A\u0641\u0627\u0648\u062A (\u0647\u06AF\u0632\u0627\u0646\u060C \u0627\u0633\u062A\u0627\u06CC\u0631\u0646\u060C \u062A\u0648\u0644\u0648\u0626\u0646 \u0648 ...)",
+  chem_hcgas: "\u0634\u0627\u0645\u0644 \u0686\u0646\u062F \u06AF\u0627\u0632 \u0647\u06CC\u062F\u0631\u0648\u06A9\u0631\u0628\u0646\u06CC \u0628\u0627 OEL \u0645\u062A\u0641\u0627\u0648\u062A (\u067E\u0631\u0648\u067E\u06CC\u0644\u0646\u060C \u067E\u0631\u0648\u067E\u0627\u0646\u060C \u0627\u062A\u06CC\u0644\u0646 \u0648 ...)",
+  chem_special: "\u0634\u0627\u0645\u0644 \u0686\u0646\u062F \u062A\u0631\u06A9\u06CC\u0628 \u062E\u0627\u0635 (\u0641\u0631\u0645\u0627\u0644\u062F\u0647\u06CC\u062F 0.3 \u0648 \u0641\u0646\u0648\u0644 5)",
+  chem_acid_other: "\u0634\u0627\u0645\u0644 \u0686\u0646\u062F \u0627\u0633\u06CC\u062F \u062F\u06CC\u06AF\u0631 (\u0627\u0633\u06CC\u062F \u0627\u0633\u062A\u06CC\u06A9 \u0648 \u0627\u0633\u06CC\u062F \u0646\u06CC\u062A\u0631\u06CC\u06A9)",
+  chem_weld: "\u0634\u0627\u0645\u0644 \u0641\u06CC\u0648\u0645 \u062C\u0648\u0634\u06A9\u0627\u0631\u06CC \u0648 \u0641\u0644\u0632\u0627\u062A \u0645\u062E\u062A\u0644\u0641",
+  phys_emf: "\u0634\u0627\u0645\u0644 \u0645\u06CC\u062F\u0627\u0646\u200C\u0647\u0627\u06CC \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC \u0648 \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC (\u0648 \u0686\u0646\u062F \u0631\u062F\u06CC\u0641 \u0628\u0627 OEL \u062F\u0645\u0627\u06CC\u06CC \u0627\u0634\u062A\u0628\u0627\u0647)",
+  chem_h2s: "\u062F\u0631 control_action_agent \u06A9\u062F \u0627\u062E\u062A\u0635\u0627\u0635\u06CC \u0646\u062F\u0627\u0631\u062F\u061B \u0627\u0632 catalog_key=chem_h2s \u0633\u0627\u062E\u062A\u0647 \u0634\u062F",
+  chem_lmp: "\u062F\u0631 control_action_agent/alias \u062B\u0628\u062A \u0646\u0634\u062F\u0647\u061B \u0628\u0631\u0627\u06CC \u067E\u0648\u0634\u0634 \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC LMP \u0633\u0627\u062E\u062A\u0647 \u0634\u062F"
+};
+function detectOelBasis(text2) {
+  const s5 = String(text2 ?? "").toLowerCase();
+  if (!s5) return "\u0646\u0627\u0645\u0634\u062E\u0635";
+  if (/\bstel\b|کوتاه[\s‌]*مدت/.test(s5)) return "STEL";
+  if (/\btwa\b|میانگین[\s‌]*زمانی/.test(s5)) return "TWA";
+  return "\u0646\u0627\u0645\u0634\u062E\u0635";
+}
+function buildAgentResolver(agents, aliases) {
+  const agentByKey = /* @__PURE__ */ new Map();
+  const exactMap = /* @__PURE__ */ new Map();
+  const aliasList = [];
+  for (const ag of agents) {
+    agentByKey.set(ag.key, ag);
+    const cNorm = normalizeLibraryAgentName(ag.canonicalName);
+    if (cNorm && !exactMap.has(cNorm)) {
+      exactMap.set(cNorm, ag);
+      aliasList.push({ ...ag, aliasNorm: cNorm });
+    }
+  }
+  for (const al of aliases) {
+    const ag = agentByKey.get(al.agentKey);
+    const norm = normalizeLibraryAgentName(al.aliasNorm);
+    if (!ag || !norm) continue;
+    if (!exactMap.has(norm)) {
+      exactMap.set(norm, ag);
+    }
+    aliasList.push({ ...ag, aliasNorm: norm });
+  }
+  const sortedAliases = aliasList.sort((a3, b4) => b4.aliasNorm.length - a3.aliasNorm.length);
+  return function resolve2(row) {
+    const norm = normalizeLibraryAgentName(row.agentName);
+    if (norm && exactMap.has(norm)) {
+      const found = exactMap.get(norm);
+      return {
+        agentKey: found.key,
+        matchedControlAgentKey: found.key,
+        category: found.category,
+        canonicalName: found.canonicalName
+      };
+    }
+    if (norm && norm.length >= 4) {
+      for (const entry of sortedAliases) {
+        if (entry.aliasNorm.length < 4) continue;
+        if (norm.includes(entry.aliasNorm) || entry.aliasNorm.includes(norm)) {
+          return {
+            agentKey: entry.key,
+            matchedControlAgentKey: entry.key,
+            category: entry.category,
+            canonicalName: entry.canonicalName
+          };
+        }
+      }
+    }
+    if (row.catalogKey === "chem_h2s" || norm === "h2s") {
+      return {
+        agentKey: "chem_h2s",
+        matchedControlAgentKey: null,
+        category: row.category || "chemical",
+        canonicalName: "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S)"
+      };
+    }
+    if (norm === "lmp") {
+      return {
+        agentKey: "chem_lmp",
+        matchedControlAgentKey: null,
+        category: row.category || "chemical",
+        canonicalName: "LMP"
+      };
+    }
+    const fallbackKey = row.catalogKey ? `unmapped::${row.catalogKey}` : `unmapped::${norm || row.normalizedAgentName || "unknown"}`;
+    return {
+      agentKey: fallbackKey,
+      matchedControlAgentKey: null,
+      category: row.category || "chemical",
+      canonicalName: row.agentName.trim() || row.normalizedAgentName || fallbackKey
+    };
+  };
+}
+function formatVariantLabel(v5) {
+  return `${v5.value}${v5.unit ? ` ${v5.unit}` : " (\u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F)"} (${v5.count})`;
+}
+function buildOelReferenceSuggestionsFromRows(input) {
+  const resolveAgent = buildAgentResolver(input.agents, input.aliases);
+  const buckets = /* @__PURE__ */ new Map();
+  for (const row of input.exposures) {
+    const resolved = resolveAgent(row);
+    let bucket = buckets.get(resolved.agentKey);
+    if (!bucket) {
+      bucket = {
+        agentKey: resolved.agentKey,
+        matchedControlAgentKey: resolved.matchedControlAgentKey,
+        category: resolved.category,
+        canonicalName: resolved.canonicalName,
+        totalExposureRows: 0,
+        numericOelRows: 0,
+        basisCounts: /* @__PURE__ */ new Map(),
+        byValue: /* @__PURE__ */ new Map(),
+        byValUnit: /* @__PURE__ */ new Map()
+      };
+      buckets.set(resolved.agentKey, bucket);
+    }
+    bucket.totalExposureRows += 1;
+    const rawOel = String(row.oelLimit ?? "").trim();
+    if (!rawOel) continue;
+    const parsed = parseMeasurementText(rawOel, {
+      catalogKey: row.catalogKey ?? void 0
+    });
+    if (parsed.value === null || parsed.isControlOrInvalidText || parsed.isDurationOnly) {
+      continue;
+    }
+    bucket.numericOelRows += 1;
+    const basis = detectOelBasis(rawOel);
+    bucket.basisCounts.set(basis, (bucket.basisCounts.get(basis) ?? 0) + 1);
+    const val = Number(parsed.value);
+    const rawUnit = parsed.displayUnit || (row.unitOfMeasure ? row.unitOfMeasure.trim() : "") || null;
+    bucket.byValue.set(val, (bucket.byValue.get(val) ?? 0) + 1);
+    const vuKey = `${val}::${rawUnit ?? ""}`;
+    const existingVu = bucket.byValUnit.get(vuKey);
+    if (existingVu) {
+      existingVu.count += 1;
+    } else {
+      bucket.byValUnit.set(vuKey, { value: val, unit: rawUnit, count: 1 });
+    }
+  }
+  const result = [];
+  for (const bucket of buckets.values()) {
+    if (bucket.numericOelRows === 0) continue;
+    const distinctOels = Array.from(bucket.byValUnit.values()).sort(
+      (a3, b4) => b4.count - a3.count || Number(Boolean(b4.unit)) - Number(Boolean(a3.unit)) || a3.value - b4.value
+    );
+    const valuesSorted = Array.from(bucket.byValue.entries()).sort(
+      (a3, b4) => b4[1] - a3[1] || a3[0] - b4[0]
+    );
+    const [topValue, topValCount] = valuesSorted[0];
+    const secondValueEntry = valuesSorted[1];
+    const secondValCount = secondValueEntry ? secondValueEntry[1] : 0;
+    const explicitUnitsForTop = distinctOels.filter((v5) => v5.value === topValue && v5.unit !== null).sort((a3, b4) => b4.count - a3.count);
+    const winningUnit = explicitUnitsForTop[0] && explicitUnitsForTop[0].count / topValCount >= 0.3 ? explicitUnitsForTop[0].unit : null;
+    const explicitBasisEntries = Array.from(bucket.basisCounts.entries()).filter(([b4]) => b4 !== "\u0646\u0627\u0645\u0634\u062E\u0635").sort((a3, b4) => b4[1] - a3[1]);
+    const basis = explicitBasisEntries[0] && explicitBasisEntries[0][1] / bucket.numericOelRows >= 0.3 ? explicitBasisEntries[0][0] : "\u0646\u0627\u0645\u0634\u062E\u0635";
+    const distinctExplicitUnits = new Set(
+      distinctOels.map((d5) => d5.unit).filter((u3) => Boolean(u3))
+    );
+    const hasValueConflict = valuesSorted.length >= 2 && (secondValCount >= 2 || secondValCount / bucket.numericOelRows >= 0.15 || bucket.numericOelRows <= 5);
+    const hasUnitConflict = distinctExplicitUnits.size >= 2;
+    const conflict = hasValueConflict || hasUnitConflict;
+    let conflictCandidates = null;
+    if (conflict) {
+      const summaryByVal = valuesSorted.slice(0, 4).map(([val, cnt]) => {
+        const subUnits = distinctOels.filter((d5) => d5.value === val).map((d5) => `${d5.unit ?? "\u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F"}\xD7${d5.count}`).join("\u060C ");
+        return `${val} (${cnt} \u0631\u062F\u06CC\u0641: ${subUnits})`;
+      });
+      conflictCandidates = summaryByVal.join("  \u062F\u0631 \u0628\u0631\u0627\u0628\u0631  ");
+    }
+    const distinctOelsText = distinctOels.map(formatVariantLabel).join(" | ");
+    result.push({
+      agentKey: bucket.agentKey,
+      matchedControlAgentKey: bucket.matchedControlAgentKey,
+      category: bucket.category,
+      canonicalName: bucket.canonicalName,
+      oelValue: topValue,
+      unit: winningUnit,
+      basis,
+      sourceRowCount: bucket.numericOelRows,
+      totalExposureRows: bucket.totalExposureRows,
+      topOelCount: topValCount,
+      conflict,
+      conflictCandidates,
+      distinctOels,
+      distinctOelsText,
+      status: "proposed",
+      notes: MULTI_AGENT_NOTES[bucket.agentKey] ?? null
+    });
+  }
+  return result.sort(
+    (a3, b4) => b4.sourceRowCount - a3.sourceRowCount || a3.agentKey.localeCompare(b4.agentKey)
+  );
+}
+function escapeCsvField(val) {
+  const s5 = val === null || val === void 0 ? "" : String(val);
+  if (/[",\r\n]/.test(s5)) {
+    return `"${s5.replace(/"/g, '""')}"`;
+  }
+  return s5;
+}
+function formatOelReferenceCsv(rows) {
+  const header = [
+    "agent_key",
+    "canonical_name",
+    "category",
+    "oel_value",
+    "unit",
+    "basis",
+    "source_row_count",
+    "conflict",
+    "conflict_candidates",
+    "distinct_oels",
+    "notes"
+  ].join(",");
+  const lines = rows.map(
+    (r2) => [
+      r2.agentKey,
+      r2.canonicalName,
+      r2.category,
+      r2.oelValue ?? "",
+      r2.unit ?? "\u0646\u0627\u0645\u0634\u062E\u0635",
+      r2.basis,
+      r2.sourceRowCount,
+      r2.conflict ? "conflict" : "ok",
+      r2.conflictCandidates ?? "",
+      r2.distinctOelsText,
+      r2.notes ?? ""
+    ].map(escapeCsvField).join(",")
+  );
+  return [header, ...lines].join("\n");
+}
+async function generateAndSaveOelReference() {
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const beforeCountRows = await executeSql(
+    `SELECT COUNT(*) AS cnt FROM risk_factor_results;`
+  );
+  const riskFactorResultsCountBefore = Number(beforeCountRows[0]?.cnt ?? 0);
+  const [agentRows, aliasRows, exposureRows] = await Promise.all([
+    executeSql(
+      `SELECT key, category, canonical_name FROM control_action_agent ORDER BY category, key;`
+    ),
+    executeSql(
+      `SELECT agent_key, alias_norm FROM control_action_alias ORDER BY id;`
+    ),
+    executeSql(
+      `SELECT category, catalog_key, agent_name, normalized_agent_name, oel_limit, unit_of_measure FROM exposure_activity_exposures;`
+    )
+  ]);
+  const rows = buildOelReferenceSuggestionsFromRows({
+    agents: agentRows.map((a3) => ({
+      key: a3.key,
+      category: a3.category,
+      canonicalName: a3.canonical_name
+    })),
+    aliases: aliasRows.map((al) => ({
+      agentKey: al.agent_key,
+      aliasNorm: al.alias_norm
+    })),
+    exposures: exposureRows.map((e) => ({
+      category: e.category,
+      catalogKey: e.catalog_key,
+      agentName: e.agent_name,
+      normalizedAgentName: e.normalized_agent_name,
+      oelLimit: e.oel_limit,
+      unitOfMeasure: e.unit_of_measure
+    }))
+  });
+  await withDbTransaction(async (run2) => {
+    const activeKeys = rows.map((r2) => r2.agentKey);
+    if (activeKeys.length > 0) {
+      const placeholders = activeKeys.map((_4, idx) => `$${idx + 1}`).join(", ");
+      await run2(
+        `DELETE FROM oel_reference WHERE agent_key NOT IN (${placeholders});`,
+        activeKeys
+      );
+    } else {
+      await run2(`DELETE FROM oel_reference;`);
+    }
+    for (const r2 of rows) {
+      await run2(
+        `
+        INSERT INTO oel_reference (
+          agent_key, matched_control_agent_key, category, canonical_name,
+          oel_value, unit, basis, source_row_count, total_exposure_rows,
+          top_oel_count, conflict, conflict_candidates, distinct_oels,
+          distinct_oels_text, status, notes, created_at, updated_at
+        )
+        VALUES (
+          $1, $2, $3, $4,
+          $5, $6, $7, $8, $9,
+          $10, $11, $12, $13::jsonb,
+          $14, $15, $16, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (agent_key) DO UPDATE SET
+          matched_control_agent_key = EXCLUDED.matched_control_agent_key,
+          category = EXCLUDED.category,
+          canonical_name = EXCLUDED.canonical_name,
+          oel_value = EXCLUDED.oel_value,
+          unit = EXCLUDED.unit,
+          basis = EXCLUDED.basis,
+          source_row_count = EXCLUDED.source_row_count,
+          total_exposure_rows = EXCLUDED.total_exposure_rows,
+          top_oel_count = EXCLUDED.top_oel_count,
+          conflict = EXCLUDED.conflict,
+          conflict_candidates = EXCLUDED.conflict_candidates,
+          distinct_oels = EXCLUDED.distinct_oels,
+          distinct_oels_text = EXCLUDED.distinct_oels_text,
+          status = EXCLUDED.status,
+          notes = EXCLUDED.notes,
+          updated_at = CASE
+            WHEN oel_reference.oel_value IS DISTINCT FROM EXCLUDED.oel_value
+              OR oel_reference.unit IS DISTINCT FROM EXCLUDED.unit
+              OR oel_reference.basis IS DISTINCT FROM EXCLUDED.basis
+              OR oel_reference.source_row_count IS DISTINCT FROM EXCLUDED.source_row_count
+              OR oel_reference.conflict IS DISTINCT FROM EXCLUDED.conflict
+              OR oel_reference.conflict_candidates IS DISTINCT FROM EXCLUDED.conflict_candidates
+              OR oel_reference.distinct_oels_text IS DISTINCT FROM EXCLUDED.distinct_oels_text
+            THEN CURRENT_TIMESTAMP
+            ELSE oel_reference.updated_at
+          END;
+        `,
+        [
+          r2.agentKey,
+          r2.matchedControlAgentKey,
+          r2.category,
+          r2.canonicalName,
+          r2.oelValue,
+          r2.unit,
+          r2.basis,
+          r2.sourceRowCount,
+          r2.totalExposureRows,
+          r2.topOelCount,
+          r2.conflict,
+          r2.conflictCandidates,
+          JSON.stringify(r2.distinctOels),
+          r2.distinctOelsText,
+          r2.status,
+          r2.notes
+        ]
+      );
+    }
+  });
+  await checkpointDatabase();
+  const afterCountRows = await executeSql(
+    `SELECT COUNT(*) AS cnt FROM risk_factor_results;`
+  );
+  const riskFactorResultsCountAfter = Number(afterCountRows[0]?.cnt ?? 0);
+  const conflictCount = rows.filter((r2) => r2.conflict).length;
+  return {
+    totalReferenceRows: rows.length,
+    conflictCount,
+    cleanCount: rows.length - conflictCount,
+    totalSourceOelRows: rows.reduce((sum, r2) => sum + r2.sourceRowCount, 0),
+    riskFactorResultsCountBefore,
+    riskFactorResultsCountAfter,
+    rows,
+    csv: formatOelReferenceCsv(rows)
+  };
+}
+
 // src/server/hseFormPdfExtractor.ts
 import zlib2 from "zlib";
 init_db2();
@@ -76388,7 +77492,7 @@ async function commitHsePdfBatch(input) {
 // server.ts
 import_dotenv.default.config();
 var __filename2 = fileURLToPath2(import.meta.url);
-var __dirname2 = path7.dirname(__filename2);
+var __dirname2 = path8.dirname(__filename2);
 async function startServer() {
   validateSessionSecretOnStartup();
   const app = (0, import_express.default)();
@@ -77856,8 +78960,8 @@ ${formatted}`
     }
   });
   app.get("/jahangiri-hra-book.docx", (_req, res) => {
-    const filePath = path7.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
-    if (!fs8.existsSync(filePath)) {
+    const filePath = path8.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
+    if (!fs9.existsSync(filePath)) {
       return res.status(404).send("File not found");
     }
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
@@ -78367,11 +79471,11 @@ ${formatted}`
     res.status(404).json({ error: "API_NOT_FOUND", message: "\u0645\u0633\u06CC\u0631 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u06CC \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
   });
   const isProd = process.env.NODE_ENV === "production";
-  const distDir = path7.resolve(APP_ROOT_DIR, "dist");
-  if (isProd && fs8.existsSync(distDir)) {
+  const distDir = path8.resolve(APP_ROOT_DIR, "dist");
+  if (isProd && fs9.existsSync(distDir)) {
     app.use(import_express.default.static(distDir));
     app.get("*", (req, res) => {
-      res.sendFile(path7.join(distDir, "index.html"));
+      res.sendFile(path8.join(distDir, "index.html"));
     });
   } else {
     const { createServer: createViteServer } = await import("vite");
@@ -78387,10 +79491,10 @@ ${formatted}`
   }
   const server = http.createServer(app);
   setupLiveApiWebSocket(server);
-  const cliSocketPath = path7.join(os2.tmpdir(), `petro-hra-cli-${PORT}.sock`);
+  const cliSocketPath = path8.join(os2.tmpdir(), `petro-hra-cli-${PORT}.sock`);
   try {
-    if (fs8.existsSync(cliSocketPath)) {
-      fs8.unlinkSync(cliSocketPath);
+    if (fs9.existsSync(cliSocketPath)) {
+      fs9.unlinkSync(cliSocketPath);
     }
   } catch {
   }
@@ -78417,6 +79521,12 @@ ${formatted}`
           } else if (parsed.action === "recalculate_cohra") {
             const result = await recalculateAllCohraRisksAndCollectDiagnostics();
             socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "import_org_summary") {
+            const result = await importOrgSummaryFromFile();
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "build_oel_reference") {
+            const result = await generateAndSaveOelReference();
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
           } else {
             socket.end(JSON.stringify({ ok: false, error: "Unsupported action" }) + "\n");
           }
@@ -78429,7 +79539,7 @@ ${formatted}`
   });
   cliIpcServer.listen(cliSocketPath, () => {
     try {
-      fs8.chmodSync(cliSocketPath, 384);
+      fs9.chmodSync(cliSocketPath, 384);
     } catch {
     }
   });
@@ -78444,8 +79554,8 @@ ${formatted}`
   const cleanupCliSocket = () => {
     try {
       cliIpcServer.close();
-      if (fs8.existsSync(cliSocketPath)) {
-        fs8.unlinkSync(cliSocketPath);
+      if (fs9.existsSync(cliSocketPath)) {
+        fs9.unlinkSync(cliSocketPath);
       }
     } catch {
     }

@@ -106,6 +106,8 @@ import {
 } from './src/server/biService.ts';
 import { clearDemoSeed, runDemoSeed } from './src/db/demoSeed.ts';
 import { recalculateAllCohraRisksAndCollectDiagnostics } from './src/server/cohraRecalculateService.ts';
+import { importOrgSummaryFromFile } from './src/server/orgSummaryImportService.ts';
+import { generateAndSaveOelReference } from './src/server/oelReferenceService.ts';
 import {
   HsePdfValidationError,
   commitHsePdfBatch,
@@ -2441,6 +2443,12 @@ async function startServer() {
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else if (parsed.action === 'recalculate_cohra') {
             const result = await recalculateAllCohraRisksAndCollectDiagnostics();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'import_org_summary') {
+            const result = await importOrgSummaryFromFile();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'build_oel_reference') {
+            const result = await generateAndSaveOelReference();
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else {
             socket.end(JSON.stringify({ ok: false, error: 'Unsupported action' }) + '\n');
