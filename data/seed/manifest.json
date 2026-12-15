@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "createdAt": "2026-12-14T11:53:48.907Z",
+  "createdAt": "2026-12-15T09:18:32.550Z",
   "totalTables": 41,
-  "totalRows": 20897,
-  "totalCompressedBytes": 1401789,
-  "totalUncompressedBytes": 20315493,
+  "totalRows": 22550,
+  "totalCompressedBytes": 1474845,
+  "totalUncompressedBytes": 22126151,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4557,
+      "compressedBytes": 4555,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8977,
+      "compressedBytes": 8967,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -1234,8 +1234,8 @@
       "table": "exposure_activity_exposures",
       "file": "exposure_activity_exposures.json.gz",
       "rowCount": 6347,
-      "compressedBytes": 209160,
-      "uncompressedBytes": 6045153,
+      "compressedBytes": 215794,
+      "uncompressedBytes": 6175754,
       "columns": [
         {
           "columnName": "id",
@@ -1346,6 +1346,11 @@
           "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "unit_source",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": []
@@ -1446,8 +1451,8 @@
       "table": "risk_factor_results",
       "file": "risk_factor_results.json.gz",
       "rowCount": 6040,
-      "compressedBytes": 157758,
-      "uncompressedBytes": 5654666,
+      "compressedBytes": 156344,
+      "uncompressedBytes": 5649590,
       "columns": [
         {
           "columnName": "id",
@@ -2152,9 +2157,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 24,
-      "compressedBytes": 1667,
-      "uncompressedBytes": 9202,
+      "rowCount": 1677,
+      "compressedBytes": 69515,
+      "uncompressedBytes": 1694335,
       "columns": [
         {
           "columnName": "id",
@@ -2200,6 +2205,11 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": [

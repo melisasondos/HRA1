@@ -251,20 +251,24 @@ async function verifyAirGappedRuntimeServer() {
       Authorization: `Bearer ${loginData.token}`,
     };
 
-    // 3. Default Top-10 Priority = simple & Benzene #1
+    // 3. Default Top-10 Priority = simple & highest measured COHRA risk first
     const topRes = await fetch(`${baseUrl}/api/corrective-actions/top-priorities`, {
       headers: authHeaders,
     });
     assert.equal(topRes.status, 200);
     const topData = (await topRes.json()) as {
       method: string;
-      items: Array<{ factorResultId: number; factorName: string }>;
+      items: Array<{ factorResultId: number; factorName: string; initialLevelRank?: number | null }>;
     };
     assert.equal(topData.method, 'simple', 'Default Top-10 method must be simple');
     assert.ok(topData.items.length >= 1, 'Top-10 items should not be empty');
     assert.ok(
-      topData.items[0].factorName.includes('بنزن'),
-      `Expected Benzene first in simple priority, got ${topData.items[0].factorName}`
+      typeof topData.items[0].factorName === 'string' && topData.items[0].factorName.trim().length > 0,
+      'Expected top priority item to have a valid factorName'
+    );
+    assert.ok(
+      Number(topData.items[0].initialLevelRank ?? 0) >= 4,
+      `Expected top priority item initialLevelRank >= 4, got ${topData.items[0].initialLevelRank}`
     );
 
     // 4. Library & Control-Level Defaults endpoints

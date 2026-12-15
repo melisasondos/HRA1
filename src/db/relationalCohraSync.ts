@@ -588,8 +588,15 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         theme_color TEXT NOT NULL DEFAULT 'teal',
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        merged_into_complex_id TEXT,
+        is_official BOOLEAN NOT NULL DEFAULT TRUE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_complexes ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_complexes ADD COLUMN IF NOT EXISTS merged_into_complex_id TEXT;
+      ALTER TABLE exposure_complexes ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT TRUE;
+      CREATE INDEX IF NOT EXISTS idx_exposure_complexes_active ON exposure_complexes(is_active);
     `);
 
     await executeSql(`
@@ -597,9 +604,18 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         id TEXT PRIMARY KEY,
         complex_id TEXT NOT NULL REFERENCES exposure_complexes(id) ON DELETE CASCADE,
         name TEXT NOT NULL,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        merged_into_unit_id TEXT,
+        is_official BOOLEAN NOT NULL DEFAULT TRUE,
+        source TEXT NOT NULL DEFAULT 'رسمی',
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS merged_into_unit_id TEXT;
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'رسمی';
       CREATE INDEX IF NOT EXISTS idx_exposure_units_complex_id ON exposure_units(complex_id);
+      CREATE INDEX IF NOT EXISTS idx_exposure_units_active ON exposure_units(is_active);
     `);
 
     await executeSql(`
@@ -619,6 +635,12 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         exposure_duration_hours TEXT DEFAULT '',
         existing_controls TEXT DEFAULT '',
         exposure_notes TEXT DEFAULT '',
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        merged_into_job_id TEXT,
+        is_official BOOLEAN NOT NULL DEFAULT TRUE,
+        source TEXT NOT NULL DEFAULT 'رسمی',
+        profile_headcount INT,
+        headcount_source TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
@@ -626,8 +648,15 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS contractor_workers INT;
       ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS subcontractor_workers INT;
       ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS daily_work_hours NUMERIC(6, 2);
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS merged_into_job_id TEXT;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'رسمی';
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS profile_headcount INT;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS headcount_source TEXT;
       CREATE INDEX IF NOT EXISTS idx_exposure_jobs_complex_id ON exposure_jobs(complex_id);
       CREATE INDEX IF NOT EXISTS idx_exposure_jobs_unit_id ON exposure_jobs(unit_id);
+      CREATE INDEX IF NOT EXISTS idx_exposure_jobs_active ON exposure_jobs(is_active);
     `);
 
     await executeSql(`
@@ -640,11 +669,13 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         duration_minutes INT NOT NULL DEFAULT 60,
         description TEXT DEFAULT '',
         source_tag TEXT DEFAULT '',
+        source_unit_name TEXT,
         import_flags JSONB NOT NULL DEFAULT '[]'::jsonb,
         metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_job_activities ADD COLUMN IF NOT EXISTS source_unit_name TEXT;
       CREATE INDEX IF NOT EXISTS idx_exposure_job_activities_job_id ON exposure_job_activities(job_id);
       CREATE INDEX IF NOT EXISTS idx_exposure_job_activities_source_tag ON exposure_job_activities(source_tag);
     `);
@@ -659,6 +690,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         agent_name TEXT NOT NULL,
         normalized_agent_name TEXT NOT NULL,
         unit_of_measure TEXT,
+        unit_source TEXT,
         source_or_details TEXT,
         consequence TEXT,
         exposure_duration_text TEXT,
@@ -674,8 +706,10 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_activity_exposures ADD COLUMN IF NOT EXISTS unit_source TEXT;
       CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_job_id ON exposure_activity_exposures(job_id);
       CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_activity_id ON exposure_activity_exposures(activity_id);
+      CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_unit_source ON exposure_activity_exposures(unit_source);
       CREATE UNIQUE INDEX IF NOT EXISTS uq_exposure_act_exp_upsert
         ON exposure_activity_exposures(job_id, activity_id, category, normalized_agent_name);
     `);
@@ -1001,13 +1035,20 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         entity TEXT NOT NULL,
         entity_id TEXT NOT NULL,
         action TEXT NOT NULL,
+        field_name TEXT,
         actor_role TEXT NOT NULL,
         before_json JSONB,
         after_json JSONB,
+        reason TEXT,
         origin TEXT NOT NULL DEFAULT 'human',
+        batch_id TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS field_name TEXT;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS reason TEXT;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS batch_id TEXT;
       CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity, entity_id);
+      CREATE INDEX IF NOT EXISTS idx_audit_log_batch_id ON audit_log(batch_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);
     `);
 
@@ -1236,6 +1277,96 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       );
       CREATE INDEX IF NOT EXISTS idx_oel_official_cas_number
         ON oel_official(cas_number);
+    `);
+
+    // 6m. Organizational Deduplication Aliases & Review Queues
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS complex_alias (
+        id SERIAL PRIMARY KEY,
+        complex_id TEXT NOT NULL REFERENCES exposure_complexes(id) ON DELETE CASCADE,
+        alias_name TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'شناسنامه',
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_complex_alias_pair UNIQUE (complex_id, alias_name)
+      );
+      CREATE INDEX IF NOT EXISTS idx_complex_alias_batch_id ON complex_alias(batch_id);
+
+      CREATE TABLE IF NOT EXISTS unit_alias (
+        id SERIAL PRIMARY KEY,
+        unit_id TEXT NOT NULL REFERENCES exposure_units(id) ON DELETE CASCADE,
+        alias_name TEXT NOT NULL,
+        source_complex_id TEXT,
+        source TEXT NOT NULL DEFAULT 'شناسنامه',
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_unit_alias_pair UNIQUE (unit_id, alias_name)
+      );
+      CREATE INDEX IF NOT EXISTS idx_unit_alias_batch_id ON unit_alias(batch_id);
+
+      CREATE TABLE IF NOT EXISTS job_alias (
+        id SERIAL PRIMARY KEY,
+        job_id TEXT NOT NULL REFERENCES exposure_jobs(id) ON DELETE CASCADE,
+        alias_title TEXT NOT NULL,
+        source_unit_id TEXT,
+        source TEXT NOT NULL DEFAULT 'شناسنامه',
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_job_alias_pair UNIQUE (job_id, alias_title)
+      );
+      CREATE INDEX IF NOT EXISTS idx_job_alias_batch_id ON job_alias(batch_id);
+
+      CREATE TABLE IF NOT EXISTS unit_mapping_review_queue (
+        id SERIAL PRIMARY KEY,
+        source_complex_id TEXT,
+        source_complex_name TEXT,
+        source_unit_id TEXT NOT NULL REFERENCES exposure_units(id) ON DELETE CASCADE,
+        source_unit_name TEXT NOT NULL,
+        target_complex_id TEXT,
+        target_complex_name TEXT,
+        suggested_unit_id TEXT,
+        suggested_unit_name TEXT,
+        jobs_count INT NOT NULL DEFAULT 0,
+        rfr_count INT NOT NULL DEFAULT 0,
+        review_tag TEXT NOT NULL DEFAULT 'نیاز به بررسی',
+        reason TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        resolved_unit_id TEXT,
+        resolved_by TEXT,
+        resolved_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_unit_mapping_queue_status ON unit_mapping_review_queue(status);
+      CREATE INDEX IF NOT EXISTS idx_unit_mapping_queue_source_unit ON unit_mapping_review_queue(source_unit_id);
+      CREATE INDEX IF NOT EXISTS idx_unit_mapping_queue_batch ON unit_mapping_review_queue(batch_id);
+
+      CREATE TABLE IF NOT EXISTS job_matching_review_queue (
+        id SERIAL PRIMARY KEY,
+        complex_id TEXT,
+        complex_name TEXT,
+        unit_id TEXT,
+        unit_name TEXT,
+        profile_job_id TEXT NOT NULL REFERENCES exposure_jobs(id) ON DELETE CASCADE,
+        profile_job_title TEXT NOT NULL,
+        profile_headcount INT,
+        candidate_official_job_id TEXT,
+        candidate_official_job_title TEXT,
+        candidate_official_headcount INT,
+        match_score NUMERIC(6, 3),
+        match_reason TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        resolved_job_id TEXT,
+        resolved_by TEXT,
+        resolved_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_job_matching_queue_status ON job_matching_review_queue(status);
+      CREATE INDEX IF NOT EXISTS idx_job_matching_queue_profile_job ON job_matching_review_queue(profile_job_id);
+      CREATE INDEX IF NOT EXISTS idx_job_matching_queue_batch ON job_matching_review_queue(batch_id);
     `);
 
     // Self-heal PGlite catalog metadata if snapshot lost pg_attrdef / pg_index / pg_constraint rows or catalog indexes
@@ -2255,7 +2386,10 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       FROM exposure_jobs j
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
-      LEFT JOIN latest_ra lra ON lra.job_id = j.id;
+      LEFT JOIN latest_ra lra ON lra.job_id = j.id
+      WHERE c.is_active = TRUE
+        AND u.is_active = TRUE
+        AND j.is_active = TRUE;
     `);
 
     await executeSql(`
@@ -2354,7 +2488,10 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
       LEFT JOIN risk_levels rl_init ON rl_init.rank = rfr.initial_level_rank
-      LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank;
+      LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank
+      WHERE c.is_active = TRUE
+        AND u.is_active = TRUE
+        AND j.is_active = TRUE;
     `);
 
     await executeSql(`
@@ -2426,7 +2563,21 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       LEFT JOIN exposure_jobs j ON j.id = ca.job_id
       LEFT JOIN exposure_units u ON u.id = j.unit_id
       LEFT JOIN exposure_complexes c ON c.id = j.complex_id
-      LEFT JOIN risk_factor_results rfr ON rfr.id = ca.factor_result_id;
+      LEFT JOIN risk_factor_results rfr ON rfr.id = ca.factor_result_id
+      WHERE (ca.job_id IS NULL OR (c.id IS NOT NULL AND c.is_active = TRUE AND u.is_active = TRUE AND j.is_active = TRUE))
+        AND (
+          ca.scope_type <> 'unit' OR ca.scope_id IS NULL OR NOT EXISTS (
+            SELECT 1 FROM exposure_units eu
+            LEFT JOIN exposure_complexes ec ON ec.id = eu.complex_id
+            WHERE eu.id = ca.scope_id AND (eu.is_active = FALSE OR ec.is_active = FALSE)
+          )
+        )
+        AND (
+          ca.scope_type <> 'complex' OR ca.scope_id IS NULL OR NOT EXISTS (
+            SELECT 1 FROM exposure_complexes ec
+            WHERE ec.id = ca.scope_id AND ec.is_active = FALSE
+          )
+        );
     `);
 
     await executeSql(`
@@ -2473,7 +2624,10 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
       CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(la.training_courses, '[]'::jsonb)) AS tc(course_name)
-      WHERE BTRIM(tc.course_name) <> '';
+      WHERE BTRIM(tc.course_name) <> ''
+        AND c.is_active = TRUE
+        AND u.is_active = TRUE
+        AND j.is_active = TRUE;
     `);
 
     await executeSql(`
@@ -2520,41 +2674,122 @@ export async function upsertExposureHierarchyToPostgres(payload: {
 }): Promise<void> {
   await ensureRelationalCohraSchema();
 
+  const [existingComplexRows, existingUnitRows, existingJobRows] = await Promise.all([
+    executeSql<{
+      id: string;
+      is_active: boolean;
+      merged_into_complex_id: string | null;
+      is_official: boolean;
+    }>(`SELECT id, is_active, merged_into_complex_id, is_official FROM exposure_complexes;`),
+    executeSql<{
+      id: string;
+      is_active: boolean;
+      merged_into_unit_id: string | null;
+      is_official: boolean;
+      source: string;
+    }>(`SELECT id, is_active, merged_into_unit_id, is_official, source FROM exposure_units;`),
+    executeSql<{
+      id: string;
+      is_active: boolean;
+      merged_into_job_id: string | null;
+      is_official: boolean;
+      source: string;
+      profile_headcount: number | null;
+      headcount_source: string | null;
+    }>(`SELECT id, is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source FROM exposure_jobs;`),
+  ]);
+
+  const existingComplexMap = new Map(existingComplexRows.map((r) => [r.id, r]));
+  const existingUnitMap = new Map(existingUnitRows.map((r) => [r.id, r]));
+  const existingJobMap = new Map(existingJobRows.map((r) => [r.id, r]));
+
   for (const c of payload.complexes) {
+    const prev = existingComplexMap.get(c.id);
+    const isActive = c.isActive !== undefined ? c.isActive : (prev?.is_active ?? true);
+    const mergedIntoComplexId =
+      c.mergedIntoComplexId !== undefined
+        ? c.mergedIntoComplexId
+        : (prev?.merged_into_complex_id ?? null);
+    const isOfficial = c.isOfficial !== undefined ? c.isOfficial : (prev?.is_official ?? true);
+
     await executeSql(
       `
-      INSERT INTO exposure_complexes (id, name, theme_color, created_at)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO exposure_complexes (id, name, theme_color, is_active, merged_into_complex_id, is_official, created_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       ON CONFLICT (id) DO UPDATE SET
         name = EXCLUDED.name,
-        theme_color = EXCLUDED.theme_color;
+        theme_color = EXCLUDED.theme_color,
+        is_active = EXCLUDED.is_active,
+        merged_into_complex_id = EXCLUDED.merged_into_complex_id,
+        is_official = EXCLUDED.is_official;
       `,
-      [c.id, c.name, c.themeColor || 'teal', c.createdAt || new Date().toISOString()]
+      [
+        c.id,
+        c.name,
+        c.themeColor || 'teal',
+        isActive,
+        mergedIntoComplexId,
+        isOfficial,
+        c.createdAt || new Date().toISOString(),
+      ]
     );
   }
 
   for (const u of payload.units) {
+    const prev = existingUnitMap.get(u.id);
+    const isActive = u.isActive !== undefined ? u.isActive : (prev?.is_active ?? true);
+    const mergedIntoUnitId =
+      u.mergedIntoUnitId !== undefined
+        ? u.mergedIntoUnitId
+        : (prev?.merged_into_unit_id ?? null);
+    const isOfficial = u.isOfficial !== undefined ? u.isOfficial : (prev?.is_official ?? true);
+    const source = u.source !== undefined ? u.source : (prev?.source ?? 'رسمی');
+
     await executeSql(
       `
-      INSERT INTO exposure_units (id, complex_id, name, created_at)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO exposure_units (id, complex_id, name, is_active, merged_into_unit_id, is_official, source, created_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       ON CONFLICT (id) DO UPDATE SET
         complex_id = EXCLUDED.complex_id,
-        name = EXCLUDED.name;
+        name = EXCLUDED.name,
+        is_active = EXCLUDED.is_active,
+        merged_into_unit_id = EXCLUDED.merged_into_unit_id,
+        is_official = EXCLUDED.is_official,
+        source = EXCLUDED.source;
       `,
-      [u.id, u.complexId, u.name, u.createdAt || new Date().toISOString()]
+      [
+        u.id,
+        u.complexId,
+        u.name,
+        isActive,
+        mergedIntoUnitId,
+        isOfficial,
+        source,
+        u.createdAt || new Date().toISOString(),
+      ]
     );
   }
 
-  const jobChunkSize = 200;
+  const jobChunkSize = 150;
   for (let i = 0; i < payload.jobs.length; i += jobChunkSize) {
     const chunk = payload.jobs.slice(i, i + jobChunkSize);
     const placeholders: string[] = [];
     const params: SqlParam[] = [];
     let p = 1;
     for (const j of chunk) {
+      const prev = existingJobMap.get(j.id);
+      const isActive = j.isActive !== undefined ? j.isActive : (prev?.is_active ?? true);
+      const mergedIntoJobId =
+        j.mergedIntoJobId !== undefined ? j.mergedIntoJobId : (prev?.merged_into_job_id ?? null);
+      const isOfficial = j.isOfficial !== undefined ? j.isOfficial : (prev?.is_official ?? true);
+      const source = j.source !== undefined ? j.source : (prev?.source ?? 'رسمی');
+      const profileHeadcount =
+        j.profileHeadcount !== undefined ? j.profileHeadcount : (prev?.profile_headcount ?? null);
+      const headcountSource =
+        j.headcountSource !== undefined ? j.headcountSource : (prev?.headcount_source ?? null);
+
       placeholders.push(
-        `($${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++})`
+        `($${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++}, $${p++})`
       );
       params.push(
         j.id,
@@ -2572,6 +2807,12 @@ export async function upsertExposureHierarchyToPostgres(payload: {
         j.exposureDurationHours || '',
         j.existingControls || '',
         j.exposureNotes || '',
+        isActive,
+        mergedIntoJobId,
+        isOfficial,
+        source,
+        profileHeadcount,
+        headcountSource,
         j.createdAt || new Date().toISOString(),
         j.updatedAt || j.createdAt || new Date().toISOString()
       );
@@ -2583,6 +2824,7 @@ export async function upsertExposureHierarchyToPostgres(payload: {
         id, complex_id, unit_id, title, role_type, work_type, worker_count,
         official_workers, contractor_workers, subcontractor_workers, daily_work_hours,
         seg_group, exposure_duration_hours, existing_controls, exposure_notes,
+        is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source,
         created_at, updated_at
       ) VALUES ${placeholders.join(', ')}
       ON CONFLICT (id) DO UPDATE SET
@@ -2600,6 +2842,12 @@ export async function upsertExposureHierarchyToPostgres(payload: {
         exposure_duration_hours = EXCLUDED.exposure_duration_hours,
         existing_controls = EXCLUDED.existing_controls,
         exposure_notes = EXCLUDED.exposure_notes,
+        is_active = EXCLUDED.is_active,
+        merged_into_job_id = EXCLUDED.merged_into_job_id,
+        is_official = EXCLUDED.is_official,
+        source = EXCLUDED.source,
+        profile_headcount = COALESCE(EXCLUDED.profile_headcount, exposure_jobs.profile_headcount),
+        headcount_source = COALESCE(EXCLUDED.headcount_source, exposure_jobs.headcount_source),
         updated_at = EXCLUDED.updated_at;
       `,
       params
@@ -2751,9 +2999,9 @@ export async function syncJobActivitiesWithRunner(
       `
       INSERT INTO exposure_job_activities (
         id, job_id, title, task_type, frequency, duration_minutes,
-        description, source_tag, import_flags, metadata, created_at, updated_at
+        description, source_tag, source_unit_name, import_flags, metadata, created_at, updated_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13)
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title,
         task_type = EXCLUDED.task_type,
@@ -2761,6 +3009,7 @@ export async function syncJobActivitiesWithRunner(
         duration_minutes = EXCLUDED.duration_minutes,
         description = EXCLUDED.description,
         source_tag = EXCLUDED.source_tag,
+        source_unit_name = COALESCE(EXCLUDED.source_unit_name, exposure_job_activities.source_unit_name),
         import_flags = EXCLUDED.import_flags,
         metadata = EXCLUDED.metadata,
         updated_at = EXCLUDED.updated_at;
@@ -2774,6 +3023,7 @@ export async function syncJobActivitiesWithRunner(
         Math.max(1, Number(act.durationMinutes) || 60),
         act.description || '',
         act.sourceTag || '',
+        act.sourceUnitName ?? null,
         JSON.stringify(Array.isArray(act.importFlags) ? act.importFlags : []),
         JSON.stringify(act.metadata || {}),
         act.createdAt || new Date().toISOString(),

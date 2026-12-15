@@ -928,6 +928,9 @@ export interface ExposureComplexItem {
   id: string;
   name: string;
   themeColor: ComplexThemeColor;
+  isActive?: boolean;
+  mergedIntoComplexId?: string | null;
+  isOfficial?: boolean;
   createdAt: string;
 }
 
@@ -935,6 +938,10 @@ export interface ExposureUnitItem {
   id: string;
   complexId: string;
   name: string;
+  isActive?: boolean;
+  mergedIntoUnitId?: string | null;
+  isOfficial?: boolean;
+  source?: string;
   createdAt: string;
 }
 
@@ -966,6 +973,7 @@ export interface ExposureJobActivity {
   durationMinutes: number;
   description?: string;
   sourceTag?: string;
+  sourceUnitName?: string | null;
   importFlags?: string[];
   metadata?: Record<string, unknown>;
   exposures: ActivityExposureItem[];
@@ -1069,6 +1077,12 @@ export interface ExposureJobItem {
   exposureNotes?: string;
   activities?: ExposureJobActivity[];
   cohraWorksheet?: JobCohraWorksheetData;
+  isActive?: boolean;
+  mergedIntoJobId?: string | null;
+  isOfficial?: boolean;
+  source?: string;
+  profileHeadcount?: number | null;
+  headcountSource?: string | null;
   createdAt: string;
   updatedAt?: string;
 }

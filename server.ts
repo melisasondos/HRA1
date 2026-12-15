@@ -109,6 +109,15 @@ import { recalculateAllCohraRisksAndCollectDiagnostics } from './src/server/cohr
 import { importOrgSummaryFromFile } from './src/server/orgSummaryImportService.ts';
 import { generateAndSaveOelReference } from './src/server/oelReferenceService.ts';
 import {
+  applyOelPhase4ExpertDecisions,
+  rollbackOelBatchById,
+} from './src/server/oelPhase4BatchService.ts';
+import {
+  rollbackOrgDeduplicationBatchById,
+  runOrgDeduplicationStage0,
+  runOrgDeduplicationStage1,
+} from './src/server/orgDeduplicationService.ts';
+import {
   HsePdfValidationError,
   commitHsePdfBatch,
   previewHsePdfBatch,
@@ -2434,7 +2443,7 @@ async function startServer() {
       const line = buffer.slice(0, nlIdx).trim();
       void (async () => {
         try {
-          const parsed = JSON.parse(line) as { action?: string };
+          const parsed = JSON.parse(line) as { action?: string; batchId?: string };
           if (parsed.action === 'seed') {
             const result = await runDemoSeed();
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
@@ -2449,6 +2458,23 @@ async function startServer() {
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else if (parsed.action === 'build_oel_reference') {
             const result = await generateAndSaveOelReference();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'apply_oel_phase4') {
+            const result = await applyOelPhase4ExpertDecisions({ writeReportFiles: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'rollback_oel_phase4' && parsed.batchId) {
+            const result = await rollbackOelBatchById(parsed.batchId);
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'run_org_dedup_stage0') {
+            const result = await runOrgDeduplicationStage0({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'run_org_dedup_stage1') {
+            const result = await runOrgDeduplicationStage1({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'rollback_org_dedup_batch' && parsed.batchId) {
+            const result = await rollbackOrgDeduplicationBatchById(parsed.batchId, {
+              syncLocalDb: true,
+            });
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else {
             socket.end(JSON.stringify({ ok: false, error: 'Unsupported action' }) + '\n');

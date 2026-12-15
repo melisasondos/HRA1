@@ -1424,13 +1424,27 @@ export async function listRiskRowsForLinking(params: {
       sqlParams
     ),
     executeSql<{ id: string; name: string }>(
-      `SELECT id, name FROM exposure_complexes ORDER BY name ASC;`
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE ORDER BY name ASC;`
     ),
     executeSql<{ id: string; complex_id: string; name: string }>(
-      `SELECT id, complex_id, name FROM exposure_units ORDER BY name ASC;`
+      `
+      SELECT u.id, u.complex_id, u.name
+      FROM exposure_units u
+      INNER JOIN exposure_complexes c ON c.id = u.complex_id
+      WHERE u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY u.name ASC;
+      `
     ),
     executeSql<{ id: string; unit_id: string; complex_id: string; title: string }>(
-      `SELECT id, unit_id, complex_id, title FROM exposure_jobs ORDER BY title ASC LIMIT 500;`
+      `
+      SELECT j.id, j.unit_id, j.complex_id, j.title
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY j.title ASC
+      LIMIT 500;
+      `
     ),
   ]);
 

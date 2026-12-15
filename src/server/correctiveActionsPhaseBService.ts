@@ -242,6 +242,7 @@ export async function getRiskMapData(): Promise<RiskMapResponse> {
     executeSql<{ id: string; name: string; theme_color: string }>(`
       SELECT id, name, theme_color
       FROM exposure_complexes
+      WHERE is_active = TRUE
       ORDER BY name ASC;
     `),
     executeSql<{
@@ -261,8 +262,10 @@ export async function getRiskMapData(): Promise<RiskMapResponse> {
         COUNT(DISTINCT fr.job_id)::int AS assessed_jobs
       FROM exposure_units u
       INNER JOIN exposure_complexes c ON c.id = u.complex_id
-      LEFT JOIN exposure_jobs j ON j.unit_id = u.id
+      LEFT JOIN exposure_jobs j ON j.unit_id = u.id AND j.is_active = TRUE
       LEFT JOIN vw_fact_risk fr ON fr.job_id = j.id
+      WHERE u.is_active = TRUE
+        AND c.is_active = TRUE
       GROUP BY u.id, u.name, c.id, c.name
       ORDER BY c.name ASC, u.name ASC;
     `),

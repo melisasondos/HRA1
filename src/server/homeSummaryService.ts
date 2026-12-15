@@ -551,12 +551,12 @@ export async function getHomeSummary(options?: {
         ) AS high_risk_without_action_count,
         (
           SELECT COUNT(*)
-          FROM corrective_actions
+          FROM vw_fact_actions
           WHERE status_code = 'in_progress'
         ) AS in_progress_actions_count,
         (
           SELECT COUNT(*)
-          FROM corrective_actions
+          FROM vw_fact_actions
           WHERE status_code IN ('proposed', 'approved')
         ) AS pending_approval_actions_count;
     `),
@@ -571,8 +571,13 @@ export async function getHomeSummary(options?: {
       SELECT COUNT(*) AS overdue_count
       FROM latest_ra lra
       INNER JOIN exposure_jobs ej ON ej.id = lra.job_id
+      INNER JOIN exposure_units eu ON eu.id = ej.unit_id
+      INNER JOIN exposure_complexes ec ON ec.id = ej.complex_id
       WHERE lra.assessment_date IS NOT NULL
-        AND lra.assessment_date < (CURRENT_DATE - INTERVAL '12 months');
+        AND lra.assessment_date < (CURRENT_DATE - INTERVAL '12 months')
+        AND ej.is_active = TRUE
+        AND eu.is_active = TRUE
+        AND ec.is_active = TRUE;
     `),
     executeSql<{
       complex_id: string;
@@ -630,7 +635,7 @@ export async function getHomeSummary(options?: {
   if (hasLevelSourceColumn) {
     const defaultCountRows = await executeSql<{ cnt: number | string }>(`
       SELECT COUNT(*) AS cnt
-      FROM risk_factor_results
+      FROM vw_fact_risk
       WHERE level_source = 'catalog_default';
     `);
     catalogDefaultCount = toNum(defaultCountRows[0]?.cnt, 0);

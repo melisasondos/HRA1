@@ -1299,8 +1299,8 @@ var require_node = __commonJS({
           }
           break;
         case "FILE":
-          var fs10 = __require("fs");
-          stream2 = new fs10.SyncWriteStream(fd2, { autoClose: false });
+          var fs11 = __require("fs");
+          stream2 = new fs11.SyncWriteStream(fd2, { autoClose: false });
           stream2._type = "fs";
           break;
         case "PIPE":
@@ -14102,11 +14102,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path9) {
-      if (!path9 || typeof path9 !== "string") {
+    function lookup(path10) {
+      if (!path10 || typeof path10 !== "string") {
         return false;
       }
-      var extension3 = extname("x." + path9).toLowerCase().substr(1);
+      var extension3 = extname("x." + path10).toLowerCase().substr(1);
       if (!extension3) {
         return false;
       }
@@ -17890,7 +17890,7 @@ var require_path_to_regexp = __commonJS({
   "node_modules/path-to-regexp/index.js"(exports, module2) {
     module2.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
-    function pathToRegexp(path9, keys, options) {
+    function pathToRegexp(path10, keys, options) {
       options = options || {};
       keys = keys || [];
       var strict = options.strict;
@@ -17904,8 +17904,8 @@ var require_path_to_regexp = __commonJS({
       var pos = 0;
       var backtrack = "";
       var m7;
-      if (path9 instanceof RegExp) {
-        while (m7 = MATCHING_GROUP_REGEXP.exec(path9.source)) {
+      if (path10 instanceof RegExp) {
+        while (m7 = MATCHING_GROUP_REGEXP.exec(path10.source)) {
           if (m7[0][0] === "\\") continue;
           keys.push({
             name: m7[1] || name2++,
@@ -17913,18 +17913,18 @@ var require_path_to_regexp = __commonJS({
             offset: m7.index
           });
         }
-        return path9;
+        return path10;
       }
-      if (Array.isArray(path9)) {
-        path9 = path9.map(function(value) {
+      if (Array.isArray(path10)) {
+        path10 = path10.map(function(value) {
           return pathToRegexp(value, keys, options).source;
         });
-        return new RegExp(path9.join("|"), flags2);
+        return new RegExp(path10.join("|"), flags2);
       }
-      if (typeof path9 !== "string") {
+      if (typeof path10 !== "string") {
         throw new TypeError("path must be a string, array of strings, or regular expression");
       }
-      path9 = path9.replace(
+      path10 = path10.replace(
         /\\.|(\/)?(\.)?:(\w+)(\(.*?\))?(\*)?(\?)?|[.*]|\/\(/g,
         function(match, slash, format, key, capture, star, optional, offset) {
           if (match[0] === "\\") {
@@ -17941,7 +17941,7 @@ var require_path_to_regexp = __commonJS({
           if (slash || format) {
             backtrack = "";
           } else {
-            backtrack += path9.slice(pos, offset);
+            backtrack += path10.slice(pos, offset);
           }
           pos = offset + match.length;
           if (match === "*") {
@@ -17971,7 +17971,7 @@ var require_path_to_regexp = __commonJS({
           return result;
         }
       );
-      while (m7 = MATCHING_GROUP_REGEXP.exec(path9)) {
+      while (m7 = MATCHING_GROUP_REGEXP.exec(path10)) {
         if (m7[0][0] === "\\") continue;
         if (keysOffset + i2 === keys.length || keys[keysOffset + i2].offset > m7.index) {
           keys.splice(keysOffset + i2, 0, {
@@ -17983,13 +17983,13 @@ var require_path_to_regexp = __commonJS({
         }
         i2++;
       }
-      path9 += strict ? "" : path9[path9.length - 1] === "/" ? "?" : "/?";
+      path10 += strict ? "" : path10[path10.length - 1] === "/" ? "?" : "/?";
       if (end) {
-        path9 += "$";
-      } else if (path9[path9.length - 1] !== "/") {
-        path9 += lookahead ? "(?=/|$)" : "(?:/|$)";
+        path10 += "$";
+      } else if (path10[path10.length - 1] !== "/") {
+        path10 += lookahead ? "(?=/|$)" : "(?:/|$)";
       }
-      return new RegExp("^" + path9, flags2);
+      return new RegExp("^" + path10, flags2);
     }
   }
 });
@@ -18002,19 +18002,19 @@ var require_layer = __commonJS({
     var debug = require_src()("express:router:layer");
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     module2.exports = Layer;
-    function Layer(path9, options, fn2) {
+    function Layer(path10, options, fn2) {
       if (!(this instanceof Layer)) {
-        return new Layer(path9, options, fn2);
+        return new Layer(path10, options, fn2);
       }
-      debug("new %o", path9);
+      debug("new %o", path10);
       var opts = options || {};
       this.handle = fn2;
       this.name = fn2.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.regexp = pathRegexp(path9, this.keys = [], opts);
-      this.regexp.fast_star = path9 === "*";
-      this.regexp.fast_slash = path9 === "/" && opts.end === false;
+      this.regexp = pathRegexp(path10, this.keys = [], opts);
+      this.regexp.fast_star = path10 === "*";
+      this.regexp.fast_slash = path10 === "/" && opts.end === false;
     }
     Layer.prototype.handle_error = function handle_error(error, req, res, next) {
       var fn2 = this.handle;
@@ -18038,20 +18038,20 @@ var require_layer = __commonJS({
         next(err2);
       }
     };
-    Layer.prototype.match = function match(path9) {
+    Layer.prototype.match = function match(path10) {
       var match2;
-      if (path9 != null) {
+      if (path10 != null) {
         if (this.regexp.fast_slash) {
           this.params = {};
           this.path = "";
           return true;
         }
         if (this.regexp.fast_star) {
-          this.params = { "0": decode_param(path9) };
-          this.path = path9;
+          this.params = { "0": decode_param(path10) };
+          this.path = path10;
           return true;
         }
-        match2 = this.regexp.exec(path9);
+        match2 = this.regexp.exec(path10);
       }
       if (!match2) {
         this.params = void 0;
@@ -18144,10 +18144,10 @@ var require_route = __commonJS({
     var slice = Array.prototype.slice;
     var toString = Object.prototype.toString;
     module2.exports = Route;
-    function Route(path9) {
-      this.path = path9;
+    function Route(path10) {
+      this.path = path10;
       this.stack = [];
-      debug("new %o", path9);
+      debug("new %o", path10);
       this.methods = {};
     }
     Route.prototype._handles_method = function _handles_method(method) {
@@ -18359,8 +18359,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err2);
         }
-        var path9 = getPathname(req);
-        if (path9 == null) {
+        var path10 = getPathname(req);
+        if (path10 == null) {
           return done(layerError);
         }
         var layer;
@@ -18368,7 +18368,7 @@ var require_router = __commonJS({
         var route;
         while (match !== true && idx < stack.length) {
           layer = stack[idx++];
-          match = matchLayer(layer, path9);
+          match = matchLayer(layer, path10);
           route = layer.route;
           if (typeof match !== "boolean") {
             layerError = layerError || match;
@@ -18406,18 +18406,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handle_request(req, res, next);
           } else {
-            trim_prefix(layer, layerError, layerPath, path9);
+            trim_prefix(layer, layerError, layerPath, path10);
           }
           sync = 0;
         });
       }
-      function trim_prefix(layer, layerError, layerPath, path9) {
+      function trim_prefix(layer, layerError, layerPath, path10) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path9.slice(0, layerPath.length)) {
+          if (layerPath !== path10.slice(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          var c4 = path9[layerPath.length];
+          var c4 = path10[layerPath.length];
           if (c4 && c4 !== "/" && c4 !== ".") return next(layerError);
           debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
@@ -18495,7 +18495,7 @@ var require_router = __commonJS({
     };
     proto.use = function use(fn2) {
       var offset = 0;
-      var path9 = "/";
+      var path10 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -18503,7 +18503,7 @@ var require_router = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path9 = fn2;
+          path10 = fn2;
         }
       }
       var callbacks = flatten(slice.call(arguments, offset));
@@ -18515,8 +18515,8 @@ var require_router = __commonJS({
         if (typeof fn2 !== "function") {
           throw new TypeError("Router.use() requires a middleware function but got a " + gettype(fn2));
         }
-        debug("use %o %s", path9, fn2.name || "<anonymous>");
-        var layer = new Layer(path9, {
+        debug("use %o %s", path10, fn2.name || "<anonymous>");
+        var layer = new Layer(path10, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -18526,9 +18526,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    proto.route = function route(path9) {
-      var route2 = new Route(path9);
-      var layer = new Layer(path9, {
+    proto.route = function route(path10) {
+      var route2 = new Route(path10);
+      var layer = new Layer(path10, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -18538,8 +18538,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      proto[method] = function(path9) {
-        var route = this.route(path9);
+      proto[method] = function(path10) {
+        var route = this.route(path10);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -18575,9 +18575,9 @@ var require_router = __commonJS({
       }
       return toString.call(obj).replace(objectRegExp, "$1");
     }
-    function matchLayer(layer, path9) {
+    function matchLayer(layer, path10) {
       try {
-        return layer.match(path9);
+        return layer.match(path10);
       } catch (err2) {
         return err2;
       }
@@ -18695,13 +18695,13 @@ var require_view = __commonJS({
   "node_modules/express/lib/view.js"(exports, module2) {
     "use strict";
     var debug = require_src()("express:view");
-    var path9 = __require("path");
-    var fs10 = __require("fs");
-    var dirname = path9.dirname;
-    var basename = path9.basename;
-    var extname = path9.extname;
-    var join2 = path9.join;
-    var resolve2 = path9.resolve;
+    var path10 = __require("path");
+    var fs11 = __require("fs");
+    var dirname = path10.dirname;
+    var basename = path10.basename;
+    var extname = path10.extname;
+    var join2 = path10.join;
+    var resolve2 = path10.resolve;
     module2.exports = View2;
     function View2(name2, options) {
       var opts = options || {};
@@ -18730,17 +18730,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View2.prototype.lookup = function lookup(name2) {
-      var path10;
+      var path11;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name2);
-      for (var i2 = 0; i2 < roots.length && !path10; i2++) {
+      for (var i2 = 0; i2 < roots.length && !path11; i2++) {
         var root = roots[i2];
         var loc = resolve2(root, name2);
         var dir = dirname(loc);
         var file = basename(loc);
-        path10 = this.resolve(dir, file);
+        path11 = this.resolve(dir, file);
       }
-      return path10;
+      return path11;
     };
     View2.prototype.render = function render(options, callback) {
       debug('render "%s"', this.path);
@@ -18748,21 +18748,21 @@ var require_view = __commonJS({
     };
     View2.prototype.resolve = function resolve3(dir, file) {
       var ext = this.ext;
-      var path10 = join2(dir, file);
-      var stat = tryStat(path10);
+      var path11 = join2(dir, file);
+      var stat = tryStat(path11);
       if (stat && stat.isFile()) {
-        return path10;
+        return path11;
       }
-      path10 = join2(dir, basename(file, ext), "index" + ext);
-      stat = tryStat(path10);
+      path11 = join2(dir, basename(file, ext), "index" + ext);
+      stat = tryStat(path11);
       if (stat && stat.isFile()) {
-        return path10;
+        return path11;
       }
     };
-    function tryStat(path10) {
-      debug('stat "%s"', path10);
+    function tryStat(path11) {
+      debug('stat "%s"', path11);
       try {
-        return fs10.statSync(path10);
+        return fs11.statSync(path11);
       } catch (e) {
         return void 0;
       }
@@ -19116,8 +19116,8 @@ var require_types = __commonJS({
 // node_modules/mime/mime.js
 var require_mime = __commonJS({
   "node_modules/mime/mime.js"(exports, module2) {
-    var path9 = __require("path");
-    var fs10 = __require("fs");
+    var path10 = __require("path");
+    var fs11 = __require("fs");
     function Mime() {
       this.types = /* @__PURE__ */ Object.create(null);
       this.extensions = /* @__PURE__ */ Object.create(null);
@@ -19138,7 +19138,7 @@ var require_mime = __commonJS({
     };
     Mime.prototype.load = function(file) {
       this._loading = file;
-      var map = {}, content = fs10.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
+      var map = {}, content = fs11.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
       lines.forEach(function(line2) {
         var fields = line2.replace(/\s*#.*|^\s*|\s*$/g, "").split(/\s+/);
         map[fields.shift()] = fields;
@@ -19146,8 +19146,8 @@ var require_mime = __commonJS({
       this.define(map);
       this._loading = null;
     };
-    Mime.prototype.lookup = function(path10, fallback) {
-      var ext = path10.replace(/^.*[\.\/\\]/, "").toLowerCase();
+    Mime.prototype.lookup = function(path11, fallback) {
+      var ext = path11.replace(/^.*[\.\/\\]/, "").toLowerCase();
       return this.types[ext] || fallback || this.default_type;
     };
     Mime.prototype.extension = function(mimeType) {
@@ -19376,33 +19376,33 @@ var require_send = __commonJS({
     var escapeHtml = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
-    var fs10 = __require("fs");
+    var fs11 = __require("fs");
     var mime = require_mime();
     var ms = require_ms2();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path9 = __require("path");
+    var path10 = __require("path");
     var statuses = require_statuses();
     var Stream = __require("stream");
     var util = __require("util");
-    var extname = path9.extname;
-    var join2 = path9.join;
-    var normalize = path9.normalize;
-    var resolve2 = path9.resolve;
-    var sep = path9.sep;
+    var extname = path10.extname;
+    var join2 = path10.join;
+    var normalize = path10.normalize;
+    var resolve2 = path10.resolve;
+    var sep = path10.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module2.exports = send;
     module2.exports.mime = mime;
-    function send(req, path10, options) {
-      return new SendStream(req, path10, options);
+    function send(req, path11, options) {
+      return new SendStream(req, path11, options);
     }
-    function SendStream(req, path10, options) {
+    function SendStream(req, path11, options) {
       Stream.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path10;
+      this.path = path11;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -19448,8 +19448,8 @@ var require_send = __commonJS({
       this._index = index3;
       return this;
     }, "send.index: pass index as option");
-    SendStream.prototype.root = function root(path10) {
-      this._root = resolve2(String(path10));
+    SendStream.prototype.root = function root(path11) {
+      this._root = resolve2(String(path11));
       debug("root %s", this._root);
       return this;
     };
@@ -19562,10 +19562,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path10) {
+    SendStream.prototype.redirect = function redirect(path11) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path10);
+        this.emit("directory", res, path11);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -19585,42 +19585,42 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path10 = decode(this.path);
-      if (path10 === -1) {
+      var path11 = decode(this.path);
+      if (path11 === -1) {
         this.error(400);
         return res;
       }
-      if (~path10.indexOf("\0")) {
+      if (~path11.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path10) {
-          path10 = normalize("." + sep + path10);
+        if (path11) {
+          path11 = normalize("." + sep + path11);
         }
-        if (UP_PATH_REGEXP.test(path10)) {
-          debug('malicious path "%s"', path10);
+        if (UP_PATH_REGEXP.test(path11)) {
+          debug('malicious path "%s"', path11);
           this.error(403);
           return res;
         }
-        parts = path10.split(sep);
-        path10 = normalize(join2(root, path10));
+        parts = path11.split(sep);
+        path11 = normalize(join2(root, path11));
       } else {
-        if (UP_PATH_REGEXP.test(path10)) {
-          debug('malicious path "%s"', path10);
+        if (UP_PATH_REGEXP.test(path11)) {
+          debug('malicious path "%s"', path11);
           this.error(403);
           return res;
         }
-        parts = normalize(path10).split(sep);
-        path10 = resolve2(path10);
+        parts = normalize(path11).split(sep);
+        path11 = resolve2(path11);
       }
       if (containsDotFile(parts)) {
         var access = this._dotfiles;
         if (access === void 0) {
           access = parts[parts.length - 1][0] === "." ? this._hidden ? "allow" : "ignore" : "allow";
         }
-        debug('%s dotfile "%s"', access, path10);
+        debug('%s dotfile "%s"', access, path11);
         switch (access) {
           case "allow":
             break;
@@ -19634,13 +19634,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path10);
+        this.sendIndex(path11);
         return res;
       }
-      this.sendFile(path10);
+      this.sendFile(path11);
       return res;
     };
-    SendStream.prototype.send = function send2(path10, stat) {
+    SendStream.prototype.send = function send2(path11, stat) {
       var len = stat.size;
       var options = this.options;
       var opts = {};
@@ -19652,9 +19652,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path10);
-      this.setHeader(path10, stat);
-      this.type(path10);
+      debug('pipe "%s"', path11);
+      this.setHeader(path11, stat);
+      this.type(path11);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -19703,28 +19703,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path10, opts);
+      this.stream(path11, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path10) {
+    SendStream.prototype.sendFile = function sendFile(path11) {
       var i2 = 0;
       var self = this;
-      debug('stat "%s"', path10);
-      fs10.stat(path10, function onstat(err2, stat) {
-        if (err2 && err2.code === "ENOENT" && !extname(path10) && path10[path10.length - 1] !== sep) {
+      debug('stat "%s"', path11);
+      fs11.stat(path11, function onstat(err2, stat) {
+        if (err2 && err2.code === "ENOENT" && !extname(path11) && path11[path11.length - 1] !== sep) {
           return next(err2);
         }
         if (err2) return self.onStatError(err2);
-        if (stat.isDirectory()) return self.redirect(path10);
-        self.emit("file", path10, stat);
-        self.send(path10, stat);
+        if (stat.isDirectory()) return self.redirect(path11);
+        self.emit("file", path11, stat);
+        self.send(path11, stat);
       });
       function next(err2) {
         if (self._extensions.length <= i2) {
           return err2 ? self.onStatError(err2) : self.error(404);
         }
-        var p6 = path10 + "." + self._extensions[i2++];
+        var p6 = path11 + "." + self._extensions[i2++];
         debug('stat "%s"', p6);
-        fs10.stat(p6, function(err3, stat) {
+        fs11.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19732,7 +19732,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path10) {
+    SendStream.prototype.sendIndex = function sendIndex(path11) {
       var i2 = -1;
       var self = this;
       function next(err2) {
@@ -19740,9 +19740,9 @@ var require_send = __commonJS({
           if (err2) return self.onStatError(err2);
           return self.error(404);
         }
-        var p6 = join2(path10, self._index[i2]);
+        var p6 = join2(path11, self._index[i2]);
         debug('stat "%s"', p6);
-        fs10.stat(p6, function(err3, stat) {
+        fs11.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19751,10 +19751,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path10, options) {
+    SendStream.prototype.stream = function stream(path11, options) {
       var self = this;
       var res = this.res;
-      var stream2 = fs10.createReadStream(path10, options);
+      var stream2 = fs11.createReadStream(path11, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -19769,10 +19769,10 @@ var require_send = __commonJS({
         self.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path10) {
+    SendStream.prototype.type = function type(path11) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var type2 = mime.lookup(path10);
+      var type2 = mime.lookup(path11);
       if (!type2) {
         debug("no content-type");
         return;
@@ -19781,9 +19781,9 @@ var require_send = __commonJS({
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2 + (charset ? "; charset=" + charset : ""));
     };
-    SendStream.prototype.setHeader = function setHeader(path10, stat) {
+    SendStream.prototype.setHeader = function setHeader(path11, stat) {
       var res = this.res;
-      this.emit("headers", res, path10, stat);
+      this.emit("headers", res, path11, stat);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -19842,9 +19842,9 @@ var require_send = __commonJS({
       }
       return err2 instanceof Error ? createError(status, err2, { expose: false }) : createError(status, err2);
     }
-    function decode(path10) {
+    function decode(path11) {
       try {
-        return decodeURIComponent(path10);
+        return decodeURIComponent(path11);
       } catch (err2) {
         return -1;
       }
@@ -20769,10 +20769,10 @@ var require_utils2 = __commonJS({
     var querystring = __require("querystring");
     exports.etag = createETagGenerator({ weak: false });
     exports.wetag = createETagGenerator({ weak: true });
-    exports.isAbsolute = function(path9) {
-      if ("/" === path9[0]) return true;
-      if (":" === path9[1] && ("\\" === path9[2] || "/" === path9[2])) return true;
-      if ("\\\\" === path9.substring(0, 2)) return true;
+    exports.isAbsolute = function(path10) {
+      if ("/" === path10[0]) return true;
+      if (":" === path10[1] && ("\\" === path10[2] || "/" === path10[2])) return true;
+      if ("\\\\" === path10.substring(0, 2)) return true;
     };
     exports.flatten = deprecate.function(
       flatten,
@@ -20984,7 +20984,7 @@ var require_application = __commonJS({
     };
     app.use = function use(fn2) {
       var offset = 0;
-      var path9 = "/";
+      var path10 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -20992,7 +20992,7 @@ var require_application = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path9 = fn2;
+          path10 = fn2;
         }
       }
       var fns = flatten(slice.call(arguments, offset));
@@ -21003,12 +21003,12 @@ var require_application = __commonJS({
       var router = this._router;
       fns.forEach(function(fn3) {
         if (!fn3 || !fn3.handle || !fn3.set) {
-          return router.use(path9, fn3);
+          return router.use(path10, fn3);
         }
-        debug(".use app under %s", path9);
-        fn3.mountpath = path9;
+        debug(".use app under %s", path10);
+        fn3.mountpath = path10;
         fn3.parent = this;
-        router.use(path9, function mounted_app(req, res, next) {
+        router.use(path10, function mounted_app(req, res, next) {
           var orig = req.app;
           fn3.handle(req, res, function(err2) {
             setPrototypeOf(req, orig.request);
@@ -21020,9 +21020,9 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app.route = function route(path9) {
+    app.route = function route(path10) {
       this.lazyrouter();
-      return this._router.route(path9);
+      return this._router.route(path10);
     };
     app.engine = function engine(ext, fn2) {
       if (typeof fn2 !== "function") {
@@ -21073,7 +21073,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app.path = function path9() {
+    app.path = function path10() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app.enabled = function enabled(setting) {
@@ -21089,19 +21089,19 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app[method] = function(path9) {
+      app[method] = function(path10) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path9);
+          return this.set(path10);
         }
         this.lazyrouter();
-        var route = this._router.route(path9);
+        var route = this._router.route(path10);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app.all = function all(path9) {
+    app.all = function all(path10) {
       this.lazyrouter();
-      var route = this._router.route(path9);
+      var route = this._router.route(path10);
       var args2 = slice.call(arguments, 1);
       for (var i2 = 0; i2 < methods.length; i2++) {
         route[methods[i2]].apply(route, args2);
@@ -21860,7 +21860,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path9() {
+    defineGetter(req, "path", function path10() {
       return parse(this).pathname;
     });
     defineGetter(req, "hostname", function hostname() {
@@ -22182,7 +22182,7 @@ var require_response = __commonJS({
     var http2 = __require("http");
     var isAbsolute = require_utils2().isAbsolute;
     var onFinished = require_on_finished();
-    var path9 = __require("path");
+    var path10 = __require("path");
     var statuses = require_statuses();
     var merge = require_utils_merge();
     var sign = require_cookie_signature().sign;
@@ -22191,9 +22191,9 @@ var require_response = __commonJS({
     var setCharset = require_utils2().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path9.extname;
+    var extname = path10.extname;
     var mime = send.mime;
-    var resolve2 = path9.resolve;
+    var resolve2 = path10.resolve;
     var vary = require_vary();
     var res = Object.create(http2.ServerResponse.prototype);
     module2.exports = res;
@@ -22370,26 +22370,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body2);
     };
-    res.sendFile = function sendFile(path10, options, callback) {
+    res.sendFile = function sendFile(path11, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path10) {
+      if (!path11) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path10 !== "string") {
+      if (typeof path11 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !isAbsolute(path10)) {
+      if (!opts.root && !isAbsolute(path11)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path10);
+      var pathname = encodeURI(path11);
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
@@ -22399,7 +22399,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.sendfile = function(path10, options, callback) {
+    res.sendfile = function(path11, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
@@ -22409,7 +22409,7 @@ var require_response = __commonJS({
         done = options;
         opts = {};
       }
-      var file = send(req, path10, opts);
+      var file = send(req, path11, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
         if (err2 && err2.code === "EISDIR") return next();
@@ -22422,7 +22422,7 @@ var require_response = __commonJS({
       res.sendfile,
       "res.sendfile: Use res.sendFile instead"
     );
-    res.download = function download(path10, filename, options, callback) {
+    res.download = function download(path11, filename, options, callback) {
       var done = callback;
       var name2 = filename;
       var opts = options || null;
@@ -22439,7 +22439,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name2 || path10)
+        "Content-Disposition": contentDisposition(name2 || path11)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -22452,7 +22452,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve2(path10) : path10;
+      var fullPath = !opts.root ? resolve2(path11) : path11;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -22753,11 +22753,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path9 = parseUrl(req).pathname;
-        if (path9 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path9 = "";
+        var path10 = parseUrl(req).pathname;
+        if (path10 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path10 = "";
         }
-        var stream = send(req, path9, opts);
+        var stream = send(req, path10, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -22896,8 +22896,8 @@ var require_express2 = __commonJS({
 // node_modules/dotenv/lib/main.js
 var require_main = __commonJS({
   "node_modules/dotenv/lib/main.js"(exports, module2) {
-    var fs10 = __require("fs");
-    var path9 = __require("path");
+    var fs11 = __require("fs");
+    var path10 = __require("path");
     var os3 = __require("os");
     var crypto7 = __require("crypto");
     var TIPS = [
@@ -23028,7 +23028,7 @@ var require_main = __commonJS({
       if (options && options.path && options.path.length > 0) {
         if (Array.isArray(options.path)) {
           for (const filepath of options.path) {
-            if (fs10.existsSync(filepath)) {
+            if (fs11.existsSync(filepath)) {
               possibleVaultPath = filepath.endsWith(".vault") ? filepath : `${filepath}.vault`;
             }
           }
@@ -23036,15 +23036,15 @@ var require_main = __commonJS({
           possibleVaultPath = options.path.endsWith(".vault") ? options.path : `${options.path}.vault`;
         }
       } else {
-        possibleVaultPath = path9.resolve(process.cwd(), ".env.vault");
+        possibleVaultPath = path10.resolve(process.cwd(), ".env.vault");
       }
-      if (fs10.existsSync(possibleVaultPath)) {
+      if (fs11.existsSync(possibleVaultPath)) {
         return possibleVaultPath;
       }
       return null;
     }
     function _resolveHome(envPath) {
-      return envPath[0] === "~" ? path9.join(os3.homedir(), envPath.slice(1)) : envPath;
+      return envPath[0] === "~" ? path10.join(os3.homedir(), envPath.slice(1)) : envPath;
     }
     function _configVault(options) {
       const debug = parseBoolean(process.env.DOTENV_CONFIG_DEBUG || options && options.debug);
@@ -23061,7 +23061,7 @@ var require_main = __commonJS({
       return { parsed };
     }
     function configDotenv(options) {
-      const dotenvPath = path9.resolve(process.cwd(), ".env");
+      const dotenvPath = path10.resolve(process.cwd(), ".env");
       let encoding = "utf8";
       let processEnv = process.env;
       if (options && options.processEnv != null) {
@@ -23089,13 +23089,13 @@ var require_main = __commonJS({
       }
       let lastError;
       const parsedAll = {};
-      for (const path10 of optionPaths) {
+      for (const path11 of optionPaths) {
         try {
-          const parsed = DotenvModule.parse(fs10.readFileSync(path10, { encoding }));
+          const parsed = DotenvModule.parse(fs11.readFileSync(path11, { encoding }));
           DotenvModule.populate(parsedAll, parsed, options);
         } catch (e) {
           if (debug) {
-            _debug(`failed to load ${path10} ${e.message}`);
+            _debug(`failed to load ${path11} ${e.message}`);
           }
           lastError = e;
         }
@@ -23108,7 +23108,7 @@ var require_main = __commonJS({
         const shortPaths = [];
         for (const filePath of optionPaths) {
           try {
-            const relative = path9.relative(process.cwd(), filePath);
+            const relative = path10.relative(process.cwd(), filePath);
             shortPaths.push(relative);
           } catch (e) {
             if (debug) {
@@ -24821,15 +24821,15 @@ var require_pg_connection_string = __commonJS({
       if (config.sslnegotiation === "direct" && config.ssl === void 0) {
         config.ssl = true;
       }
-      const fs10 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
+      const fs11 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
       if (config.sslcert) {
-        config.ssl.cert = fs10.readFileSync(config.sslcert).toString();
+        config.ssl.cert = fs11.readFileSync(config.sslcert).toString();
       }
       if (config.sslkey) {
-        config.ssl.key = fs10.readFileSync(config.sslkey).toString();
+        config.ssl.key = fs11.readFileSync(config.sslkey).toString();
       }
       if (config.sslrootcert) {
-        config.ssl.ca = fs10.readFileSync(config.sslrootcert).toString();
+        config.ssl.ca = fs11.readFileSync(config.sslrootcert).toString();
       }
       if (options.useLibpqCompat && config.uselibpqcompat) {
         throw new Error("Both useLibpqCompat and uselibpqcompat are set. Please use only one of them.");
@@ -26657,7 +26657,7 @@ var require_split2 = __commonJS({
 var require_helper = __commonJS({
   "node_modules/pgpass/lib/helper.js"(exports, module2) {
     "use strict";
-    var path9 = __require("path");
+    var path10 = __require("path");
     var Stream = __require("stream").Stream;
     var split = require_split2();
     var util = __require("util");
@@ -26696,7 +26696,7 @@ var require_helper = __commonJS({
     };
     module2.exports.getFileName = function(rawEnv) {
       var env = rawEnv || process.env;
-      var file = env.PGPASSFILE || (isWin ? path9.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path9.join(env.HOME || "./", ".pgpass"));
+      var file = env.PGPASSFILE || (isWin ? path10.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path10.join(env.HOME || "./", ".pgpass"));
       return file;
     };
     module2.exports.usePgPass = function(stats, fname) {
@@ -26828,16 +26828,16 @@ var require_helper = __commonJS({
 var require_lib3 = __commonJS({
   "node_modules/pgpass/lib/index.js"(exports, module2) {
     "use strict";
-    var path9 = __require("path");
-    var fs10 = __require("fs");
+    var path10 = __require("path");
+    var fs11 = __require("fs");
     var helper = require_helper();
     module2.exports = function(connInfo, cb) {
       var file = helper.getFileName();
-      fs10.stat(file, function(err2, stat) {
+      fs11.stat(file, function(err2, stat) {
         if (err2 || !helper.usePgPass(stat, file)) {
           return cb(void 0);
         }
-        var st3 = fs10.createReadStream(file);
+        var st3 = fs11.createReadStream(file);
         helper.getPassword(connInfo, st3, cb);
       });
     };
@@ -30061,7 +30061,7 @@ var init_selection_proxy = __esm({
 function mapResultRow(columns, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns.reduce(
-    (result2, { path: path9, field }, columnIndex) => {
+    (result2, { path: path10, field }, columnIndex) => {
       let decoder;
       if (is(field, Column)) {
         decoder = field;
@@ -30073,8 +30073,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         decoder = field.sql.decoder;
       }
       let node = result2;
-      for (const [pathChunkIndex, pathChunk] of path9.entries()) {
-        if (pathChunkIndex < path9.length - 1) {
+      for (const [pathChunkIndex, pathChunk] of path10.entries()) {
+        if (pathChunkIndex < path10.length - 1) {
           if (!(pathChunk in node)) {
             node[pathChunk] = {};
           }
@@ -30082,8 +30082,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         } else {
           const rawValue = row[columnIndex];
           const value = node[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path9.length === 2) {
-            const objectName = path9[0];
+          if (joinsNotNullableMap && is(field, Column) && path10.length === 2) {
+            const objectName = path10[0];
             if (!(objectName in nullifyMap)) {
               nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
             } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
@@ -46624,6 +46624,8 @@ var init_schema2 = __esm({
         agentName: text("agent_name").notNull(),
         normalizedAgentName: text("normalized_agent_name").notNull(),
         unitOfMeasure: text("unit_of_measure"),
+        unitSource: text("unit_source"),
+        // 'inferred' | 'expert' | 'manual' | null
         sourceOrDetails: text("source_or_details"),
         consequence: text("consequence"),
         exposureDurationText: text("exposure_duration_text"),
@@ -46642,6 +46644,7 @@ var init_schema2 = __esm({
       (table) => [
         index("idx_exposure_act_exp_job_id").on(table.jobId),
         index("idx_exposure_act_exp_activity_id").on(table.activityId),
+        index("idx_exposure_act_exp_unit_source").on(table.unitSource),
         uniqueIndex("uq_exposure_act_exp_upsert").on(
           table.jobId,
           table.activityId,
@@ -46850,10 +46853,12 @@ var init_schema2 = __esm({
         afterJson: jsonb("after_json").$type(),
         origin: text("origin").notNull().default("human"),
         // 'human' | 'llm' | 'system'
+        batchId: text("batch_id"),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
       },
       (table) => [
         index("idx_audit_log_entity").on(table.entity, table.entityId),
+        index("idx_audit_log_batch_id").on(table.batchId),
         index("idx_audit_log_created_at").on(table.createdAt)
       ]
     );
@@ -49475,7 +49480,7 @@ function calculateRealCohraFactorAssessment(params) {
     category
   );
   const isLighting = effectiveCatalogKey === "phy_lighting";
-  const catalogUnitStr = (effectiveCatalogKey ? COHRA_EXPOSURE_CATALOG.find((c4) => c4.catalogKey === effectiveCatalogKey)?.unit : void 0) || rawUnit || null;
+  const catalogUnitStr = rawUnit || (effectiveCatalogKey ? COHRA_EXPOSURE_CATALOG.find((c4) => c4.catalogKey === effectiveCatalogKey)?.unit : void 0) || null;
   const amtParsed = parseMeasurementText(rawAmount, {
     higherIsBetter: isLighting,
     catalogKey: effectiveCatalogKey
@@ -50969,6 +50974,7 @@ async function ensureRelationalCohraSchema() {
         agent_name TEXT NOT NULL,
         normalized_agent_name TEXT NOT NULL,
         unit_of_measure TEXT,
+        unit_source TEXT,
         source_or_details TEXT,
         consequence TEXT,
         exposure_duration_text TEXT,
@@ -50984,8 +50990,10 @@ async function ensureRelationalCohraSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_activity_exposures ADD COLUMN IF NOT EXISTS unit_source TEXT;
       CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_job_id ON exposure_activity_exposures(job_id);
       CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_activity_id ON exposure_activity_exposures(activity_id);
+      CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_unit_source ON exposure_activity_exposures(unit_source);
       CREATE UNIQUE INDEX IF NOT EXISTS uq_exposure_act_exp_upsert
         ON exposure_activity_exposures(job_id, activity_id, category, normalized_agent_name);
     `);
@@ -51291,9 +51299,12 @@ async function ensureRelationalCohraSchema() {
         before_json JSONB,
         after_json JSONB,
         origin TEXT NOT NULL DEFAULT 'human',
+        batch_id TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS batch_id TEXT;
       CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity, entity_id);
+      CREATE INDEX IF NOT EXISTS idx_audit_log_batch_id ON audit_log(batch_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);
     `);
     await executeSql(`
@@ -60868,8 +60879,8 @@ var import_dotenv = __toESM(require_main(), 1);
 import http from "http";
 import net from "net";
 import os2 from "os";
-import path8 from "path";
-import fs9 from "fs";
+import path9 from "path";
+import fs10 from "fs";
 import { fileURLToPath as fileURLToPath2 } from "url";
 
 // src/db/localDb.ts
@@ -76938,6 +76949,2206 @@ async function generateAndSaveOelReference() {
   };
 }
 
+// src/server/oelPhase4BatchService.ts
+init_db2();
+init_postgresLocal();
+init_cohraExposureCatalog();
+init_relationalCohraSync();
+init_cohraExposureCalculator();
+init_hseFormPdfImportService();
+import fs9 from "fs";
+import path8 from "path";
+
+// src/services/oelAuditReportService.ts
+init_cohraExposureCalculator();
+function cleanAgentForMatching(raw) {
+  return toAsciiDigitsAndClean(raw).toLowerCase().replace(/[()]/g, " ").replace(/عوامل زیان آور شیمیایی/g, " ").replace(/[،,;؛]+/g, " ").replace(/\s+/g, " ").trim();
+}
+var SUBSTANCE_RULES = [
+  // Physical fixed-unit agents
+  {
+    substanceName: "\u0635\u062F\u0627",
+    category: "physical",
+    fixedPhysicalUnit: "dB",
+    variableOelExpected: true,
+    match: (n3, ck) => ck === "phy_noise" || n3 === "\u0635\u062F\u0627"
+  },
+  {
+    substanceName: "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC",
+    category: "physical",
+    fixedPhysicalUnit: "\xB0C",
+    variableOelExpected: true,
+    match: (n3, ck) => ck === "phy_wbgt" || n3 === "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC"
+  },
+  {
+    substanceName: "\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC",
+    category: "physical",
+    fixedPhysicalUnit: "lux",
+    variableOelExpected: true,
+    match: (n3, ck) => ck === "phy_lighting" || n3 === "\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC" || n3 === "\u0631\u0648\u0634\u0646\u0627\u06CC\u06CC \u0646\u0627\u0645\u0646\u0627\u0633\u0628"
+  },
+  {
+    substanceName: "\u0627\u0631\u062A\u0639\u0627\u0634",
+    category: "physical",
+    fixedPhysicalUnit: "m/s\xB2",
+    variableOelExpected: true,
+    // WBV 0.87 vs HAV 5/12
+    match: (n3, ck) => ck === "phy_wbv" || ck === "phy_hav" || n3.startsWith("\u0627\u0631\u062A\u0639\u0627\u0634")
+  },
+  {
+    substanceName: "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u062F\u0648\u0646 \u0642\u0631\u0645\u0632 (IR)",
+    category: "physical",
+    fixedPhysicalUnit: "mW/cm\xB2",
+    match: (n3, ck) => ck === "phy_ir" || n3.includes("\u0645\u0627\u062F\u0648\u0646 \u0642\u0631\u0645\u0632")
+  },
+  {
+    substanceName: "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u0645\u0627\u0648\u0631\u0627\u0621\u0628\u0646\u0641\u0634 (UV)",
+    category: "physical",
+    fixedPhysicalUnit: "mW/cm\xB2",
+    match: (n3, ck) => ck === "phy_uv" || n3.includes("\u0645\u0627\u0648\u0631\u0627\u0621\u0628\u0646\u0641\u0634") || n3.includes("\u0645\u0627\u0648\u0631\u0627\u06CC \u0628\u0646\u0641\u0634")
+  },
+  {
+    substanceName: "\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u0648\u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC (EMF - \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC)",
+    category: "physical",
+    fixedPhysicalUnit: "mT",
+    match: (n3, ck) => ck === "phy_magnetic" || n3.includes("\u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC")
+  },
+  {
+    substanceName: "\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u0648\u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC (EMF - \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC)",
+    category: "physical",
+    fixedPhysicalUnit: "mT",
+    match: (n3, ck) => ck === "phy_electric" || n3.includes("\u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC")
+  },
+  {
+    substanceName: "\u067E\u0631\u062A\u0648\u0647\u0627\u06CC \u06CC\u0648\u0646\u06CC\u0632\u0627\u0646 (\u0627\u0634\u0639\u0647 X \u0648 \u06AF\u0627\u0645\u0627)",
+    category: "physical",
+    fixedPhysicalUnit: "mSv/yr",
+    match: (n3, ck) => ck === "phy_xgamma" || n3.includes("\u0627\u0634\u0639\u0647 \u06AF\u0627\u0645\u0627") || n3.includes("\u06CC\u0648\u0646\u06CC\u0632\u0647")
+  },
+  // Chemical substances (substance-level, NEVER merged into broad category buckets)
+  {
+    substanceName: "\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 (H2SO4)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_h2so4" || n3.includes("\u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9") || n3 === "h2so4"
+  },
+  {
+    substanceName: "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_hcl" || n3.includes("\u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9") || n3 === "hcl" || n3.includes("\u062C\u0648\u0647\u0631 \u0646\u0645\u06A9")
+  },
+  {
+    substanceName: "\u0627\u0633\u06CC\u062F \u0627\u0633\u062A\u06CC\u06A9 (Acetic Acid)",
+    category: "chemical",
+    match: (n3) => n3 === "acetic acid" || n3.includes("\u0627\u0633\u06CC\u062F \u0627\u0633\u062A\u06CC\u06A9")
+  },
+  {
+    substanceName: "\u0627\u0633\u06CC\u062F \u0646\u06CC\u062A\u0631\u06CC\u06A9 (HNO3)",
+    category: "chemical",
+    match: (n3) => n3 === "hno3" || n3.includes("\u0627\u0633\u06CC\u062F \u0646\u06CC\u062A\u0631\u06CC\u06A9")
+  },
+  {
+    substanceName: "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_ammonia" || n3 === "nh3" || n3.includes("\u0627\u0645\u0648\u0646\u06CC\u0627\u06A9") || n3.includes("\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9")
+  },
+  {
+    substanceName: "\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_morpholine" || n3.includes("\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646") || n3.includes("\u0645\u0648\u0631\u0641\u0644\u06CC\u0646")
+  },
+  {
+    substanceName: "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_cyclohexylamine" || n3.includes("\u0633\u06CC\u06A9\u0644\u0648 \u0647\u06AF\u0632\u06CC\u0644") || n3.includes("\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644") || n3.includes("\u0633\u06CC\u06A9\u0648 \u0647\u06AF\u0632\u06CC\u0644")
+  },
+  {
+    substanceName: "\u0633\u0648\u062F \u0633\u0648\u0632\u0622\u0648\u0631 (NaOH)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_naoh" || n3.includes("\u0633\u0648\u062F \u0633\u0648\u0632") || n3 === "\u0633\u0648\u062F" || n3.includes("naoh")
+  },
+  {
+    substanceName: "\u0622\u0628 \u0698\u0627\u0648\u0644 (\u0647\u06CC\u067E\u0648\u06A9\u0644\u0631\u06CC\u062A \u0633\u062F\u06CC\u0645)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_naocl" || n3.includes("\u0698\u0627\u0648\u0644")
+  },
+  {
+    substanceName: "\u06A9\u0644\u0631 (Cl2)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_cl2" || n3 === "cl" || n3 === "cl2" || n3 === "\u06A9\u0644\u0631"
+  },
+  {
+    substanceName: "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_h2s" || n3 === "h2s" || n3.includes("\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646")
+  },
+  {
+    substanceName: "\u06F1\u060C\u06F3-\u0628\u0648\u062A\u0627\u062F\u06CC\u0646 (1,3-Butadiene)",
+    category: "chemical",
+    match: (n3) => n3.includes("butadiene") || n3.includes("\u0628\u0648\u062A\u0627\u062F\u06CC\u0646")
+  },
+  {
+    substanceName: "\u0628\u0646\u0632\u0646",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_benzene" || n3 === "\u0628\u0646\u0632\u0646"
+  },
+  {
+    substanceName: "\u062A\u0648\u0644\u0648\u0626\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u062A\u0648\u0644\u0648\u0626\u0646" || n3 === "toluene"
+  },
+  {
+    substanceName: "\u0627\u062A\u06CC\u0644 \u0628\u0646\u0632\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u0627\u062A\u06CC\u0644 \u0628\u0646\u0632\u0646" || n3 === "ethylbenzene"
+  },
+  {
+    substanceName: "\u0632\u0627\u06CC\u0644\u06CC\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u0632\u0627\u06CC\u0644\u06CC\u0646" || n3 === "\u0632\u0627\u06CC\u0644\u0646" || n3 === "xylene"
+  },
+  {
+    substanceName: "\u0627\u0633\u062A\u0627\u06CC\u0631\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "styrene" || n3 === "\u0627\u0633\u062A\u0627\u06CC\u0631\u0646"
+  },
+  {
+    substanceName: "\u0627\u062A\u06CC\u0644\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u0627\u062A\u06CC\u0644\u0646" || n3 === "ethylene"
+  },
+  {
+    substanceName: "\u0627\u062A\u06CC\u0644\u0646 \u062F\u06CC \u06A9\u0644\u0631\u0627\u06CC\u062F (EDC)",
+    category: "chemical",
+    match: (n3) => n3.includes("\u0627\u062A\u06CC\u0644\u0646 \u062F\u06CC \u06A9\u0644\u0631\u0627\u06CC\u062F")
+  },
+  {
+    substanceName: "\u0645\u062A\u0627\u0646\u0648\u0644",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_methanol" || n3 === "\u0645\u062A\u0627\u0646\u0648\u0644" || n3 === "methanol"
+  },
+  {
+    substanceName: "\u0627\u062A\u0627\u0646\u0648\u0644",
+    category: "chemical",
+    match: (n3) => n3 === "\u0627\u062A\u0627\u0646\u0648\u0644" || n3 === "ethanol"
+  },
+  {
+    substanceName: "\u0627\u0633\u062A\u0648\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u0627\u0633\u062A\u0648\u0646" || n3 === "acetone"
+  },
+  {
+    substanceName: "\u0627\u0646-\u0647\u06AF\u0632\u0627\u0646 (n-Hexane)",
+    category: "chemical",
+    match: (n3) => n3 === "\u0647\u06AF\u0632\u0627\u0646" || n3 === "n-hexane" || n3 === "n hexane"
+  },
+  {
+    substanceName: "\u0627\u0646-\u0647\u067E\u062A\u0627\u0646 (n-Heptane)",
+    category: "chemical",
+    match: (n3) => n3 === "n-heptane" || n3 === "\u0627\u0646- \u0647\u067E\u062A\u0627\u0646" || n3 === "\u0627\u0646 \u0647\u067E\u062A\u0627\u0646"
+  },
+  {
+    substanceName: "\u067E\u0646\u062A\u0627\u0646 (n-Pentane)",
+    category: "chemical",
+    match: (n3) => n3 === "n-pentane" || n3 === "\u067E\u0646\u062A\u0627\u0646"
+  },
+  {
+    substanceName: "\u067E\u0631\u0648\u067E\u06CC\u0644\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u067E\u0631\u0648\u067E\u06CC\u0644\u0646"
+  },
+  {
+    substanceName: "\u067E\u0631\u0648\u067E\u0627\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u067E\u0631\u0648\u067E\u0627\u0646"
+  },
+  {
+    substanceName: "\u0628\u0648\u062A\u0627\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u0628\u0648\u062A\u0627\u0646"
+  },
+  {
+    substanceName: "\u0627\u0644 \u067E\u06CC \u062C\u06CC (LPG)",
+    category: "chemical",
+    match: (n3) => n3 === "\u0627\u0644 \u067E\u06CC \u062C\u06CC" || n3 === "lpg"
+  },
+  {
+    substanceName: "LMP",
+    category: "chemical",
+    match: (n3) => n3 === "lmp"
+  },
+  {
+    substanceName: "\u0641\u0631\u0645\u0627\u0644\u062F\u0647\u06CC\u062F",
+    category: "chemical",
+    match: (n3) => n3 === "formaldehyde" || n3 === "\u0641\u0631\u0645\u0627\u0644\u062F\u0647\u06CC\u062F"
+  },
+  {
+    substanceName: "\u062A\u062A\u0631\u0627\u06A9\u0644\u0631\u06CC\u062F \u06A9\u0631\u0628\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "carbon tetrachloride" || n3.includes("\u062A\u062A\u0631\u0627\u06A9\u0644\u0631\u06CC\u062F \u06A9\u0631\u0628\u0646")
+  },
+  {
+    substanceName: "\u0641\u0646\u0648\u0644",
+    category: "chemical",
+    match: (n3) => n3 === "\u0641\u0646\u0648\u0644" || n3 === "phenol"
+  },
+  {
+    substanceName: "\u067E\u06CC\u0631\u06CC\u062F\u06CC\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "pyridine" || n3 === "\u067E\u06CC\u0631\u06CC\u062F\u06CC\u0646"
+  },
+  {
+    substanceName: "\u0646\u0641\u062A\u0627\u0644\u06CC\u0646",
+    category: "chemical",
+    match: (n3) => n3 === "\u0646\u0641\u062A\u0627\u0644\u06CC\u0646" || n3 === "naphthalene"
+  },
+  {
+    substanceName: "\u0628\u0646\u0632\u06CC\u0646",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_gasoline" || n3 === "\u0628\u0646\u0632\u06CC\u0646"
+  },
+  {
+    substanceName: "\u0645\u0646\u0648\u06A9\u0633\u06CC\u062F \u06A9\u0631\u0628\u0646 (CO)",
+    category: "chemical",
+    match: (n3, ck) => ck === "chem_co" || n3 === "co"
+  },
+  {
+    substanceName: "\u0645\u0648\u0646\u0648\u06A9\u0633\u06CC\u062F \u0646\u06CC\u062A\u0631\u0648\u0698\u0646 (NO)",
+    category: "chemical",
+    match: (n3) => n3 === "no"
+  },
+  {
+    substanceName: "\u0645\u0646\u06AF\u0646\u0632 (Mn)",
+    category: "chemical",
+    match: (n3) => n3 === "mn"
+  },
+  {
+    substanceName: "\u0622\u0647\u0646 (Fe)",
+    category: "chemical",
+    match: (n3) => n3 === "fe"
+  },
+  {
+    substanceName: "\u0631\u0648\u06CC (Zn)",
+    category: "chemical",
+    match: (n3) => n3 === "zn"
+  },
+  {
+    substanceName: "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u06A9\u0644\u06CC",
+    category: "chemical",
+    match: (n3) => n3 === "\u06AF\u0631\u062F\u0648\u063A\u0628\u0627\u0631 \u06A9\u0644\u06CC" || n3 === "\u06AF\u0631\u062F\u0648\u063A\u0628\u0627\u0631\u06A9\u0644\u06CC" || n3 === "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u0639\u0645\u0648\u0645\u06CC" || n3 === "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631" || n3 === "\u06AF\u0631\u062F\u0648 \u063A\u0628\u0627\u0631"
+  },
+  {
+    substanceName: "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u067E\u0644\u06CC\u0645\u0631\u06CC",
+    category: "chemical",
+    match: (n3) => n3.includes("\u06AF\u0631\u062F\u0648\u063A\u0628\u0627\u0631") && n3.includes("\u067E\u0644\u06CC\u0645\u0631\u06CC")
+  },
+  {
+    substanceName: "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u0686\u0648\u0628",
+    category: "chemical",
+    match: (n3) => n3.includes("\u06AF\u0631\u062F\u0648\u063A\u0628\u0627\u0631") && n3.includes("\u0686\u0648\u0628")
+  },
+  {
+    substanceName: "\u0641\u06CC\u0648\u0645 \u0648 \u06AF\u0627\u0632\u0647\u0627\u06CC \u062C\u0648\u0634\u06A9\u0627\u0631\u06CC",
+    category: "chemical",
+    match: (n3) => n3 === "\u0641\u06CC\u0648\u0645" || n3.includes("\u0641\u06CC\u0648\u0645 \u062C\u0648\u0634\u06A9") || n3.includes("\u06AF\u0627\u0632\u0647\u0627\u06CC \u062C\u0648\u0634\u06A9\u0627\u0631\u06CC")
+  },
+  {
+    substanceName: "\u0627\u06CC\u0632\u0648\u0633\u06CC\u0627\u0646\u0627\u062A",
+    category: "chemical",
+    match: (n3) => n3.includes("\u0627\u06CC\u0632\u0648\u0633\u06CC\u0627\u0646\u0627\u062A")
+  },
+  {
+    substanceName: "\u0627\u0633\u067E\u0631\u06CC CRC",
+    category: "chemical",
+    match: (n3) => n3.includes("\u0627\u0633\u067E\u0631\u06CC crc")
+  },
+  {
+    substanceName: "\u0627\u0633\u067E\u0631\u06CC WD40",
+    category: "chemical",
+    match: (n3) => n3.includes("wd40")
+  },
+  {
+    substanceName: "\u0622\u0628 \u0648 \u0635\u0627\u0628\u0648\u0646 / \u0634\u0648\u06CC\u0646\u062F\u0647\u200C\u0647\u0627",
+    category: "chemical",
+    match: (n3) => n3 === "\u0622\u0628 \u0635\u0627\u0628\u0648\u0646" || n3 === "\u0622\u0628 \u0648 \u0635\u0627\u0628\u0648\u0646" || n3 === "\u0634\u0648\u06CC\u0646\u062F\u0647 \u0647\u0627" || n3 === "\u067E\u0648\u062F\u0631 \u0631\u062E\u0634\u0627"
+  }
+];
+function normalizeSubstanceIdentity(row) {
+  const cleaned = cleanAgentForMatching(row.agentName);
+  if (cleaned.startsWith("\u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632 \u0645\u0627\u0633\u06A9")) {
+    return {
+      substanceName: "\u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0645\u062A\u0646\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 (\u0639\u0628\u0627\u0631\u062A PPE \u062F\u0631 \u0633\u062A\u0648\u0646 \u0639\u0627\u0645\u0644)",
+      category: "chemical",
+      fixedPhysicalUnit: null,
+      variableOelExpected: false,
+      isControlGarbageName: true,
+      categoryMisclassified: false
+    };
+  }
+  for (const rule of SUBSTANCE_RULES) {
+    if (rule.match(cleaned, row.catalogKey)) {
+      return {
+        substanceName: rule.substanceName,
+        category: rule.category,
+        fixedPhysicalUnit: rule.fixedPhysicalUnit ?? null,
+        variableOelExpected: Boolean(rule.variableOelExpected),
+        isControlGarbageName: false,
+        categoryMisclassified: row.category !== rule.category
+      };
+    }
+  }
+  return {
+    substanceName: row.agentName.trim(),
+    category: row.category === "physical" ? "physical" : "chemical",
+    fixedPhysicalUnit: null,
+    variableOelExpected: false,
+    isControlGarbageName: false,
+    categoryMisclassified: false
+  };
+}
+function normalizeDisplayUnitLabel(unit) {
+  if (!unit) return null;
+  const u3 = unit.trim();
+  if (!u3) return null;
+  if (u3 === "Lux" || u3.toLowerCase() === "lux") return "lux";
+  return u3;
+}
+function parseExposureFieldUnit(rawText, unitCol, catalogKey) {
+  const raw = String(rawText ?? "").trim();
+  const parsed = parseMeasurementText(raw, { catalogKey: catalogKey ?? void 0 });
+  const explicitColUnit = normalizeDisplayUnitLabel(unitCol);
+  const parsedUnit = normalizeDisplayUnitLabel(parsed.displayUnit);
+  const unitLabel = parsedUnit ?? explicitColUnit ?? null;
+  const isCorruptedRawUnit = parsed.unit === "invalid";
+  const numericVal = parsed.value !== null && !parsed.isControlOrInvalidText && !parsed.isDurationOnly ? Number(parsed.value) : null;
+  return {
+    numericVal,
+    unitLabel,
+    isNumericNoUnit: numericVal !== null && unitLabel === null,
+    isControlOrInvalid: parsed.isControlOrInvalidText,
+    isDurationOnly: parsed.isDurationOnly,
+    isCorruptedRawUnit
+  };
+}
+function toSampleItem(r2) {
+  return {
+    exposureId: r2.id,
+    complexName: r2.complexName,
+    unitName: r2.unitName,
+    jobTitle: r2.jobTitle,
+    agentName: r2.agentName,
+    measuredRaw: r2.exposureAmount,
+    oelRaw: r2.oelLimit,
+    unitCol: r2.unitOfMeasure
+  };
+}
+function escapeCsvCell2(v5) {
+  const s5 = v5 === null || v5 === void 0 ? "" : String(v5);
+  if (/[",\r\n]/.test(s5)) {
+    return `"${s5.replace(/"/g, '""')}"`;
+  }
+  return s5;
+}
+function buildOelAuditStage2And3Report(input) {
+  const physChemRows = input.exposures.filter(
+    (r2) => r2.category === "physical" || r2.category === "chemical"
+  );
+  const officialBySubstance = /* @__PURE__ */ new Map();
+  for (const off of input.officialRows) {
+    officialBySubstance.set(off.substanceName.trim().toLowerCase(), off);
+    for (const al of off.aliases) {
+      officialBySubstance.set(al.trim().toLowerCase(), off);
+    }
+  }
+  const wrapped = physChemRows.map((row) => ({
+    row,
+    identity: normalizeSubstanceIdentity(row),
+    meas: parseExposureFieldUnit(row.exposureAmount, row.unitOfMeasure, row.catalogKey),
+    oel: parseExposureFieldUnit(row.oelLimit, row.unitOfMeasure, row.catalogKey)
+  }));
+  const bySubstance = /* @__PURE__ */ new Map();
+  for (const w7 of wrapped) {
+    const arr = bySubstance.get(w7.identity.substanceName) ?? [];
+    arr.push(w7);
+    bySubstance.set(w7.identity.substanceName, arr);
+  }
+  const substanceSummary = [];
+  for (const [substanceName, list] of bySubstance.entries()) {
+    const first = list[0];
+    const aliasesSet = /* @__PURE__ */ new Set();
+    const oelVariantMap = /* @__PURE__ */ new Map();
+    const oelUnitCounts = /* @__PURE__ */ new Map();
+    const measUnitCounts = /* @__PURE__ */ new Map();
+    const distinctOelNums = /* @__PURE__ */ new Set();
+    const notes = [];
+    let numericOelRows = 0;
+    let numericMeasuredRows = 0;
+    let measuredMissingUnitRows = 0;
+    let oelMissingUnitRows = 0;
+    let eitherMissingUnitRows = 0;
+    let misclassifiedCount = 0;
+    for (const w7 of list) {
+      aliasesSet.add(w7.row.agentName);
+      if (w7.identity.categoryMisclassified) misclassifiedCount += 1;
+      if (w7.meas.numericVal !== null) {
+        numericMeasuredRows += 1;
+        if (w7.meas.unitLabel) {
+          measUnitCounts.set(w7.meas.unitLabel, (measUnitCounts.get(w7.meas.unitLabel) ?? 0) + 1);
+        } else {
+          measuredMissingUnitRows += 1;
+        }
+      }
+      if (w7.oel.numericVal !== null) {
+        numericOelRows += 1;
+        distinctOelNums.add(w7.oel.numericVal);
+        if (w7.oel.unitLabel) {
+          oelUnitCounts.set(w7.oel.unitLabel, (oelUnitCounts.get(w7.oel.unitLabel) ?? 0) + 1);
+        } else {
+          oelMissingUnitRows += 1;
+        }
+        const key = `${w7.oel.numericVal}::${w7.oel.unitLabel ?? ""}`;
+        const existing = oelVariantMap.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          oelVariantMap.set(key, {
+            oelValue: w7.oel.numericVal,
+            oelRawLabel: String(w7.oel.numericVal),
+            unit: w7.oel.unitLabel,
+            count: 1
+          });
+        }
+      }
+      if (w7.meas.isNumericNoUnit || w7.oel.isNumericNoUnit) {
+        eitherMissingUnitRows += 1;
+      }
+    }
+    const oelUnits = Array.from(oelUnitCounts.entries()).map(([unit, count]) => ({ unit, count })).sort((a3, b4) => b4.count - a3.count);
+    const measuredUnits = Array.from(measUnitCounts.entries()).map(([unit, count]) => ({ unit, count })).sort((a3, b4) => b4.count - a3.count);
+    const allObservedExplicitUnits = /* @__PURE__ */ new Set([
+      ...oelUnits.map((u3) => u3.unit),
+      ...measuredUnits.map((u3) => u3.unit)
+    ]);
+    let unitUniqueness;
+    if (first.identity.fixedPhysicalUnit) {
+      const wrongUnits = Array.from(allObservedExplicitUnits).filter(
+        (u3) => u3.toLowerCase() !== first.identity.fixedPhysicalUnit.toLowerCase()
+      );
+      if (wrongUnits.length > 0) {
+        unitUniqueness = "conflict";
+        notes.push(`\u0648\u0627\u062D\u062F \u063A\u06CC\u0631\u0645\u0631\u062A\u0628\u0637 \u0628\u0627 \u0639\u0627\u0645\u0644 \u0641\u06CC\u0632\u06CC\u06A9\u06CC: ${wrongUnits.join("\u060C ")}`);
+      } else if (allObservedExplicitUnits.size === 0) {
+        unitUniqueness = "no_unit";
+      } else {
+        unitUniqueness = "unanimous";
+      }
+    } else {
+      if (allObservedExplicitUnits.size === 0) {
+        unitUniqueness = "no_unit";
+      } else if (allObservedExplicitUnits.size === 1) {
+        unitUniqueness = "unanimous";
+      } else {
+        unitUniqueness = "conflict";
+      }
+    }
+    if (first.identity.variableOelExpected) {
+      notes.push("OEL \u0645\u062A\u063A\u06CC\u0631 \u0646\u0627\u0634\u06CC \u0627\u0632 \u0645\u062F\u062A \u0645\u0648\u0627\u062C\u0647\u0647/\u0633\u0646\u06AF\u06CC\u0646\u06CC \u06A9\u0627\u0631/\u0646\u0648\u0639 \u0648\u0638\u06CC\u0641\u0647 \u0627\u0633\u062A \u0648 \u062A\u0636\u0627\u062F \u0645\u062D\u0633\u0648\u0628 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F.");
+    }
+    if (misclassifiedCount > 0) {
+      notes.push(`${misclassifiedCount} \u0631\u062F\u06CC\u0641 \u0628\u0627 \u062F\u0633\u062A\u0647 \u0627\u0634\u062A\u0628\u0627\u0647 physical \u062F\u0631 \u062C\u062F\u0648\u0644 \u062B\u0628\u062A \u0634\u062F\u0647\u200C\u0627\u0646\u062F.`);
+    }
+    const hasValueConflict = !first.identity.variableOelExpected && distinctOelNums.size > 1;
+    const officialMatch = officialBySubstance.get(substanceName.toLowerCase()) ?? Array.from(aliasesSet).map((a3) => officialBySubstance.get(cleanAgentForMatching(a3))).find(Boolean) ?? null;
+    let officialStatus = "\u0645\u0646\u062A\u0638\u0631_\u0641\u0627\u06CC\u0644_\u0641\u0647\u0631\u0633\u062A_\u0631\u0633\u0645\u06CC";
+    if (input.officialRows.length > 0) {
+      if (!officialMatch) {
+        officialStatus = "\u062F\u0631_\u0641\u0647\u0631\u0633\u062A_\u0631\u0633\u0645\u06CC_\u0646\u06CC\u0633\u062A";
+      } else {
+        const expectedUnit = officialMatch.unit ? normalizeDisplayUnitLabel(officialMatch.unit) : null;
+        const unitMatches = expectedUnit !== null && unitUniqueness === "unanimous" && allObservedExplicitUnits.has(expectedUnit);
+        const twaMatches = officialMatch.twa !== null && distinctOelNums.size === 1 && distinctOelNums.has(Number(officialMatch.twa));
+        if (twaMatches && unitMatches) {
+          officialStatus = "\u0647\u0645_\u062E\u0648\u0627\u0646";
+        } else if (twaMatches && !unitMatches) {
+          officialStatus = "\u0641\u0642\u0637_\u0648\u0627\u062D\u062F_\u0646\u0627\u0642\u0635_\u06CC\u0627_\u063A\u0644\u0637";
+        } else {
+          officialStatus = "\u0645\u0642\u062F\u0627\u0631_\u0645\u062A\u0641\u0627\u0648\u062A_\u0627\u0632_\u0641\u0647\u0631\u0633\u062A_\u0631\u0633\u0645\u06CC";
+        }
+      }
+    }
+    substanceSummary.push({
+      substanceName,
+      category: first.identity.category,
+      isPhysicalFixedUnit: Boolean(first.identity.fixedPhysicalUnit),
+      fixedPhysicalUnit: first.identity.fixedPhysicalUnit,
+      variableOelNotConflict: first.identity.variableOelExpected,
+      aliasesFound: Array.from(aliasesSet),
+      totalRows: list.length,
+      numericOelRows,
+      numericMeasuredRows,
+      measuredMissingUnitRows,
+      oelMissingUnitRows,
+      eitherMissingUnitRows,
+      oelVariants: Array.from(oelVariantMap.values()).sort((a3, b4) => b4.count - a3.count),
+      oelUnits,
+      measuredUnits,
+      unitUniqueness,
+      hasValueConflict,
+      distinctNumericOels: Array.from(distinctOelNums).sort((a3, b4) => a3 - b4),
+      officialStatus,
+      officialTwa: officialMatch?.twa ?? null,
+      officialStel: officialMatch?.stel ?? null,
+      officialUnit: officialMatch?.unit ?? null,
+      notes
+    });
+  }
+  substanceSummary.sort((a3, b4) => b4.totalRows - a3.totalRows || a3.substanceName.localeCompare(b4.substanceName, "fa"));
+  const suspiciousConfigs = [
+    {
+      issueCode: "emf_degc",
+      titleFa: "\u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC EMF \u0628\u0627 \u0648\u0627\u062D\u062F \u0627\u0634\u062A\u0628\u0627\u0647 \xB0C (\u062F\u0645\u0627\u06CC WBGT)",
+      substanceName: "\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u0648\u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC (EMF - \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC/\u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC)",
+      recommendationNote: "\u0645\u0642\u062F\u0627\u0631 \u062F\u0645\u0627\u06CC\u06CC (\u0645\u062B\u0644 34c / 29c) \u0627\u0634\u062A\u0628\u0627\u0647\u0627\u064B \u0627\u0632 \u0633\u062A\u0648\u0646 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC \u0648\u0627\u0631\u062F \u0634\u062F\u0647\u061B \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062D\u0630\u0641 \u0648\u0627\u062D\u062F \xB0C \u06CC\u0627 \u067E\u0627\u06A9\u200C\u0633\u0627\u0632\u06CC \u0645\u0642\u062F\u0627\u0631 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F4.",
+      predicate: (w7) => (w7.identity.substanceName.includes("EMF") || w7.row.catalogKey === "phy_magnetic" || w7.row.catalogKey === "phy_electric") && (w7.meas.unitLabel === "\xB0C" || w7.oel.unitLabel === "\xB0C")
+    },
+    {
+      issueCode: "hcl_95",
+      titleFa: "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl) \u0628\u0627 \u0645\u0642\u062F\u0627\u0631 OEL \u0645\u0634\u06A9\u0648\u06A9 95",
+      substanceName: "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl)",
+      recommendationNote: "\u0645\u0642\u062F\u0627\u0631 95PPM \u0627\u062D\u062A\u0645\u0627\u0644\u0627\u064B \u062C\u0627\u0628\u0647\u200C\u062C\u0627\u06CC\u06CC \u0628\u0627 \u0635\u062F\u0627\u06CC \u06F9\u06F5 dB \u06CC\u0627 \u062E\u0637\u0627\u06CC OCR \u0627\u0633\u062A (\u062F\u0631 \u0628\u0642\u06CC\u0647 \u0631\u062F\u06CC\u0641\u200C\u0647\u0627 2ppm \u0627\u0633\u062A).",
+      predicate: (w7) => w7.identity.substanceName === "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl)" && w7.oel.numericVal === 95
+    },
+    {
+      issueCode: "nh3_1187_287",
+      titleFa: "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3) \u0628\u0627 \u0645\u0642\u0627\u062F\u06CC\u0631 OEL \u0645\u0634\u06A9\u0648\u06A9 1187 \u0648 287",
+      substanceName: "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)",
+      recommendationNote: "\u0645\u0642\u0627\u062F\u06CC\u0631 1187PPM \u0648 287PPM \u0628\u0627 \u06F2\u06F5 ppm \u0633\u0627\u06CC\u0631 \u0631\u062F\u06CC\u0641\u200C\u0647\u0627 \u0647\u0645\u200C\u062E\u0648\u0627\u0646 \u0646\u06CC\u0633\u062A\u061B \u0645\u0646\u062A\u0638\u0631 \u0645\u0637\u0627\u0628\u0642\u062A \u0628\u0627 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC \u0648 \u062A\u0623\u06CC\u06CC\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633.",
+      predicate: (w7) => w7.identity.substanceName === "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)" && (w7.oel.numericVal === 1187 || w7.oel.numericVal === 287)
+    },
+    {
+      issueCode: "amines_475_950_115_230",
+      titleFa: "\u0622\u0645\u06CC\u0646\u200C\u0647\u0627 (\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646 \u0648 \u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644\u200C\u0622\u0645\u06CC\u0646) \u0628\u0627 \u0645\u0642\u0627\u062F\u06CC\u0631 \u0645\u0634\u06A9\u0648\u06A9 475 / 950 / 115 / 230",
+      substanceName: "\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646 / \u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646",
+      recommendationNote: "\u0645\u0642\u0627\u062F\u06CC\u0631 475/115 \u0628\u0631\u0627\u06CC \u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644\u200C\u0622\u0645\u06CC\u0646 (\u062F\u0631 \u0628\u0631\u0627\u0628\u0631 10ppm) \u0648 950/230 \u0628\u0631\u0627\u06CC \u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646 (\u062F\u0631 \u0628\u0631\u0627\u0628\u0631 20ppm) \u0627\u062D\u062A\u0645\u0627\u0644\u0627\u064B \u062E\u0637\u0627\u06CC OCR \u06CC\u0627 \u062A\u0628\u062F\u06CC\u0644 \u063A\u06CC\u0631\u0639\u0627\u062F\u06CC \u0647\u0633\u062A\u0646\u062F.",
+      predicate: (w7) => (w7.identity.substanceName === "\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646" || w7.identity.substanceName === "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646") && (w7.oel.numericVal === 475 || w7.oel.numericVal === 950 || w7.oel.numericVal === 115 || w7.oel.numericVal === 230)
+    },
+    {
+      issueCode: "h2s_ug",
+      titleFa: "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S) \u0628\u0627 \u0648\u0627\u062D\u062F \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \xB5g (\u0645\u06CC\u06A9\u0631\u0648\u06AF\u0631\u0645 \u0628\u062F\u0648\u0646 \u0645\u062E\u0631\u062C)",
+      substanceName: "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S)",
+      recommendationNote: "\u0648\u0627\u062D\u062F \u0645\u06CC\u06A9\u0631\u0648\u06AF\u0631\u0645 (\xB5g) \u0641\u0627\u0642\u062F \u0645\u062E\u0631\u062C \u062D\u062C\u0645 (m\xB3) \u0648 \u0646\u0627\u0633\u0627\u0632\u06AF\u0627\u0631 \u0628\u0627 ppm \u0627\u0633\u062A\u061B \u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC \u0648 \u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633.",
+      predicate: (w7) => w7.identity.substanceName === "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S)" && (w7.meas.unitLabel === "\xB5g" || w7.oel.unitLabel === "\xB5g")
+    },
+    {
+      issueCode: "h2so4_ppm",
+      titleFa: "\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 (H2SO4) \u0628\u0627 \u0648\u0627\u062D\u062F \u0645\u0634\u06A9\u0648\u06A9 ppm (\u062F\u0631 \u0628\u0631\u0627\u0628\u0631 mg/m\xB3)",
+      substanceName: "\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 (H2SO4)",
+      recommendationNote: "\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 \u0630\u0631\u0647/\u0645\u06CC\u0633\u062A \u063A\u06CC\u0631\u0641\u0631\u0627\u0631 \u0627\u0633\u062A \u0648 \u062F\u0631 \u06F3\u06F6 \u0631\u062F\u06CC\u0641 \u0628\u0647\u200C\u062C\u0627\u06CC mg/m\xB3 \u0648\u0627\u062D\u062F ppm \u062B\u0628\u062A \u0634\u062F\u0647\u061B \u06A9\u0627\u0646\u062F\u06CC\u062F \u062A\u0628\u062F\u06CC\u0644 \u062F\u0633\u062A\u0647\u200C\u0627\u06CC ppm\u2192mg/m\xB3 \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F4.",
+      predicate: (w7) => w7.identity.substanceName === "\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 (H2SO4)" && (w7.meas.unitLabel === "ppm" || w7.oel.unitLabel === "ppm")
+    },
+    {
+      issueCode: "dust_ppm",
+      titleFa: "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u0628\u0627 \u0648\u0627\u062D\u062F \u0627\u0634\u062A\u0628\u0627\u0647 ppm (\u062F\u0631 \u0628\u0631\u0627\u0628\u0631 mg/m\xB3)",
+      substanceName: "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u06A9\u0644\u06CC",
+      recommendationNote: "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u0630\u0631\u0647 \u0627\u0633\u062A \u0648 \u0648\u0627\u062D\u062F ppm \u0628\u0631\u0627\u06CC \u0622\u0646 \u0627\u0634\u062A\u0628\u0627\u0647 \u0627\u0633\u062A\u061B \u06A9\u0627\u0646\u062F\u06CC\u062F \u062A\u0628\u062F\u06CC\u0644 \u062F\u0633\u062A\u0647\u200C\u0627\u06CC ppm\u2192mg/m\xB3 \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F4.",
+      predicate: (w7) => w7.identity.substanceName.startsWith("\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631") && (w7.meas.unitLabel === "ppm" || w7.oel.unitLabel === "ppm")
+    }
+  ];
+  const suspiciousFindings = suspiciousConfigs.map((cfg) => {
+    const matched = wrapped.filter(cfg.predicate);
+    return {
+      issueCode: cfg.issueCode,
+      titleFa: cfg.titleFa,
+      substanceName: cfg.substanceName,
+      rowCount: matched.length,
+      samples: matched.slice(0, 6).map((w7) => toSampleItem(w7.row)),
+      recommendationNote: cfg.recommendationNote
+    };
+  });
+  const unitlessBySubstance = [];
+  let groupATotal = 0;
+  let groupBTotal = 0;
+  let groupCTotal = 0;
+  let totalMissingMeasuredUnitRows = 0;
+  let totalMissingOelUnitRows = 0;
+  let totalEitherMissingUnitRows = 0;
+  const summaryMap = new Map(substanceSummary.map((s5) => [s5.substanceName, s5]));
+  for (const [substanceName, list] of bySubstance.entries()) {
+    const summary = summaryMap.get(substanceName);
+    const unitlessRows = list.filter((w7) => w7.meas.isNumericNoUnit || w7.oel.isNumericNoUnit);
+    if (unitlessRows.length === 0) continue;
+    const missMeas = unitlessRows.filter((w7) => w7.meas.isNumericNoUnit).length;
+    const missOel = unitlessRows.filter((w7) => w7.oel.isNumericNoUnit).length;
+    totalMissingMeasuredUnitRows += missMeas;
+    totalMissingOelUnitRows += missOel;
+    totalEitherMissingUnitRows += unitlessRows.length;
+    const observedUnits = Array.from(
+      /* @__PURE__ */ new Set([
+        ...summary.oelUnits.map((u3) => u3.unit),
+        ...summary.measuredUnits.map((u3) => u3.unit)
+      ])
+    );
+    let group;
+    let proposedUnit = null;
+    let reason;
+    if (summary.isPhysicalFixedUnit && summary.fixedPhysicalUnit) {
+      if (summary.unitUniqueness === "conflict") {
+        group = "\u0628";
+        proposedUnit = summary.fixedPhysicalUnit;
+        reason = `\u0639\u0627\u0645\u0644 \u0641\u06CC\u0632\u06CC\u06A9\u06CC \u0628\u0627 \u0648\u0627\u062D\u062F \u062B\u0627\u0628\u062A ${summary.fixedPhysicalUnit} \u0627\u0633\u062A \u0648\u0644\u06CC \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC\u06CC \u0628\u0627 \u0648\u0627\u062D\u062F \u0646\u0627\u0633\u0627\u0632\u06AF\u0627\u0631 (${observedUnits.join("\u060C ")}) \u062F\u0627\u0631\u062F\u061B \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0623\u06CC\u06CC\u062F.`;
+      } else {
+        group = "\u0627\u0644\u0641";
+        proposedUnit = summary.fixedPhysicalUnit;
+        reason = `\u0639\u0627\u0645\u0644 \u0641\u06CC\u0632\u06CC\u06A9\u06CC \u0628\u0627 \u0648\u0627\u062D\u062F \u062B\u0627\u0628\u062A ${summary.fixedPhysicalUnit} (\u0627\u0633\u062A\u0646\u062A\u0627\u062C \u0642\u0637\u0639\u06CC).`;
+      }
+    } else if (summary.unitUniqueness === "unanimous" && !summary.hasValueConflict && observedUnits.length === 1) {
+      if (substanceName.startsWith("\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631") && observedUnits[0] === "ppm") {
+        group = "\u0628";
+        proposedUnit = "mg/m\xB3";
+        reason = "\u0648\u0627\u062D\u062F \u062B\u0628\u062A\u200C\u0634\u062F\u0647 \u062F\u0631 \u0686\u0646\u062F \u0631\u062F\u06CC\u0641 ppm \u0627\u0633\u062A \u06A9\u0647 \u0628\u0631\u0627\u06CC \u06AF\u0631\u062F\u0648\u063A\u0628\u0627\u0631 \u063A\u0644\u0637 \u0627\u0633\u062A\u061B \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0623\u06CC\u06CC\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0648 \u062A\u0637\u0628\u06CC\u0642 \u0628\u0627 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC.";
+      } else {
+        group = "\u0627\u0644\u0641";
+        proposedUnit = observedUnits[0];
+        reason = `\u0645\u0627\u062F\u0647 \u06CC\u06A9\u062A\u0627 \u0628\u0627 \u0648\u0627\u062D\u062F \u0647\u0645\u200C\u0631\u0623\u06CC (${observedUnits[0]}) \u0648 \u0645\u0642\u062F\u0627\u0631 OEL \u06CC\u06A9\u0633\u0627\u0646 (${summary.distinctNumericOels.join("\u060C ") || "\u2014"}).`;
+      }
+    } else if (summary.unitUniqueness === "no_unit") {
+      group = "\u062C";
+      proposedUnit = null;
+      reason = "\u0647\u06CC\u0686 \u0631\u062F\u06CC\u0641\u06CC \u0627\u0632 \u0627\u06CC\u0646 \u0645\u0627\u062F\u0647 \u062F\u0631 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 \u062F\u0627\u0631\u0627\u06CC \u0648\u0627\u062D\u062F \u0646\u06CC\u0633\u062A (no_unit)\u061B \u0628\u062F\u0648\u0646 \u0631\u0627\u0647\u200C\u062D\u0644 \u062A\u0627 \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC.";
+    } else {
+      group = "\u0628";
+      const invalidChemicalUnits = /* @__PURE__ */ new Set(["\xB5g", "\xB0C"]);
+      if (substanceName.startsWith("\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631")) {
+        proposedUnit = "mg/m\xB3";
+      } else {
+        proposedUnit = summary.oelUnits.find((u3) => !invalidChemicalUnits.has(u3.unit))?.unit ?? summary.measuredUnits.find((u3) => !invalidChemicalUnits.has(u3.unit))?.unit ?? null;
+      }
+      reason = `\u062F\u0627\u0631\u0627\u06CC \u062A\u0636\u0627\u062F \u0648\u0627\u062D\u062F \u06CC\u0627 \u0645\u0642\u062F\u0627\u0631 OEL (${summary.oelVariants.map((v5) => `${v5.oelRawLabel} ${v5.unit ?? "\u0628\u062F\u0648\u0646\u200C\u0648\u0627\u062D\u062F"}\xD7${v5.count}`).slice(0, 4).join(" | ")})\u061B \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0623\u06CC\u06CC\u062F \u06CC\u0627 \u0641\u0627\u06CC\u0644 \u0631\u0633\u0645\u06CC.`;
+    }
+    if (group === "\u0627\u0644\u0641") groupATotal += unitlessRows.length;
+    else if (group === "\u0628") groupBTotal += unitlessRows.length;
+    else groupCTotal += unitlessRows.length;
+    unitlessBySubstance.push({
+      group,
+      substanceName,
+      category: summary.category,
+      totalRows: summary.totalRows,
+      missingMeasuredUnitRows: missMeas,
+      missingOelUnitRows: missOel,
+      eitherMissingUnitRows: unitlessRows.length,
+      observedUnits,
+      observedOelValues: summary.oelVariants.map(
+        (v5) => `${v5.oelRawLabel} ${v5.unit ?? "\u0628\u062F\u0648\u0646\u200C\u0648\u0627\u062D\u062F"} (${v5.count})`
+      ),
+      proposedUnitForReview: proposedUnit,
+      reason,
+      sample: toSampleItem(unitlessRows[0].row)
+    });
+  }
+  const groupOrder = { \u0627\u0644\u0641: 0, \u0628: 1, \u062C: 2 };
+  unitlessBySubstance.sort(
+    (a3, b4) => groupOrder[a3.group] - groupOrder[b4.group] || b4.eitherMissingUnitRows - a3.eitherMissingUnitRows || a3.substanceName.localeCompare(b4.substanceName, "fa")
+  );
+  const officialComparison = substanceSummary.map((s5) => ({
+    substanceName: s5.substanceName,
+    comparisonGroup: s5.officialStatus,
+    dbUnitSummary: s5.oelUnits.map((u3) => `${u3.unit}\xD7${u3.count}`).join("\u060C ") || "\u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F",
+    dbOelValues: s5.oelVariants.slice(0, 4).map((v5) => `${v5.oelRawLabel} ${v5.unit ?? "\u0628\u062F\u0648\u0646\u200C\u0648\u0627\u062D\u062F"}\xD7${v5.count}`).join(" | ") || "\u2014",
+    officialTwa: s5.officialTwa,
+    officialStel: s5.officialStel,
+    officialCeiling: null,
+    officialUnit: s5.officialUnit,
+    totalRows: s5.totalRows,
+    note: s5.notes.join(" \u061B ")
+  }));
+  const csvHeader = [
+    "\u0628\u062E\u0634_\u06AF\u0632\u0627\u0631\u0634",
+    "\u062F\u0633\u062A\u0647",
+    "\u06A9\u062F_\u06CC\u0627_\u0645\u0627\u062F\u0647",
+    "\u0639\u0646\u0648\u0627\u0646_\u06CC\u0627_\u062F\u0644\u06CC\u0644",
+    "\u062A\u0639\u062F\u0627\u062F_\u0631\u062F\u06CC\u0641_\u062A\u062D\u062A_\u062A\u0627\u062B\u06CC\u0631",
+    "\u0645\u0642\u0627\u062F\u06CC\u0631_OEL_\u06CC\u0627\u0641\u062A_\u0634\u062F\u0647_\u062F\u0631_\u062F\u0627\u062F\u0647",
+    "\u0648\u0627\u062D\u062F\u0647\u0627\u06CC_\u06CC\u0627\u0641\u062A_\u0634\u062F\u0647",
+    "\u0648\u0627\u062D\u062F_\u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u06CC_\u0641\u0642\u0637_\u062E\u0648\u0627\u0646\u062F\u0646\u06CC",
+    "\u0648\u0636\u0639\u06CC\u062A_\u0641\u0647\u0631\u0633\u062A_\u0631\u0633\u0645\u06CC",
+    "\u0646\u0645\u0648\u0646\u0647 (\u0645\u062C\u062A\u0645\u0639 / \u0648\u0627\u062D\u062F / \u0634\u063A\u0644 / \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC / OEL)",
+    "\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633"
+  ].join(",");
+  const csvRows = [];
+  for (const f5 of suspiciousFindings) {
+    const sample = f5.samples[0];
+    const sampleStr = sample ? `${sample.complexName} / ${sample.unitName} / ${sample.jobTitle} | meas=${sample.measuredRaw ?? "\u2014"} | oel=${sample.oelRaw ?? "\u2014"}` : "\u2014";
+    csvRows.push(
+      [
+        "\u0645\u0648\u0627\u0631\u062F \u0645\u0634\u06A9\u0648\u06A9 (\u0645\u0631\u062D\u0644\u0647 \u06F3)",
+        "\u0645\u0634\u06A9\u0648\u06A9",
+        f5.substanceName,
+        f5.titleFa,
+        f5.rowCount,
+        f5.samples.map((s5) => s5.oelRaw ?? "\u2014").slice(0, 3).join(" | "),
+        "",
+        "",
+        input.officialRows.length === 0 ? "\u0645\u0646\u062A\u0638\u0631 \u0641\u0627\u06CC\u0644 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC" : "\u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0637\u0628\u06CC\u0642",
+        sampleStr,
+        ""
+        // ستون تصمیم کارشناس (خالی)
+      ].map(escapeCsvCell2).join(",")
+    );
+  }
+  for (const u3 of unitlessBySubstance) {
+    const sampleStr = u3.sample ? `${u3.sample.complexName} / ${u3.sample.unitName} / ${u3.sample.jobTitle} | meas=${u3.sample.measuredRaw ?? "\u2014"} | oel=${u3.sample.oelRaw ?? "\u2014"}` : "\u2014";
+    csvRows.push(
+      [
+        "\u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F (\u0645\u0631\u062D\u0644\u0647 \u06F3)",
+        u3.group,
+        u3.substanceName,
+        u3.reason,
+        u3.eitherMissingUnitRows,
+        u3.observedOelValues.slice(0, 4).join(" | "),
+        u3.observedUnits.join("\u060C ") || "\u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F",
+        u3.proposedUnitForReview ?? "\u0646\u0627\u0645\u0634\u062E\u0635 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0627\u06CC\u0644 \u0631\u0633\u0645\u06CC)",
+        input.officialRows.length === 0 ? "\u0645\u0646\u062A\u0638\u0631 \u0641\u0627\u06CC\u0644 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC" : summaryMap.get(u3.substanceName)?.officialStatus ?? "",
+        sampleStr,
+        ""
+        // ستون تصمیم کارشناس (خالی)
+      ].map(escapeCsvCell2).join(",")
+    );
+  }
+  return {
+    oelOfficialRowCount: input.officialRows.length,
+    oelOfficialStatusMessage: input.officialRows.length === 0 ? "\u0645\u0646\u062A\u0638\u0631 \u0641\u0627\u06CC\u0644 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC" : `${input.officialRows.length} \u0645\u0627\u062F\u0647 \u062F\u0631 oel_official \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0634\u062F\u0647 \u0627\u0633\u062A.`,
+    totalPhysicalChemicalRows: physChemRows.length,
+    substanceCount: substanceSummary.length,
+    substanceSummary,
+    suspiciousFindings,
+    unitlessTotals: {
+      groupA: groupATotal,
+      groupB: groupBTotal,
+      groupC: groupCTotal,
+      totalEitherMissingUnitRows,
+      totalMissingMeasuredUnitRows,
+      totalMissingOelUnitRows
+    },
+    unitlessBySubstance,
+    officialComparison,
+    csv: "\uFEFF" + [csvHeader, ...csvRows].join("\n")
+  };
+}
+
+// src/server/oelPhase4BatchService.ts
+var OEL_PHASE4_BATCH_IDS = {
+  group1InferredUnits: "oel-phase4-group-a-inferred-units",
+  group2aEmfToWbgt: "oel-phase4-reclass-emf-to-wbgt",
+  group2bBenzeneStyreneCategory: "oel-phase4-reclass-benzene-styrene",
+  group2cWbgt30lxTypo: "oel-phase4-fix-wbgt-30lx",
+  group3ExpertUnits: "oel-phase4-group-b-expert-units"
+};
+var GROUP_B_PPM_CHEMICALS = /* @__PURE__ */ new Set([
+  "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)",
+  "\u06A9\u0644\u0631 (Cl2)",
+  "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl)",
+  "\u0628\u0646\u0632\u0646",
+  "\u06F1\u060C\u06F3-\u0628\u0648\u062A\u0627\u062F\u06CC\u0646 (1,3-Butadiene)",
+  "\u0627\u0633\u062A\u0627\u06CC\u0631\u0646",
+  "\u0627\u062A\u06CC\u0644\u0646",
+  "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S)",
+  "\u0627\u062A\u06CC\u0644\u0646 \u062F\u06CC \u06A9\u0644\u0631\u0627\u06CC\u062F (EDC)"
+]);
+var GROUP_B_MGM3_CHEMICALS = /* @__PURE__ */ new Set([
+  "\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 (H2SO4)",
+  "\u06AF\u0631\u062F \u0648 \u063A\u0628\u0627\u0631 \u06A9\u0644\u06CC"
+]);
+function normalizeAgentKey2(name2) {
+  return String(name2 || "").replace(/[۰-۹]/g, (d5) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d5))).replace(/[٠-٩]/g, (d5) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d5))).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/[\u200c\u200d\u200e\u200f\u00a0]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function escapeCsvCell3(v5) {
+  const s5 = v5 === null || v5 === void 0 ? "" : String(v5);
+  if (/[",\r\n]/.test(s5)) {
+    return `"${s5.replace(/"/g, '""')}"`;
+  }
+  return s5;
+}
+function emptyLevelCounts() {
+  return {
+    rank1: 0,
+    rank2: 0,
+    rank3: 0,
+    rank4: 0,
+    rank5: 0,
+    unassessed: 0,
+    total: 0
+  };
+}
+function summarizeFactorRanks(rows) {
+  const counts = emptyLevelCounts();
+  for (const r2 of rows) {
+    counts.total += 1;
+    if (r2.initial_level_rank === 1) counts.rank1 += 1;
+    else if (r2.initial_level_rank === 2) counts.rank2 += 1;
+    else if (r2.initial_level_rank === 3) counts.rank3 += 1;
+    else if (r2.initial_level_rank === 4) counts.rank4 += 1;
+    else if (r2.initial_level_rank === 5) counts.rank5 += 1;
+    else counts.unassessed += 1;
+  }
+  return counts;
+}
+function formatTrimmedDecimal(value) {
+  const rounded = Number(value.toFixed(6));
+  if (Number.isInteger(rounded)) return String(rounded);
+  return rounded.toFixed(6).replace(/\.?0+$/, "");
+}
+function replaceInlinePpmWithMgM3(rawText) {
+  if (!rawText) return rawText;
+  if (!/ppm/i.test(rawText)) return rawText;
+  return rawText.replace(/[\s\u200c]*ppm\b/gi, " mg/m\xB3").replace(/([\d۰-۹٠-٩])\s*mg\/m³/g, "$1 mg/m\xB3").replace(/\s+/g, " ").trim();
+}
+function snapshotExposureForAudit(row) {
+  return {
+    id: row.id,
+    job_id: row.job_id,
+    activity_id: row.activity_id,
+    category: row.category,
+    catalog_key: row.catalog_key,
+    agent_name: row.agent_name,
+    normalized_agent_name: row.normalized_agent_name,
+    unit_of_measure: row.unit_of_measure,
+    unit_source: row.unit_source,
+    exposure_amount: row.exposure_amount,
+    oel_limit: row.oel_limit,
+    is_custom_agent: row.is_custom_agent
+  };
+}
+function snapshotFactorForAudit(row) {
+  return {
+    id: row.id,
+    assessment_id: row.assessment_id,
+    job_id: row.job_id,
+    category: row.category,
+    factor_key: row.factor_key,
+    factor_name: row.factor_name,
+    measured_value: row.measured_value !== null ? Number(row.measured_value) : null,
+    measured_text: row.measured_text,
+    oel: row.oel !== null ? Number(row.oel) : null,
+    al: row.al !== null ? Number(row.al) : null,
+    unit_of_measure: row.unit_of_measure,
+    initial_er: row.initial_er,
+    initial_hr: row.initial_hr,
+    initial_score: row.initial_score !== null ? Number(row.initial_score) : null,
+    initial_level_rank: row.initial_level_rank,
+    level_source: row.level_source,
+    level_basis: row.level_basis
+  };
+}
+async function insertAuditRecord(run2, params) {
+  await run2(
+    `
+    INSERT INTO audit_log (
+      entity, entity_id, action, actor_role, before_json, after_json, origin, batch_id
+    )
+    VALUES ($1, $2, $3, 'expert', $4::jsonb, $5::jsonb, 'human', $6);
+    `,
+    [
+      params.entity,
+      params.entityId,
+      params.action,
+      params.beforeJson ? JSON.stringify(params.beforeJson) : null,
+      params.afterJson ? JSON.stringify(params.afterJson) : null,
+      params.batchId
+    ]
+  );
+}
+function toActivityExposureItem(row) {
+  return {
+    id: row.id,
+    category: row.category,
+    catalogKey: row.catalog_key ?? void 0,
+    agentName: row.agent_name,
+    unit: row.unit_of_measure ?? void 0,
+    sourceOrDetails: row.source_or_details ?? void 0,
+    consequence: row.consequence ?? void 0,
+    exposureDurationText: row.exposure_duration_text ?? void 0,
+    exposureDurationHours: row.exposure_duration_hours !== null ? Number(row.exposure_duration_hours) : null,
+    exposureAmount: row.exposure_amount ?? void 0,
+    oelLimit: row.oel_limit ?? void 0,
+    evaluation: row.evaluation_text ?? void 0,
+    existingControls: row.existing_controls ?? void 0,
+    requiredControls: row.required_controls ?? void 0,
+    needsReview: row.needs_review,
+    isCustomAgent: row.is_custom_agent
+  };
+}
+async function loadAllExposures(run2) {
+  return run2(`
+    SELECT
+      e.id, e.job_id, e.activity_id, e.category::text AS category, e.catalog_key,
+      e.agent_name, e.normalized_agent_name, e.unit_of_measure, e.unit_source,
+      e.source_or_details, e.consequence, e.exposure_duration_text, e.exposure_duration_hours,
+      e.exposure_amount, e.oel_limit, e.evaluation_text, e.existing_controls, e.required_controls,
+      e.needs_review, e.is_custom_agent,
+      c.name AS complex_name, u.name AS unit_name, j.title AS job_title
+    FROM exposure_activity_exposures e
+    JOIN exposure_jobs j ON j.id = e.job_id
+    JOIN exposure_units u ON u.id = j.unit_id
+    JOIN exposure_complexes c ON c.id = j.complex_id
+    ORDER BY e.id ASC;
+  `);
+}
+async function loadOverallLevelCounts(run2) {
+  const rows = await run2(`
+    SELECT
+      SUM(CASE WHEN initial_level_rank = 1 THEN 1 ELSE 0 END) AS rank1,
+      SUM(CASE WHEN initial_level_rank = 2 THEN 1 ELSE 0 END) AS rank2,
+      SUM(CASE WHEN initial_level_rank = 3 THEN 1 ELSE 0 END) AS rank3,
+      SUM(CASE WHEN initial_level_rank = 4 THEN 1 ELSE 0 END) AS rank4,
+      SUM(CASE WHEN initial_level_rank = 5 THEN 1 ELSE 0 END) AS rank5,
+      SUM(CASE WHEN initial_level_rank IS NULL THEN 1 ELSE 0 END) AS unassessed,
+      COUNT(*) AS total
+    FROM risk_factor_results;
+  `);
+  const r2 = rows[0];
+  return {
+    rank1: Number(r2?.rank1 ?? 0),
+    rank2: Number(r2?.rank2 ?? 0),
+    rank3: Number(r2?.rank3 ?? 0),
+    rank4: Number(r2?.rank4 ?? 0),
+    rank5: Number(r2?.rank5 ?? 0),
+    unassessed: Number(r2?.unassessed ?? 0),
+    total: Number(r2?.total ?? 0)
+  };
+}
+function buildSelectorTracker() {
+  const byJob = /* @__PURE__ */ new Map();
+  const ensureJob = (jobId) => {
+    let entry = byJob.get(jobId);
+    if (!entry) {
+      entry = {
+        jobId,
+        unionKeys: /* @__PURE__ */ new Set(),
+        categoryAgentKeys: /* @__PURE__ */ new Set(),
+        explicitFactorIds: /* @__PURE__ */ new Set()
+      };
+      byJob.set(jobId, entry);
+    }
+    return entry;
+  };
+  return {
+    addExposureRow(row) {
+      const entry = ensureJob(row.job_id);
+      const uKey = buildUnionKey({
+        category: row.category,
+        catalogKey: row.catalog_key ?? void 0,
+        agentName: row.agent_name
+      });
+      entry.unionKeys.add(uKey);
+      entry.categoryAgentKeys.add(`${row.category}::${normalizeAgentKey2(row.agent_name)}`);
+      if (row.catalog_key) {
+        const catItem = findCatalogItem(row.catalog_key, row.category, row.agent_name);
+        if (catItem) {
+          entry.categoryAgentKeys.add(`${row.category}::${normalizeAgentKey2(catItem.name)}`);
+        }
+      }
+      const normSub = normalizeSubstanceIdentity({
+        category: row.category,
+        catalogKey: row.catalog_key,
+        agentName: row.agent_name
+      });
+      entry.categoryAgentKeys.add(`${normSub.category}::${normalizeAgentKey2(normSub.substanceName)}`);
+    },
+    addExplicitFactorId(jobId, factorResultId) {
+      ensureJob(jobId).explicitFactorIds.add(factorResultId);
+    },
+    getAllJobIds() {
+      return Array.from(byJob.keys());
+    },
+    matchesFactor(rfr) {
+      const entry = byJob.get(rfr.job_id);
+      if (!entry) return false;
+      if (entry.explicitFactorIds.has(rfr.id)) return true;
+      if (entry.unionKeys.has(rfr.factor_key)) return true;
+      const nameKey = `${rfr.category}::${normalizeAgentKey2(rfr.factor_name)}`;
+      if (entry.categoryAgentKeys.has(nameKey)) return true;
+      const inferredFromRfr = buildUnionKey({
+        category: rfr.category,
+        catalogKey: matchAgentToCatalog(rfr.category, rfr.factor_name, []).catalogKey,
+        agentName: rfr.factor_name
+      });
+      return entry.unionKeys.has(inferredFromRfr);
+    }
+  };
+}
+async function recalculateTargetedFactorResults(run2, exposuresByJob, tracker) {
+  const jobIds = tracker.getAllJobIds();
+  if (jobIds.length === 0) {
+    const empty = emptyLevelCounts();
+    return {
+      recalculatedCount: 0,
+      manualPreservedCount: 0,
+      beforeLevels: empty,
+      afterLevels: empty
+    };
+  }
+  const candidateFactors = await run2(
+    `
+    SELECT
+      rfr.id, rfr.assessment_id, ra.job_id, rfr.category::text AS category,
+      rfr.factor_key, rfr.factor_name, rfr.level_source, rfr.level_basis,
+      rfr.initial_er, rfr.initial_hr, rfr.initial_score, rfr.initial_level_rank,
+      rfr.initial_er_default, rfr.initial_hr_default, rfr.initial_score_default,
+      rfr.measured_value, rfr.measured_text, rfr.oel, rfr.al, rfr.unit_of_measure,
+      rfr.residual_er, rfr.residual_hr, rfr.residual_score, rfr.residual_level_rank
+    FROM risk_factor_results rfr
+    JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+    WHERE ra.job_id = ANY($1::text[])
+    ORDER BY rfr.id ASC;
+    `,
+    [jobIds]
+  );
+  const affectedFactors = candidateFactors.filter((rfr) => tracker.matchesFactor(rfr));
+  const beforeLevels = summarizeFactorRanks(affectedFactors);
+  let recalculatedCount = 0;
+  let manualPreservedCount = 0;
+  const afterRankList = [];
+  for (const rfr of affectedFactors) {
+    if (rfr.level_source === "manual") {
+      manualPreservedCount += 1;
+      afterRankList.push({ initial_level_rank: rfr.initial_level_rank });
+      continue;
+    }
+    const jobExposures = exposuresByJob.get(rfr.job_id) ?? [];
+    const matchedExposures = [];
+    const seenExposureIds = /* @__PURE__ */ new Set();
+    const rfrNormNameKey = `${rfr.category}::${normalizeAgentKey2(rfr.factor_name)}`;
+    for (const expRow of jobExposures) {
+      const expItem = toActivityExposureItem(expRow);
+      const expUnionKey = buildUnionKey(expItem);
+      const expNormNameKey = `${expRow.category}::${normalizeAgentKey2(expRow.agent_name)}`;
+      if (expUnionKey === rfr.factor_key || expNormNameKey === rfrNormNameKey) {
+        if (!seenExposureIds.has(expRow.id)) {
+          seenExposureIds.add(expRow.id);
+          matchedExposures.push(expItem);
+        }
+      }
+    }
+    const calculated = calculateRealCohraFactorAssessment({
+      category: rfr.category,
+      agentName: rfr.factor_name,
+      catalogKey: rfr.factor_key.includes("::") && !rfr.factor_key.includes("::custom_") ? rfr.factor_key.split("::").slice(1).join("::") : void 0,
+      exposures: matchedExposures,
+      savedValues: void 0
+    });
+    const unitFallback = matchedExposures.find((e) => e.unit)?.unit || rfr.unit_of_measure;
+    const effectiveUnit = calculated.unitOfMeasure || unitFallback || null;
+    await run2(
+      `
+      UPDATE risk_factor_results
+      SET
+        measured_value = $2,
+        measured_text = $3,
+        oel = $4,
+        al = $5,
+        unit_of_measure = $6,
+        initial_er = $7,
+        initial_hr = $8,
+        initial_score = $9,
+        initial_level_rank = $10,
+        level_source = $11,
+        level_basis = $12,
+        initial_er_default = $13,
+        initial_hr_default = $14,
+        initial_score_default = $15
+      WHERE id = $1;
+      `,
+      [
+        rfr.id,
+        calculated.measuredValue,
+        calculated.measuredText,
+        calculated.oel,
+        calculated.al,
+        effectiveUnit,
+        calculated.initialEr,
+        calculated.initialHr,
+        calculated.initialScore,
+        calculated.initialLevelRank,
+        calculated.levelSource,
+        calculated.levelBasis,
+        calculated.initialErDefault,
+        calculated.initialHrDefault,
+        calculated.initialScoreDefault
+      ]
+    );
+    recalculatedCount += 1;
+    afterRankList.push({ initial_level_rank: calculated.initialLevelRank });
+  }
+  return {
+    recalculatedCount,
+    manualPreservedCount,
+    beforeLevels,
+    afterLevels: summarizeFactorRanks(afterRankList)
+  };
+}
+function buildExposuresByJobMap(rows) {
+  const map = /* @__PURE__ */ new Map();
+  for (const r2 of rows) {
+    const arr = map.get(r2.job_id);
+    if (arr) arr.push(r2);
+    else map.set(r2.job_id, [r2]);
+  }
+  return map;
+}
+function buildEmfReclassificationCsv(items) {
+  const header = [
+    "\u0634\u0646\u0627\u0633\u0647_\u0645\u0648\u0627\u062C\u0647\u0647",
+    "\u0634\u0646\u0627\u0633\u0647_\u0634\u063A\u0644",
+    "\u0645\u062C\u062A\u0645\u0639",
+    "\u0648\u0627\u062D\u062F",
+    "\u0634\u063A\u0644",
+    "agent \u0642\u062F\u06CC\u0645",
+    "agent \u062C\u062F\u06CC\u062F",
+    "catalog_key \u0642\u062F\u06CC\u0645",
+    "catalog_key \u062C\u062F\u06CC\u062F",
+    "\u0645\u0642\u062F\u0627\u0631_\u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC",
+    "OEL_\u062B\u0628\u062A\u200C\u0634\u062F\u0647"
+  ].join(",");
+  const lines = items.map(
+    (item) => [
+      item.exposureId,
+      item.jobId,
+      item.complexName,
+      item.unitName,
+      item.jobTitle,
+      item.oldAgentName,
+      item.newAgentName,
+      item.oldCatalogKey ?? "",
+      item.newCatalogKey,
+      item.exposureAmount ?? "",
+      item.oelLimit ?? ""
+    ].map(escapeCsvCell3).join(",")
+  );
+  return "\uFEFF" + [header, ...lines].join("\n");
+}
+function buildSuspiciousReportData(exposures) {
+  const physChem = exposures.filter((r2) => r2.category === "physical" || r2.category === "chemical");
+  const wrapped = physChem.map((r2) => ({
+    row: r2,
+    identity: normalizeSubstanceIdentity({
+      category: r2.category,
+      catalogKey: r2.catalog_key,
+      agentName: r2.agent_name
+    }),
+    meas: parseMeasurementText(r2.exposure_amount, { catalogKey: r2.catalog_key ?? void 0 }),
+    oel: parseMeasurementText(r2.oel_limit, { catalogKey: r2.catalog_key ?? void 0 })
+  }));
+  const countMatching = (pred) => wrapped.filter(pred).length;
+  const rows = [
+    {
+      substance: "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)",
+      recordedOel: "1187 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)" && w7.oel.value === 1187),
+      expectedOel: "25 ppm",
+      ratioToExpected: "\u06F4\u06F7\u066B\u06F4\u06F8 (\u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u06F4\u06F7\u066B\u06F5)",
+      note: "\u0646\u0633\u0628\u062A \u0645\u0642\u062F\u0627\u0631\u0647\u0627 \u0628\u0647 \u0647\u0645 \u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u062B\u0627\u0628\u062A \u062F\u0627\u0631\u062F: \u06F4\u06F7\u066B\u06F5 \u0648 \u06F1\u06F1\u066B\u06F5 \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)",
+      recordedOel: "287 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)" && w7.oel.value === 287),
+      expectedOel: "25 ppm",
+      ratioToExpected: "\u06F1\u06F1\u066B\u06F4\u06F8 (\u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u06F1\u06F1\u066B\u06F5)",
+      note: "\u0646\u0633\u0628\u062A \u0645\u0642\u062F\u0627\u0631\u0647\u0627 \u0628\u0647 \u0647\u0645 \u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u062B\u0627\u0628\u062A \u062F\u0627\u0631\u062F: \u06F4\u06F7\u066B\u06F5 \u0648 \u06F1\u06F1\u066B\u06F5 \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)",
+      recordedOel: "475 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)" && w7.oel.value === 475),
+      expectedOel: "25 ppm",
+      ratioToExpected: "\u06F1\u06F9",
+      note: "\u0645\u0642\u062F\u0627\u0631 \u0645\u0634\u06A9\u0648\u06A9 \u063A\u06CC\u0631\u0647\u0645\u200C\u062E\u0648\u0627\u0646 \u0628\u0627 \u06F2\u06F5 ppm \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)",
+      recordedOel: "17 mg/m\xB3",
+      rowCount: countMatching(
+        (w7) => w7.identity.substanceName === "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)" && w7.oel.value === 17 && w7.oel.unit === "mg_m3"
+      ),
+      expectedOel: "25 ppm (~17.4 mg/m\xB3)",
+      ratioToExpected: "\u06F1 (\u0648\u0627\u062D\u062F mg/m\xB3 \u0628\u0647\u200C\u062C\u0627\u06CC ppm)",
+      note: "\u062B\u0628\u062A\u200C\u0634\u062F\u0647 \u0628\u0631 \u062D\u0633\u0628 mg/m\xB3\u061B \u0628\u062F\u0648\u0646 \u062A\u0628\u062F\u06CC\u0644 \u0628\u0647 ppm \u0648 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 \u062D\u0641\u0638 \u0634\u062F (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646",
+      recordedOel: "475 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646" && w7.oel.value === 475),
+      expectedOel: "10 ppm",
+      ratioToExpected: "\u06F4\u06F7\u066B\u06F5",
+      note: "\u0646\u0633\u0628\u062A \u0645\u0642\u062F\u0627\u0631\u0647\u0627 \u0628\u0647 \u0647\u0645 \u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u062B\u0627\u0628\u062A \u062F\u0627\u0631\u062F: \u06F4\u06F7\u066B\u06F5 \u0648 \u06F1\u06F1\u066B\u06F5 \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646",
+      recordedOel: "115 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0633\u06CC\u06A9\u0644\u0648\u0647\u06AF\u0632\u06CC\u0644 \u0622\u0645\u06CC\u0646" && w7.oel.value === 115),
+      expectedOel: "10 ppm",
+      ratioToExpected: "\u06F1\u06F1\u066B\u06F5",
+      note: "\u0646\u0633\u0628\u062A \u0645\u0642\u062F\u0627\u0631\u0647\u0627 \u0628\u0647 \u0647\u0645 \u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u062B\u0627\u0628\u062A \u062F\u0627\u0631\u062F: \u06F4\u06F7\u066B\u06F5 \u0648 \u06F1\u06F1\u066B\u06F5 \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646",
+      recordedOel: "950 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646" && w7.oel.value === 950),
+      expectedOel: "20 ppm",
+      ratioToExpected: "\u06F4\u06F7\u066B\u06F5",
+      note: "\u0646\u0633\u0628\u062A \u0645\u0642\u062F\u0627\u0631\u0647\u0627 \u0628\u0647 \u0647\u0645 \u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u062B\u0627\u0628\u062A \u062F\u0627\u0631\u062F: \u06F4\u06F7\u066B\u06F5 \u0648 \u06F1\u06F1\u066B\u06F5 \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646",
+      recordedOel: "230 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0645\u0648\u0631\u0641\u0648\u0644\u06CC\u0646" && w7.oel.value === 230),
+      expectedOel: "20 ppm",
+      ratioToExpected: "\u06F1\u06F1\u066B\u06F5",
+      note: "\u0646\u0633\u0628\u062A \u0645\u0642\u062F\u0627\u0631\u0647\u0627 \u0628\u0647 \u0647\u0645 \u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u062B\u0627\u0628\u062A \u062F\u0627\u0631\u062F: \u06F4\u06F7\u066B\u06F5 \u0648 \u06F1\u06F1\u066B\u06F5 \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl)",
+      recordedOel: "95 ppm",
+      rowCount: countMatching((w7) => w7.identity.substanceName === "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl)" && w7.oel.value === 95),
+      expectedOel: "2 ppm",
+      ratioToExpected: "\u06F4\u06F7\u066B\u06F5",
+      note: "\u0646\u0633\u0628\u062A \u0645\u0642\u062F\u0627\u0631\u0647\u0627 \u0628\u0647 \u0647\u0645 \u0627\u0644\u06AF\u0648\u06CC \u0636\u0631\u06CC\u0628 \u062B\u0627\u0628\u062A \u062F\u0627\u0631\u062F: \u06F4\u06F7\u066B\u06F5 \u0648 \u06F1\u06F1\u066B\u06F5 \u2014 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S)",
+      recordedOel: "0.1 \xB5g (\u06F5 \u0631\u062F\u06CC\u0641) + meas=0.1 \xB5g / oel=3 (\u06F1 \u0631\u062F\u06CC\u0641)",
+      rowCount: countMatching(
+        (w7) => w7.identity.substanceName === "\u0633\u0648\u0644\u0641\u06CC\u062F \u0647\u06CC\u062F\u0631\u0648\u0698\u0646 (H2S)" && (w7.meas.unit === "bare_ug" || w7.oel.unit === "bare_ug")
+      ),
+      expectedOel: "1 ppm (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)",
+      ratioToExpected: "\u06F0\u066B\u06F1 / \u06F1 = \u06F0\u066B\u06F1 (\u0648\u0627\u062D\u062F \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \xB5g)",
+      note: "\u0647\u0631 \u06F6 \u0631\u062F\u06CC\u0641 \u062F\u0627\u0631\u0627\u06CC \xB5g \u0628\u062F\u0648\u0646 \u0645\u062E\u0631\u062C \u062D\u062C\u0645 \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 \u0646\u06AF\u0647 \u062F\u0627\u0634\u062A\u0647 \u0634\u062F (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)"
+    },
+    {
+      substance: "\u0628\u0646\u0632\u0646",
+      recordedOel: "0.5 (\u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F) \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 0.02 ppm",
+      rowCount: countMatching(
+        (w7) => w7.identity.substanceName === "\u0628\u0646\u0632\u0646" && (w7.oel.value === 0.5 || w7.oel.value === 0.02)
+      ),
+      expectedOel: "\u06F0\u066B\u06F5 \u06CC\u0627 \u06F0\u066B\u06F0\u06F2 ppm (\u062A\u0639\u06CC\u06CC\u0646 \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)",
+      ratioToExpected: "\u06F2\u06F5 (\u06F0\u066B\u06F5 \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u06F0\u066B\u06F0\u06F2)",
+      note: "\u0645\u0642\u0627\u062F\u06CC\u0631 \u0639\u062F\u062F\u06CC OEL \u062A\u063A\u06CC\u06CC\u0631 \u0646\u06A9\u0631\u062F\u061B \u0641\u0642\u0637 \u0648\u0627\u062D\u062F ppm \u0631\u0648\u06CC \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0641\u0627\u0642\u062F \u0648\u0627\u062D\u062F \u0627\u0639\u0645\u0627\u0644 \u0634\u062F"
+    },
+    {
+      substance: "\u06A9\u0644\u0631 (Cl2)",
+      recordedOel: "0.1 (\u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F/ppm) \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 0.5 ppm",
+      rowCount: countMatching(
+        (w7) => w7.identity.substanceName === "\u06A9\u0644\u0631 (Cl2)" && (w7.oel.value === 0.1 || w7.oel.value === 0.5)
+      ),
+      expectedOel: "\u06F0\u066B\u06F1 \u06CC\u0627 \u06F0\u066B\u06F5 ppm (\u062A\u0639\u06CC\u06CC\u0646 \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)",
+      ratioToExpected: "\u06F0\u066B\u06F2 (\u06F0\u066B\u06F1 \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u06F0\u066B\u06F5)",
+      note: "\u0645\u0642\u0627\u062F\u06CC\u0631 \u0639\u062F\u062F\u06CC OEL \u062A\u063A\u06CC\u06CC\u0631 \u0646\u06A9\u0631\u062F\u061B \u0641\u0642\u0637 \u0648\u0627\u062D\u062F ppm \u0631\u0648\u06CC \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0641\u0627\u0642\u062F \u0648\u0627\u062D\u062F \u0627\u0639\u0645\u0627\u0644 \u0634\u062F"
+    },
+    {
+      substance: "\u0627\u0633\u062A\u0627\u06CC\u0631\u0646",
+      recordedOel: "10 \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 20 ppm",
+      rowCount: countMatching(
+        (w7) => w7.identity.substanceName === "\u0627\u0633\u062A\u0627\u06CC\u0631\u0646" && (w7.oel.value === 10 || w7.oel.value === 20)
+      ),
+      expectedOel: "\u06F1\u06F0 \u06CC\u0627 \u06F2\u06F0 ppm (\u062A\u0639\u06CC\u06CC\u0646 \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)",
+      ratioToExpected: "\u06F2 (\u06F2\u06F0 \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u06F1\u06F0)",
+      note: "\u0645\u0642\u0627\u062F\u06CC\u0631 \u0639\u062F\u062F\u06CC OEL \u062A\u063A\u06CC\u06CC\u0631 \u0646\u06A9\u0631\u062F\u061B \u0641\u0642\u0637 \u0648\u0627\u062D\u062F ppm \u0631\u0648\u06CC \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0641\u0627\u0642\u062F \u0648\u0627\u062D\u062F \u0627\u0639\u0645\u0627\u0644 \u0634\u062F"
+    },
+    {
+      substance: "\u0627\u062A\u06CC\u0644\u0646",
+      recordedOel: "200 ppm (\u06F1 \u0631\u062F\u06CC\u0641) \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 1 ppm (\u06F2\u06F5 \u0631\u062F\u06CC\u0641)",
+      rowCount: countMatching(
+        (w7) => w7.identity.substanceName === "\u0627\u062A\u06CC\u0644\u0646" && (w7.oel.value === 200 || w7.oel.value === 1)
+      ),
+      expectedOel: "\u06F1 \u06CC\u0627 \u06F2\u06F0\u06F0 ppm (\u062A\u0639\u06CC\u06CC\u0646 \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)",
+      ratioToExpected: "\u06F2\u06F0\u06F0 (\u06F2\u06F0\u06F0 \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u06F1)",
+      note: "\u062A\u0641\u0627\u0648\u062A \u0634\u062F\u06CC\u062F \u06F1 \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u06F2\u06F0\u06F0 ppm\u061B \u0645\u0642\u0627\u062F\u06CC\u0631 \u0639\u062F\u062F\u06CC OEL \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 \u0646\u06AF\u0647 \u062F\u0627\u0634\u062A\u0647 \u0634\u062F"
+    },
+    {
+      substance: "\u0627\u062A\u06CC\u0644\u0646 \u062F\u06CC \u06A9\u0644\u0631\u0627\u06CC\u062F (EDC)",
+      recordedOel: "5 ppm (\u06F1\u06F2 \u0631\u062F\u06CC\u0641) \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 10 ppm (\u06F2 \u0631\u062F\u06CC\u0641)",
+      rowCount: countMatching(
+        (w7) => w7.identity.substanceName === "\u0627\u062A\u06CC\u0644\u0646 \u062F\u06CC \u06A9\u0644\u0631\u0627\u06CC\u062F (EDC)" && (w7.oel.value === 5 || w7.oel.value === 10)
+      ),
+      expectedOel: "\u06F5 \u06CC\u0627 \u06F1\u06F0 ppm (\u062A\u0639\u06CC\u06CC\u0646 \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)",
+      ratioToExpected: "\u06F2 (\u06F1\u06F0 \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 \u06F5)",
+      note: "\u062F\u0648 \u0645\u0642\u062F\u0627\u0631 OEL \u062F\u0631 \u062F\u0627\u062F\u0647\u061B \u0645\u0642\u0627\u062F\u06CC\u0631 \u0639\u062F\u062F\u06CC \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 \u0648 \u0641\u0642\u0637 \u0648\u0627\u062D\u062F ppm \u062B\u0628\u062A \u0634\u062F"
+    }
+  ];
+  const auditReport = buildOelAuditStage2And3Report({
+    exposures: physChem.map((r2) => ({
+      id: r2.id,
+      category: r2.category,
+      catalogKey: r2.catalog_key,
+      agentName: r2.agent_name,
+      normalizedAgentName: r2.normalized_agent_name,
+      exposureAmount: r2.exposure_amount,
+      oelLimit: r2.oel_limit,
+      unitOfMeasure: r2.unit_of_measure,
+      exposureDurationText: r2.exposure_duration_text,
+      complexName: r2.complex_name,
+      unitName: r2.unit_name,
+      jobTitle: r2.job_title
+    })),
+    officialRows: []
+  });
+  const groupCItems = auditReport.unitlessBySubstance.filter((u3) => u3.group === "\u062C");
+  for (const gc of groupCItems) {
+    rows.push({
+      substance: gc.substanceName,
+      recordedOel: gc.observedOelValues.join(" | ") || "\u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F",
+      rowCount: gc.eitherMissingUnitRows,
+      expectedOel: "\u0646\u0627\u0645\u0634\u062E\u0635 (\u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC)",
+      ratioToExpected: "\u2014",
+      note: "\u06AF\u0631\u0648\u0647 \u062C (\u06F6\u06F2 \u0631\u062F\u06CC\u0641 \u0628\u062F\u0648\u0646 \u0648\u0627\u062D\u062F \u062F\u0631 \u06A9\u0644 \u062F\u06CC\u062A\u0627\u0628\u06CC\u0633) \u2014 \u06A9\u0627\u0645\u0644\u0627\u064B \u062F\u0633\u062A\u200C\u0646\u062E\u0648\u0631\u062F\u0647 \u0646\u06AF\u0647 \u062F\u0627\u0634\u062A\u0647 \u0634\u062F"
+    });
+  }
+  const header = [
+    "\u0645\u0627\u062F\u0647",
+    "OEL \u062B\u0628\u062A\u200C\u0634\u062F\u0647",
+    "\u062A\u0639\u062F\u0627\u062F \u0631\u062F\u06CC\u0641",
+    "OEL \u0645\u0648\u0631\u062F \u0627\u0646\u062A\u0638\u0627\u0631",
+    "\u0646\u0633\u0628\u062A \u0628\u0647 OEL \u0645\u0648\u0631\u062F \u0627\u0646\u062A\u0638\u0627\u0631",
+    "\u06CC\u0627\u062F\u062F\u0627\u0634\u062A"
+  ].join(",");
+  const csvLines = rows.map(
+    (r2) => [r2.substance, r2.recordedOel, r2.rowCount, r2.expectedOel, r2.ratioToExpected, r2.note].map(escapeCsvCell3).join(",")
+  );
+  return {
+    rows,
+    groupCSummary: {
+      totalRows: auditReport.unitlessTotals.groupC,
+      substanceCount: groupCItems.length,
+      touchedRows: 0
+    },
+    csv: "\uFEFF" + [header, ...csvLines].join("\n")
+  };
+}
+async function applyOelPhase4ExpertDecisions(options) {
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const shouldWriteFiles = options?.writeReportFiles ?? true;
+  const reportsDir = path8.join(DATA_DIR, "reports");
+  const emfCsvPath = path8.join(reportsDir, "phase4-oel-emf-reclassification-19rows.csv");
+  const suspiciousCsvPath = path8.join(reportsDir, "\u0645\u0642\u062F\u0627\u0631\u0647\u0627\u06CC \u0645\u0634\u06A9\u0648\u06A9 \u2014 \u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC.csv");
+  let reportResult;
+  await withDbTransaction(async (run2) => {
+    const initialExposures = await loadAllExposures(run2);
+    const overallBeforeLevels = await loadOverallLevelCounts(run2);
+    const totalFactorResultsBefore = overallBeforeLevels.total;
+    const physChemInitial = initialExposures.filter(
+      (r2) => r2.category === "physical" || r2.category === "chemical"
+    );
+    const stage3Audit = buildOelAuditStage2And3Report({
+      exposures: physChemInitial.map((r2) => ({
+        id: r2.id,
+        category: r2.category,
+        catalogKey: r2.catalog_key,
+        agentName: r2.agent_name,
+        normalizedAgentName: r2.normalized_agent_name,
+        exposureAmount: r2.exposure_amount,
+        oelLimit: r2.oel_limit,
+        unitOfMeasure: r2.unit_of_measure,
+        exposureDurationText: r2.exposure_duration_text,
+        complexName: r2.complex_name,
+        unitName: r2.unit_name,
+        jobTitle: r2.job_title
+      })),
+      officialRows: []
+    });
+    const suspiciousReport = buildSuspiciousReportData(initialExposures);
+    const emfDegCRowsInitial = initialExposures.filter((r2) => {
+      if (r2.category !== "physical" && r2.category !== "chemical") return false;
+      const ident = normalizeSubstanceIdentity({
+        category: r2.category,
+        catalogKey: r2.catalog_key,
+        agentName: r2.agent_name
+      });
+      const isEmf = ident.substanceName.includes("EMF") || r2.catalog_key === "phy_magnetic" || r2.catalog_key === "phy_electric";
+      if (!isEmf) return false;
+      const meas = parseMeasurementText(r2.exposure_amount, { catalogKey: r2.catalog_key ?? void 0 });
+      const oel = parseMeasurementText(r2.oel_limit, { catalogKey: r2.catalog_key ?? void 0 });
+      return meas.displayUnit === "\xB0C" || oel.displayUnit === "\xB0C";
+    });
+    const emfReclassificationList = emfDegCRowsInitial.map((r2) => ({
+      exposureId: r2.id,
+      jobId: r2.job_id,
+      activityId: r2.activity_id,
+      complexName: r2.complex_name,
+      unitName: r2.unit_name,
+      jobTitle: r2.job_title,
+      oldAgentName: r2.agent_name,
+      newAgentName: "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (WBGT)",
+      oldCatalogKey: r2.catalog_key,
+      newCatalogKey: "phy_wbgt",
+      exposureAmount: r2.exposure_amount,
+      oelLimit: r2.oel_limit
+    }));
+    const emfReclassificationCsv = buildEmfReclassificationCsv(emfReclassificationList);
+    const groups = [];
+    let totalAuditRowsWritten = 0;
+    const currentById = new Map(
+      initialExposures.map((r2) => [r2.id, { ...r2 }])
+    );
+    const groupAProposedUnitBySubstance = /* @__PURE__ */ new Map();
+    for (const item of stage3Audit.unitlessBySubstance) {
+      if (item.group === "\u0627\u0644\u0641" && item.proposedUnitForReview) {
+        groupAProposedUnitBySubstance.set(item.substanceName, item.proposedUnitForReview);
+      }
+    }
+    const isMissingUnitForGroupA = (r2) => {
+      if (r2.category !== "physical" && r2.category !== "chemical") return false;
+      const explicitCol = r2.unit_of_measure?.trim() || null;
+      const meas = parseMeasurementText(r2.exposure_amount, { catalogKey: r2.catalog_key ?? void 0 });
+      const oel = parseMeasurementText(r2.oel_limit, { catalogKey: r2.catalog_key ?? void 0 });
+      const measNum = meas.value !== null && !meas.isControlOrInvalidText && !meas.isDurationOnly;
+      const oelNum = oel.value !== null && !oel.isControlOrInvalidText && !oel.isDurationOnly;
+      const measNoUnit = measNum && !(meas.displayUnit || explicitCol);
+      const oelNoUnit = oelNum && !(oel.displayUnit || explicitCol);
+      return measNoUnit || oelNoUnit;
+    };
+    {
+      const tracker = buildSelectorTracker();
+      let modified = 0;
+      let auditCount = 0;
+      const substanceCounts = /* @__PURE__ */ new Map();
+      for (const row of currentById.values()) {
+        if (row.category !== "physical" && row.category !== "chemical") continue;
+        const ident = normalizeSubstanceIdentity({
+          category: row.category,
+          catalogKey: row.catalog_key,
+          agentName: row.agent_name
+        });
+        const proposedUnit = groupAProposedUnitBySubstance.get(ident.substanceName);
+        if (!proposedUnit) continue;
+        if (!isMissingUnitForGroupA(row)) continue;
+        const beforeJson = snapshotExposureForAudit(row);
+        row.unit_of_measure = proposedUnit;
+        row.unit_source = "inferred";
+        const afterJson = snapshotExposureForAudit(row);
+        await run2(
+          `
+          UPDATE exposure_activity_exposures
+          SET unit_of_measure = $2, unit_source = 'inferred', updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [row.id, proposedUnit]
+        );
+        await insertAuditRecord(run2, {
+          entity: "exposure_activity_exposures",
+          entityId: row.id,
+          action: "oel_phase4_group_a_inferred_unit",
+          batchId: OEL_PHASE4_BATCH_IDS.group1InferredUnits,
+          beforeJson,
+          afterJson
+        });
+        tracker.addExposureRow(row);
+        modified += 1;
+        auditCount += 1;
+        totalAuditRowsWritten += 1;
+        substanceCounts.set(ident.substanceName, (substanceCounts.get(ident.substanceName) ?? 0) + 1);
+      }
+      const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      groups.push({
+        groupKey: "1",
+        titleFa: "\u06AF\u0631\u0648\u0647 \u0627\u0644\u0641 \u2014 \u0627\u0639\u0645\u0627\u0644 \u0648\u0627\u062D\u062F \u0627\u0633\u062A\u0646\u062A\u0627\u062C\u200C\u0634\u062F\u0647 \u0631\u0648\u06CC \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0647\u0645\u200C\u0631\u0623\u06CC",
+        batchId: OEL_PHASE4_BATCH_IDS.group1InferredUnits,
+        unitSource: "inferred",
+        modifiedExposureRows: modified,
+        auditLogRows: auditCount,
+        recalculatedFactorRows: recalc.recalculatedCount,
+        manualPreservedFactorRows: recalc.manualPreservedCount,
+        beforeLevels: recalc.beforeLevels,
+        afterLevels: recalc.afterLevels,
+        details: Array.from(substanceCounts.entries()).sort((a3, b4) => b4[1] - a3[1]).map(([sub, cnt]) => `${sub}: ${cnt} \u0631\u062F\u06CC\u0641 -> ${groupAProposedUnitBySubstance.get(sub)}`)
+      });
+    }
+    const group2HandledIds = /* @__PURE__ */ new Set();
+    {
+      const tracker = buildSelectorTracker();
+      let modified = 0;
+      let auditCount = 0;
+      const existingActKeys = /* @__PURE__ */ new Set();
+      for (const r2 of currentById.values()) {
+        existingActKeys.add(`${r2.job_id}::${r2.activity_id}::${r2.category}::${r2.normalized_agent_name}`);
+      }
+      for (const item of emfReclassificationList) {
+        const row = currentById.get(item.exposureId);
+        if (!row) continue;
+        const beforeJson = snapshotExposureForAudit(row);
+        tracker.addExposureRow(row);
+        const candidateNorm = "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (wbgt)";
+        const candidateKey = `${row.job_id}::${row.activity_id}::physical::${candidateNorm}`;
+        const oldKey = `${row.job_id}::${row.activity_id}::${row.category}::${row.normalized_agent_name}`;
+        existingActKeys.delete(oldKey);
+        let targetAgentName = "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (WBGT)";
+        let targetNormName = candidateNorm;
+        if (existingActKeys.has(candidateKey)) {
+          targetAgentName = `\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (WBGT - \u0627\u0646\u062A\u0642\u0627\u0644 \u0627\u0632 EMF ${row.id.slice(-4)})`;
+          targetNormName = normalizeAgentKey2(targetAgentName);
+        }
+        existingActKeys.add(`${row.job_id}::${row.activity_id}::physical::${targetNormName}`);
+        item.newAgentName = targetAgentName;
+        row.agent_name = targetAgentName;
+        row.normalized_agent_name = targetNormName;
+        row.catalog_key = "phy_wbgt";
+        row.unit_of_measure = "\xB0C";
+        row.unit_source = "expert";
+        row.is_custom_agent = false;
+        const afterJson = snapshotExposureForAudit(row);
+        afterJson.reclassification_reason = "\u0645\u0642\u062F\u0627\u0631 \u0648 OEL \u062F\u0645\u0627\u06CC\u06CC (\xB0C) \u0627\u0634\u062A\u0628\u0627\u0647\u0627\u064B \u062F\u0631 \u0631\u062F\u06CC\u0641 EMF \u062B\u0628\u062A \u0634\u062F\u0647 \u0628\u0648\u062F";
+        await run2(
+          `
+          UPDATE exposure_activity_exposures
+          SET
+            agent_name = $2,
+            normalized_agent_name = $3,
+            catalog_key = 'phy_wbgt',
+            unit_of_measure = '\xB0C',
+            unit_source = 'expert',
+            is_custom_agent = FALSE,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [row.id, targetAgentName, targetNormName]
+        );
+        await insertAuditRecord(run2, {
+          entity: "exposure_activity_exposures",
+          entityId: row.id,
+          action: "oel_phase4_reclassify_emf_to_wbgt",
+          batchId: OEL_PHASE4_BATCH_IDS.group2aEmfToWbgt,
+          beforeJson,
+          afterJson
+        });
+        tracker.addExposureRow(row);
+        group2HandledIds.add(row.id);
+        modified += 1;
+        auditCount += 1;
+        totalAuditRowsWritten += 1;
+      }
+      const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      groups.push({
+        groupKey: "2a",
+        titleFa: "\u06AF\u0631\u0648\u0647 \u06F2\u0627\u0644\u0641 \u2014 \u0627\u0646\u062A\u0642\u0627\u0644 \u06F1\u06F9 \u0631\u062F\u06CC\u0641 EMF \u062F\u0627\u0631\u0627\u06CC \u0648\u0627\u062D\u062F \xB0C \u0628\u0647 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (WBGT)",
+        batchId: OEL_PHASE4_BATCH_IDS.group2aEmfToWbgt,
+        unitSource: "expert",
+        modifiedExposureRows: modified,
+        auditLogRows: auditCount,
+        recalculatedFactorRows: recalc.recalculatedCount,
+        manualPreservedFactorRows: recalc.manualPreservedCount,
+        beforeLevels: recalc.beforeLevels,
+        afterLevels: recalc.afterLevels,
+        details: [
+          `${modified} \u0631\u062F\u06CC\u0641 \u0627\u0632 \u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC (phy_electric) \u0628\u0647 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (phy_wbgt) \u0645\u0646\u062A\u0642\u0644 \u0634\u062F.`
+        ]
+      });
+    }
+    {
+      const tracker = buildSelectorTracker();
+      let modified = 0;
+      let auditCount = 0;
+      const targetRows = Array.from(currentById.values()).filter((r2) => {
+        if (r2.category !== "physical") return false;
+        const ident = normalizeSubstanceIdentity({
+          category: r2.category,
+          catalogKey: r2.catalog_key,
+          agentName: r2.agent_name
+        });
+        return ident.substanceName === "\u0628\u0646\u0632\u0646" || ident.substanceName === "\u0627\u0633\u062A\u0627\u06CC\u0631\u0646";
+      });
+      const affectedJobIds = /* @__PURE__ */ new Set();
+      for (const row of targetRows) {
+        const beforeJson = snapshotExposureForAudit(row);
+        const catMatch = matchAgentToCatalog("chemical", row.agent_name, []);
+        const newCatalogKey = catMatch.catalogKey ?? null;
+        const newIsCustom = Boolean(catMatch.isCustomAgent);
+        row.category = "chemical";
+        row.catalog_key = newCatalogKey;
+        row.is_custom_agent = newIsCustom;
+        const afterJson = snapshotExposureForAudit(row);
+        afterJson.reclassification_reason = "\u0645\u0627\u062F\u0647 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC \u0627\u0634\u062A\u0628\u0627\u0647\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0647 physical \u062B\u0628\u062A \u0634\u062F\u0647 \u0628\u0648\u062F";
+        await run2(
+          `
+          UPDATE exposure_activity_exposures
+          SET
+            category = 'chemical'::hazard_category,
+            catalog_key = $2,
+            is_custom_agent = $3,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [row.id, newCatalogKey, newIsCustom]
+        );
+        await insertAuditRecord(run2, {
+          entity: "exposure_activity_exposures",
+          entityId: row.id,
+          action: "oel_phase4_reclassify_physical_to_chemical",
+          batchId: OEL_PHASE4_BATCH_IDS.group2bBenzeneStyreneCategory,
+          beforeJson,
+          afterJson
+        });
+        affectedJobIds.add(row.job_id);
+        tracker.addExposureRow(row);
+        modified += 1;
+        auditCount += 1;
+        totalAuditRowsWritten += 1;
+      }
+      if (affectedJobIds.size > 0) {
+        const candidateRfrs = await run2(
+          `
+          SELECT
+            rfr.id, rfr.assessment_id, ra.job_id, rfr.category::text AS category,
+            rfr.factor_key, rfr.factor_name, rfr.level_source, rfr.level_basis,
+            rfr.initial_er, rfr.initial_hr, rfr.initial_score, rfr.initial_level_rank,
+            rfr.initial_er_default, rfr.initial_hr_default, rfr.initial_score_default,
+            rfr.measured_value, rfr.measured_text, rfr.oel, rfr.al, rfr.unit_of_measure,
+            rfr.residual_er, rfr.residual_hr, rfr.residual_score, rfr.residual_level_rank
+          FROM risk_factor_results rfr
+          JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+          WHERE ra.job_id = ANY($1::text[])
+            AND rfr.category = 'physical'
+            AND rfr.factor_key IN ('physical::custom_\u0628\u0646\u0632\u0646', 'physical::custom_\u0627\u0633\u062A\u0627\u06CC\u0631\u0646')
+          ORDER BY rfr.id ASC;
+          `,
+          [Array.from(affectedJobIds)]
+        );
+        for (const rfr of candidateRfrs) {
+          const beforeFactorJson = snapshotFactorForAudit(rfr);
+          const nextCatMatch = matchAgentToCatalog("chemical", rfr.factor_name, []);
+          const nextFactorKey = buildUnionKey({
+            category: "chemical",
+            catalogKey: nextCatMatch.catalogKey,
+            agentName: rfr.factor_name
+          });
+          await run2(
+            `
+            UPDATE risk_factor_results
+            SET category = 'chemical'::hazard_category, factor_key = $2
+            WHERE id = $1;
+            `,
+            [rfr.id, nextFactorKey]
+          );
+          const afterFactorJson = {
+            ...beforeFactorJson,
+            category: "chemical",
+            factor_key: nextFactorKey
+          };
+          await insertAuditRecord(run2, {
+            entity: "risk_factor_results",
+            entityId: String(rfr.id),
+            action: "oel_phase4_reclassify_factor_category",
+            batchId: OEL_PHASE4_BATCH_IDS.group2bBenzeneStyreneCategory,
+            beforeJson: beforeFactorJson,
+            afterJson: afterFactorJson
+          });
+          tracker.addExplicitFactorId(rfr.job_id, rfr.id);
+          auditCount += 1;
+          totalAuditRowsWritten += 1;
+        }
+      }
+      const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      groups.push({
+        groupKey: "2b",
+        titleFa: "\u06AF\u0631\u0648\u0647 \u06F2\u0628 \u2014 \u0627\u0646\u062A\u0642\u0627\u0644 \u06F2 \u0631\u062F\u06CC\u0641 \u0628\u0646\u0632\u0646 \u0648 \u06F2 \u0631\u062F\u06CC\u0641 \u0627\u0633\u062A\u0627\u06CC\u0631\u0646 \u0627\u0632 \u062F\u0633\u062A\u0647 \u0641\u06CC\u0632\u06CC\u06A9\u06CC \u0628\u0647 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC",
+        batchId: OEL_PHASE4_BATCH_IDS.group2bBenzeneStyreneCategory,
+        unitSource: null,
+        modifiedExposureRows: modified,
+        auditLogRows: auditCount,
+        recalculatedFactorRows: recalc.recalculatedCount,
+        manualPreservedFactorRows: recalc.manualPreservedCount,
+        beforeLevels: recalc.beforeLevels,
+        afterLevels: recalc.afterLevels,
+        details: [
+          `${modified} \u0631\u062F\u06CC\u0641 (\u06F2 \u0628\u0646\u0632\u0646 + \u06F2 \u0627\u0633\u062A\u0627\u06CC\u0631\u0646) \u0628\u0647 category='chemical' \u0645\u0646\u062A\u0642\u0644 \u0648 \u06F4 \u0631\u062F\u06CC\u0641 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0645\u062A\u0646\u0627\u0638\u0631 \u062F\u0631\u062C\u0627 \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0634\u062F.`
+        ]
+      });
+    }
+    {
+      const tracker = buildSelectorTracker();
+      let modified = 0;
+      let auditCount = 0;
+      const typoRows = Array.from(currentById.values()).filter((r2) => {
+        const ident = normalizeSubstanceIdentity({
+          category: r2.category,
+          catalogKey: r2.catalog_key,
+          agentName: r2.agent_name
+        });
+        return r2.id === "EXP-JSON-MXBKB31U-1R8-7636" || ident.substanceName === "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC" && /30\s*(?:lx|lux)\b/i.test(r2.exposure_amount ?? "");
+      });
+      for (const row of typoRows) {
+        const beforeJson = snapshotExposureForAudit(row);
+        row.exposure_amount = "30 \xB0C";
+        row.unit_of_measure = "\xB0C";
+        row.unit_source = "expert";
+        const afterJson = snapshotExposureForAudit(row);
+        afterJson.reason = "\u063A\u0644\u0637 \u062A\u0627\u06CC\u067E\u06CC 30lx \u062F\u0631 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC \u0628\u0647 30 \xB0C \u0627\u0635\u0644\u0627\u062D \u0634\u062F";
+        await run2(
+          `
+          UPDATE exposure_activity_exposures
+          SET
+            exposure_amount = '30 \xB0C',
+            unit_of_measure = '\xB0C',
+            unit_source = 'expert',
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [row.id]
+        );
+        await insertAuditRecord(run2, {
+          entity: "exposure_activity_exposures",
+          entityId: row.id,
+          action: "oel_phase4_fix_wbgt_30lx_typo",
+          batchId: OEL_PHASE4_BATCH_IDS.group2cWbgt30lxTypo,
+          beforeJson,
+          afterJson
+        });
+        tracker.addExposureRow(row);
+        group2HandledIds.add(row.id);
+        modified += 1;
+        auditCount += 1;
+        totalAuditRowsWritten += 1;
+      }
+      const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      groups.push({
+        groupKey: "2c",
+        titleFa: "\u06AF\u0631\u0648\u0647 \u06F2\u062C \u2014 \u0627\u0635\u0644\u0627\u062D \u063A\u0644\u0637 \u062A\u0627\u06CC\u067E\u06CC \xAB30lx\xBB \u062F\u0631 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC \u0628\u0647 \xAB30 \xB0C\xBB",
+        batchId: OEL_PHASE4_BATCH_IDS.group2cWbgt30lxTypo,
+        unitSource: "expert",
+        modifiedExposureRows: modified,
+        auditLogRows: auditCount,
+        recalculatedFactorRows: recalc.recalculatedCount,
+        manualPreservedFactorRows: recalc.manualPreservedCount,
+        beforeLevels: recalc.beforeLevels,
+        afterLevels: recalc.afterLevels,
+        details: typoRows.map((r2) => `${r2.id}: 30lx -> 30 \xB0C (\u063A\u0644\u0637 \u062A\u0627\u06CC\u067E\u06CC)`)
+      });
+    }
+    {
+      const tracker = buildSelectorTracker();
+      let modified = 0;
+      let auditCount = 0;
+      const subCounts = /* @__PURE__ */ new Map();
+      let h2so4PpmReplacedCount = 0;
+      let dustPpmReplacedCount = 0;
+      let emfUtConvertedCount = 0;
+      for (const row of currentById.values()) {
+        if (row.category !== "physical" && row.category !== "chemical") continue;
+        if (group2HandledIds.has(row.id)) continue;
+        const ident = normalizeSubstanceIdentity({
+          category: row.category,
+          catalogKey: row.catalog_key,
+          agentName: row.agent_name
+        });
+        const meas = parseMeasurementText(row.exposure_amount, {
+          catalogKey: row.catalog_key ?? void 0
+        });
+        const oel = parseMeasurementText(row.oel_limit, {
+          catalogKey: row.catalog_key ?? void 0
+        });
+        const hasNumericMeas = meas.value !== null && !meas.isControlOrInvalidText && !meas.isDurationOnly;
+        const hasNumericOel = oel.value !== null && !oel.isControlOrInvalidText && !oel.isDurationOnly;
+        if (GROUP_B_PPM_CHEMICALS.has(ident.substanceName)) {
+          if (meas.unit === "bare_ug" || oel.unit === "bare_ug") continue;
+          if (meas.unit === "mg_m3" || oel.unit === "mg_m3") continue;
+          if (ident.substanceName === "\u0622\u0645\u0648\u0646\u06CC\u0627\u06A9 (NH3)" && (oel.value === 1187 || oel.value === 287 || oel.value === 475)) {
+            continue;
+          }
+          if (ident.substanceName === "\u0627\u0633\u06CC\u062F \u06A9\u0644\u0631\u06CC\u062F\u0631\u06CC\u06A9 (HCl)" && oel.value === 95) {
+            continue;
+          }
+          if (!hasNumericMeas && !hasNumericOel) continue;
+          if (row.unit_of_measure === "ppm" && row.unit_source === "expert") continue;
+          const beforeJson = snapshotExposureForAudit(row);
+          row.unit_of_measure = "ppm";
+          row.unit_source = "expert";
+          const afterJson = snapshotExposureForAudit(row);
+          await run2(
+            `
+            UPDATE exposure_activity_exposures
+            SET unit_of_measure = 'ppm', unit_source = 'expert', updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1;
+            `,
+            [row.id]
+          );
+          await insertAuditRecord(run2, {
+            entity: "exposure_activity_exposures",
+            entityId: row.id,
+            action: "oel_phase4_group_b_expert_unit_ppm",
+            batchId: OEL_PHASE4_BATCH_IDS.group3ExpertUnits,
+            beforeJson,
+            afterJson
+          });
+          tracker.addExposureRow(row);
+          modified += 1;
+          auditCount += 1;
+          totalAuditRowsWritten += 1;
+          subCounts.set(`${ident.substanceName} (ppm)`, (subCounts.get(`${ident.substanceName} (ppm)`) ?? 0) + 1);
+          continue;
+        }
+        if (GROUP_B_MGM3_CHEMICALS.has(ident.substanceName)) {
+          if (!hasNumericMeas && !hasNumericOel) continue;
+          const beforeJson = snapshotExposureForAudit(row);
+          const nextMeas = replaceInlinePpmWithMgM3(row.exposure_amount);
+          const nextOel = replaceInlinePpmWithMgM3(row.oel_limit);
+          const hadInlinePpm = nextMeas !== row.exposure_amount || nextOel !== row.oel_limit;
+          row.exposure_amount = nextMeas;
+          row.oel_limit = nextOel;
+          row.unit_of_measure = "mg/m\xB3";
+          row.unit_source = "expert";
+          const afterJson = snapshotExposureForAudit(row);
+          if (hadInlinePpm) {
+            afterJson.note = "\u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u06CC \u0628\u0631\u0686\u0633\u0628 ppm \u0628\u0647 mg/m\xB3 \u0628\u062F\u0648\u0646 \u062A\u063A\u06CC\u06CC\u0631 \u0645\u0642\u062F\u0627\u0631 \u0639\u062F\u062F\u06CC \u0648 \u0628\u062F\u0648\u0646 \u062A\u0628\u062F\u06CC\u0644 ppm\u2194mg/m\xB3";
+            if (ident.substanceName === "\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 (H2SO4)") h2so4PpmReplacedCount += 1;
+            else dustPpmReplacedCount += 1;
+          }
+          await run2(
+            `
+            UPDATE exposure_activity_exposures
+            SET
+              exposure_amount = $2,
+              oel_limit = $3,
+              unit_of_measure = 'mg/m\xB3',
+              unit_source = 'expert',
+              updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1;
+            `,
+            [row.id, nextMeas, nextOel]
+          );
+          await insertAuditRecord(run2, {
+            entity: "exposure_activity_exposures",
+            entityId: row.id,
+            action: "oel_phase4_group_b_expert_unit_mgm3",
+            batchId: OEL_PHASE4_BATCH_IDS.group3ExpertUnits,
+            beforeJson,
+            afterJson
+          });
+          tracker.addExposureRow(row);
+          modified += 1;
+          auditCount += 1;
+          totalAuditRowsWritten += 1;
+          subCounts.set(`${ident.substanceName} (mg/m\xB3)`, (subCounts.get(`${ident.substanceName} (mg/m\xB3)`) ?? 0) + 1);
+          continue;
+        }
+        if (ident.substanceName === "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC") {
+          if (!hasNumericMeas && !hasNumericOel) continue;
+          if (row.unit_of_measure === "\xB0C" && row.unit_source === "expert") continue;
+          const beforeJson = snapshotExposureForAudit(row);
+          row.unit_of_measure = "\xB0C";
+          row.unit_source = "expert";
+          const afterJson = snapshotExposureForAudit(row);
+          await run2(
+            `
+            UPDATE exposure_activity_exposures
+            SET unit_of_measure = '\xB0C', unit_source = 'expert', updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1;
+            `,
+            [row.id]
+          );
+          await insertAuditRecord(run2, {
+            entity: "exposure_activity_exposures",
+            entityId: row.id,
+            action: "oel_phase4_group_b_expert_unit_degc",
+            batchId: OEL_PHASE4_BATCH_IDS.group3ExpertUnits,
+            beforeJson,
+            afterJson
+          });
+          tracker.addExposureRow(row);
+          modified += 1;
+          auditCount += 1;
+          totalAuditRowsWritten += 1;
+          subCounts.set("\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (\xB0C)", (subCounts.get("\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (\xB0C)") ?? 0) + 1);
+          continue;
+        }
+        if (ident.substanceName === "\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u0648\u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC (EMF - \u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC)" || ident.substanceName === "\u0645\u06CC\u062F\u0627\u0646\u0647\u0627\u06CC \u0627\u0644\u06A9\u062A\u0631\u0648\u0645\u063A\u0646\u0627\u0637\u06CC\u0633\u06CC (EMF - \u0627\u0644\u06A9\u062A\u0631\u06CC\u06A9\u06CC)") {
+          if (!hasNumericMeas && !hasNumericOel) continue;
+          const beforeJson = snapshotExposureForAudit(row);
+          let nextAmount = row.exposure_amount;
+          let convertedFromUt = false;
+          if (meas.unit === "ut" && meas.value !== null) {
+            const mtValue = Number((meas.value / 1e3).toFixed(6));
+            nextAmount = `${formatTrimmedDecimal(mtValue)} mT`;
+            convertedFromUt = true;
+            beforeJson.original_unit = "\xB5T";
+            beforeJson.original_numeric_value = meas.value;
+          }
+          row.exposure_amount = nextAmount;
+          row.unit_of_measure = "mT";
+          row.unit_source = "expert";
+          const afterJson = snapshotExposureForAudit(row);
+          if (convertedFromUt && meas.value !== null) {
+            afterJson.converted_unit = "mT";
+            afterJson.converted_numeric_value = Number((meas.value / 1e3).toFixed(6));
+            afterJson.conversion_factor = 1e-3;
+            emfUtConvertedCount += 1;
+          }
+          await run2(
+            `
+            UPDATE exposure_activity_exposures
+            SET
+              exposure_amount = $2,
+              unit_of_measure = 'mT',
+              unit_source = 'expert',
+              updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1;
+            `,
+            [row.id, nextAmount]
+          );
+          await insertAuditRecord(run2, {
+            entity: "exposure_activity_exposures",
+            entityId: row.id,
+            action: convertedFromUt ? "oel_phase4_group_b_emf_ut_to_mt" : "oel_phase4_group_b_expert_unit_mt",
+            batchId: OEL_PHASE4_BATCH_IDS.group3ExpertUnits,
+            beforeJson,
+            afterJson
+          });
+          tracker.addExposureRow(row);
+          modified += 1;
+          auditCount += 1;
+          totalAuditRowsWritten += 1;
+          subCounts.set(`${ident.substanceName} (mT)`, (subCounts.get(`${ident.substanceName} (mT)`) ?? 0) + 1);
+        }
+      }
+      const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      const details = Array.from(subCounts.entries()).sort((a3, b4) => b4[1] - a3[1]).map(([k4, v5]) => `${k4}: ${v5} \u0631\u062F\u06CC\u0641`);
+      details.push(`\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 \u062F\u0627\u0631\u0627\u06CC ppm \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0628\u0647 mg/m\xB3 (\u0628\u062F\u0648\u0646 \u062A\u0628\u062F\u06CC\u0644 \u0639\u062F\u062F\u06CC): ${h2so4PpmReplacedCount} \u0631\u062F\u06CC\u0641`);
+      details.push(`\u06AF\u0631\u062F\u0648\u063A\u0628\u0627\u0631 \u062F\u0627\u0631\u0627\u06CC ppm \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0628\u0647 mg/m\xB3 (\u0628\u062F\u0648\u0646 \u062A\u0628\u062F\u06CC\u0644 \u0639\u062F\u062F\u06CC): ${dustPpmReplacedCount} \u0631\u062F\u06CC\u0641`);
+      details.push(`EMF \u062A\u0628\u062F\u06CC\u0644 \u062F\u0642\u06CC\u0642 \xB5T \u0628\u0647 mT (\xF7\u06F1\u06F0\u06F0\u06F0): ${emfUtConvertedCount} \u0631\u062F\u06CC\u0641`);
+      groups.push({
+        groupKey: "3",
+        titleFa: "\u06AF\u0631\u0648\u0647 \u0628 \u2014 \u0627\u0639\u0645\u0627\u0644 \u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u0645\u0635\u0648\u0628 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 (unit_source=expert) \u0648 \u062A\u0628\u062F\u06CC\u0644 \xB5T\u2192mT",
+        batchId: OEL_PHASE4_BATCH_IDS.group3ExpertUnits,
+        unitSource: "expert",
+        modifiedExposureRows: modified,
+        auditLogRows: auditCount,
+        recalculatedFactorRows: recalc.recalculatedCount,
+        manualPreservedFactorRows: recalc.manualPreservedCount,
+        beforeLevels: recalc.beforeLevels,
+        afterLevels: recalc.afterLevels,
+        details
+      });
+    }
+    const overallAfterLevels = await loadOverallLevelCounts(run2);
+    const totalFactorResultsAfter = overallAfterLevels.total;
+    if (totalFactorResultsAfter !== totalFactorResultsBefore) {
+      throw new Error(
+        `risk_factor_results invariant violated: before=${totalFactorResultsBefore}, after=${totalFactorResultsAfter}`
+      );
+    }
+    const unitSourceRows = await run2(`
+      SELECT COALESCE(unit_source, 'NULL') AS unit_source, COUNT(*) AS cnt
+      FROM exposure_activity_exposures
+      GROUP BY COALESCE(unit_source, 'NULL')
+      ORDER BY cnt DESC;
+    `);
+    reportResult = {
+      executedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      transactionAtomic: true,
+      totalAuditRowsWritten,
+      totalFactorResultsBefore,
+      totalFactorResultsAfter,
+      emfReclassificationList,
+      emfReclassificationCsvPath: emfCsvPath,
+      emfReclassificationCsv,
+      suspiciousReportRows: suspiciousReport.rows,
+      suspiciousReportCsvPath: suspiciousCsvPath,
+      suspiciousReportCsv: suspiciousReport.csv,
+      groupCSummary: suspiciousReport.groupCSummary,
+      groups,
+      overallBeforeLevels,
+      overallAfterLevels,
+      unitSourceBreakdown: unitSourceRows.map((u3) => ({
+        unitSource: u3.unit_source,
+        count: Number(u3.cnt ?? 0)
+      }))
+    };
+  });
+  if (shouldWriteFiles) {
+    fs9.mkdirSync(reportsDir, { recursive: true });
+    fs9.writeFileSync(emfCsvPath, reportResult.emfReclassificationCsv, "utf8");
+    fs9.writeFileSync(suspiciousCsvPath, reportResult.suspiciousReportCsv, "utf8");
+  }
+  try {
+    await executeSql(`
+      REINDEX TABLE exposure_activity_exposures;
+      REINDEX TABLE risk_factor_results;
+      REINDEX TABLE audit_log;
+      ANALYZE exposure_activity_exposures;
+      ANALYZE risk_factor_results;
+      ANALYZE audit_log;
+    `);
+  } catch {
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return reportResult;
+}
+async function rollbackOelBatchById(batchId) {
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const cleanBatchId = batchId.trim();
+  if (!cleanBatchId) {
+    throw new Error("batchId \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  let rollbackResult;
+  await withDbTransaction(async (run2) => {
+    const existingRollback = await run2(
+      `
+      SELECT id FROM audit_log
+      WHERE entity = 'oel_phase4_batch'
+        AND entity_id = $1
+        AND action = 'oel_phase4_rollback'
+      LIMIT 1;
+      `,
+      [cleanBatchId]
+    );
+    const beforeTotal = (await loadOverallLevelCounts(run2)).total;
+    if (existingRollback.length > 0) {
+      rollbackResult = {
+        batchId: cleanBatchId,
+        alreadyRolledBack: true,
+        rolledBackExposureRows: 0,
+        rolledBackFactorRows: 0,
+        recalculatedFactorRows: 0,
+        totalFactorResultsBefore: beforeTotal,
+        totalFactorResultsAfter: beforeTotal
+      };
+      return;
+    }
+    const auditRows = await run2(
+      `
+      SELECT id, entity, entity_id, action, before_json, after_json
+      FROM audit_log
+      WHERE batch_id = $1
+      ORDER BY id DESC;
+      `,
+      [cleanBatchId]
+    );
+    if (auditRows.length === 0) {
+      throw new Error(`\u0647\u06CC\u0686 \u0631\u06A9\u0648\u0631\u062F\u06CC \u0628\u0631\u0627\u06CC batch_id \xAB${cleanBatchId}\xBB \u062F\u0631 audit_log \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
+    }
+    const tracker = buildSelectorTracker();
+    let rolledBackExposureRows = 0;
+    let rolledBackFactorRows = 0;
+    for (const entry of auditRows) {
+      if (entry.entity === "exposure_activity_exposures" && entry.before_json) {
+        const b4 = entry.before_json;
+        const curRows = await run2(
+          `
+          SELECT
+            e.id, e.job_id, e.activity_id, e.category::text AS category, e.catalog_key,
+            e.agent_name, e.normalized_agent_name, e.unit_of_measure, e.unit_source,
+            e.source_or_details, e.consequence, e.exposure_duration_text, e.exposure_duration_hours,
+            e.exposure_amount, e.oel_limit, e.evaluation_text, e.existing_controls, e.required_controls,
+            e.needs_review, e.is_custom_agent, '' AS complex_name, '' AS unit_name, '' AS job_title
+          FROM exposure_activity_exposures e
+          WHERE e.id = $1;
+          `,
+          [entry.entity_id]
+        );
+        if (curRows[0]) {
+          tracker.addExposureRow(curRows[0]);
+        }
+        const prevCategory = String(b4.category);
+        const prevCatalogKey = b4.catalog_key ?? null;
+        const prevAgentName = String(b4.agent_name);
+        const prevNormName = String(b4.normalized_agent_name);
+        const prevUnit = b4.unit_of_measure ?? null;
+        const prevUnitSource = b4.unit_source ?? null;
+        const prevAmount = b4.exposure_amount ?? null;
+        const prevOel = b4.oel_limit ?? null;
+        const prevCustom = Boolean(b4.is_custom_agent);
+        await run2(
+          `
+          UPDATE exposure_activity_exposures
+          SET
+            category = $2::hazard_category,
+            catalog_key = $3,
+            agent_name = $4,
+            normalized_agent_name = $5,
+            unit_of_measure = $6,
+            unit_source = $7,
+            exposure_amount = $8,
+            oel_limit = $9,
+            is_custom_agent = $10,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [
+            entry.entity_id,
+            prevCategory,
+            prevCatalogKey,
+            prevAgentName,
+            prevNormName,
+            prevUnit,
+            prevUnitSource,
+            prevAmount,
+            prevOel,
+            prevCustom
+          ]
+        );
+        tracker.addExposureRow({
+          job_id: String(b4.job_id),
+          category: prevCategory,
+          catalog_key: prevCatalogKey,
+          agent_name: prevAgentName
+        });
+        rolledBackExposureRows += 1;
+      } else if (entry.entity === "risk_factor_results" && entry.before_json) {
+        const b4 = entry.before_json;
+        const factorId = Number(entry.entity_id);
+        const prevCategory = String(b4.category);
+        const prevFactorKey = String(b4.factor_key);
+        const prevFactorName = String(b4.factor_name);
+        await run2(
+          `
+          UPDATE risk_factor_results
+          SET
+            category = $2::hazard_category,
+            factor_key = $3,
+            factor_name = $4
+          WHERE id = $1;
+          `,
+          [factorId, prevCategory, prevFactorKey, prevFactorName]
+        );
+        tracker.addExplicitFactorId(String(b4.job_id), factorId);
+        rolledBackFactorRows += 1;
+      }
+    }
+    const updatedExposures = await loadAllExposures(run2);
+    const exposuresByJob = buildExposuresByJobMap(updatedExposures);
+    const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+    await insertAuditRecord(run2, {
+      entity: "oel_phase4_batch",
+      entityId: cleanBatchId,
+      action: "oel_phase4_rollback",
+      batchId: `rollback:${cleanBatchId}`,
+      beforeJson: { rolled_back_batch_id: cleanBatchId },
+      afterJson: {
+        rolledBackExposureRows,
+        rolledBackFactorRows,
+        recalculatedFactorRows: recalc.recalculatedCount
+      }
+    });
+    const afterTotal = (await loadOverallLevelCounts(run2)).total;
+    rollbackResult = {
+      batchId: cleanBatchId,
+      alreadyRolledBack: false,
+      rolledBackExposureRows,
+      rolledBackFactorRows,
+      recalculatedFactorRows: recalc.recalculatedCount,
+      totalFactorResultsBefore: beforeTotal,
+      totalFactorResultsAfter: afterTotal
+    };
+  });
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return rollbackResult;
+}
+
 // src/server/hseFormPdfExtractor.ts
 import zlib2 from "zlib";
 init_db2();
@@ -77492,7 +79703,7 @@ async function commitHsePdfBatch(input) {
 // server.ts
 import_dotenv.default.config();
 var __filename2 = fileURLToPath2(import.meta.url);
-var __dirname2 = path8.dirname(__filename2);
+var __dirname2 = path9.dirname(__filename2);
 async function startServer() {
   validateSessionSecretOnStartup();
   const app = (0, import_express.default)();
@@ -78960,8 +81171,8 @@ ${formatted}`
     }
   });
   app.get("/jahangiri-hra-book.docx", (_req, res) => {
-    const filePath = path8.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
-    if (!fs9.existsSync(filePath)) {
+    const filePath = path9.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
+    if (!fs10.existsSync(filePath)) {
       return res.status(404).send("File not found");
     }
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
@@ -79471,11 +81682,11 @@ ${formatted}`
     res.status(404).json({ error: "API_NOT_FOUND", message: "\u0645\u0633\u06CC\u0631 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u06CC \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
   });
   const isProd = process.env.NODE_ENV === "production";
-  const distDir = path8.resolve(APP_ROOT_DIR, "dist");
-  if (isProd && fs9.existsSync(distDir)) {
+  const distDir = path9.resolve(APP_ROOT_DIR, "dist");
+  if (isProd && fs10.existsSync(distDir)) {
     app.use(import_express.default.static(distDir));
     app.get("*", (req, res) => {
-      res.sendFile(path8.join(distDir, "index.html"));
+      res.sendFile(path9.join(distDir, "index.html"));
     });
   } else {
     const { createServer: createViteServer } = await import("vite");
@@ -79491,10 +81702,10 @@ ${formatted}`
   }
   const server = http.createServer(app);
   setupLiveApiWebSocket(server);
-  const cliSocketPath = path8.join(os2.tmpdir(), `petro-hra-cli-${PORT}.sock`);
+  const cliSocketPath = path9.join(os2.tmpdir(), `petro-hra-cli-${PORT}.sock`);
   try {
-    if (fs9.existsSync(cliSocketPath)) {
-      fs9.unlinkSync(cliSocketPath);
+    if (fs10.existsSync(cliSocketPath)) {
+      fs10.unlinkSync(cliSocketPath);
     }
   } catch {
   }
@@ -79527,6 +81738,12 @@ ${formatted}`
           } else if (parsed.action === "build_oel_reference") {
             const result = await generateAndSaveOelReference();
             socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "apply_oel_phase4") {
+            const result = await applyOelPhase4ExpertDecisions({ writeReportFiles: true });
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "rollback_oel_phase4" && parsed.batchId) {
+            const result = await rollbackOelBatchById(parsed.batchId);
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
           } else {
             socket.end(JSON.stringify({ ok: false, error: "Unsupported action" }) + "\n");
           }
@@ -79539,7 +81756,7 @@ ${formatted}`
   });
   cliIpcServer.listen(cliSocketPath, () => {
     try {
-      fs9.chmodSync(cliSocketPath, 384);
+      fs10.chmodSync(cliSocketPath, 384);
     } catch {
     }
   });
@@ -79554,8 +81771,8 @@ ${formatted}`
   const cleanupCliSocket = () => {
     try {
       cliIpcServer.close();
-      if (fs9.existsSync(cliSocketPath)) {
-        fs9.unlinkSync(cliSocketPath);
+      if (fs10.existsSync(cliSocketPath)) {
+        fs10.unlinkSync(cliSocketPath);
       }
     } catch {
     }

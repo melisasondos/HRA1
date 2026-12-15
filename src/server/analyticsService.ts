@@ -1585,7 +1585,11 @@ export async function getAnalyticsTrend(
   await waitForPendingPostgresSync();
 
   const selectableJobsParams: SqlParam[] = [];
-  const sjConds: string[] = [];
+  const sjConds: string[] = [
+    `j.is_active = TRUE`,
+    `u.is_active = TRUE`,
+    `c.is_active = TRUE`,
+  ];
   let sjIdx = 1;
 
   if (filters.complexId) {
@@ -1597,7 +1601,7 @@ export async function getAnalyticsTrend(
     selectableJobsParams.push(filters.unitId);
   }
 
-  const sjWhere = sjConds.length > 0 ? `WHERE ${sjConds.join(' AND ')}` : '';
+  const sjWhere = `WHERE ${sjConds.join(' AND ')}`;
   const selectableJobRows = await executeSql<{
     job_id: string;
     job_title: string;
@@ -1644,7 +1648,11 @@ export async function getAnalyticsTrend(
         : 'overall';
 
   const trendParams: SqlParam[] = [];
-  const tConds: string[] = [];
+  const tConds: string[] = [
+    `j.is_active = TRUE`,
+    `u.is_active = TRUE`,
+    `c.is_active = TRUE`,
+  ];
   let tIdx = 1;
 
   if (safeJobId) {
@@ -1665,7 +1673,7 @@ export async function getAnalyticsTrend(
     trendParams.push(filters.category);
   }
 
-  const tWhere = tConds.length > 0 ? `WHERE ${tConds.join(' AND ')}` : '';
+  const tWhere = `WHERE ${tConds.join(' AND ')}`;
 
   if (safeJobId) {
     const jobTrendRows = await executeSql<{
@@ -1694,6 +1702,8 @@ export async function getAnalyticsTrend(
         COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS factor_count
       FROM risk_assessments ra
       INNER JOIN exposure_jobs j ON j.id = ra.job_id
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
       LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
       LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id
       ${tWhere}
@@ -1749,6 +1759,8 @@ export async function getAnalyticsTrend(
       COUNT(DISTINCT ra.job_id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS job_count
     FROM risk_assessments ra
     INNER JOIN exposure_jobs j ON j.id = ra.job_id
+    INNER JOIN exposure_units u ON u.id = j.unit_id
+    INNER JOIN exposure_complexes c ON c.id = j.complex_id
     LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
     LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id
     ${tWhere}

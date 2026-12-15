@@ -2197,14 +2197,47 @@ class LocalDatabaseManager {
     if (changed) this.saveSync();
   }
 
-  public getExposureHierarchy() {
+  public getExposureHierarchy(options?: { includeInactive?: boolean }) {
     this.ensureExposureSeeded();
     const db = this.getDb();
+    const allComplexes = db.exposureComplexes || [];
+    const allUnits = db.exposureUnits || [];
+    const allJobs = db.exposureJobs || [];
+    if (options?.includeInactive) {
+      return {
+        complexes: allComplexes,
+        units: allUnits,
+        jobs: allJobs,
+      };
+    }
+    const activeComplexIds = new Set(
+      allComplexes.filter((c) => c.isActive !== false).map((c) => c.id)
+    );
+    const activeUnits = allUnits.filter(
+      (u) => u.isActive !== false && activeComplexIds.has(u.complexId)
+    );
+    const activeUnitIds = new Set(activeUnits.map((u) => u.id));
+    const activeJobs = allJobs.filter(
+      (j) => j.isActive !== false && activeComplexIds.has(j.complexId) && activeUnitIds.has(j.unitId)
+    );
     return {
-      complexes: db.exposureComplexes || [],
-      units: db.exposureUnits || [],
-      jobs: db.exposureJobs || []
+      complexes: allComplexes.filter((c) => c.isActive !== false),
+      units: activeUnits,
+      jobs: activeJobs,
     };
+  }
+
+  public replaceExposureHierarchyInJsonOnly(payload: {
+    complexes: ExposureComplexItem[];
+    units: ExposureUnitItem[];
+    jobs: ExposureJobItem[];
+  }): void {
+    this.ensureExposureSeeded();
+    const db = this.getDb();
+    db.exposureComplexes = payload.complexes;
+    db.exposureUnits = payload.units;
+    db.exposureJobs = payload.jobs;
+    this.saveJsonOnlySync();
   }
 
   public createExposureComplex(data: Partial<ExposureComplexItem>): ExposureComplexItem {
@@ -2212,7 +2245,7 @@ class LocalDatabaseManager {
     const db = this.getDb();
     const name = data.name?.trim();
     if (!name) throw new Error('نام مجتمع الزامی است.');
-    if (db.exposureComplexes!.some(c => c.name === name)) {
+    if (db.exposureComplexes!.some(c => c.isActive !== false && c.name === name)) {
       throw new Error(`مجتمع «${name}» قبلاً ثبت شده است.`);
     }
     const palette: ComplexThemeColor[] = ['crimson', 'emerald', 'purple', 'amber', 'teal', 'magenta', 'blue'];
@@ -2221,6 +2254,9 @@ class LocalDatabaseManager {
       id: data.id || `CMP-${Date.now().toString(36).toUpperCase()}`,
       name,
       themeColor,
+      isActive: data.isActive ?? true,
+      mergedIntoComplexId: data.mergedIntoComplexId ?? null,
+      isOfficial: data.isOfficial ?? true,
       createdAt: new Date().toISOString()
     };
     db.exposureComplexes!.push(created);
@@ -2264,13 +2300,17 @@ class LocalDatabaseManager {
     const complexId = data.complexId;
     if (!complexId) throw new Error('شناسه مجتمع الزامی است.');
     if (!name) throw new Error('نام واحد الزامی است.');
-    if (db.exposureUnits!.some(u => u.complexId === complexId && u.name === name)) {
+    if (db.exposureUnits!.some(u => u.isActive !== false && u.complexId === complexId && u.name === name)) {
       throw new Error(`واحد «${name}» در این مجتمع قبلاً ثبت شده است.`);
     }
     const created: ExposureUnitItem = {
       id: data.id || `UNT-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
       complexId,
       name,
+      isActive: data.isActive ?? true,
+      mergedIntoUnitId: data.mergedIntoUnitId ?? null,
+      isOfficial: data.isOfficial ?? true,
+      source: data.source ?? 'رسمی',
       createdAt: new Date().toISOString()
     };
     db.exposureUnits!.push(created);

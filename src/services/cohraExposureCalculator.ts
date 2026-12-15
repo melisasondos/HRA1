@@ -806,10 +806,10 @@ export function calculateRealCohraFactorAssessment(params: {
 
   const isLighting = effectiveCatalogKey === 'phy_lighting';
   const catalogUnitStr =
+    rawUnit ||
     (effectiveCatalogKey
       ? COHRA_EXPOSURE_CATALOG.find((c) => c.catalogKey === effectiveCatalogKey)?.unit
       : undefined) ||
-    rawUnit ||
     null;
 
   // Lighting OEL like "200_300" means minimum standard 200..300 (treat lower bound 200 or upper 300: wait - 200..300 lux range in Iran OEL -> use minVal=200 or maxVal=300; let's use minVal for lighting OEL range, maxVal for measured if range? Wait: for lighting exposure "200-500" vs "200", higherIsBetter=true uses minVal=200! And for OEL "200_300" vs "327", minVal=200 gives >=1, maxVal=300 ALSO gives >=1!).

@@ -485,12 +485,27 @@ export async function importOrgSummaryFromFile(options?: {
   const riskFactorResultsCountBefore = Number(beforeCountRows[0]?.cnt ?? 0);
 
   const [complexRows, unitRows, jobRows] = await Promise.all([
-    executeSql<{ id: string; name: string }>(`SELECT id, name FROM exposure_complexes ORDER BY id;`),
+    executeSql<{ id: string; name: string }>(
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE ORDER BY id;`
+    ),
     executeSql<{ id: string; complex_id: string; name: string }>(
-      `SELECT id, complex_id, name FROM exposure_units ORDER BY id;`
+      `
+      SELECT u.id, u.complex_id, u.name
+      FROM exposure_units u
+      INNER JOIN exposure_complexes c ON c.id = u.complex_id
+      WHERE u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY u.id;
+      `
     ),
     executeSql<{ id: string; complex_id: string; unit_id: string; title: string }>(
-      `SELECT id, complex_id, unit_id, title FROM exposure_jobs ORDER BY id;`
+      `
+      SELECT j.id, j.complex_id, j.unit_id, j.title
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY j.id;
+      `
     ),
   ]);
 

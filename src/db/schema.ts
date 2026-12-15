@@ -119,6 +119,9 @@ export const exposureComplexes = pgTable('exposure_complexes', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   themeColor: text('theme_color').notNull().default('teal'),
+  isActive: boolean('is_active').notNull().default(true),
+  mergedIntoComplexId: text('merged_into_complex_id'),
+  isOfficial: boolean('is_official').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -130,9 +133,16 @@ export const exposureUnits = pgTable(
       .notNull()
       .references(() => exposureComplexes.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    mergedIntoUnitId: text('merged_into_unit_id'),
+    isOfficial: boolean('is_official').notNull().default(true),
+    source: text('source').notNull().default('رسمی'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('idx_exposure_units_complex_id').on(table.complexId)]
+  (table) => [
+    index('idx_exposure_units_complex_id').on(table.complexId),
+    index('idx_exposure_units_active').on(table.isActive),
+  ]
 );
 
 export const exposureJobs = pgTable(
@@ -157,12 +167,19 @@ export const exposureJobs = pgTable(
     exposureDurationHours: text('exposure_duration_hours').default(''),
     existingControls: text('existing_controls').default(''),
     exposureNotes: text('exposure_notes').default(''),
+    isActive: boolean('is_active').notNull().default(true),
+    mergedIntoJobId: text('merged_into_job_id'),
+    isOfficial: boolean('is_official').notNull().default(true),
+    source: text('source').notNull().default('رسمی'),
+    profileHeadcount: integer('profile_headcount'),
+    headcountSource: text('headcount_source'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('idx_exposure_jobs_complex_id').on(table.complexId),
     index('idx_exposure_jobs_unit_id').on(table.unitId),
+    index('idx_exposure_jobs_active').on(table.isActive),
   ]
 );
 
@@ -179,6 +196,7 @@ export const exposureJobActivities = pgTable(
     durationMinutes: integer('duration_minutes').notNull().default(60),
     description: text('description').default(''),
     sourceTag: text('source_tag').default(''),
+    sourceUnitName: text('source_unit_name'),
     importFlags: jsonb('import_flags').$type<string[]>().notNull().default([]),
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -205,6 +223,7 @@ export const exposureActivityExposures = pgTable(
     agentName: text('agent_name').notNull(),
     normalizedAgentName: text('normalized_agent_name').notNull(),
     unitOfMeasure: text('unit_of_measure'),
+    unitSource: text('unit_source'), // 'inferred' | 'expert' | 'manual' | null
     sourceOrDetails: text('source_or_details'),
     consequence: text('consequence'),
     exposureDurationText: text('exposure_duration_text'),
@@ -223,6 +242,7 @@ export const exposureActivityExposures = pgTable(
   (table) => [
     index('idx_exposure_act_exp_job_id').on(table.jobId),
     index('idx_exposure_act_exp_activity_id').on(table.activityId),
+    index('idx_exposure_act_exp_unit_source').on(table.unitSource),
     uniqueIndex('uq_exposure_act_exp_upsert').on(
       table.jobId,
       table.activityId,
@@ -448,14 +468,18 @@ export const auditLog = pgTable(
     entity: text('entity').notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action').notNull(),
+    fieldName: text('field_name'),
     actorRole: text('actor_role').notNull(),
     beforeJson: jsonb('before_json').$type<Record<string, unknown> | null>(),
     afterJson: jsonb('after_json').$type<Record<string, unknown> | null>(),
+    reason: text('reason'),
     origin: text('origin').notNull().default('human'), // 'human' | 'llm' | 'system'
+    batchId: text('batch_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('idx_audit_log_entity').on(table.entity, table.entityId),
+    index('idx_audit_log_batch_id').on(table.batchId),
     index('idx_audit_log_created_at').on(table.createdAt),
   ]
 );
@@ -762,5 +786,131 @@ export const oelOfficial = pgTable(
   (table) => [
     uniqueIndex('uq_oel_official_substance_name').on(table.substanceName),
     index('idx_oel_official_cas_number').on(table.casNumber),
+  ]
+);
+
+// =========================================================================
+// ORGANIZATIONAL DEDUPLICATION ALIASES & REVIEW QUEUES
+// =========================================================================
+
+export const complexAlias = pgTable(
+  'complex_alias',
+  {
+    id: serial('id').primaryKey(),
+    complexId: text('complex_id')
+      .notNull()
+      .references(() => exposureComplexes.id, { onDelete: 'cascade' }),
+    aliasName: text('alias_name').notNull(),
+    source: text('source').notNull().default('شناسنامه'),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_complex_alias_pair').on(table.complexId, table.aliasName),
+    index('idx_complex_alias_batch_id').on(table.batchId),
+  ]
+);
+
+export const unitAlias = pgTable(
+  'unit_alias',
+  {
+    id: serial('id').primaryKey(),
+    unitId: text('unit_id')
+      .notNull()
+      .references(() => exposureUnits.id, { onDelete: 'cascade' }),
+    aliasName: text('alias_name').notNull(),
+    sourceComplexId: text('source_complex_id'),
+    source: text('source').notNull().default('شناسنامه'),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_unit_alias_pair').on(table.unitId, table.aliasName),
+    index('idx_unit_alias_batch_id').on(table.batchId),
+  ]
+);
+
+export const jobAlias = pgTable(
+  'job_alias',
+  {
+    id: serial('id').primaryKey(),
+    jobId: text('job_id')
+      .notNull()
+      .references(() => exposureJobs.id, { onDelete: 'cascade' }),
+    aliasTitle: text('alias_title').notNull(),
+    sourceUnitId: text('source_unit_id'),
+    source: text('source').notNull().default('شناسنامه'),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_job_alias_pair').on(table.jobId, table.aliasTitle),
+    index('idx_job_alias_batch_id').on(table.batchId),
+  ]
+);
+
+export const unitMappingReviewQueue = pgTable(
+  'unit_mapping_review_queue',
+  {
+    id: serial('id').primaryKey(),
+    sourceComplexId: text('source_complex_id'),
+    sourceComplexName: text('source_complex_name'),
+    sourceUnitId: text('source_unit_id')
+      .notNull()
+      .references(() => exposureUnits.id, { onDelete: 'cascade' }),
+    sourceUnitName: text('source_unit_name').notNull(),
+    targetComplexId: text('target_complex_id'),
+    targetComplexName: text('target_complex_name'),
+    suggestedUnitId: text('suggested_unit_id'),
+    suggestedUnitName: text('suggested_unit_name'),
+    jobsCount: integer('jobs_count').notNull().default(0),
+    rfrCount: integer('rfr_count').notNull().default(0),
+    reviewTag: text('review_tag').notNull().default('نیاز به بررسی'),
+    reason: text('reason').notNull().default(''),
+    status: text('status').notNull().default('pending'),
+    resolvedUnitId: text('resolved_unit_id'),
+    resolvedBy: text('resolved_by'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_unit_mapping_queue_status').on(table.status),
+    index('idx_unit_mapping_queue_source_unit').on(table.sourceUnitId),
+    index('idx_unit_mapping_queue_batch').on(table.batchId),
+  ]
+);
+
+export const jobMatchingReviewQueue = pgTable(
+  'job_matching_review_queue',
+  {
+    id: serial('id').primaryKey(),
+    complexId: text('complex_id'),
+    complexName: text('complex_name'),
+    unitId: text('unit_id'),
+    unitName: text('unit_name'),
+    profileJobId: text('profile_job_id')
+      .notNull()
+      .references(() => exposureJobs.id, { onDelete: 'cascade' }),
+    profileJobTitle: text('profile_job_title').notNull(),
+    profileHeadcount: integer('profile_headcount'),
+    candidateOfficialJobId: text('candidate_official_job_id'),
+    candidateOfficialJobTitle: text('candidate_official_job_title'),
+    candidateOfficialHeadcount: integer('candidate_official_headcount'),
+    matchScore: numeric('match_score', { precision: 6, scale: 3 }),
+    matchReason: text('match_reason').notNull().default(''),
+    status: text('status').notNull().default('pending'),
+    resolvedJobId: text('resolved_job_id'),
+    resolvedBy: text('resolved_by'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_job_matching_queue_status').on(table.status),
+    index('idx_job_matching_queue_profile_job').on(table.profileJobId),
+    index('idx_job_matching_queue_batch').on(table.batchId),
   ]
 );
