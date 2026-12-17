@@ -780,6 +780,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       );
       ALTER TABLE risk_assessments ADD COLUMN IF NOT EXISTS training_courses JSONB NOT NULL DEFAULT '[]'::jsonb;
       ALTER TABLE risk_assessments ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE risk_assessments ADD COLUMN IF NOT EXISTS merged_from_job_id TEXT;
       CREATE UNIQUE INDEX IF NOT EXISTS uq_risk_assessments_job_version
         ON risk_assessments(job_id, version);
       CREATE INDEX IF NOT EXISTS idx_risk_assessments_job_id
@@ -2364,7 +2365,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
           shift_hours,
           created_at
         FROM risk_assessments
-        ORDER BY job_id, version DESC, id DESC
+        ORDER BY job_id, (merged_from_job_id IS NULL) DESC, version DESC, id DESC
       )
       SELECT
         j.id AS job_id,
@@ -2395,7 +2396,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
     await executeSql(`
       CREATE OR REPLACE VIEW vw_fact_risk AS
       WITH latest_assessments AS (
-        SELECT DISTINCT ON (ra.job_id)
+        SELECT DISTINCT ON (ra.job_id, COALESCE(ra.merged_from_job_id, ''))
           ra.id,
           ra.job_id,
           ra.version,
@@ -2411,7 +2412,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
           ra.is_demo,
           ra.created_at
         FROM risk_assessments ra
-        ORDER BY ra.job_id, ra.version DESC, ra.id DESC
+        ORDER BY ra.job_id, COALESCE(ra.merged_from_job_id, ''), ra.version DESC, ra.id DESC
       )
       SELECT
         rfr.id AS factor_result_id,
@@ -2595,7 +2596,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
     await executeSql(`
       CREATE OR REPLACE VIEW vw_fact_training_courses AS
       WITH latest_assessments AS (
-        SELECT DISTINCT ON (ra.job_id)
+        SELECT DISTINCT ON (ra.job_id, COALESCE(ra.merged_from_job_id, ''))
           ra.id,
           ra.job_id,
           ra.version,
@@ -2604,7 +2605,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
           ra.worker_count,
           ra.training_courses
         FROM risk_assessments ra
-        ORDER BY ra.job_id, ra.version DESC, ra.id DESC
+        ORDER BY ra.job_id, COALESCE(ra.merged_from_job_id, ''), ra.version DESC, ra.id DESC
       )
       SELECT
         la.id AS assessment_id,

@@ -1299,14 +1299,14 @@ var require_node = __commonJS({
           }
           break;
         case "FILE":
-          var fs11 = __require("fs");
-          stream2 = new fs11.SyncWriteStream(fd2, { autoClose: false });
+          var fs12 = __require("fs");
+          stream2 = new fs12.SyncWriteStream(fd2, { autoClose: false });
           stream2._type = "fs";
           break;
         case "PIPE":
         case "TCP":
-          var net2 = __require("net");
-          stream2 = new net2.Socket({
+          var net3 = __require("net");
+          stream2 = new net3.Socket({
             fd: fd2,
             readable: false,
             writable: true
@@ -5263,7 +5263,7 @@ var require_read = __commonJS({
     var iconv = require_lib();
     var onFinished = require_on_finished();
     var unpipe = require_unpipe();
-    var zlib3 = __require("zlib");
+    var zlib4 = __require("zlib");
     module2.exports = read;
     function read(req, res, next, parse, debug, options) {
       var length;
@@ -5359,12 +5359,12 @@ var require_read = __commonJS({
       }
       switch (encoding) {
         case "deflate":
-          stream = zlib3.createInflate();
+          stream = zlib4.createInflate();
           debug("inflate body");
           req.pipe(stream);
           break;
         case "gzip":
-          stream = zlib3.createGunzip();
+          stream = zlib4.createGunzip();
           debug("gunzip body");
           req.pipe(stream);
           break;
@@ -14102,11 +14102,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path10) {
-      if (!path10 || typeof path10 !== "string") {
+    function lookup(path11) {
+      if (!path11 || typeof path11 !== "string") {
         return false;
       }
-      var extension3 = extname("x." + path10).toLowerCase().substr(1);
+      var extension3 = extname("x." + path11).toLowerCase().substr(1);
       if (!extension3) {
         return false;
       }
@@ -17890,7 +17890,7 @@ var require_path_to_regexp = __commonJS({
   "node_modules/path-to-regexp/index.js"(exports, module2) {
     module2.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
-    function pathToRegexp(path10, keys, options) {
+    function pathToRegexp(path11, keys, options) {
       options = options || {};
       keys = keys || [];
       var strict = options.strict;
@@ -17904,8 +17904,8 @@ var require_path_to_regexp = __commonJS({
       var pos = 0;
       var backtrack = "";
       var m7;
-      if (path10 instanceof RegExp) {
-        while (m7 = MATCHING_GROUP_REGEXP.exec(path10.source)) {
+      if (path11 instanceof RegExp) {
+        while (m7 = MATCHING_GROUP_REGEXP.exec(path11.source)) {
           if (m7[0][0] === "\\") continue;
           keys.push({
             name: m7[1] || name2++,
@@ -17913,18 +17913,18 @@ var require_path_to_regexp = __commonJS({
             offset: m7.index
           });
         }
-        return path10;
+        return path11;
       }
-      if (Array.isArray(path10)) {
-        path10 = path10.map(function(value) {
+      if (Array.isArray(path11)) {
+        path11 = path11.map(function(value) {
           return pathToRegexp(value, keys, options).source;
         });
-        return new RegExp(path10.join("|"), flags2);
+        return new RegExp(path11.join("|"), flags2);
       }
-      if (typeof path10 !== "string") {
+      if (typeof path11 !== "string") {
         throw new TypeError("path must be a string, array of strings, or regular expression");
       }
-      path10 = path10.replace(
+      path11 = path11.replace(
         /\\.|(\/)?(\.)?:(\w+)(\(.*?\))?(\*)?(\?)?|[.*]|\/\(/g,
         function(match, slash, format, key, capture, star, optional, offset) {
           if (match[0] === "\\") {
@@ -17941,7 +17941,7 @@ var require_path_to_regexp = __commonJS({
           if (slash || format) {
             backtrack = "";
           } else {
-            backtrack += path10.slice(pos, offset);
+            backtrack += path11.slice(pos, offset);
           }
           pos = offset + match.length;
           if (match === "*") {
@@ -17971,7 +17971,7 @@ var require_path_to_regexp = __commonJS({
           return result;
         }
       );
-      while (m7 = MATCHING_GROUP_REGEXP.exec(path10)) {
+      while (m7 = MATCHING_GROUP_REGEXP.exec(path11)) {
         if (m7[0][0] === "\\") continue;
         if (keysOffset + i2 === keys.length || keys[keysOffset + i2].offset > m7.index) {
           keys.splice(keysOffset + i2, 0, {
@@ -17983,13 +17983,13 @@ var require_path_to_regexp = __commonJS({
         }
         i2++;
       }
-      path10 += strict ? "" : path10[path10.length - 1] === "/" ? "?" : "/?";
+      path11 += strict ? "" : path11[path11.length - 1] === "/" ? "?" : "/?";
       if (end) {
-        path10 += "$";
-      } else if (path10[path10.length - 1] !== "/") {
-        path10 += lookahead ? "(?=/|$)" : "(?:/|$)";
+        path11 += "$";
+      } else if (path11[path11.length - 1] !== "/") {
+        path11 += lookahead ? "(?=/|$)" : "(?:/|$)";
       }
-      return new RegExp("^" + path10, flags2);
+      return new RegExp("^" + path11, flags2);
     }
   }
 });
@@ -18002,19 +18002,19 @@ var require_layer = __commonJS({
     var debug = require_src()("express:router:layer");
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     module2.exports = Layer;
-    function Layer(path10, options, fn2) {
+    function Layer(path11, options, fn2) {
       if (!(this instanceof Layer)) {
-        return new Layer(path10, options, fn2);
+        return new Layer(path11, options, fn2);
       }
-      debug("new %o", path10);
+      debug("new %o", path11);
       var opts = options || {};
       this.handle = fn2;
       this.name = fn2.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.regexp = pathRegexp(path10, this.keys = [], opts);
-      this.regexp.fast_star = path10 === "*";
-      this.regexp.fast_slash = path10 === "/" && opts.end === false;
+      this.regexp = pathRegexp(path11, this.keys = [], opts);
+      this.regexp.fast_star = path11 === "*";
+      this.regexp.fast_slash = path11 === "/" && opts.end === false;
     }
     Layer.prototype.handle_error = function handle_error(error, req, res, next) {
       var fn2 = this.handle;
@@ -18038,20 +18038,20 @@ var require_layer = __commonJS({
         next(err2);
       }
     };
-    Layer.prototype.match = function match(path10) {
+    Layer.prototype.match = function match(path11) {
       var match2;
-      if (path10 != null) {
+      if (path11 != null) {
         if (this.regexp.fast_slash) {
           this.params = {};
           this.path = "";
           return true;
         }
         if (this.regexp.fast_star) {
-          this.params = { "0": decode_param(path10) };
-          this.path = path10;
+          this.params = { "0": decode_param(path11) };
+          this.path = path11;
           return true;
         }
-        match2 = this.regexp.exec(path10);
+        match2 = this.regexp.exec(path11);
       }
       if (!match2) {
         this.params = void 0;
@@ -18144,10 +18144,10 @@ var require_route = __commonJS({
     var slice = Array.prototype.slice;
     var toString = Object.prototype.toString;
     module2.exports = Route;
-    function Route(path10) {
-      this.path = path10;
+    function Route(path11) {
+      this.path = path11;
       this.stack = [];
-      debug("new %o", path10);
+      debug("new %o", path11);
       this.methods = {};
     }
     Route.prototype._handles_method = function _handles_method(method) {
@@ -18359,8 +18359,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err2);
         }
-        var path10 = getPathname(req);
-        if (path10 == null) {
+        var path11 = getPathname(req);
+        if (path11 == null) {
           return done(layerError);
         }
         var layer;
@@ -18368,7 +18368,7 @@ var require_router = __commonJS({
         var route;
         while (match !== true && idx < stack.length) {
           layer = stack[idx++];
-          match = matchLayer(layer, path10);
+          match = matchLayer(layer, path11);
           route = layer.route;
           if (typeof match !== "boolean") {
             layerError = layerError || match;
@@ -18406,18 +18406,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handle_request(req, res, next);
           } else {
-            trim_prefix(layer, layerError, layerPath, path10);
+            trim_prefix(layer, layerError, layerPath, path11);
           }
           sync = 0;
         });
       }
-      function trim_prefix(layer, layerError, layerPath, path10) {
+      function trim_prefix(layer, layerError, layerPath, path11) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path10.slice(0, layerPath.length)) {
+          if (layerPath !== path11.slice(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          var c4 = path10[layerPath.length];
+          var c4 = path11[layerPath.length];
           if (c4 && c4 !== "/" && c4 !== ".") return next(layerError);
           debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
@@ -18495,7 +18495,7 @@ var require_router = __commonJS({
     };
     proto.use = function use(fn2) {
       var offset = 0;
-      var path10 = "/";
+      var path11 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -18503,7 +18503,7 @@ var require_router = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path10 = fn2;
+          path11 = fn2;
         }
       }
       var callbacks = flatten(slice.call(arguments, offset));
@@ -18515,8 +18515,8 @@ var require_router = __commonJS({
         if (typeof fn2 !== "function") {
           throw new TypeError("Router.use() requires a middleware function but got a " + gettype(fn2));
         }
-        debug("use %o %s", path10, fn2.name || "<anonymous>");
-        var layer = new Layer(path10, {
+        debug("use %o %s", path11, fn2.name || "<anonymous>");
+        var layer = new Layer(path11, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -18526,9 +18526,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    proto.route = function route(path10) {
-      var route2 = new Route(path10);
-      var layer = new Layer(path10, {
+    proto.route = function route(path11) {
+      var route2 = new Route(path11);
+      var layer = new Layer(path11, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -18538,8 +18538,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      proto[method] = function(path10) {
-        var route = this.route(path10);
+      proto[method] = function(path11) {
+        var route = this.route(path11);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -18575,9 +18575,9 @@ var require_router = __commonJS({
       }
       return toString.call(obj).replace(objectRegExp, "$1");
     }
-    function matchLayer(layer, path10) {
+    function matchLayer(layer, path11) {
       try {
-        return layer.match(path10);
+        return layer.match(path11);
       } catch (err2) {
         return err2;
       }
@@ -18695,13 +18695,13 @@ var require_view = __commonJS({
   "node_modules/express/lib/view.js"(exports, module2) {
     "use strict";
     var debug = require_src()("express:view");
-    var path10 = __require("path");
-    var fs11 = __require("fs");
-    var dirname = path10.dirname;
-    var basename = path10.basename;
-    var extname = path10.extname;
-    var join2 = path10.join;
-    var resolve2 = path10.resolve;
+    var path11 = __require("path");
+    var fs12 = __require("fs");
+    var dirname = path11.dirname;
+    var basename = path11.basename;
+    var extname = path11.extname;
+    var join2 = path11.join;
+    var resolve2 = path11.resolve;
     module2.exports = View2;
     function View2(name2, options) {
       var opts = options || {};
@@ -18730,17 +18730,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View2.prototype.lookup = function lookup(name2) {
-      var path11;
+      var path12;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name2);
-      for (var i2 = 0; i2 < roots.length && !path11; i2++) {
+      for (var i2 = 0; i2 < roots.length && !path12; i2++) {
         var root = roots[i2];
         var loc = resolve2(root, name2);
         var dir = dirname(loc);
         var file = basename(loc);
-        path11 = this.resolve(dir, file);
+        path12 = this.resolve(dir, file);
       }
-      return path11;
+      return path12;
     };
     View2.prototype.render = function render(options, callback) {
       debug('render "%s"', this.path);
@@ -18748,21 +18748,21 @@ var require_view = __commonJS({
     };
     View2.prototype.resolve = function resolve3(dir, file) {
       var ext = this.ext;
-      var path11 = join2(dir, file);
-      var stat = tryStat(path11);
+      var path12 = join2(dir, file);
+      var stat = tryStat(path12);
       if (stat && stat.isFile()) {
-        return path11;
+        return path12;
       }
-      path11 = join2(dir, basename(file, ext), "index" + ext);
-      stat = tryStat(path11);
+      path12 = join2(dir, basename(file, ext), "index" + ext);
+      stat = tryStat(path12);
       if (stat && stat.isFile()) {
-        return path11;
+        return path12;
       }
     };
-    function tryStat(path11) {
-      debug('stat "%s"', path11);
+    function tryStat(path12) {
+      debug('stat "%s"', path12);
       try {
-        return fs11.statSync(path11);
+        return fs12.statSync(path12);
       } catch (e) {
         return void 0;
       }
@@ -19116,8 +19116,8 @@ var require_types = __commonJS({
 // node_modules/mime/mime.js
 var require_mime = __commonJS({
   "node_modules/mime/mime.js"(exports, module2) {
-    var path10 = __require("path");
-    var fs11 = __require("fs");
+    var path11 = __require("path");
+    var fs12 = __require("fs");
     function Mime() {
       this.types = /* @__PURE__ */ Object.create(null);
       this.extensions = /* @__PURE__ */ Object.create(null);
@@ -19138,7 +19138,7 @@ var require_mime = __commonJS({
     };
     Mime.prototype.load = function(file) {
       this._loading = file;
-      var map = {}, content = fs11.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
+      var map = {}, content = fs12.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
       lines.forEach(function(line2) {
         var fields = line2.replace(/\s*#.*|^\s*|\s*$/g, "").split(/\s+/);
         map[fields.shift()] = fields;
@@ -19146,8 +19146,8 @@ var require_mime = __commonJS({
       this.define(map);
       this._loading = null;
     };
-    Mime.prototype.lookup = function(path11, fallback) {
-      var ext = path11.replace(/^.*[\.\/\\]/, "").toLowerCase();
+    Mime.prototype.lookup = function(path12, fallback) {
+      var ext = path12.replace(/^.*[\.\/\\]/, "").toLowerCase();
       return this.types[ext] || fallback || this.default_type;
     };
     Mime.prototype.extension = function(mimeType) {
@@ -19376,33 +19376,33 @@ var require_send = __commonJS({
     var escapeHtml = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
-    var fs11 = __require("fs");
+    var fs12 = __require("fs");
     var mime = require_mime();
     var ms = require_ms2();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path10 = __require("path");
+    var path11 = __require("path");
     var statuses = require_statuses();
     var Stream = __require("stream");
     var util = __require("util");
-    var extname = path10.extname;
-    var join2 = path10.join;
-    var normalize = path10.normalize;
-    var resolve2 = path10.resolve;
-    var sep = path10.sep;
+    var extname = path11.extname;
+    var join2 = path11.join;
+    var normalize = path11.normalize;
+    var resolve2 = path11.resolve;
+    var sep = path11.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module2.exports = send;
     module2.exports.mime = mime;
-    function send(req, path11, options) {
-      return new SendStream(req, path11, options);
+    function send(req, path12, options) {
+      return new SendStream(req, path12, options);
     }
-    function SendStream(req, path11, options) {
+    function SendStream(req, path12, options) {
       Stream.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path11;
+      this.path = path12;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -19448,8 +19448,8 @@ var require_send = __commonJS({
       this._index = index3;
       return this;
     }, "send.index: pass index as option");
-    SendStream.prototype.root = function root(path11) {
-      this._root = resolve2(String(path11));
+    SendStream.prototype.root = function root(path12) {
+      this._root = resolve2(String(path12));
       debug("root %s", this._root);
       return this;
     };
@@ -19562,10 +19562,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path11) {
+    SendStream.prototype.redirect = function redirect(path12) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path11);
+        this.emit("directory", res, path12);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -19585,42 +19585,42 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path11 = decode(this.path);
-      if (path11 === -1) {
+      var path12 = decode(this.path);
+      if (path12 === -1) {
         this.error(400);
         return res;
       }
-      if (~path11.indexOf("\0")) {
+      if (~path12.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path11) {
-          path11 = normalize("." + sep + path11);
+        if (path12) {
+          path12 = normalize("." + sep + path12);
         }
-        if (UP_PATH_REGEXP.test(path11)) {
-          debug('malicious path "%s"', path11);
+        if (UP_PATH_REGEXP.test(path12)) {
+          debug('malicious path "%s"', path12);
           this.error(403);
           return res;
         }
-        parts = path11.split(sep);
-        path11 = normalize(join2(root, path11));
+        parts = path12.split(sep);
+        path12 = normalize(join2(root, path12));
       } else {
-        if (UP_PATH_REGEXP.test(path11)) {
-          debug('malicious path "%s"', path11);
+        if (UP_PATH_REGEXP.test(path12)) {
+          debug('malicious path "%s"', path12);
           this.error(403);
           return res;
         }
-        parts = normalize(path11).split(sep);
-        path11 = resolve2(path11);
+        parts = normalize(path12).split(sep);
+        path12 = resolve2(path12);
       }
       if (containsDotFile(parts)) {
         var access = this._dotfiles;
         if (access === void 0) {
           access = parts[parts.length - 1][0] === "." ? this._hidden ? "allow" : "ignore" : "allow";
         }
-        debug('%s dotfile "%s"', access, path11);
+        debug('%s dotfile "%s"', access, path12);
         switch (access) {
           case "allow":
             break;
@@ -19634,13 +19634,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path11);
+        this.sendIndex(path12);
         return res;
       }
-      this.sendFile(path11);
+      this.sendFile(path12);
       return res;
     };
-    SendStream.prototype.send = function send2(path11, stat) {
+    SendStream.prototype.send = function send2(path12, stat) {
       var len = stat.size;
       var options = this.options;
       var opts = {};
@@ -19652,9 +19652,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path11);
-      this.setHeader(path11, stat);
-      this.type(path11);
+      debug('pipe "%s"', path12);
+      this.setHeader(path12, stat);
+      this.type(path12);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -19703,28 +19703,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path11, opts);
+      this.stream(path12, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path11) {
+    SendStream.prototype.sendFile = function sendFile(path12) {
       var i2 = 0;
       var self = this;
-      debug('stat "%s"', path11);
-      fs11.stat(path11, function onstat(err2, stat) {
-        if (err2 && err2.code === "ENOENT" && !extname(path11) && path11[path11.length - 1] !== sep) {
+      debug('stat "%s"', path12);
+      fs12.stat(path12, function onstat(err2, stat) {
+        if (err2 && err2.code === "ENOENT" && !extname(path12) && path12[path12.length - 1] !== sep) {
           return next(err2);
         }
         if (err2) return self.onStatError(err2);
-        if (stat.isDirectory()) return self.redirect(path11);
-        self.emit("file", path11, stat);
-        self.send(path11, stat);
+        if (stat.isDirectory()) return self.redirect(path12);
+        self.emit("file", path12, stat);
+        self.send(path12, stat);
       });
       function next(err2) {
         if (self._extensions.length <= i2) {
           return err2 ? self.onStatError(err2) : self.error(404);
         }
-        var p6 = path11 + "." + self._extensions[i2++];
+        var p6 = path12 + "." + self._extensions[i2++];
         debug('stat "%s"', p6);
-        fs11.stat(p6, function(err3, stat) {
+        fs12.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19732,7 +19732,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path11) {
+    SendStream.prototype.sendIndex = function sendIndex(path12) {
       var i2 = -1;
       var self = this;
       function next(err2) {
@@ -19740,9 +19740,9 @@ var require_send = __commonJS({
           if (err2) return self.onStatError(err2);
           return self.error(404);
         }
-        var p6 = join2(path11, self._index[i2]);
+        var p6 = join2(path12, self._index[i2]);
         debug('stat "%s"', p6);
-        fs11.stat(p6, function(err3, stat) {
+        fs12.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19751,10 +19751,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path11, options) {
+    SendStream.prototype.stream = function stream(path12, options) {
       var self = this;
       var res = this.res;
-      var stream2 = fs11.createReadStream(path11, options);
+      var stream2 = fs12.createReadStream(path12, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -19769,10 +19769,10 @@ var require_send = __commonJS({
         self.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path11) {
+    SendStream.prototype.type = function type(path12) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var type2 = mime.lookup(path11);
+      var type2 = mime.lookup(path12);
       if (!type2) {
         debug("no content-type");
         return;
@@ -19781,9 +19781,9 @@ var require_send = __commonJS({
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2 + (charset ? "; charset=" + charset : ""));
     };
-    SendStream.prototype.setHeader = function setHeader(path11, stat) {
+    SendStream.prototype.setHeader = function setHeader(path12, stat) {
       var res = this.res;
-      this.emit("headers", res, path11, stat);
+      this.emit("headers", res, path12, stat);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -19842,9 +19842,9 @@ var require_send = __commonJS({
       }
       return err2 instanceof Error ? createError(status, err2, { expose: false }) : createError(status, err2);
     }
-    function decode(path11) {
+    function decode(path12) {
       try {
-        return decodeURIComponent(path11);
+        return decodeURIComponent(path12);
       } catch (err2) {
         return -1;
       }
@@ -20769,10 +20769,10 @@ var require_utils2 = __commonJS({
     var querystring = __require("querystring");
     exports.etag = createETagGenerator({ weak: false });
     exports.wetag = createETagGenerator({ weak: true });
-    exports.isAbsolute = function(path10) {
-      if ("/" === path10[0]) return true;
-      if (":" === path10[1] && ("\\" === path10[2] || "/" === path10[2])) return true;
-      if ("\\\\" === path10.substring(0, 2)) return true;
+    exports.isAbsolute = function(path11) {
+      if ("/" === path11[0]) return true;
+      if (":" === path11[1] && ("\\" === path11[2] || "/" === path11[2])) return true;
+      if ("\\\\" === path11.substring(0, 2)) return true;
     };
     exports.flatten = deprecate.function(
       flatten,
@@ -20984,7 +20984,7 @@ var require_application = __commonJS({
     };
     app.use = function use(fn2) {
       var offset = 0;
-      var path10 = "/";
+      var path11 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -20992,7 +20992,7 @@ var require_application = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path10 = fn2;
+          path11 = fn2;
         }
       }
       var fns = flatten(slice.call(arguments, offset));
@@ -21003,12 +21003,12 @@ var require_application = __commonJS({
       var router = this._router;
       fns.forEach(function(fn3) {
         if (!fn3 || !fn3.handle || !fn3.set) {
-          return router.use(path10, fn3);
+          return router.use(path11, fn3);
         }
-        debug(".use app under %s", path10);
-        fn3.mountpath = path10;
+        debug(".use app under %s", path11);
+        fn3.mountpath = path11;
         fn3.parent = this;
-        router.use(path10, function mounted_app(req, res, next) {
+        router.use(path11, function mounted_app(req, res, next) {
           var orig = req.app;
           fn3.handle(req, res, function(err2) {
             setPrototypeOf(req, orig.request);
@@ -21020,9 +21020,9 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app.route = function route(path10) {
+    app.route = function route(path11) {
       this.lazyrouter();
-      return this._router.route(path10);
+      return this._router.route(path11);
     };
     app.engine = function engine(ext, fn2) {
       if (typeof fn2 !== "function") {
@@ -21073,7 +21073,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app.path = function path10() {
+    app.path = function path11() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app.enabled = function enabled(setting) {
@@ -21089,19 +21089,19 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app[method] = function(path10) {
+      app[method] = function(path11) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path10);
+          return this.set(path11);
         }
         this.lazyrouter();
-        var route = this._router.route(path10);
+        var route = this._router.route(path11);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app.all = function all(path10) {
+    app.all = function all(path11) {
       this.lazyrouter();
-      var route = this._router.route(path10);
+      var route = this._router.route(path11);
       var args2 = slice.call(arguments, 1);
       for (var i2 = 0; i2 < methods.length; i2++) {
         route[methods[i2]].apply(route, args2);
@@ -21860,7 +21860,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path10() {
+    defineGetter(req, "path", function path11() {
       return parse(this).pathname;
     });
     defineGetter(req, "hostname", function hostname() {
@@ -22182,7 +22182,7 @@ var require_response = __commonJS({
     var http2 = __require("http");
     var isAbsolute = require_utils2().isAbsolute;
     var onFinished = require_on_finished();
-    var path10 = __require("path");
+    var path11 = __require("path");
     var statuses = require_statuses();
     var merge = require_utils_merge();
     var sign = require_cookie_signature().sign;
@@ -22191,9 +22191,9 @@ var require_response = __commonJS({
     var setCharset = require_utils2().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path10.extname;
+    var extname = path11.extname;
     var mime = send.mime;
-    var resolve2 = path10.resolve;
+    var resolve2 = path11.resolve;
     var vary = require_vary();
     var res = Object.create(http2.ServerResponse.prototype);
     module2.exports = res;
@@ -22370,26 +22370,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body2);
     };
-    res.sendFile = function sendFile(path11, options, callback) {
+    res.sendFile = function sendFile(path12, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path11) {
+      if (!path12) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path11 !== "string") {
+      if (typeof path12 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !isAbsolute(path11)) {
+      if (!opts.root && !isAbsolute(path12)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path11);
+      var pathname = encodeURI(path12);
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
@@ -22399,7 +22399,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.sendfile = function(path11, options, callback) {
+    res.sendfile = function(path12, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
@@ -22409,7 +22409,7 @@ var require_response = __commonJS({
         done = options;
         opts = {};
       }
-      var file = send(req, path11, opts);
+      var file = send(req, path12, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
         if (err2 && err2.code === "EISDIR") return next();
@@ -22422,7 +22422,7 @@ var require_response = __commonJS({
       res.sendfile,
       "res.sendfile: Use res.sendFile instead"
     );
-    res.download = function download(path11, filename, options, callback) {
+    res.download = function download(path12, filename, options, callback) {
       var done = callback;
       var name2 = filename;
       var opts = options || null;
@@ -22439,7 +22439,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name2 || path11)
+        "Content-Disposition": contentDisposition(name2 || path12)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -22452,7 +22452,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve2(path11) : path11;
+      var fullPath = !opts.root ? resolve2(path12) : path12;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -22753,11 +22753,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path10 = parseUrl(req).pathname;
-        if (path10 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path10 = "";
+        var path11 = parseUrl(req).pathname;
+        if (path11 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path11 = "";
         }
-        var stream = send(req, path10, opts);
+        var stream = send(req, path11, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -22896,9 +22896,9 @@ var require_express2 = __commonJS({
 // node_modules/dotenv/lib/main.js
 var require_main = __commonJS({
   "node_modules/dotenv/lib/main.js"(exports, module2) {
-    var fs11 = __require("fs");
-    var path10 = __require("path");
-    var os3 = __require("os");
+    var fs12 = __require("fs");
+    var path11 = __require("path");
+    var os4 = __require("os");
     var crypto7 = __require("crypto");
     var TIPS = [
       "\u25C8 encrypted .env [www.dotenvx.com]",
@@ -23028,7 +23028,7 @@ var require_main = __commonJS({
       if (options && options.path && options.path.length > 0) {
         if (Array.isArray(options.path)) {
           for (const filepath of options.path) {
-            if (fs11.existsSync(filepath)) {
+            if (fs12.existsSync(filepath)) {
               possibleVaultPath = filepath.endsWith(".vault") ? filepath : `${filepath}.vault`;
             }
           }
@@ -23036,15 +23036,15 @@ var require_main = __commonJS({
           possibleVaultPath = options.path.endsWith(".vault") ? options.path : `${options.path}.vault`;
         }
       } else {
-        possibleVaultPath = path10.resolve(process.cwd(), ".env.vault");
+        possibleVaultPath = path11.resolve(process.cwd(), ".env.vault");
       }
-      if (fs11.existsSync(possibleVaultPath)) {
+      if (fs12.existsSync(possibleVaultPath)) {
         return possibleVaultPath;
       }
       return null;
     }
     function _resolveHome(envPath) {
-      return envPath[0] === "~" ? path10.join(os3.homedir(), envPath.slice(1)) : envPath;
+      return envPath[0] === "~" ? path11.join(os4.homedir(), envPath.slice(1)) : envPath;
     }
     function _configVault(options) {
       const debug = parseBoolean(process.env.DOTENV_CONFIG_DEBUG || options && options.debug);
@@ -23061,7 +23061,7 @@ var require_main = __commonJS({
       return { parsed };
     }
     function configDotenv(options) {
-      const dotenvPath = path10.resolve(process.cwd(), ".env");
+      const dotenvPath = path11.resolve(process.cwd(), ".env");
       let encoding = "utf8";
       let processEnv = process.env;
       if (options && options.processEnv != null) {
@@ -23089,13 +23089,13 @@ var require_main = __commonJS({
       }
       let lastError;
       const parsedAll = {};
-      for (const path11 of optionPaths) {
+      for (const path12 of optionPaths) {
         try {
-          const parsed = DotenvModule.parse(fs11.readFileSync(path11, { encoding }));
+          const parsed = DotenvModule.parse(fs12.readFileSync(path12, { encoding }));
           DotenvModule.populate(parsedAll, parsed, options);
         } catch (e) {
           if (debug) {
-            _debug(`failed to load ${path11} ${e.message}`);
+            _debug(`failed to load ${path12} ${e.message}`);
           }
           lastError = e;
         }
@@ -23108,7 +23108,7 @@ var require_main = __commonJS({
         const shortPaths = [];
         for (const filePath of optionPaths) {
           try {
-            const relative = path10.relative(process.cwd(), filePath);
+            const relative = path11.relative(process.cwd(), filePath);
             shortPaths.push(relative);
           } catch (e) {
             if (debug) {
@@ -24821,15 +24821,15 @@ var require_pg_connection_string = __commonJS({
       if (config.sslnegotiation === "direct" && config.ssl === void 0) {
         config.ssl = true;
       }
-      const fs11 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
+      const fs12 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
       if (config.sslcert) {
-        config.ssl.cert = fs11.readFileSync(config.sslcert).toString();
+        config.ssl.cert = fs12.readFileSync(config.sslcert).toString();
       }
       if (config.sslkey) {
-        config.ssl.key = fs11.readFileSync(config.sslkey).toString();
+        config.ssl.key = fs12.readFileSync(config.sslkey).toString();
       }
       if (config.sslrootcert) {
-        config.ssl.ca = fs11.readFileSync(config.sslrootcert).toString();
+        config.ssl.ca = fs12.readFileSync(config.sslrootcert).toString();
       }
       if (options.useLibpqCompat && config.uselibpqcompat) {
         throw new Error("Both useLibpqCompat and uselibpqcompat are set. Please use only one of them.");
@@ -26303,8 +26303,8 @@ var require_stream = __commonJS({
     };
     function getNodejsStreamFuncs() {
       function getStream2(ssl) {
-        const net2 = __require("net");
-        return new net2.Socket();
+        const net3 = __require("net");
+        return new net3.Socket();
       }
       function getSecureStream2(options) {
         const tls = __require("tls");
@@ -26447,8 +26447,8 @@ var require_connection = __commonJS({
         if (self.sslNegotiation === "direct") {
           options.ALPNProtocols = ["postgresql"];
         }
-        const net2 = __require("net");
-        if (net2.isIP && net2.isIP(host) === 0) {
+        const net3 = __require("net");
+        if (net3.isIP && net3.isIP(host) === 0) {
           options.servername = host;
         }
         try {
@@ -26657,7 +26657,7 @@ var require_split2 = __commonJS({
 var require_helper = __commonJS({
   "node_modules/pgpass/lib/helper.js"(exports, module2) {
     "use strict";
-    var path10 = __require("path");
+    var path11 = __require("path");
     var Stream = __require("stream").Stream;
     var split = require_split2();
     var util = __require("util");
@@ -26696,7 +26696,7 @@ var require_helper = __commonJS({
     };
     module2.exports.getFileName = function(rawEnv) {
       var env = rawEnv || process.env;
-      var file = env.PGPASSFILE || (isWin ? path10.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path10.join(env.HOME || "./", ".pgpass"));
+      var file = env.PGPASSFILE || (isWin ? path11.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path11.join(env.HOME || "./", ".pgpass"));
       return file;
     };
     module2.exports.usePgPass = function(stats, fname) {
@@ -26828,16 +26828,16 @@ var require_helper = __commonJS({
 var require_lib3 = __commonJS({
   "node_modules/pgpass/lib/index.js"(exports, module2) {
     "use strict";
-    var path10 = __require("path");
-    var fs11 = __require("fs");
+    var path11 = __require("path");
+    var fs12 = __require("fs");
     var helper = require_helper();
     module2.exports = function(connInfo, cb) {
       var file = helper.getFileName();
-      fs11.stat(file, function(err2, stat) {
+      fs12.stat(file, function(err2, stat) {
         if (err2 || !helper.usePgPass(stat, file)) {
           return cb(void 0);
         }
-        var st3 = fs11.createReadStream(file);
+        var st3 = fs12.createReadStream(file);
         helper.getPassword(connInfo, st3, cb);
       });
     };
@@ -30061,7 +30061,7 @@ var init_selection_proxy = __esm({
 function mapResultRow(columns, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns.reduce(
-    (result2, { path: path10, field }, columnIndex) => {
+    (result2, { path: path11, field }, columnIndex) => {
       let decoder;
       if (is(field, Column)) {
         decoder = field;
@@ -30073,8 +30073,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         decoder = field.sql.decoder;
       }
       let node = result2;
-      for (const [pathChunkIndex, pathChunk] of path10.entries()) {
-        if (pathChunkIndex < path10.length - 1) {
+      for (const [pathChunkIndex, pathChunk] of path11.entries()) {
+        if (pathChunkIndex < path11.length - 1) {
           if (!(pathChunk in node)) {
             node[pathChunk] = {};
           }
@@ -30082,8 +30082,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         } else {
           const rawValue = row[columnIndex];
           const value = node[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path10.length === 2) {
-            const objectName = path10[0];
+          if (joinsNotNullableMap && is(field, Column) && path11.length === 2) {
+            const objectName = path11[0];
             if (!(objectName in nullifyMap)) {
               nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
             } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
@@ -46442,6 +46442,7 @@ __export(schema_exports, {
   biApiTokens: () => biApiTokens,
   bookChapters: () => bookChapters,
   bookChunks: () => bookChunks,
+  complexAlias: () => complexAlias,
   controlRule: () => controlRule,
   correctiveActionStatusEnum: () => correctiveActionStatusEnum,
   correctiveActions: () => correctiveActions,
@@ -46452,6 +46453,8 @@ __export(schema_exports, {
   exposureJobs: () => exposureJobs,
   exposureUnits: () => exposureUnits,
   hazardCategoryEnum: () => hazardCategoryEnum,
+  jobAlias: () => jobAlias,
+  jobMatchingReviewQueue: () => jobMatchingReviewQueue,
   nioshReferenceTables: () => nioshReferenceTables,
   oelOfficial: () => oelOfficial,
   oelReference: () => oelReference,
@@ -46465,10 +46468,12 @@ __export(schema_exports, {
   riskFactorResults: () => riskFactorResults,
   riskLevels: () => riskLevels,
   roles: () => roles,
+  unitAlias: () => unitAlias,
+  unitMappingReviewQueue: () => unitMappingReviewQueue,
   users: () => users,
   workers: () => workers
 });
-var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial;
+var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue;
 var init_schema2 = __esm({
   "src/db/schema.ts"() {
     init_pg_core();
@@ -46554,6 +46559,9 @@ var init_schema2 = __esm({
       id: text("id").primaryKey(),
       name: text("name").notNull(),
       themeColor: text("theme_color").notNull().default("teal"),
+      isActive: boolean("is_active").notNull().default(true),
+      mergedIntoComplexId: text("merged_into_complex_id"),
+      isOfficial: boolean("is_official").notNull().default(true),
       createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
     });
     exposureUnits = pgTable(
@@ -46562,9 +46570,16 @@ var init_schema2 = __esm({
         id: text("id").primaryKey(),
         complexId: text("complex_id").notNull().references(() => exposureComplexes.id, { onDelete: "cascade" }),
         name: text("name").notNull(),
+        isActive: boolean("is_active").notNull().default(true),
+        mergedIntoUnitId: text("merged_into_unit_id"),
+        isOfficial: boolean("is_official").notNull().default(true),
+        source: text("source").notNull().default("\u0631\u0633\u0645\u06CC"),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
       },
-      (table) => [index("idx_exposure_units_complex_id").on(table.complexId)]
+      (table) => [
+        index("idx_exposure_units_complex_id").on(table.complexId),
+        index("idx_exposure_units_active").on(table.isActive)
+      ]
     );
     exposureJobs = pgTable(
       "exposure_jobs",
@@ -46584,12 +46599,19 @@ var init_schema2 = __esm({
         exposureDurationHours: text("exposure_duration_hours").default(""),
         existingControls: text("existing_controls").default(""),
         exposureNotes: text("exposure_notes").default(""),
+        isActive: boolean("is_active").notNull().default(true),
+        mergedIntoJobId: text("merged_into_job_id"),
+        isOfficial: boolean("is_official").notNull().default(true),
+        source: text("source").notNull().default("\u0631\u0633\u0645\u06CC"),
+        profileHeadcount: integer("profile_headcount"),
+        headcountSource: text("headcount_source"),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
       },
       (table) => [
         index("idx_exposure_jobs_complex_id").on(table.complexId),
-        index("idx_exposure_jobs_unit_id").on(table.unitId)
+        index("idx_exposure_jobs_unit_id").on(table.unitId),
+        index("idx_exposure_jobs_active").on(table.isActive)
       ]
     );
     exposureJobActivities = pgTable(
@@ -46603,6 +46625,7 @@ var init_schema2 = __esm({
         durationMinutes: integer("duration_minutes").notNull().default(60),
         description: text("description").default(""),
         sourceTag: text("source_tag").default(""),
+        sourceUnitName: text("source_unit_name"),
         importFlags: jsonb("import_flags").$type().notNull().default([]),
         metadata: jsonb("metadata").$type().notNull().default({}),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -46848,9 +46871,11 @@ var init_schema2 = __esm({
         entity: text("entity").notNull(),
         entityId: text("entity_id").notNull(),
         action: text("action").notNull(),
+        fieldName: text("field_name"),
         actorRole: text("actor_role").notNull(),
         beforeJson: jsonb("before_json").$type(),
         afterJson: jsonb("after_json").$type(),
+        reason: text("reason"),
         origin: text("origin").notNull().default("human"),
         // 'human' | 'llm' | 'system'
         batchId: text("batch_id"),
@@ -47120,6 +47145,113 @@ var init_schema2 = __esm({
       (table) => [
         uniqueIndex("uq_oel_official_substance_name").on(table.substanceName),
         index("idx_oel_official_cas_number").on(table.casNumber)
+      ]
+    );
+    complexAlias = pgTable(
+      "complex_alias",
+      {
+        id: serial("id").primaryKey(),
+        complexId: text("complex_id").notNull().references(() => exposureComplexes.id, { onDelete: "cascade" }),
+        aliasName: text("alias_name").notNull(),
+        source: text("source").notNull().default("\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647"),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_complex_alias_pair").on(table.complexId, table.aliasName),
+        index("idx_complex_alias_batch_id").on(table.batchId)
+      ]
+    );
+    unitAlias = pgTable(
+      "unit_alias",
+      {
+        id: serial("id").primaryKey(),
+        unitId: text("unit_id").notNull().references(() => exposureUnits.id, { onDelete: "cascade" }),
+        aliasName: text("alias_name").notNull(),
+        sourceComplexId: text("source_complex_id"),
+        source: text("source").notNull().default("\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647"),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_unit_alias_pair").on(table.unitId, table.aliasName),
+        index("idx_unit_alias_batch_id").on(table.batchId)
+      ]
+    );
+    jobAlias = pgTable(
+      "job_alias",
+      {
+        id: serial("id").primaryKey(),
+        jobId: text("job_id").notNull().references(() => exposureJobs.id, { onDelete: "cascade" }),
+        aliasTitle: text("alias_title").notNull(),
+        sourceUnitId: text("source_unit_id"),
+        source: text("source").notNull().default("\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647"),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_job_alias_pair").on(table.jobId, table.aliasTitle),
+        index("idx_job_alias_batch_id").on(table.batchId)
+      ]
+    );
+    unitMappingReviewQueue = pgTable(
+      "unit_mapping_review_queue",
+      {
+        id: serial("id").primaryKey(),
+        sourceComplexId: text("source_complex_id"),
+        sourceComplexName: text("source_complex_name"),
+        sourceUnitId: text("source_unit_id").notNull().references(() => exposureUnits.id, { onDelete: "cascade" }),
+        sourceUnitName: text("source_unit_name").notNull(),
+        targetComplexId: text("target_complex_id"),
+        targetComplexName: text("target_complex_name"),
+        suggestedUnitId: text("suggested_unit_id"),
+        suggestedUnitName: text("suggested_unit_name"),
+        jobsCount: integer("jobs_count").notNull().default(0),
+        rfrCount: integer("rfr_count").notNull().default(0),
+        reviewTag: text("review_tag").notNull().default("\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0628\u0631\u0631\u0633\u06CC"),
+        reason: text("reason").notNull().default(""),
+        status: text("status").notNull().default("pending"),
+        resolvedUnitId: text("resolved_unit_id"),
+        resolvedBy: text("resolved_by"),
+        resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        index("idx_unit_mapping_queue_status").on(table.status),
+        index("idx_unit_mapping_queue_source_unit").on(table.sourceUnitId),
+        index("idx_unit_mapping_queue_batch").on(table.batchId)
+      ]
+    );
+    jobMatchingReviewQueue = pgTable(
+      "job_matching_review_queue",
+      {
+        id: serial("id").primaryKey(),
+        complexId: text("complex_id"),
+        complexName: text("complex_name"),
+        unitId: text("unit_id"),
+        unitName: text("unit_name"),
+        profileJobId: text("profile_job_id").notNull().references(() => exposureJobs.id, { onDelete: "cascade" }),
+        profileJobTitle: text("profile_job_title").notNull(),
+        profileHeadcount: integer("profile_headcount"),
+        candidateOfficialJobId: text("candidate_official_job_id"),
+        candidateOfficialJobTitle: text("candidate_official_job_title"),
+        candidateOfficialHeadcount: integer("candidate_official_headcount"),
+        matchScore: numeric("match_score", { precision: 6, scale: 3 }),
+        matchReason: text("match_reason").notNull().default(""),
+        status: text("status").notNull().default("pending"),
+        resolvedJobId: text("resolved_job_id"),
+        resolvedBy: text("resolved_by"),
+        resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        index("idx_job_matching_queue_status").on(table.status),
+        index("idx_job_matching_queue_profile_job").on(table.profileJobId),
+        index("idx_job_matching_queue_batch").on(table.batchId)
       ]
     );
   }
@@ -50907,17 +51039,33 @@ async function ensureRelationalCohraSchema() {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         theme_color TEXT NOT NULL DEFAULT 'teal',
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        merged_into_complex_id TEXT,
+        is_official BOOLEAN NOT NULL DEFAULT TRUE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_complexes ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_complexes ADD COLUMN IF NOT EXISTS merged_into_complex_id TEXT;
+      ALTER TABLE exposure_complexes ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT TRUE;
+      CREATE INDEX IF NOT EXISTS idx_exposure_complexes_active ON exposure_complexes(is_active);
     `);
     await executeSql(`
       CREATE TABLE IF NOT EXISTS exposure_units (
         id TEXT PRIMARY KEY,
         complex_id TEXT NOT NULL REFERENCES exposure_complexes(id) ON DELETE CASCADE,
         name TEXT NOT NULL,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        merged_into_unit_id TEXT,
+        is_official BOOLEAN NOT NULL DEFAULT TRUE,
+        source TEXT NOT NULL DEFAULT '\u0631\u0633\u0645\u06CC',
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS merged_into_unit_id TEXT;
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_units ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT '\u0631\u0633\u0645\u06CC';
       CREATE INDEX IF NOT EXISTS idx_exposure_units_complex_id ON exposure_units(complex_id);
+      CREATE INDEX IF NOT EXISTS idx_exposure_units_active ON exposure_units(is_active);
     `);
     await executeSql(`
       CREATE TABLE IF NOT EXISTS exposure_jobs (
@@ -50936,6 +51084,12 @@ async function ensureRelationalCohraSchema() {
         exposure_duration_hours TEXT DEFAULT '',
         existing_controls TEXT DEFAULT '',
         exposure_notes TEXT DEFAULT '',
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        merged_into_job_id TEXT,
+        is_official BOOLEAN NOT NULL DEFAULT TRUE,
+        source TEXT NOT NULL DEFAULT '\u0631\u0633\u0645\u06CC',
+        profile_headcount INT,
+        headcount_source TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
@@ -50943,8 +51097,15 @@ async function ensureRelationalCohraSchema() {
       ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS contractor_workers INT;
       ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS subcontractor_workers INT;
       ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS daily_work_hours NUMERIC(6, 2);
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS merged_into_job_id TEXT;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS is_official BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT '\u0631\u0633\u0645\u06CC';
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS profile_headcount INT;
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS headcount_source TEXT;
       CREATE INDEX IF NOT EXISTS idx_exposure_jobs_complex_id ON exposure_jobs(complex_id);
       CREATE INDEX IF NOT EXISTS idx_exposure_jobs_unit_id ON exposure_jobs(unit_id);
+      CREATE INDEX IF NOT EXISTS idx_exposure_jobs_active ON exposure_jobs(is_active);
     `);
     await executeSql(`
       CREATE TABLE IF NOT EXISTS exposure_job_activities (
@@ -50956,11 +51117,13 @@ async function ensureRelationalCohraSchema() {
         duration_minutes INT NOT NULL DEFAULT 60,
         description TEXT DEFAULT '',
         source_tag TEXT DEFAULT '',
+        source_unit_name TEXT,
         import_flags JSONB NOT NULL DEFAULT '[]'::jsonb,
         metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE exposure_job_activities ADD COLUMN IF NOT EXISTS source_unit_name TEXT;
       CREATE INDEX IF NOT EXISTS idx_exposure_job_activities_job_id ON exposure_job_activities(job_id);
       CREATE INDEX IF NOT EXISTS idx_exposure_job_activities_source_tag ON exposure_job_activities(source_tag);
     `);
@@ -51057,6 +51220,7 @@ async function ensureRelationalCohraSchema() {
       );
       ALTER TABLE risk_assessments ADD COLUMN IF NOT EXISTS training_courses JSONB NOT NULL DEFAULT '[]'::jsonb;
       ALTER TABLE risk_assessments ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE risk_assessments ADD COLUMN IF NOT EXISTS merged_from_job_id TEXT;
       CREATE UNIQUE INDEX IF NOT EXISTS uq_risk_assessments_job_version
         ON risk_assessments(job_id, version);
       CREATE INDEX IF NOT EXISTS idx_risk_assessments_job_id
@@ -51295,13 +51459,17 @@ async function ensureRelationalCohraSchema() {
         entity TEXT NOT NULL,
         entity_id TEXT NOT NULL,
         action TEXT NOT NULL,
+        field_name TEXT,
         actor_role TEXT NOT NULL,
         before_json JSONB,
         after_json JSONB,
+        reason TEXT,
         origin TEXT NOT NULL DEFAULT 'human',
         batch_id TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS field_name TEXT;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS reason TEXT;
       ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS batch_id TEXT;
       CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity, entity_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_batch_id ON audit_log(batch_id);
@@ -51517,6 +51685,94 @@ async function ensureRelationalCohraSchema() {
       );
       CREATE INDEX IF NOT EXISTS idx_oel_official_cas_number
         ON oel_official(cas_number);
+    `);
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS complex_alias (
+        id SERIAL PRIMARY KEY,
+        complex_id TEXT NOT NULL REFERENCES exposure_complexes(id) ON DELETE CASCADE,
+        alias_name TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647',
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_complex_alias_pair UNIQUE (complex_id, alias_name)
+      );
+      CREATE INDEX IF NOT EXISTS idx_complex_alias_batch_id ON complex_alias(batch_id);
+
+      CREATE TABLE IF NOT EXISTS unit_alias (
+        id SERIAL PRIMARY KEY,
+        unit_id TEXT NOT NULL REFERENCES exposure_units(id) ON DELETE CASCADE,
+        alias_name TEXT NOT NULL,
+        source_complex_id TEXT,
+        source TEXT NOT NULL DEFAULT '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647',
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_unit_alias_pair UNIQUE (unit_id, alias_name)
+      );
+      CREATE INDEX IF NOT EXISTS idx_unit_alias_batch_id ON unit_alias(batch_id);
+
+      CREATE TABLE IF NOT EXISTS job_alias (
+        id SERIAL PRIMARY KEY,
+        job_id TEXT NOT NULL REFERENCES exposure_jobs(id) ON DELETE CASCADE,
+        alias_title TEXT NOT NULL,
+        source_unit_id TEXT,
+        source TEXT NOT NULL DEFAULT '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647',
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_job_alias_pair UNIQUE (job_id, alias_title)
+      );
+      CREATE INDEX IF NOT EXISTS idx_job_alias_batch_id ON job_alias(batch_id);
+
+      CREATE TABLE IF NOT EXISTS unit_mapping_review_queue (
+        id SERIAL PRIMARY KEY,
+        source_complex_id TEXT,
+        source_complex_name TEXT,
+        source_unit_id TEXT NOT NULL REFERENCES exposure_units(id) ON DELETE CASCADE,
+        source_unit_name TEXT NOT NULL,
+        target_complex_id TEXT,
+        target_complex_name TEXT,
+        suggested_unit_id TEXT,
+        suggested_unit_name TEXT,
+        jobs_count INT NOT NULL DEFAULT 0,
+        rfr_count INT NOT NULL DEFAULT 0,
+        review_tag TEXT NOT NULL DEFAULT '\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0628\u0631\u0631\u0633\u06CC',
+        reason TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        resolved_unit_id TEXT,
+        resolved_by TEXT,
+        resolved_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_unit_mapping_queue_status ON unit_mapping_review_queue(status);
+      CREATE INDEX IF NOT EXISTS idx_unit_mapping_queue_source_unit ON unit_mapping_review_queue(source_unit_id);
+      CREATE INDEX IF NOT EXISTS idx_unit_mapping_queue_batch ON unit_mapping_review_queue(batch_id);
+
+      CREATE TABLE IF NOT EXISTS job_matching_review_queue (
+        id SERIAL PRIMARY KEY,
+        complex_id TEXT,
+        complex_name TEXT,
+        unit_id TEXT,
+        unit_name TEXT,
+        profile_job_id TEXT NOT NULL REFERENCES exposure_jobs(id) ON DELETE CASCADE,
+        profile_job_title TEXT NOT NULL,
+        profile_headcount INT,
+        candidate_official_job_id TEXT,
+        candidate_official_job_title TEXT,
+        candidate_official_headcount INT,
+        match_score NUMERIC(6, 3),
+        match_reason TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'pending',
+        resolved_job_id TEXT,
+        resolved_by TEXT,
+        resolved_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_job_matching_queue_status ON job_matching_review_queue(status);
+      CREATE INDEX IF NOT EXISTS idx_job_matching_queue_profile_job ON job_matching_review_queue(profile_job_id);
+      CREATE INDEX IF NOT EXISTS idx_job_matching_queue_batch ON job_matching_review_queue(batch_id);
     `);
     if (!isExternalPostgresConfigured()) {
       let seqCacheBroken = false;
@@ -52440,7 +52696,7 @@ async function ensureRelationalCohraSchema() {
           shift_hours,
           created_at
         FROM risk_assessments
-        ORDER BY job_id, version DESC, id DESC
+        ORDER BY job_id, (merged_from_job_id IS NULL) DESC, version DESC, id DESC
       )
       SELECT
         j.id AS job_id,
@@ -52462,12 +52718,15 @@ async function ensureRelationalCohraSchema() {
       FROM exposure_jobs j
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
-      LEFT JOIN latest_ra lra ON lra.job_id = j.id;
+      LEFT JOIN latest_ra lra ON lra.job_id = j.id
+      WHERE c.is_active = TRUE
+        AND u.is_active = TRUE
+        AND j.is_active = TRUE;
     `);
     await executeSql(`
       CREATE OR REPLACE VIEW vw_fact_risk AS
       WITH latest_assessments AS (
-        SELECT DISTINCT ON (ra.job_id)
+        SELECT DISTINCT ON (ra.job_id, COALESCE(ra.merged_from_job_id, ''))
           ra.id,
           ra.job_id,
           ra.version,
@@ -52483,7 +52742,7 @@ async function ensureRelationalCohraSchema() {
           ra.is_demo,
           ra.created_at
         FROM risk_assessments ra
-        ORDER BY ra.job_id, ra.version DESC, ra.id DESC
+        ORDER BY ra.job_id, COALESCE(ra.merged_from_job_id, ''), ra.version DESC, ra.id DESC
       )
       SELECT
         rfr.id AS factor_result_id,
@@ -52560,7 +52819,10 @@ async function ensureRelationalCohraSchema() {
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
       LEFT JOIN risk_levels rl_init ON rl_init.rank = rfr.initial_level_rank
-      LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank;
+      LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank
+      WHERE c.is_active = TRUE
+        AND u.is_active = TRUE
+        AND j.is_active = TRUE;
     `);
     await executeSql(`
       CREATE OR REPLACE VIEW vw_fact_actions AS
@@ -52631,7 +52893,21 @@ async function ensureRelationalCohraSchema() {
       LEFT JOIN exposure_jobs j ON j.id = ca.job_id
       LEFT JOIN exposure_units u ON u.id = j.unit_id
       LEFT JOIN exposure_complexes c ON c.id = j.complex_id
-      LEFT JOIN risk_factor_results rfr ON rfr.id = ca.factor_result_id;
+      LEFT JOIN risk_factor_results rfr ON rfr.id = ca.factor_result_id
+      WHERE (ca.job_id IS NULL OR (c.id IS NOT NULL AND c.is_active = TRUE AND u.is_active = TRUE AND j.is_active = TRUE))
+        AND (
+          ca.scope_type <> 'unit' OR ca.scope_id IS NULL OR NOT EXISTS (
+            SELECT 1 FROM exposure_units eu
+            LEFT JOIN exposure_complexes ec ON ec.id = eu.complex_id
+            WHERE eu.id = ca.scope_id AND (eu.is_active = FALSE OR ec.is_active = FALSE)
+          )
+        )
+        AND (
+          ca.scope_type <> 'complex' OR ca.scope_id IS NULL OR NOT EXISTS (
+            SELECT 1 FROM exposure_complexes ec
+            WHERE ec.id = ca.scope_id AND ec.is_active = FALSE
+          )
+        );
     `);
     await executeSql(`
       CREATE OR REPLACE VIEW vw_factor_action_links AS
@@ -52647,7 +52923,7 @@ async function ensureRelationalCohraSchema() {
     await executeSql(`
       CREATE OR REPLACE VIEW vw_fact_training_courses AS
       WITH latest_assessments AS (
-        SELECT DISTINCT ON (ra.job_id)
+        SELECT DISTINCT ON (ra.job_id, COALESCE(ra.merged_from_job_id, ''))
           ra.id,
           ra.job_id,
           ra.version,
@@ -52656,7 +52932,7 @@ async function ensureRelationalCohraSchema() {
           ra.worker_count,
           ra.training_courses
         FROM risk_assessments ra
-        ORDER BY ra.job_id, ra.version DESC, ra.id DESC
+        ORDER BY ra.job_id, COALESCE(ra.merged_from_job_id, ''), ra.version DESC, ra.id DESC
       )
       SELECT
         la.id AS assessment_id,
@@ -52676,7 +52952,10 @@ async function ensureRelationalCohraSchema() {
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
       CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(la.training_courses, '[]'::jsonb)) AS tc(course_name)
-      WHERE BTRIM(tc.course_name) <> '';
+      WHERE BTRIM(tc.course_name) <> ''
+        AND c.is_active = TRUE
+        AND u.is_active = TRUE
+        AND j.is_active = TRUE;
     `);
     await executeSql(`
       CREATE OR REPLACE VIEW vw_dim_date AS
@@ -52711,39 +52990,87 @@ function resetRelationalSchemaReadyForTest() {
 }
 async function upsertExposureHierarchyToPostgres(payload) {
   await ensureRelationalCohraSchema();
+  const [existingComplexRows, existingUnitRows, existingJobRows] = await Promise.all([
+    executeSql(`SELECT id, is_active, merged_into_complex_id, is_official FROM exposure_complexes;`),
+    executeSql(`SELECT id, is_active, merged_into_unit_id, is_official, source FROM exposure_units;`),
+    executeSql(`SELECT id, is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source FROM exposure_jobs;`)
+  ]);
+  const existingComplexMap = new Map(existingComplexRows.map((r2) => [r2.id, r2]));
+  const existingUnitMap = new Map(existingUnitRows.map((r2) => [r2.id, r2]));
+  const existingJobMap = new Map(existingJobRows.map((r2) => [r2.id, r2]));
   for (const c4 of payload.complexes) {
+    const prev = existingComplexMap.get(c4.id);
+    const isActive = c4.isActive !== void 0 ? c4.isActive : prev?.is_active ?? true;
+    const mergedIntoComplexId = c4.mergedIntoComplexId !== void 0 ? c4.mergedIntoComplexId : prev?.merged_into_complex_id ?? null;
+    const isOfficial = c4.isOfficial !== void 0 ? c4.isOfficial : prev?.is_official ?? true;
     await executeSql(
       `
-      INSERT INTO exposure_complexes (id, name, theme_color, created_at)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO exposure_complexes (id, name, theme_color, is_active, merged_into_complex_id, is_official, created_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       ON CONFLICT (id) DO UPDATE SET
         name = EXCLUDED.name,
-        theme_color = EXCLUDED.theme_color;
+        theme_color = EXCLUDED.theme_color,
+        is_active = EXCLUDED.is_active,
+        merged_into_complex_id = EXCLUDED.merged_into_complex_id,
+        is_official = EXCLUDED.is_official;
       `,
-      [c4.id, c4.name, c4.themeColor || "teal", c4.createdAt || (/* @__PURE__ */ new Date()).toISOString()]
+      [
+        c4.id,
+        c4.name,
+        c4.themeColor || "teal",
+        isActive,
+        mergedIntoComplexId,
+        isOfficial,
+        c4.createdAt || (/* @__PURE__ */ new Date()).toISOString()
+      ]
     );
   }
   for (const u3 of payload.units) {
+    const prev = existingUnitMap.get(u3.id);
+    const isActive = u3.isActive !== void 0 ? u3.isActive : prev?.is_active ?? true;
+    const mergedIntoUnitId = u3.mergedIntoUnitId !== void 0 ? u3.mergedIntoUnitId : prev?.merged_into_unit_id ?? null;
+    const isOfficial = u3.isOfficial !== void 0 ? u3.isOfficial : prev?.is_official ?? true;
+    const source = u3.source !== void 0 ? u3.source : prev?.source ?? "\u0631\u0633\u0645\u06CC";
     await executeSql(
       `
-      INSERT INTO exposure_units (id, complex_id, name, created_at)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO exposure_units (id, complex_id, name, is_active, merged_into_unit_id, is_official, source, created_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       ON CONFLICT (id) DO UPDATE SET
         complex_id = EXCLUDED.complex_id,
-        name = EXCLUDED.name;
+        name = EXCLUDED.name,
+        is_active = EXCLUDED.is_active,
+        merged_into_unit_id = EXCLUDED.merged_into_unit_id,
+        is_official = EXCLUDED.is_official,
+        source = EXCLUDED.source;
       `,
-      [u3.id, u3.complexId, u3.name, u3.createdAt || (/* @__PURE__ */ new Date()).toISOString()]
+      [
+        u3.id,
+        u3.complexId,
+        u3.name,
+        isActive,
+        mergedIntoUnitId,
+        isOfficial,
+        source,
+        u3.createdAt || (/* @__PURE__ */ new Date()).toISOString()
+      ]
     );
   }
-  const jobChunkSize = 200;
+  const jobChunkSize = 150;
   for (let i2 = 0; i2 < payload.jobs.length; i2 += jobChunkSize) {
     const chunk = payload.jobs.slice(i2, i2 + jobChunkSize);
     const placeholders = [];
     const params = [];
     let p6 = 1;
     for (const j3 of chunk) {
+      const prev = existingJobMap.get(j3.id);
+      const isActive = j3.isActive !== void 0 ? j3.isActive : prev?.is_active ?? true;
+      const mergedIntoJobId = j3.mergedIntoJobId !== void 0 ? j3.mergedIntoJobId : prev?.merged_into_job_id ?? null;
+      const isOfficial = j3.isOfficial !== void 0 ? j3.isOfficial : prev?.is_official ?? true;
+      const source = j3.source !== void 0 ? j3.source : prev?.source ?? "\u0631\u0633\u0645\u06CC";
+      const profileHeadcount = j3.profileHeadcount !== void 0 ? j3.profileHeadcount : prev?.profile_headcount ?? null;
+      const headcountSource = j3.headcountSource !== void 0 ? j3.headcountSource : prev?.headcount_source ?? null;
       placeholders.push(
-        `($${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++})`
+        `($${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++}, $${p6++})`
       );
       params.push(
         j3.id,
@@ -52761,6 +53088,12 @@ async function upsertExposureHierarchyToPostgres(payload) {
         j3.exposureDurationHours || "",
         j3.existingControls || "",
         j3.exposureNotes || "",
+        isActive,
+        mergedIntoJobId,
+        isOfficial,
+        source,
+        profileHeadcount,
+        headcountSource,
         j3.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
         j3.updatedAt || j3.createdAt || (/* @__PURE__ */ new Date()).toISOString()
       );
@@ -52771,6 +53104,7 @@ async function upsertExposureHierarchyToPostgres(payload) {
         id, complex_id, unit_id, title, role_type, work_type, worker_count,
         official_workers, contractor_workers, subcontractor_workers, daily_work_hours,
         seg_group, exposure_duration_hours, existing_controls, exposure_notes,
+        is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source,
         created_at, updated_at
       ) VALUES ${placeholders.join(", ")}
       ON CONFLICT (id) DO UPDATE SET
@@ -52788,6 +53122,12 @@ async function upsertExposureHierarchyToPostgres(payload) {
         exposure_duration_hours = EXCLUDED.exposure_duration_hours,
         existing_controls = EXCLUDED.existing_controls,
         exposure_notes = EXCLUDED.exposure_notes,
+        is_active = EXCLUDED.is_active,
+        merged_into_job_id = EXCLUDED.merged_into_job_id,
+        is_official = EXCLUDED.is_official,
+        source = EXCLUDED.source,
+        profile_headcount = COALESCE(EXCLUDED.profile_headcount, exposure_jobs.profile_headcount),
+        headcount_source = COALESCE(EXCLUDED.headcount_source, exposure_jobs.headcount_source),
         updated_at = EXCLUDED.updated_at;
       `,
       params
@@ -52912,9 +53252,9 @@ async function syncJobActivitiesWithRunner(run2, job) {
       `
       INSERT INTO exposure_job_activities (
         id, job_id, title, task_type, frequency, duration_minutes,
-        description, source_tag, import_flags, metadata, created_at, updated_at
+        description, source_tag, source_unit_name, import_flags, metadata, created_at, updated_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13)
       ON CONFLICT (id) DO UPDATE SET
         title = EXCLUDED.title,
         task_type = EXCLUDED.task_type,
@@ -52922,6 +53262,7 @@ async function syncJobActivitiesWithRunner(run2, job) {
         duration_minutes = EXCLUDED.duration_minutes,
         description = EXCLUDED.description,
         source_tag = EXCLUDED.source_tag,
+        source_unit_name = COALESCE(EXCLUDED.source_unit_name, exposure_job_activities.source_unit_name),
         import_flags = EXCLUDED.import_flags,
         metadata = EXCLUDED.metadata,
         updated_at = EXCLUDED.updated_at;
@@ -52935,6 +53276,7 @@ async function syncJobActivitiesWithRunner(run2, job) {
         Math.max(1, Number(act.durationMinutes) || 60),
         act.description || "",
         act.sourceTag || "",
+        act.sourceUnitName ?? null,
         JSON.stringify(Array.isArray(act.importFlags) ? act.importFlags : []),
         JSON.stringify(act.metadata || {}),
         act.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
@@ -57197,7 +57539,7 @@ var require_limiter = __commonJS({
 var require_permessage_deflate = __commonJS({
   "node_modules/ws/lib/permessage-deflate.js"(exports, module2) {
     "use strict";
-    var zlib3 = __require("zlib");
+    var zlib4 = __require("zlib");
     var bufferUtil = require_buffer_util();
     var Limiter = require_limiter();
     var { kStatusCode } = require_constants();
@@ -57464,8 +57806,8 @@ var require_permessage_deflate = __commonJS({
         const endpoint = this._isServer ? "client" : "server";
         if (!this._inflate) {
           const key = `${endpoint}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib3.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._inflate = zlib3.createInflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib4.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._inflate = zlib4.createInflateRaw({
             ...this._options.zlibInflateOptions,
             windowBits
           });
@@ -57515,8 +57857,8 @@ var require_permessage_deflate = __commonJS({
         const endpoint = this._isServer ? "server" : "client";
         if (!this._deflate) {
           const key = `${endpoint}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib3.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._deflate = zlib3.createDeflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib4.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._deflate = zlib4.createDeflateRaw({
             ...this._options.zlibDeflateOptions,
             windowBits
           });
@@ -57526,7 +57868,7 @@ var require_permessage_deflate = __commonJS({
         }
         this._deflate[kCallback] = callback;
         this._deflate.write(data);
-        this._deflate.flush(zlib3.Z_SYNC_FLUSH, () => {
+        this._deflate.flush(zlib4.Z_SYNC_FLUSH, () => {
           if (!this._deflate) {
             return;
           }
@@ -59282,7 +59624,7 @@ var require_websocket = __commonJS({
     var EventEmitter = __require("events");
     var https = __require("https");
     var http2 = __require("http");
-    var net2 = __require("net");
+    var net3 = __require("net");
     var tls = __require("tls");
     var { randomBytes: randomBytes2, createHash } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
@@ -60039,12 +60381,12 @@ var require_websocket = __commonJS({
     }
     function netConnect(options) {
       options.path = options.socketPath;
-      return net2.connect(options);
+      return net3.connect(options);
     }
     function tlsConnect(options) {
       options.path = void 0;
       if (!options.servername && options.servername !== "") {
-        options.servername = net2.isIP(options.host) ? "" : options.host;
+        options.servername = net3.isIP(options.host) ? "" : options.host;
       }
       return tls.connect(options);
     }
@@ -60728,6 +61070,52 @@ var require_websocket_server = __commonJS({
   }
 });
 
+// node_modules/dotenv/lib/env-options.js
+var require_env_options = __commonJS({
+  "node_modules/dotenv/lib/env-options.js"(exports, module2) {
+    var options = {};
+    if (process.env.DOTENV_CONFIG_ENCODING != null) {
+      options.encoding = process.env.DOTENV_CONFIG_ENCODING;
+    }
+    if (process.env.DOTENV_CONFIG_PATH != null) {
+      options.path = process.env.DOTENV_CONFIG_PATH;
+    }
+    if (process.env.DOTENV_CONFIG_QUIET != null) {
+      options.quiet = process.env.DOTENV_CONFIG_QUIET;
+    }
+    if (process.env.DOTENV_CONFIG_DEBUG != null) {
+      options.debug = process.env.DOTENV_CONFIG_DEBUG;
+    }
+    if (process.env.DOTENV_CONFIG_OVERRIDE != null) {
+      options.override = process.env.DOTENV_CONFIG_OVERRIDE;
+    }
+    if (process.env.DOTENV_CONFIG_DOTENV_KEY != null) {
+      options.DOTENV_KEY = process.env.DOTENV_CONFIG_DOTENV_KEY;
+    }
+    module2.exports = options;
+  }
+});
+
+// node_modules/dotenv/lib/cli-options.js
+var require_cli_options = __commonJS({
+  "node_modules/dotenv/lib/cli-options.js"(exports, module2) {
+    var re = /^dotenv_config_(encoding|path|quiet|debug|override|DOTENV_KEY)=(.+)$/;
+    module2.exports = function optionMatcher(args2) {
+      const options = args2.reduce(function(acc, cur) {
+        const matches = cur.match(re);
+        if (matches) {
+          acc[matches[1]] = matches[2];
+        }
+        return acc;
+      }, {});
+      if (!("quiet" in options)) {
+        options.quiet = "true";
+      }
+      return options;
+    };
+  }
+});
+
 // src/services/aiAlgorithms.ts
 var aiAlgorithms_exports = {};
 __export(aiAlgorithms_exports, {
@@ -60877,11 +61265,11 @@ var init_aiAlgorithms = __esm({
 var import_express = __toESM(require_express2(), 1);
 var import_dotenv = __toESM(require_main(), 1);
 import http from "http";
-import net from "net";
-import os2 from "os";
-import path9 from "path";
-import fs10 from "fs";
-import { fileURLToPath as fileURLToPath2 } from "url";
+import net2 from "net";
+import os3 from "os";
+import path10 from "path";
+import fs11 from "fs";
+import { fileURLToPath as fileURLToPath3 } from "url";
 
 // src/db/localDb.ts
 import fs7 from "fs";
@@ -66497,21 +66885,49 @@ var LocalDatabaseManager = class {
     }
     if (changed) this.saveSync();
   }
-  getExposureHierarchy() {
+  getExposureHierarchy(options) {
     this.ensureExposureSeeded();
     const db2 = this.getDb();
+    const allComplexes = db2.exposureComplexes || [];
+    const allUnits = db2.exposureUnits || [];
+    const allJobs = db2.exposureJobs || [];
+    if (options?.includeInactive) {
+      return {
+        complexes: allComplexes,
+        units: allUnits,
+        jobs: allJobs
+      };
+    }
+    const activeComplexIds = new Set(
+      allComplexes.filter((c4) => c4.isActive !== false).map((c4) => c4.id)
+    );
+    const activeUnits = allUnits.filter(
+      (u3) => u3.isActive !== false && activeComplexIds.has(u3.complexId)
+    );
+    const activeUnitIds = new Set(activeUnits.map((u3) => u3.id));
+    const activeJobs = allJobs.filter(
+      (j3) => j3.isActive !== false && activeComplexIds.has(j3.complexId) && activeUnitIds.has(j3.unitId)
+    );
     return {
-      complexes: db2.exposureComplexes || [],
-      units: db2.exposureUnits || [],
-      jobs: db2.exposureJobs || []
+      complexes: allComplexes.filter((c4) => c4.isActive !== false),
+      units: activeUnits,
+      jobs: activeJobs
     };
+  }
+  replaceExposureHierarchyInJsonOnly(payload) {
+    this.ensureExposureSeeded();
+    const db2 = this.getDb();
+    db2.exposureComplexes = payload.complexes;
+    db2.exposureUnits = payload.units;
+    db2.exposureJobs = payload.jobs;
+    this.saveJsonOnlySync();
   }
   createExposureComplex(data) {
     this.ensureExposureSeeded();
     const db2 = this.getDb();
     const name2 = data.name?.trim();
     if (!name2) throw new Error("\u0646\u0627\u0645 \u0645\u062C\u062A\u0645\u0639 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
-    if (db2.exposureComplexes.some((c4) => c4.name === name2)) {
+    if (db2.exposureComplexes.some((c4) => c4.isActive !== false && c4.name === name2)) {
       throw new Error(`\u0645\u062C\u062A\u0645\u0639 \xAB${name2}\xBB \u0642\u0628\u0644\u0627\u064B \u062B\u0628\u062A \u0634\u062F\u0647 \u0627\u0633\u062A.`);
     }
     const palette = ["crimson", "emerald", "purple", "amber", "teal", "magenta", "blue"];
@@ -66520,6 +66936,9 @@ var LocalDatabaseManager = class {
       id: data.id || `CMP-${Date.now().toString(36).toUpperCase()}`,
       name: name2,
       themeColor,
+      isActive: data.isActive ?? true,
+      mergedIntoComplexId: data.mergedIntoComplexId ?? null,
+      isOfficial: data.isOfficial ?? true,
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     db2.exposureComplexes.push(created);
@@ -66560,13 +66979,17 @@ var LocalDatabaseManager = class {
     const complexId = data.complexId;
     if (!complexId) throw new Error("\u0634\u0646\u0627\u0633\u0647 \u0645\u062C\u062A\u0645\u0639 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
     if (!name2) throw new Error("\u0646\u0627\u0645 \u0648\u0627\u062D\u062F \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
-    if (db2.exposureUnits.some((u3) => u3.complexId === complexId && u3.name === name2)) {
+    if (db2.exposureUnits.some((u3) => u3.isActive !== false && u3.complexId === complexId && u3.name === name2)) {
       throw new Error(`\u0648\u0627\u062D\u062F \xAB${name2}\xBB \u062F\u0631 \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0642\u0628\u0644\u0627\u064B \u062B\u0628\u062A \u0634\u062F\u0647 \u0627\u0633\u062A.`);
     }
     const created = {
       id: data.id || `UNT-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
       complexId,
       name: name2,
+      isActive: data.isActive ?? true,
+      mergedIntoUnitId: data.mergedIntoUnitId ?? null,
+      isOfficial: data.isOfficial ?? true,
+      source: data.source ?? "\u0631\u0633\u0645\u06CC",
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     db2.exposureUnits.push(created);
@@ -69205,7 +69628,11 @@ async function getAnalyticsTrend(filters) {
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
   const selectableJobsParams = [];
-  const sjConds = [];
+  const sjConds = [
+    `j.is_active = TRUE`,
+    `u.is_active = TRUE`,
+    `c.is_active = TRUE`
+  ];
   let sjIdx = 1;
   if (filters.complexId) {
     sjConds.push(`c.id = $${sjIdx++}`);
@@ -69215,7 +69642,7 @@ async function getAnalyticsTrend(filters) {
     sjConds.push(`u.id = $${sjIdx++}`);
     selectableJobsParams.push(filters.unitId);
   }
-  const sjWhere = sjConds.length > 0 ? `WHERE ${sjConds.join(" AND ")}` : "";
+  const sjWhere = `WHERE ${sjConds.join(" AND ")}`;
   const selectableJobRows = await executeSql(
     `
     SELECT
@@ -69245,7 +69672,11 @@ async function getAnalyticsTrend(filters) {
   const safeJobId = filters.jobId && filters.jobId.trim().length > 0 ? filters.jobId.trim() : void 0;
   const mode = safeJobId ? "job" : filters.unitId ? "unit" : filters.complexId ? "complex" : "overall";
   const trendParams = [];
-  const tConds = [];
+  const tConds = [
+    `j.is_active = TRUE`,
+    `u.is_active = TRUE`,
+    `c.is_active = TRUE`
+  ];
   let tIdx = 1;
   if (safeJobId) {
     tConds.push(`ra.job_id = $${tIdx++}`);
@@ -69264,7 +69695,7 @@ async function getAnalyticsTrend(filters) {
     tConds.push(`rfr.category = $${tIdx++}::hazard_category`);
     trendParams.push(filters.category);
   }
-  const tWhere = tConds.length > 0 ? `WHERE ${tConds.join(" AND ")}` : "";
+  const tWhere = `WHERE ${tConds.join(" AND ")}`;
   if (safeJobId) {
     const jobTrendRows = await executeSql(
       `
@@ -69281,6 +69712,8 @@ async function getAnalyticsTrend(filters) {
         COUNT(rfr.id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS factor_count
       FROM risk_assessments ra
       INNER JOIN exposure_jobs j ON j.id = ra.job_id
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
       LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
       LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id
       ${tWhere}
@@ -69323,6 +69756,8 @@ async function getAnalyticsTrend(filters) {
       COUNT(DISTINCT ra.job_id) FILTER (WHERE rfr.initial_level_rank IS NOT NULL AND rfr.level_source <> 'catalog_default') AS job_count
     FROM risk_assessments ra
     INNER JOIN exposure_jobs j ON j.id = ra.job_id
+    INNER JOIN exposure_units u ON u.id = j.unit_id
+    INNER JOIN exposure_complexes c ON c.id = j.complex_id
     LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
     LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id
     ${tWhere}
@@ -70290,6 +70725,7 @@ async function getRiskMapData() {
     executeSql(`
       SELECT id, name, theme_color
       FROM exposure_complexes
+      WHERE is_active = TRUE
       ORDER BY name ASC;
     `),
     executeSql(`
@@ -70302,8 +70738,10 @@ async function getRiskMapData() {
         COUNT(DISTINCT fr.job_id)::int AS assessed_jobs
       FROM exposure_units u
       INNER JOIN exposure_complexes c ON c.id = u.complex_id
-      LEFT JOIN exposure_jobs j ON j.unit_id = u.id
+      LEFT JOIN exposure_jobs j ON j.unit_id = u.id AND j.is_active = TRUE
       LEFT JOIN vw_fact_risk fr ON fr.job_id = j.id
+      WHERE u.is_active = TRUE
+        AND c.is_active = TRUE
       GROUP BY u.id, u.name, c.id, c.name
       ORDER BY c.name ASC, u.name ASC;
     `),
@@ -71810,13 +72248,27 @@ async function listRiskRowsForLinking(params = {}) {
       sqlParams
     ),
     executeSql(
-      `SELECT id, name FROM exposure_complexes ORDER BY name ASC;`
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE ORDER BY name ASC;`
     ),
     executeSql(
-      `SELECT id, complex_id, name FROM exposure_units ORDER BY name ASC;`
+      `
+      SELECT u.id, u.complex_id, u.name
+      FROM exposure_units u
+      INNER JOIN exposure_complexes c ON c.id = u.complex_id
+      WHERE u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY u.name ASC;
+      `
     ),
     executeSql(
-      `SELECT id, unit_id, complex_id, title FROM exposure_jobs ORDER BY title ASC LIMIT 500;`
+      `
+      SELECT j.id, j.unit_id, j.complex_id, j.title
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY j.title ASC
+      LIMIT 500;
+      `
     )
   ]);
   return {
@@ -74195,12 +74647,12 @@ async function getHomeSummary(options) {
         ) AS high_risk_without_action_count,
         (
           SELECT COUNT(*)
-          FROM corrective_actions
+          FROM vw_fact_actions
           WHERE status_code = 'in_progress'
         ) AS in_progress_actions_count,
         (
           SELECT COUNT(*)
-          FROM corrective_actions
+          FROM vw_fact_actions
           WHERE status_code IN ('proposed', 'approved')
         ) AS pending_approval_actions_count;
     `),
@@ -74215,8 +74667,13 @@ async function getHomeSummary(options) {
       SELECT COUNT(*) AS overdue_count
       FROM latest_ra lra
       INNER JOIN exposure_jobs ej ON ej.id = lra.job_id
+      INNER JOIN exposure_units eu ON eu.id = ej.unit_id
+      INNER JOIN exposure_complexes ec ON ec.id = ej.complex_id
       WHERE lra.assessment_date IS NOT NULL
-        AND lra.assessment_date < (CURRENT_DATE - INTERVAL '12 months');
+        AND lra.assessment_date < (CURRENT_DATE - INTERVAL '12 months')
+        AND ej.is_active = TRUE
+        AND eu.is_active = TRUE
+        AND ec.is_active = TRUE;
     `),
     executeSql(`
       SELECT
@@ -74257,7 +74714,7 @@ async function getHomeSummary(options) {
   if (hasLevelSourceColumn) {
     const defaultCountRows = await executeSql(`
       SELECT COUNT(*) AS cnt
-      FROM risk_factor_results
+      FROM vw_fact_risk
       WHERE level_source = 'catalog_default';
     `);
     catalogDefaultCount = toNum2(defaultCountRows[0]?.cnt, 0);
@@ -76349,12 +76806,27 @@ async function importOrgSummaryFromFile(options) {
   );
   const riskFactorResultsCountBefore = Number(beforeCountRows[0]?.cnt ?? 0);
   const [complexRows, unitRows, jobRows] = await Promise.all([
-    executeSql(`SELECT id, name FROM exposure_complexes ORDER BY id;`),
     executeSql(
-      `SELECT id, complex_id, name FROM exposure_units ORDER BY id;`
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE ORDER BY id;`
     ),
     executeSql(
-      `SELECT id, complex_id, unit_id, title FROM exposure_jobs ORDER BY id;`
+      `
+      SELECT u.id, u.complex_id, u.name
+      FROM exposure_units u
+      INNER JOIN exposure_complexes c ON c.id = u.complex_id
+      WHERE u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY u.id;
+      `
+    ),
+    executeSql(
+      `
+      SELECT j.id, j.complex_id, j.unit_id, j.title
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY j.id;
+      `
     )
   ]);
   const complexes = complexRows.map((r2) => ({ id: r2.id, name: r2.name }));
@@ -79149,8 +79621,4700 @@ async function rollbackOelBatchById(batchId) {
   return rollbackResult;
 }
 
-// src/server/hseFormPdfExtractor.ts
+// src/server/orgDeduplicationService.ts
+init_db2();
+init_postgresLocal();
+init_relationalCohraSync();
+
+// src/services/jobDeduplicationMatcher.ts
+var FA_DIGITS3 = "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9";
+var AR_DIGITS2 = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
+var ROLE_PATTERNS = [
+  { group: "assistant", pattern: /(?:^|\s)(?:کمک)(?=\s|$)/ },
+  { group: "deputy", pattern: /(?:^|\s)(?:معاون|معاونت)(?=\s|$)/ },
+  { group: "chief", pattern: /(?:^|\s)(?:رئیس|رییس|مدیر)(?=\s|$)/ },
+  { group: "supervisor", pattern: /(?:^|\s)(?:سرپرست|فورمن|سرکارگر|استادکار|استاد کار)(?=\s|$)/ },
+  { group: "engineer", pattern: /(?:^|\s)(?:مهندس|مهندسی)(?=\s|$)/ },
+  { group: "specialist", pattern: /(?:^|\s)(?:کارشناس)(?=\s|$)/ },
+  { group: "technician", pattern: /(?:^|\s)(?:تکنسین|تعمیرکار)(?=\s|$)/ },
+  { group: "board_operator", pattern: /(?:^|\s)(?:بردمن|برد من|اتاق کنترل)(?=\s|$)/ },
+  { group: "field_operator", pattern: /(?:^|\s)(?:سایت من|کارگر سایت|نوبتکار سایت)(?=\s|$)/ },
+  { group: "inspector", pattern: /(?:^|\s)(?:بازرس|بازرسی)(?=\s|$)/ },
+  { group: "chemist", pattern: /(?:^|\s)(?:شیمیست)(?=\s|$)/ },
+  { group: "sampler", pattern: /(?:^|\s)(?:نمونه گیر|نمونه بر)(?=\s|$)/ },
+  { group: "accountant", pattern: /(?:^|\s)(?:حسابدار)(?=\s|$)/ },
+  { group: "warehouse", pattern: /(?:^|\s)(?:انباردار|انبار دار)(?=\s|$)/ },
+  { group: "driver", pattern: /(?:^|\s)(?:راننده)(?=\s|$)/ },
+  { group: "guard", pattern: /(?:^|\s)(?:حراست|انتظامات|نگهبان)(?=\s|$)/ },
+  { group: "secretary", pattern: /(?:^|\s)منشی(?=\s|$)/ },
+  { group: "clerk", pattern: /(?:^|\s)(?:کارمند|مسئول|مسوول|متصدی|اداری)(?=\s|$)/ },
+  { group: "tea_worker", pattern: /(?:^|\s)(?:آبدارچی|ابدارچی|ابدراچی|آبدراچی)(?=\s|$)/ },
+  { group: "cleaner", pattern: /(?:^|\s)(?:نظافتچی|نظافت چی)(?=\s|$)/ },
+  { group: "worker", pattern: /(?:^|\s)کارگر(?!\s+سایت)(?=\s|$)/ }
+];
+function normalizeBasicPersianText(input) {
+  return String(input ?? "").replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, " ").replace(/[يئ]/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[آأإ]/g, "\u0627").replace(/ة/g, "\u0647").replace(/[۰-۹]/g, (ch) => String(FA_DIGITS3.indexOf(ch))).replace(/[٠-٩]/g, (ch) => String(AR_DIGITS2.indexOf(ch))).replace(/[:\-_()/،,;؛.]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function normalizeUnitKey(input) {
+  return normalizeBasicPersianText(input).replace(/(?<=^|\s)شناسنامه(?=\s|$)/g, " ").replace(/(?<=^|\s)bd\s*sr(?=\s|$)/g, "bdsr").replace(/(?<=^|\s)و(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+}
+function normalizeJobTitleForMatching(rawTitle, options) {
+  let s5 = String(rawTitle ?? "").trim();
+  s5 = s5.replace(/[\s\u200c]+واحد[\s\u200c]*:[\s\u200c]*.*$/u, " ");
+  s5 = s5.replace(/^\s*عنوان[\s\u200c]+شغل[\s\u200c]+/u, " ");
+  s5 = normalizeBasicPersianText(s5);
+  s5 = s5.replace(/(?<=^|\s)(?:رییس|رئیس)(?=\s|$)/g, "\u0631\u0626\u06CC\u0633").replace(/(?<=^|\s)(?:مسیول|مسوول|مسئول)(?=\s|$)/g, "\u0645\u0633\u0626\u0648\u0644").replace(/(?<=^|\s)کارگر\s*سایت(?=\s|$)/g, "\u06A9\u0627\u0631\u06AF\u0631 \u0633\u0627\u06CC\u062A").replace(/(?<=^|\s)برد\s*من(?=\s|$)/g, "\u0628\u0631\u062F\u0645\u0646").replace(/(?<=^|\s)سایت\s*من(?=\s|$)/g, "\u0633\u0627\u06CC\u062A \u0645\u0646").replace(/(?<=^|\s)سرویس\s*کار(?=\s|$)/g, "\u0633\u0631\u0648\u06CC\u0633\u06A9\u0627\u0631").replace(/(?<=^|\s)نظافت\s*چی(?=\s|$)/g, "\u0646\u0638\u0627\u0641\u062A\u0686\u06CC").replace(/(?<=^|\s)انبار\s*دار(?=\s|$)/g, "\u0627\u0646\u0628\u0627\u0631\u062F\u0627\u0631").replace(/(?<=^|\s)نوبت\s*کار(?=\s|$)/g, "\u0646\u0648\u0628\u062A\u06A9\u0627\u0631").replace(/(?<=^|\s)نوبتکار\s*سایت(?=\s|$)/g, "\u0646\u0648\u0628\u062A\u06A9\u0627\u0631 \u0633\u0627\u06CC\u062A").replace(/(?<=^|\s)نوبتکار\s*ارشد(?=\s|$)/g, "\u0646\u0648\u0628\u062A\u06A9\u0627\u0631 \u0627\u0631\u0634\u062F").replace(/(?<=^|\s)مبدل\s*کار(?=\s|$)/g, "\u0645\u0628\u062F\u0644 \u06A9\u0627\u0631").replace(/(?<=^|\s)پنچر\s*گیر(?=\s|$)/g, "\u067E\u0646\u0686\u0631\u06AF\u06CC\u0631").replace(/(?<=^|\s)ابزار\s*دقیق(?=\s|$)/g, "\u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642").replace(/(?<=^|\s)bd\s*sr(?=\s|$)/g, "bdsr").replace(/\s+/g, " ").trim();
+  const unitList = Array.from(
+    new Set(
+      (options?.unitNames ?? []).flatMap((u3) => {
+        const norm = normalizeBasicPersianText(u3);
+        const stripped = normalizeUnitKey(u3);
+        const joinedVa = norm.replace(/\s+و\s+/g, "\u0648");
+        const droppedVa = norm.replace(/\s+و\s+/g, "");
+        return [norm, stripped, joinedVa, droppedVa, norm.replace(/\s+/g, "")];
+      }).filter((u3) => u3.length >= 2)
+    )
+  ).sort((a3, b4) => b4.length - a3.length);
+  const companyList = Array.from(
+    new Set(
+      (options?.companyNames ?? []).map((c4) => normalizeBasicPersianText(c4)).filter((c4) => c4.length >= 2)
+    )
+  ).sort((a3, b4) => b4.length - a3.length);
+  for (const comp of companyList) {
+    const escaped = comp.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const afterComp = s5.replace(new RegExp(`(?<=^|\\s)(?:\u0634\u0631\u06A9\u062A\\s+)?${escaped}(?:\\s+\u0648\u0627\u062D\u062F.*)?$`, "g"), " ").replace(/\s+/g, " ").trim();
+    if (afterComp.length > 0) s5 = afterComp;
+    for (const unit of unitList) {
+      const escUnit = unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const afterGlued = s5.replace(new RegExp(`(?<=^|\\s)${escUnit}\\s*\u0634\u0631\u06A9\u062A.*$`, "g"), " ").replace(/\s+/g, " ").trim();
+      if (afterGlued.length > 0) s5 = afterGlued;
+    }
+  }
+  const afterGenericCo = s5.replace(/\s+شرکت\s+.*$/g, " ").replace(/\s+/g, " ").trim();
+  if (afterGenericCo.length > 0) s5 = afterGenericCo;
+  for (const unit of unitList) {
+    const escUnit = unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const afterTrail = s5.replace(new RegExp(`(?:^|\\s)${escUnit}$`, "g"), " ").replace(/\s+/g, " ").trim();
+    if (afterTrail.length > 0) s5 = afterTrail;
+    const afterVahedUnit = s5.replace(
+      new RegExp(`(?<=^|\\s)\u0648\u0627\u062D\u062F\\s+${escUnit}(?=\\s|$)`, "g"),
+      (match, offset, full) => {
+        const before = full.slice(0, offset).trim();
+        if (/(?:رئیس|معاون|سرپرست|مسئول)$/.test(before)) return "\u0648\u0627\u062D\u062F";
+        return " ";
+      }
+    ).replace(/\s+/g, " ").trim();
+    if (afterVahedUnit.length > 0) s5 = afterVahedUnit;
+  }
+  s5 = s5.replace(/(?<=^|\s)واحد\s*$/g, (match, offset, full) => {
+    const before = full.slice(0, offset).trim();
+    if (/(?:رئیس|معاون|سرپرست|مسئول)$/.test(before)) return match;
+    return "";
+  }).replace(/\s+/g, " ").trim();
+  return s5;
+}
+function levenshteinDistance2(a3, b4) {
+  if (a3 === b4) return 0;
+  if (a3.length === 0) return b4.length;
+  if (b4.length === 0) return a3.length;
+  const prev = new Array(b4.length + 1);
+  const curr = new Array(b4.length + 1);
+  for (let j3 = 0; j3 <= b4.length; j3 += 1) prev[j3] = j3;
+  for (let i2 = 1; i2 <= a3.length; i2 += 1) {
+    curr[0] = i2;
+    for (let j3 = 1; j3 <= b4.length; j3 += 1) {
+      const cost = a3[i2 - 1] === b4[j3 - 1] ? 0 : 1;
+      curr[j3] = Math.min(prev[j3] + 1, curr[j3 - 1] + 1, prev[j3 - 1] + cost);
+    }
+    for (let j3 = 0; j3 <= b4.length; j3 += 1) prev[j3] = curr[j3];
+  }
+  return prev[b4.length];
+}
+function computeStringSimilarity(a3, b4) {
+  const ca = a3.replace(/\s+/g, "");
+  const cb = b4.replace(/\s+/g, "");
+  if (!ca || !cb) return 0;
+  if (ca === cb) return 1;
+  const maxLen = Math.max(ca.length, cb.length);
+  return Math.max(0, 1 - levenshteinDistance2(ca, cb) / maxLen);
+}
+function computeWordSetSimilarity(a3, b4) {
+  const tokensA = new Set(a3.split(" ").filter(Boolean));
+  const tokensB = new Set(b4.split(" ").filter(Boolean));
+  if (tokensA.size === 0 || tokensB.size === 0) return 0;
+  let intersection = 0;
+  for (const t3 of tokensA) {
+    if (tokensB.has(t3)) intersection += 1;
+  }
+  const union2 = tokensA.size + tokensB.size - intersection;
+  return union2 > 0 ? intersection / union2 : 0;
+}
+function extractJobRoles(normalizedTitle) {
+  const roles2 = /* @__PURE__ */ new Set();
+  const s5 = normalizeBasicPersianText(normalizedTitle).replace(/(?<=^|\s)(?:رییس|رئیس)(?=\s|$)/g, "\u0631\u0626\u06CC\u0633").replace(/(?<=^|\s)(?:مسیول|مسوول|مسئول)(?=\s|$)/g, "\u0645\u0633\u0626\u0648\u0644").replace(/(?<=^|\s)برد\s*من(?=\s|$)/g, "\u0628\u0631\u062F\u0645\u0646").replace(/(?<=^|\s)سایت\s*من(?=\s|$)/g, "\u0633\u0627\u06CC\u062A \u0645\u0646").replace(/(?<=^|\s)نظافت\s*چی(?=\s|$)/g, "\u0646\u0638\u0627\u0641\u062A\u0686\u06CC").replace(/(?<=^|\s)انبار\s*دار(?=\s|$)/g, "\u0627\u0646\u0628\u0627\u0631\u062F\u0627\u0631");
+  for (const rp of ROLE_PATTERNS) {
+    if (rp.pattern.test(s5)) {
+      roles2.add(rp.group);
+    }
+  }
+  return roles2;
+}
+function evaluateRoleCompatibility(normalizedA, normalizedB) {
+  const rolesA = extractJobRoles(normalizedA);
+  const rolesB = extractJobRoles(normalizedB);
+  const hasSupA = rolesA.has("chief") || rolesA.has("deputy") || rolesA.has("supervisor");
+  const hasSupB = rolesB.has("chief") || rolesB.has("deputy") || rolesB.has("supervisor");
+  if (rolesA.size === 0 || rolesB.size === 0) {
+    if (rolesA.has("assistant") !== rolesB.has("assistant")) return "incompatible";
+    if (hasSupA !== hasSupB) return "incompatible";
+    return "compatible";
+  }
+  if (rolesA.has("assistant") !== rolesB.has("assistant")) {
+    return "incompatible";
+  }
+  if (rolesA.has("chief") && rolesB.has("deputy") || rolesA.has("deputy") && rolesB.has("chief")) {
+    return "incompatible";
+  }
+  if (rolesA.has("secretary") !== rolesB.has("secretary")) {
+    return "incompatible";
+  }
+  if (rolesA.has("worker") && (hasSupB || rolesB.has("engineer") || rolesB.has("specialist")) || rolesB.has("worker") && (hasSupA || rolesA.has("engineer") || rolesA.has("specialist"))) {
+    return "incompatible";
+  }
+  if (hasSupA !== hasSupB) {
+    const nonSupA = new Set([...rolesA].filter((r2) => !["chief", "deputy", "supervisor"].includes(r2)));
+    const nonSupB = new Set([...rolesB].filter((r2) => !["chief", "deputy", "supervisor"].includes(r2)));
+    for (const r2 of nonSupA) {
+      if (nonSupB.has(r2)) return "review_only";
+    }
+    return "incompatible";
+  }
+  for (const r2 of rolesA) {
+    if (rolesB.has(r2)) return "compatible";
+  }
+  const supervisoryPair = rolesA.has("chief") && rolesB.has("supervisor") || rolesA.has("supervisor") && rolesB.has("chief");
+  const operatorPair = rolesA.has("board_operator") && rolesB.has("field_operator") || rolesA.has("field_operator") && rolesB.has("board_operator");
+  const techEngPair = rolesA.has("engineer") && rolesB.has("technician") || rolesA.has("technician") && rolesB.has("engineer") || rolesA.has("engineer") && rolesB.has("specialist") || rolesA.has("specialist") && rolesB.has("engineer");
+  if (supervisoryPair || operatorPair || techEngPair) {
+    return "review_only";
+  }
+  return "incompatible";
+}
+function scoreJobPair(input) {
+  const strSim = computeStringSimilarity(
+    input.officialTitleNormalized,
+    input.passportTitleNormalized
+  );
+  const wordSim = computeWordSetSimilarity(
+    input.officialTitleNormalized,
+    input.passportTitleNormalized
+  );
+  const hasHeads = input.officialHeadcount !== null && input.passportHeadcount !== null && input.officialHeadcount > 0 && input.passportHeadcount > 0;
+  const headcountMatches = hasHeads ? input.officialHeadcount === input.passportHeadcount : null;
+  const headcountBonusApplied = headcountMatches === true;
+  const base = Math.max(strSim, wordSim);
+  const score = Math.min(1, Number((base + (headcountBonusApplied ? 0.05 : 0)).toFixed(4)));
+  const roleCompatibility = evaluateRoleCompatibility(
+    input.officialTitleNormalized,
+    input.passportTitleNormalized
+  );
+  return {
+    score,
+    stringSimilarity: Number(strSim.toFixed(4)),
+    wordSetSimilarity: Number(wordSim.toFixed(4)),
+    headcountBonusApplied,
+    headcountMatches,
+    roleCompatibility
+  };
+}
+function hasSharedDomainToken(normA, normB) {
+  const genericTokens = /* @__PURE__ */ new Set([
+    "\u0631\u0626\u06CC\u0633",
+    "\u0645\u0639\u0627\u0648\u0646",
+    "\u0633\u0631\u067E\u0631\u0633\u062A",
+    "\u0645\u062F\u06CC\u0631",
+    "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633",
+    "\u0645\u0647\u0646\u062F\u0633",
+    "\u0645\u0647\u0646\u062F\u0633\u06CC",
+    "\u062A\u06A9\u0646\u0633\u06CC\u0646",
+    "\u06A9\u0627\u0631\u0645\u0646\u062F",
+    "\u0645\u0633\u0626\u0648\u0644",
+    "\u0645\u062A\u0635\u062F\u06CC",
+    "\u0648\u0627\u062D\u062F",
+    "\u0627\u062F\u0627\u0631\u0647",
+    "\u06A9\u0627\u0631\u06AF\u0627\u0647",
+    "\u0646\u0648\u0628\u062A\u06A9\u0627\u0631",
+    "\u0634\u06CC\u0641\u062A",
+    "\u0627\u0631\u0634\u062F",
+    "\u06A9\u0627\u0631",
+    "\u0641\u0646\u06CC",
+    "\u0639\u0645\u0648\u0645\u06CC",
+    "\u06AF\u0631\u0648\u0647",
+    "\u0639\u0645\u0644\u06CC\u0627\u062A",
+    "\u0631\u0648\u0632\u06A9\u0627\u0631",
+    "\u06A9\u0627\u0631\u062E\u0627\u0646\u0647"
+  ]);
+  const tokensA = new Set(normA.split(" ").filter((w7) => w7.length >= 2 && !genericTokens.has(w7)));
+  const tokensB = new Set(normB.split(" ").filter((w7) => w7.length >= 2 && !genericTokens.has(w7)));
+  for (const t3 of tokensA) {
+    if (tokensB.has(t3)) return true;
+  }
+  return false;
+}
+var SPECIALTY_DISCIPLINE_GROUPS = [
+  { key: "electrical", pattern: /(?:^|\s)(?:برق|برقکار)(?=\s|$)/ },
+  { key: "instrument", pattern: /(?:^|\s)ابزار\s*دقیق(?=\s|$)/ },
+  { key: "mechanical", pattern: /(?:^|\s)مکانیک(?=\s|$)/ },
+  { key: "machinery", pattern: /(?:^|\s)(?:ماشینری|ماشین\s*الات)(?=\s|$)/ },
+  { key: "welding", pattern: /(?:^|\s)(?:جوشکار|جوشکاری)(?=\s|$)/ },
+  { key: "turning", pattern: /(?:^|\s)(?:تراشکار|تراشکاری)(?=\s|$)/ },
+  { key: "civil", pattern: /(?:^|\s)(?:ساختمانی|سیویل)(?=\s|$)/ },
+  { key: "hvac", pattern: /(?:^|\s)تهویه(?=\s|$)/ },
+  { key: "cims", pattern: /(?:^|\s)cims(?=\s|$)/ },
+  { key: "energy", pattern: /(?:^|\s)انرژی(?=\s|$)/ },
+  { key: "legal", pattern: /(?:^|\s)حقوقی(?=\s|$)/ },
+  { key: "it_network", pattern: /(?:^|\s)(?:شبکه|کامپیوتر|نرم\s*افزار)(?=\s|$)/ },
+  { key: "pr", pattern: /(?:^|\s)روابط\s*عمومی(?=\s|$)/ },
+  { key: "media", pattern: /(?:^|\s)(?:انتشارات|سمعی|بصری)(?=\s|$)/ },
+  { key: "procurement", pattern: /(?:^|\s)(?:تدارکات|خرید)(?=\s|$)/ },
+  { key: "warehouse", pattern: /(?:^|\s)(?:انبار|انباردار|انبارداری)(?=\s|$)/ },
+  { key: "tire", pattern: /(?:^|\s)پنچرگیر(?=\s|$)/ },
+  { key: "carwash", pattern: /(?:^|\s)کارواش(?=\s|$)/ },
+  { key: "labor_relations", pattern: /(?:^|\s)(?:روابط\s*کار|مددکاری)(?=\s|$)/ },
+  { key: "shipping", pattern: /(?:^|\s)(?:تحویل\s*کشتیرانی|کشتیرانی)(?=\s|$)/ },
+  { key: "metal_protection", pattern: /(?:^|\s)حفاظت\s*فلزات(?=\s|$)/ },
+  { key: "ndt", pattern: /(?:^|\s)غیر\s*مخرب|ndt(?=\s|$)/ },
+  { key: "planning", pattern: /(?:^|\s)برنامه\s*ریزی(?=\s|$)/ },
+  { key: "safety", pattern: /(?:^|\s)(?:ایمنی|hse)(?=\s|$)/ }
+];
+function hasConflictingSpecialtyDiscipline(normA, normB) {
+  const specsA = new Set(SPECIALTY_DISCIPLINE_GROUPS.filter((g6) => g6.pattern.test(normA)).map((g6) => g6.key));
+  const specsB = new Set(SPECIALTY_DISCIPLINE_GROUPS.filter((g6) => g6.pattern.test(normB)).map((g6) => g6.key));
+  if (specsA.size === 0 || specsB.size === 0) return false;
+  for (const s5 of specsA) {
+    if (specsB.has(s5)) return false;
+  }
+  return true;
+}
+
+// src/server/orgDeduplicationService.ts
+var ORG_DEDUP_STAGE0_BATCH_ID = "org-dedup-stage0-complexes";
+var ORG_DEDUP_STAGE1_BATCH_ID = "org-dedup-stage1-units";
+var ORG_DEDUP_STAGE1B_QUEUE_BATCH_ID = "org-dedup-stage1b-queue-resolutions";
+var ORG_DEDUP_STAGE2_BATCH_ID = "org-dedup-stage2-jobs";
+var ORG_DEDUP_STAGE2B_HQ_QUEUE_BATCH_ID = "org-dedup-stage2b-hq-queue-resolutions";
+var STAGE2B_HQ_EXPERT_UNIT_IDS = [
+  "UNT-MXBKB30U-1BQ-6054",
+  // id=1 کارشناس ایمنی دفاتر پیمانکاران
+  "UNT-MXBK4TZZ-941"
+  // id=19 برنامه ریزی- اداره تغذیه
+];
+var STAGE2B_HQ_EXPERT_QUEUE_IDS = [1, 19];
+var STAGE2B_HQ_QUEUE_STATUS = "\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633: \u0633\u062A\u0627\u062F";
+var STAGE0_SOURCE_COMPLEX_IDS = {
+  hqDuplicate: "CMP-MXBKB2ZU-ZT-8256",
+  warehousesSupport: "CMP-MXBKB31P-1P0-5851"
+};
+var STAGE0_TARGET_COMPLEX_IDS = {
+  hq: "CMP-HQ",
+  serviceSupport: "CMP-SRV",
+  repairSupport: "CMP-SPT"
+};
+var STAGE0_HQ_WAREHOUSE_UNIT_ID = "UNT-HQ-013";
+var STAGE0_SRV_BLAST_UNIT_ID = "UNT-SRV-BLAST-STAGE0";
+var STAGE0_SRV_BLAST_UNIT_NAME = "\u0631\u0646\u06AF \u0648 \u0633\u0646\u062F \u0628\u0644\u0627\u0633\u062A";
+var STAGE0_SPT_BLAST_UNIT_ID = "UNT-SPT-017";
+var STAGE1_PAINT_JOB_MERGE_PAIRS = [
+  {
+    sourceJobId: "EXP-JOB-MXBKB31P-1PF-3791",
+    sourceTitleExpected: "\u0641\u0648\u0631\u0645\u0646",
+    targetJobId: "EXP-JOB-0386",
+    targetTitleExpected: "\u0641\u0648\u0631\u0645\u0646 \u0646\u0642\u0627\u0634"
+  },
+  {
+    sourceJobId: "EXP-JOB-MXBKB31S-1QA-4272",
+    sourceTitleExpected: "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0627\u06CC\u0645\u0646\u06CC",
+    targetJobId: "EXP-JOB-0388",
+    targetTitleExpected: "\u0627\u06CC\u0645\u0646\u06CC"
+  },
+  {
+    sourceJobId: "EXP-JOB-MXBKB31V-1RJ-1936",
+    sourceTitleExpected: "\u0633\u0646\u06AF \u0632\u0646",
+    targetJobId: "EXP-JOB-0385",
+    targetTitleExpected: "\u0633\u0646\u06AF \u0632\u0646"
+  }
+];
+function normalizeOrgDeduplicationText(raw) {
+  return String(raw || "").replace(/[۰-۹]/g, (d5) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d5))).replace(/[٠-٩]/g, (d5) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d5))).replace(/[\u064a\u0649\u06cc]/g, "\u06CC").replace(/[\u0643\u06a9]/g, "\u06A9").replace(/[أإآٱ]/g, "\u0627").replace(/ؤ/g, "\u0648").replace(/ئ/g, "\u06CC").replace(/ة/g, "\u0647").replace(/[\u064b-\u065f\u0670\u0640]/g, "").replace(/[\u200c\u200d\u200e\u200f\u00a0]/g, " ").replace(/[()\[\]{}«»"'`.,،؛:!?/\\|+_*~@#%^&=-]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function normalizeJobTitleForMatch(raw) {
+  return normalizeOrgDeduplicationText(raw).replace(/\bرئیس\b/g, "\u0631\u06CC\u06CC\u0633").replace(/\bریئس\b/g, "\u0631\u06CC\u06CC\u0633").replace(/\bمسوول\b/g, "\u0645\u0633\u0626\u0648\u0644").replace(/انبار\s+دار/g, "\u0627\u0646\u0628\u0627\u0631\u062F\u0627\u0631").replace(/\s+/g, " ").trim();
+}
+var HQ_UNIT_FALSE_MATCH_GUARDS = [
+  // Do not match 'کارشناس ایمنی دفاتر پیمانکاران' to generic safety/HSE units
+  (unitNorm) => unitNorm.includes("\u062F\u0641\u0627\u062A\u0631 \u067E\u06CC\u0645\u0627\u0646\u06A9\u0627\u0631\u0627\u0646") || unitNorm.includes("\u067E\u06CC\u0645\u0627\u0646\u06A9\u0627\u0631\u0627\u0646"),
+  // Do not match nutrition unit to non-nutrition official units
+  (unitNorm, targetNorm) => unitNorm.includes("\u062A\u063A\u0630\u06CC\u0647") && !targetNorm.includes("\u062A\u063A\u0630\u06CC\u0647")
+];
+function matchHqDuplicateUnitToOfficialUnit(sourceUnitName, officialHqUnits) {
+  const unitNorm = normalizeOrgDeduplicationText(sourceUnitName);
+  if (!unitNorm) return null;
+  const candidates = officialHqUnits.filter((target) => {
+    const targetNorm = normalizeOrgDeduplicationText(target.name);
+    if (!targetNorm || targetNorm.length < 2) return false;
+    if (HQ_UNIT_FALSE_MATCH_GUARDS.some((guard) => guard(unitNorm, targetNorm))) {
+      return false;
+    }
+    if (unitNorm === targetNorm) return true;
+    const parts = sourceUnitName.split(/[-–—]/).map((p6) => normalizeOrgDeduplicationText(p6)).filter(Boolean);
+    if (parts.some((p6) => p6 === targetNorm || p6.endsWith(` ${targetNorm}`))) {
+      return true;
+    }
+    const escapedTarget = targetNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const tokenBoundaryRegex = new RegExp(`(?:^|\\s)${escapedTarget}(?:$|\\s)`);
+    return tokenBoundaryRegex.test(unitNorm);
+  });
+  if (candidates.length === 1) {
+    return candidates[0];
+  }
+  if (candidates.length > 1) {
+    const sorted = [...candidates].sort(
+      (a3, b4) => normalizeOrgDeduplicationText(b4.name).length - normalizeOrgDeduplicationText(a3.name).length
+    );
+    const topLen = normalizeOrgDeduplicationText(sorted[0].name).length;
+    const secondLen = normalizeOrgDeduplicationText(sorted[1].name).length;
+    if (topLen > secondLen) {
+      return sorted[0];
+    }
+  }
+  return null;
+}
+function isPaintOrBlastSupportUnitName(unitName) {
+  const norm = normalizeOrgDeduplicationText(unitName);
+  return norm.includes("\u06A9\u0627\u0631\u06AF\u0627\u0647 \u0631\u0646\u06AF") || norm.includes("\u0631\u0646\u06AF \u0628\u0644\u0627\u0633\u062A") || norm === "\u0633\u0646\u06AF \u0632\u0646";
+}
+async function writeAuditEntry(run2, params) {
+  await run2(
+    `
+    INSERT INTO audit_log (
+      entity, entity_id, action, field_name, actor_role,
+      before_json, after_json, reason, origin, batch_id
+    )
+    VALUES ($1, $2, $3, $4, 'system_expert_batch', $5::jsonb, $6::jsonb, $7, 'system', $8);
+    `,
+    [
+      params.entity,
+      params.entityId,
+      params.action,
+      params.fieldName,
+      params.beforeJson ? JSON.stringify(params.beforeJson) : null,
+      params.afterJson ? JSON.stringify(params.afterJson) : null,
+      params.reason,
+      params.batchId
+    ]
+  );
+}
+async function loadActiveCountsSnapshot(run2) {
+  const rows = await run2(`
+    SELECT
+      (SELECT COUNT(*) FROM exposure_complexes WHERE is_active = TRUE) AS complexes,
+      (
+        SELECT COUNT(*)
+        FROM exposure_units u
+        INNER JOIN exposure_complexes c ON c.id = u.complex_id
+        WHERE u.is_active = TRUE AND c.is_active = TRUE
+      ) AS units,
+      (
+        SELECT COUNT(*)
+        FROM exposure_jobs j
+        INNER JOIN exposure_units u ON u.id = j.unit_id
+        INNER JOIN exposure_complexes c ON c.id = j.complex_id
+        WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE
+      ) AS jobs,
+      (SELECT COUNT(*) FROM risk_factor_results) AS rfr;
+  `);
+  const row = rows[0];
+  return {
+    complexes: Number(row?.complexes ?? 0),
+    units: Number(row?.units ?? 0),
+    jobs: Number(row?.jobs ?? 0),
+    riskFactorResults: Number(row?.rfr ?? 0)
+  };
+}
+async function countRfrForJobs(run2, jobIds) {
+  if (jobIds.length === 0) return 0;
+  const rows = await run2(
+    `
+    SELECT COUNT(*) AS cnt
+    FROM risk_factor_results rfr
+    INNER JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+    WHERE ra.job_id = ANY($1::text[]);
+    `,
+    [jobIds]
+  );
+  return Number(rows[0]?.cnt ?? 0);
+}
+async function syncPostgresHierarchySnapshotToLocalJson() {
+  if (!localDb.isInitialized()) return;
+  const [complexRows, unitRows, jobRows] = await Promise.all([
+    executeSql(`
+      SELECT id, name, theme_color, is_active, merged_into_complex_id, is_official, created_at
+      FROM exposure_complexes
+      ORDER BY created_at ASC, id ASC;
+    `),
+    executeSql(`
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source, created_at
+      FROM exposure_units
+      ORDER BY created_at ASC, id ASC;
+    `),
+    executeSql(`
+      SELECT id, complex_id, unit_id, is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source
+      FROM exposure_jobs;
+    `)
+  ]);
+  const actSourceRows = await executeSql(`
+    SELECT id, job_id, source_unit_name
+    FROM exposure_job_activities;
+  `);
+  const actSourceById = new Map(actSourceRows.map((r2) => [r2.id, r2.source_unit_name]));
+  const actPgJobByActId = new Map(actSourceRows.map((r2) => [r2.id, r2.job_id]));
+  const pgComplexById = new Map(complexRows.map((c4) => [c4.id, c4]));
+  const pgUnitById = new Map(unitRows.map((u3) => [u3.id, u3]));
+  const pgJobById = new Map(jobRows.map((j3) => [j3.id, j3]));
+  const current = localDb.getExposureHierarchy({ includeInactive: true });
+  const existingComplexIds = new Set(current.complexes.map((c4) => c4.id));
+  const existingUnitIds = new Set(current.units.map((u3) => u3.id));
+  const activityPayloadsByPgJobId = /* @__PURE__ */ new Map();
+  const mergedWorksheetByTargetJobId = /* @__PURE__ */ new Map();
+  for (const j3 of current.jobs) {
+    const pg2 = pgJobById.get(j3.id);
+    if (pg2 && !pg2.is_active && pg2.merged_into_job_id && j3.cohraWorksheet && !mergedWorksheetByTargetJobId.has(pg2.merged_into_job_id)) {
+      mergedWorksheetByTargetJobId.set(pg2.merged_into_job_id, {
+        ...j3.cohraWorksheet,
+        _copiedFromMergedJobId: j3.id
+      });
+    }
+    if (!Array.isArray(j3.activities)) continue;
+    for (const a3 of j3.activities) {
+      const targetJobId = actPgJobByActId.get(a3.id) ?? j3.id;
+      const sUnit = actSourceById.get(a3.id);
+      const list = activityPayloadsByPgJobId.get(targetJobId) ?? [];
+      list.push({
+        ...a3,
+        sourceUnitName: sUnit !== void 0 ? sUnit : a3.sourceUnitName ?? null
+      });
+      activityPayloadsByPgJobId.set(targetJobId, list);
+    }
+  }
+  const nextComplexes = current.complexes.filter((c4) => pgComplexById.has(c4.id)).map((c4) => {
+    const pg2 = pgComplexById.get(c4.id);
+    return {
+      ...c4,
+      name: pg2.name,
+      themeColor: pg2.theme_color || c4.themeColor,
+      isActive: pg2.is_active,
+      mergedIntoComplexId: pg2.merged_into_complex_id,
+      isOfficial: pg2.is_official
+    };
+  });
+  for (const pg2 of complexRows) {
+    if (!existingComplexIds.has(pg2.id)) {
+      nextComplexes.push({
+        id: pg2.id,
+        name: pg2.name,
+        themeColor: pg2.theme_color || "teal",
+        isActive: pg2.is_active,
+        mergedIntoComplexId: pg2.merged_into_complex_id,
+        isOfficial: pg2.is_official,
+        createdAt: pg2.created_at instanceof Date ? pg2.created_at.toISOString() : String(pg2.created_at)
+      });
+    }
+  }
+  const nextUnits = current.units.filter((u3) => pgUnitById.has(u3.id)).map((u3) => {
+    const pg2 = pgUnitById.get(u3.id);
+    return {
+      ...u3,
+      complexId: pg2.complex_id,
+      name: pg2.name,
+      isActive: pg2.is_active,
+      mergedIntoUnitId: pg2.merged_into_unit_id,
+      isOfficial: pg2.is_official,
+      source: pg2.source
+    };
+  });
+  for (const pg2 of unitRows) {
+    if (!existingUnitIds.has(pg2.id)) {
+      nextUnits.push({
+        id: pg2.id,
+        complexId: pg2.complex_id,
+        name: pg2.name,
+        isActive: pg2.is_active,
+        mergedIntoUnitId: pg2.merged_into_unit_id,
+        isOfficial: pg2.is_official,
+        source: pg2.source,
+        createdAt: pg2.created_at instanceof Date ? pg2.created_at.toISOString() : String(pg2.created_at)
+      });
+    }
+  }
+  const nextJobs = current.jobs.filter((j3) => pgJobById.has(j3.id)).map((j3) => {
+    const pg2 = pgJobById.get(j3.id);
+    const assignedActivities = activityPayloadsByPgJobId.get(j3.id);
+    const updatedActivities = assignedActivities && assignedActivities.length > 0 ? assignedActivities : Array.isArray(j3.activities) ? [] : j3.activities;
+    let nextWorksheet = j3.cohraWorksheet;
+    const copiedFromId = nextWorksheet?._copiedFromMergedJobId;
+    if (!nextWorksheet && pg2.is_active && mergedWorksheetByTargetJobId.has(j3.id)) {
+      nextWorksheet = mergedWorksheetByTargetJobId.get(j3.id);
+    } else if (copiedFromId && pgJobById.get(copiedFromId)?.merged_into_job_id !== j3.id) {
+      nextWorksheet = void 0;
+    }
+    const nextJob = {
+      ...j3,
+      complexId: pg2.complex_id,
+      unitId: pg2.unit_id,
+      isActive: pg2.is_active,
+      mergedIntoJobId: pg2.merged_into_job_id,
+      isOfficial: pg2.is_official,
+      source: pg2.source,
+      profileHeadcount: pg2.profile_headcount,
+      headcountSource: pg2.headcount_source,
+      activities: updatedActivities
+    };
+    if (nextWorksheet !== void 0) {
+      nextJob.cohraWorksheet = nextWorksheet;
+    } else {
+      delete nextJob.cohraWorksheet;
+    }
+    return nextJob;
+  });
+  localDb.replaceExposureHierarchyInJsonOnly({
+    complexes: nextComplexes,
+    units: nextUnits,
+    jobs: nextJobs
+  });
+}
+async function runOrgDeduplicationStage0(options) {
+  const shouldSyncLocalDb = options?.syncLocalDb !== false;
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const batchId = ORG_DEDUP_STAGE0_BATCH_ID;
+  const executedAt = (/* @__PURE__ */ new Date()).toISOString();
+  let report;
+  await withDbTransaction(async (run2) => {
+    const beforeCounts = await loadActiveCountsSnapshot(run2);
+    const sourceComplexes = await run2(
+      `
+      SELECT id, name, theme_color, is_active, merged_into_complex_id, is_official
+      FROM exposure_complexes
+      WHERE id = ANY($1::text[]);
+      `,
+      [[STAGE0_SOURCE_COMPLEX_IDS.hqDuplicate, STAGE0_SOURCE_COMPLEX_IDS.warehousesSupport]]
+    );
+    const sourceComplexMap = new Map(sourceComplexes.map((c4) => [c4.id, c4]));
+    const hqDupComplex = sourceComplexMap.get(STAGE0_SOURCE_COMPLEX_IDS.hqDuplicate);
+    const whComplex = sourceComplexMap.get(STAGE0_SOURCE_COMPLEX_IDS.warehousesSupport);
+    if (!hqDupComplex || !whComplex) {
+      throw new Error("\u06CC\u06A9\u06CC \u06CC\u0627 \u0647\u0631 \u062F\u0648 \u0645\u062C\u062A\u0645\u0639 \u0645\u0628\u062F\u0623 \u0645\u0631\u062D\u0644\u0647 \u06F0 \u062F\u0631 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+    }
+    if (!hqDupComplex.is_active || !whComplex.is_active) {
+      throw new Error(
+        `\u0645\u0631\u062D\u0644\u0647 \u06F0 \u0642\u0628\u0644\u0627\u064B \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0627\u0633\u062A (\u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u0645\u0628\u062F\u0623 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0647\u0633\u062A\u0646\u062F). \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0645\u062C\u062F\u062F \u0627\u0628\u062A\u062F\u0627 batch_id \xAB${batchId}\xBB \u0631\u0627 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u06A9\u0646\u06CC\u062F.`
+      );
+    }
+    const targetComplexRows = await run2(
+      `
+      SELECT id, name, theme_color, is_active, merged_into_complex_id, is_official
+      FROM exposure_complexes
+      WHERE id = ANY($1::text[]) AND is_active = TRUE;
+      `,
+      [
+        [
+          STAGE0_TARGET_COMPLEX_IDS.hq,
+          STAGE0_TARGET_COMPLEX_IDS.serviceSupport,
+          STAGE0_TARGET_COMPLEX_IDS.repairSupport
+        ]
+      ]
+    );
+    const targetComplexMap = new Map(targetComplexRows.map((c4) => [c4.id, c4]));
+    const hqComplex = targetComplexMap.get(STAGE0_TARGET_COMPLEX_IDS.hq);
+    const srvComplex = targetComplexMap.get(STAGE0_TARGET_COMPLEX_IDS.serviceSupport);
+    const sptComplex = targetComplexMap.get(STAGE0_TARGET_COMPLEX_IDS.repairSupport);
+    if (!hqComplex || !srvComplex || !sptComplex) {
+      throw new Error("\u06CC\u06A9\u06CC \u0627\u0632 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u0645\u0642\u0635\u062F (\u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC\u060C \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A\u060C \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A) \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.");
+    }
+    let auditRowsWritten = 0;
+    const recordAudit = async (params) => {
+      await writeAuditEntry(run2, { ...params, batchId });
+      auditRowsWritten += 1;
+    };
+    const transferUnitJobsAndActivities = async (params) => {
+      const unitJobs = await run2(
+        `
+        SELECT id, complex_id, unit_id, title, is_active, merged_into_job_id, is_official, source
+        FROM exposure_jobs
+        WHERE unit_id = $1 AND is_active = TRUE
+        ORDER BY id ASC;
+        `,
+        [params.sourceUnit.id]
+      );
+      const jobIds = unitJobs.map((j3) => j3.id);
+      const rfrCount = await countRfrForJobs(run2, jobIds);
+      let activitiesTagged = 0;
+      for (const job of unitJobs) {
+        const complexChanged = job.complex_id !== params.targetComplexId;
+        const unitChanged = job.unit_id !== params.targetUnitId;
+        if (complexChanged || unitChanged) {
+          await run2(
+            `
+            UPDATE exposure_jobs
+            SET complex_id = $2, unit_id = $3, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1;
+            `,
+            [job.id, params.targetComplexId, params.targetUnitId]
+          );
+          if (complexChanged) {
+            await recordAudit({
+              entity: "exposure_jobs",
+              entityId: job.id,
+              action: "transfer_complex",
+              fieldName: "complex_id",
+              beforeJson: { value: job.complex_id },
+              afterJson: { value: params.targetComplexId },
+              reason: params.reason
+            });
+          }
+          if (unitChanged) {
+            await recordAudit({
+              entity: "exposure_jobs",
+              entityId: job.id,
+              action: "transfer_unit",
+              fieldName: "unit_id",
+              beforeJson: { value: job.unit_id },
+              afterJson: { value: params.targetUnitId },
+              reason: params.reason
+            });
+          }
+        }
+        const actRows = await run2(
+          `
+          SELECT id, job_id, source_unit_name
+          FROM exposure_job_activities
+          WHERE job_id = $1
+          ORDER BY id ASC;
+          `,
+          [job.id]
+        );
+        for (const act of actRows) {
+          const nextSourceUnitName = act.source_unit_name || params.sourceUnit.name;
+          if (act.source_unit_name !== nextSourceUnitName) {
+            await run2(
+              `
+              UPDATE exposure_job_activities
+              SET source_unit_name = $2, updated_at = CURRENT_TIMESTAMP
+              WHERE id = $1;
+              `,
+              [act.id, nextSourceUnitName]
+            );
+            await recordAudit({
+              entity: "exposure_job_activities",
+              entityId: act.id,
+              action: "record_source_unit_name",
+              fieldName: "source_unit_name",
+              beforeJson: { value: act.source_unit_name },
+              afterJson: { value: nextSourceUnitName },
+              reason: params.reason
+            });
+            activitiesTagged += 1;
+          }
+        }
+      }
+      if (params.sourceUnit.id !== params.targetUnitId) {
+        const unitScopedActions = await run2(
+          `
+          SELECT id, scope_id
+          FROM corrective_actions
+          WHERE scope_type = 'unit' AND scope_id = $1;
+          `,
+          [params.sourceUnit.id]
+        );
+        for (const ca of unitScopedActions) {
+          await run2(
+            `UPDATE corrective_actions SET scope_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+            [ca.id, params.targetUnitId]
+          );
+          await recordAudit({
+            entity: "corrective_actions",
+            entityId: ca.id,
+            action: "transfer_unit_scope",
+            fieldName: "scope_id",
+            beforeJson: { value: ca.scope_id },
+            afterJson: { value: params.targetUnitId },
+            reason: params.reason
+          });
+        }
+      }
+      return {
+        jobsTransferred: unitJobs.length,
+        rfrTransferred: rfrCount,
+        activitiesTagged
+      };
+    };
+    const deactivateUnitAndRecordAlias = async (params) => {
+      await run2(
+        `
+        UPDATE exposure_units
+        SET is_active = FALSE, merged_into_unit_id = $2, is_official = FALSE
+        WHERE id = $1;
+        `,
+        [params.sourceUnit.id, params.targetUnitId]
+      );
+      await recordAudit({
+        entity: "exposure_units",
+        entityId: params.sourceUnit.id,
+        action: "deactivate_merged_unit",
+        fieldName: "is_active",
+        beforeJson: { value: params.sourceUnit.is_active },
+        afterJson: { value: false },
+        reason: params.reason
+      });
+      await recordAudit({
+        entity: "exposure_units",
+        entityId: params.sourceUnit.id,
+        action: "set_merged_into_unit",
+        fieldName: "merged_into_unit_id",
+        beforeJson: { value: params.sourceUnit.merged_into_unit_id },
+        afterJson: { value: params.targetUnitId },
+        reason: params.reason
+      });
+      if (params.sourceUnit.is_official) {
+        await recordAudit({
+          entity: "exposure_units",
+          entityId: params.sourceUnit.id,
+          action: "mark_non_official",
+          fieldName: "is_official",
+          beforeJson: { value: params.sourceUnit.is_official },
+          afterJson: { value: false },
+          reason: params.reason
+        });
+      }
+      await run2(
+        `
+        INSERT INTO unit_alias (unit_id, alias_name, source_complex_id, source, batch_id)
+        VALUES ($1, $2, $3, '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647', $4)
+        ON CONFLICT (unit_id, alias_name) DO NOTHING;
+        `,
+        [params.targetUnitId, params.sourceUnit.name, params.sourceUnit.complex_id, batchId]
+      );
+    };
+    const deactivateComplexAndRecordAlias = async (params) => {
+      await run2(
+        `
+        UPDATE exposure_complexes
+        SET is_active = FALSE, merged_into_complex_id = $2, is_official = FALSE
+        WHERE id = $1;
+        `,
+        [params.sourceComplex.id, params.targetComplexId]
+      );
+      await recordAudit({
+        entity: "exposure_complexes",
+        entityId: params.sourceComplex.id,
+        action: "deactivate_merged_complex",
+        fieldName: "is_active",
+        beforeJson: { value: params.sourceComplex.is_active },
+        afterJson: { value: false },
+        reason: params.reason
+      });
+      await recordAudit({
+        entity: "exposure_complexes",
+        entityId: params.sourceComplex.id,
+        action: "set_merged_into_complex",
+        fieldName: "merged_into_complex_id",
+        beforeJson: { value: params.sourceComplex.merged_into_complex_id },
+        afterJson: { value: params.targetComplexId },
+        reason: params.reason
+      });
+      if (params.sourceComplex.is_official) {
+        await recordAudit({
+          entity: "exposure_complexes",
+          entityId: params.sourceComplex.id,
+          action: "mark_non_official",
+          fieldName: "is_official",
+          beforeJson: { value: params.sourceComplex.is_official },
+          afterJson: { value: false },
+          reason: params.reason
+        });
+      }
+      const complexScopedActions = await run2(
+        `
+        SELECT id, scope_id
+        FROM corrective_actions
+        WHERE scope_type = 'complex' AND scope_id = $1;
+        `,
+        [params.sourceComplex.id]
+      );
+      for (const ca of complexScopedActions) {
+        await run2(
+          `UPDATE corrective_actions SET scope_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+          [ca.id, params.targetComplexId]
+        );
+        await recordAudit({
+          entity: "corrective_actions",
+          entityId: ca.id,
+          action: "transfer_complex_scope",
+          fieldName: "scope_id",
+          beforeJson: { value: ca.scope_id },
+          afterJson: { value: params.targetComplexId },
+          reason: params.reason
+        });
+      }
+      await run2(
+        `
+        INSERT INTO complex_alias (complex_id, alias_name, source, batch_id)
+        VALUES ($1, $2, '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647', $3)
+        ON CONFLICT (complex_id, alias_name) DO NOTHING;
+        `,
+        [params.targetComplexId, params.sourceComplex.name, batchId]
+      );
+    };
+    const unitDecisions = [];
+    const createdUnits = [];
+    const deactivatedComplexes = [];
+    const hqAllUnits = await run2(
+      `
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+      FROM exposure_units
+      WHERE complex_id = $1 AND is_active = TRUE
+      ORDER BY id ASC;
+      `,
+      [hqComplex.id]
+    );
+    const hqOfficialUnits = hqAllUnits.filter(
+      (u3) => u3.is_official && !u3.id.startsWith("UNT-MXB")
+    );
+    const hqDupUnits = await run2(
+      `
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+      FROM exposure_units
+      WHERE complex_id = $1 AND is_active = TRUE
+      ORDER BY id ASC;
+      `,
+      [hqDupComplex.id]
+    );
+    for (const srcUnit of hqDupUnits) {
+      const matchedOfficial = matchHqDuplicateUnitToOfficialUnit(srcUnit.name, hqOfficialUnits);
+      if (matchedOfficial) {
+        const reason = `\u0627\u062F\u063A\u0627\u0645 \u0645\u062C\u062A\u0645\u0639 \xAB${hqDupComplex.name}\xBB \u062F\u0631 \xAB${hqComplex.name}\xBB: \u062A\u0637\u0628\u06CC\u0642 \u0648\u0627\u062D\u062F \xAB${srcUnit.name}\xBB \u0628\u0627 \u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \xAB${matchedOfficial.name}\xBB`;
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: hqComplex.id,
+          targetUnitId: matchedOfficial.id,
+          reason
+        });
+        await deactivateUnitAndRecordAlias({
+          sourceUnit: srcUnit,
+          targetUnitId: matchedOfficial.id,
+          reason
+        });
+        unitDecisions.push({
+          sourceComplexId: hqDupComplex.id,
+          sourceComplexName: hqDupComplex.name,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetComplexId: hqComplex.id,
+          targetComplexName: hqComplex.name,
+          targetUnitId: matchedOfficial.id,
+          targetUnitName: matchedOfficial.name,
+          disposition: "merged_to_hq_official",
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged,
+          queuedForReview: false,
+          reason
+        });
+      } else {
+        const reason = `\u0627\u0646\u062A\u0642\u0627\u0644 \u0648\u0627\u062D\u062F \u0628\u06CC\u200C\u062A\u0637\u0628\u06CC\u0642 \u0627\u0632 \xAB${hqDupComplex.name}\xBB \u0628\u0647 \xAB${hqComplex.name}\xBB \u0628\u0627 \u0648\u0636\u0639\u06CC\u062A \u063A\u06CC\u0631\u0631\u0633\u0645\u06CC \u062C\u0647\u062A \u0628\u0631\u0631\u0633\u06CC \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F1`;
+        await run2(
+          `
+          UPDATE exposure_units
+          SET complex_id = $2, is_official = FALSE, source = '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647'
+          WHERE id = $1;
+          `,
+          [srcUnit.id, hqComplex.id]
+        );
+        await recordAudit({
+          entity: "exposure_units",
+          entityId: srcUnit.id,
+          action: "move_unmatched_unit_complex",
+          fieldName: "complex_id",
+          beforeJson: { value: srcUnit.complex_id },
+          afterJson: { value: hqComplex.id },
+          reason
+        });
+        if (srcUnit.is_official) {
+          await recordAudit({
+            entity: "exposure_units",
+            entityId: srcUnit.id,
+            action: "mark_non_official",
+            fieldName: "is_official",
+            beforeJson: { value: srcUnit.is_official },
+            afterJson: { value: false },
+            reason
+          });
+        }
+        if (srcUnit.source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+          await recordAudit({
+            entity: "exposure_units",
+            entityId: srcUnit.id,
+            action: "set_unit_source",
+            fieldName: "source",
+            beforeJson: { value: srcUnit.source },
+            afterJson: { value: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647" },
+            reason
+          });
+        }
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: hqComplex.id,
+          targetUnitId: srcUnit.id,
+          reason
+        });
+        await run2(
+          `
+          INSERT INTO unit_mapping_review_queue (
+            source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+            target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+            jobs_count, rfr_count, review_tag, reason, status, batch_id
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, NULL, NULL, $7, $8, '\u0628\u06CC\u200C\u062A\u0637\u0628\u06CC\u0642_\u0633\u062A\u0627\u062F\u06CC', $9, 'pending', $10);
+          `,
+          [
+            hqDupComplex.id,
+            hqDupComplex.name,
+            srcUnit.id,
+            srcUnit.name,
+            hqComplex.id,
+            hqComplex.name,
+            stats.jobsTransferred,
+            stats.rfrTransferred,
+            reason,
+            batchId
+          ]
+        );
+        unitDecisions.push({
+          sourceComplexId: hqDupComplex.id,
+          sourceComplexName: hqDupComplex.name,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetComplexId: hqComplex.id,
+          targetComplexName: hqComplex.name,
+          targetUnitId: srcUnit.id,
+          targetUnitName: srcUnit.name,
+          disposition: "moved_unmatched_to_hq_queue",
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged,
+          queuedForReview: true,
+          reviewTag: "\u0628\u06CC\u200C\u062A\u0637\u0628\u06CC\u0642_\u0633\u062A\u0627\u062F\u06CC",
+          reason
+        });
+      }
+    }
+    await deactivateComplexAndRecordAlias({
+      sourceComplex: hqDupComplex,
+      targetComplexId: hqComplex.id,
+      reason: `\u0627\u062F\u063A\u0627\u0645 \u0645\u062C\u062A\u0645\u0639 \u062A\u06A9\u0631\u0627\u0631\u06CC \xAB${hqDupComplex.name}\xBB \u062F\u0631 \u0645\u062C\u062A\u0645\u0639 \u0631\u0633\u0645\u06CC \xAB${hqComplex.name}\xBB (\u0645\u0631\u062D\u0644\u0647 \u06F0)`
+    });
+    deactivatedComplexes.push({
+      id: hqDupComplex.id,
+      name: hqDupComplex.name,
+      mergedIntoComplexId: hqComplex.id,
+      mergedIntoComplexName: hqComplex.name
+    });
+    const whUnits = await run2(
+      `
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+      FROM exposure_units
+      WHERE complex_id = $1 AND is_active = TRUE
+      ORDER BY id ASC;
+      `,
+      [whComplex.id]
+    );
+    const paintUnits = whUnits.filter((u3) => isPaintOrBlastSupportUnitName(u3.name));
+    const remainingWhUnits = whUnits.filter((u3) => !isPaintOrBlastSupportUnitName(u3.name));
+    if (paintUnits.length > 0) {
+      const existingBlastUnit = await run2(
+        `
+        SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+        FROM exposure_units
+        WHERE id = $1;
+        `,
+        [STAGE0_SRV_BLAST_UNIT_ID]
+      );
+      if (existingBlastUnit.length === 0) {
+        await run2(
+          `
+          INSERT INTO exposure_units (
+            id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+          )
+          VALUES ($1, $2, $3, TRUE, NULL, FALSE, '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647');
+          `,
+          [STAGE0_SRV_BLAST_UNIT_ID, srvComplex.id, STAGE0_SRV_BLAST_UNIT_NAME]
+        );
+        await recordAudit({
+          entity: "exposure_units",
+          entityId: STAGE0_SRV_BLAST_UNIT_ID,
+          action: "create",
+          fieldName: "*",
+          beforeJson: null,
+          afterJson: {
+            id: STAGE0_SRV_BLAST_UNIT_ID,
+            complex_id: srvComplex.id,
+            name: STAGE0_SRV_BLAST_UNIT_NAME,
+            is_active: true,
+            merged_into_unit_id: null,
+            is_official: false,
+            source: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647"
+          },
+          reason: `\u0627\u06CC\u062C\u0627\u062F \u0648\u0627\u062D\u062F \u063A\u06CC\u0631\u0631\u0633\u0645\u06CC \xAB${STAGE0_SRV_BLAST_UNIT_NAME}\xBB \u0632\u06CC\u0631 \xAB${srvComplex.name}\xBB \u0628\u0631\u0627\u06CC \u062A\u062C\u0645\u06CC\u0639 \u06F3 \u0648\u0627\u062D\u062F \u0631\u0646\u06AF/\u0633\u0646\u06AF\u200C\u0632\u0646\u06CC (\u0637\u0628\u0642 \u0646\u0638\u0631 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633\u061B \u0639\u062F\u0645 \u0627\u062F\u063A\u0627\u0645 \u062F\u0631 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F0)`
+        });
+      }
+      createdUnits.push({
+        id: STAGE0_SRV_BLAST_UNIT_ID,
+        complexId: srvComplex.id,
+        complexName: srvComplex.name,
+        name: STAGE0_SRV_BLAST_UNIT_NAME,
+        isOfficial: false,
+        source: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647"
+      });
+      for (const srcUnit of paintUnits) {
+        const reason = `\u0627\u0646\u062A\u0642\u0627\u0644 \u0648\u0627\u062D\u062F \u06A9\u0627\u0631\u06AF\u0627\u0647 \u0631\u0646\u06AF/\u0633\u0646\u06AF\u200C\u0632\u0646\u06CC \xAB${srcUnit.name}\xBB \u0627\u0632 \xAB${whComplex.name}\xBB \u0628\u0647 \u0648\u0627\u062D\u062F \u062C\u062F\u06CC\u062F \xAB${STAGE0_SRV_BLAST_UNIT_NAME}\xBB \u062F\u0631 \xAB${srvComplex.name}\xBB`;
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: srvComplex.id,
+          targetUnitId: STAGE0_SRV_BLAST_UNIT_ID,
+          reason
+        });
+        await deactivateUnitAndRecordAlias({
+          sourceUnit: srcUnit,
+          targetUnitId: STAGE0_SRV_BLAST_UNIT_ID,
+          reason
+        });
+        unitDecisions.push({
+          sourceComplexId: whComplex.id,
+          sourceComplexName: whComplex.name,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetComplexId: srvComplex.id,
+          targetComplexName: srvComplex.name,
+          targetUnitId: STAGE0_SRV_BLAST_UNIT_ID,
+          targetUnitName: STAGE0_SRV_BLAST_UNIT_NAME,
+          disposition: "moved_to_new_srv_unit",
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged,
+          queuedForReview: false,
+          reason
+        });
+      }
+    }
+    const hqOfficialJobs = await run2(
+      `
+      SELECT j.id, j.complex_id, j.unit_id, j.title, j.is_active, j.merged_into_job_id, j.is_official, j.source
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      WHERE j.complex_id = $1
+        AND j.is_active = TRUE
+        AND j.is_official = TRUE
+        AND NOT (j.id LIKE 'EXP-JOB-MXB%')
+        AND u.is_active = TRUE
+        AND u.is_official = TRUE
+        AND NOT (u.id LIKE 'UNT-MXB%')
+      ORDER BY j.id ASC;
+      `,
+      [hqComplex.id]
+    );
+    const hqOfficialUnitById = new Map(hqOfficialUnits.map((u3) => [u3.id, u3]));
+    const hqWarehouseUnit = hqOfficialUnitById.get(STAGE0_HQ_WAREHOUSE_UNIT_ID);
+    if (!hqWarehouseUnit) {
+      throw new Error(`\u0648\u0627\u062D\u062F \u0645\u0642\u0635\u062F \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \xAB${STAGE0_HQ_WAREHOUSE_UNIT_ID}\xBB \u062F\u0631 \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
+    }
+    for (const srcUnit of remainingWhUnits) {
+      const unitMatch = matchHqDuplicateUnitToOfficialUnit(srcUnit.name, hqOfficialUnits);
+      if (unitMatch) {
+        const reason = `\u0627\u0646\u062D\u0644\u0627\u0644 \xAB${whComplex.name}\xBB: \u062A\u0637\u0628\u06CC\u0642 \u0648\u0627\u062D\u062F \xAB${srcUnit.name}\xBB \u0628\u0627 \xAB${unitMatch.name}\xBB \u062F\u0631 \xAB${hqComplex.name}\xBB`;
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: hqComplex.id,
+          targetUnitId: unitMatch.id,
+          reason
+        });
+        await deactivateUnitAndRecordAlias({
+          sourceUnit: srcUnit,
+          targetUnitId: unitMatch.id,
+          reason
+        });
+        unitDecisions.push({
+          sourceComplexId: whComplex.id,
+          sourceComplexName: whComplex.name,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetComplexId: hqComplex.id,
+          targetComplexName: hqComplex.name,
+          targetUnitId: unitMatch.id,
+          targetUnitName: unitMatch.name,
+          disposition: "merged_to_hq_official",
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged,
+          queuedForReview: false,
+          reason
+        });
+        continue;
+      }
+      const srcJobs = await run2(
+        `
+        SELECT id, complex_id, unit_id, title, is_active, merged_into_job_id, is_official, source
+        FROM exposure_jobs
+        WHERE unit_id = $1 AND is_active = TRUE
+        ORDER BY id ASC;
+        `,
+        [srcUnit.id]
+      );
+      const srcJobTitlesNorm = new Set(srcJobs.map((j3) => normalizeJobTitleForMatch(j3.title)));
+      const matchedOfficialJobs = hqOfficialJobs.filter(
+        (oj) => srcJobTitlesNorm.has(normalizeJobTitleForMatch(oj.title))
+      );
+      const distinctMatchedUnitIds = Array.from(new Set(matchedOfficialJobs.map((oj) => oj.unit_id)));
+      if (distinctMatchedUnitIds.length === 1) {
+        const matchedUnit = hqOfficialUnitById.get(distinctMatchedUnitIds[0]);
+        const matchedJob = matchedOfficialJobs[0];
+        const reason = `\u062A\u0637\u0628\u06CC\u0642 \u0634\u063A\u0644\u200C\u0627\u0648\u0644 \u062F\u0631 \u0627\u0646\u062D\u0644\u0627\u0644 \xAB${whComplex.name}\xBB: \u0634\u063A\u0644 \xAB${srcJobs.map((j3) => j3.title).join("\u060C ")}\xBB \u0628\u0647\u200C\u0637\u0648\u0631 \u06CC\u06A9\u062A\u0627 \u0628\u0627 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \xAB${matchedJob.title}\xBB (${matchedJob.id}) \u062F\u0631 \u0648\u0627\u062D\u062F \xAB${matchedUnit.name}\xBB \u0645\u0637\u0627\u0628\u0642\u062A \u062F\u0627\u0631\u062F`;
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: hqComplex.id,
+          targetUnitId: matchedUnit.id,
+          reason
+        });
+        await deactivateUnitAndRecordAlias({
+          sourceUnit: srcUnit,
+          targetUnitId: matchedUnit.id,
+          reason
+        });
+        unitDecisions.push({
+          sourceComplexId: whComplex.id,
+          sourceComplexName: whComplex.name,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetComplexId: hqComplex.id,
+          targetComplexName: hqComplex.name,
+          targetUnitId: matchedUnit.id,
+          targetUnitName: matchedUnit.name,
+          disposition: "merged_by_job_first",
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged,
+          matchedOfficialJobId: matchedJob.id,
+          matchedOfficialJobTitle: matchedJob.title,
+          queuedForReview: false,
+          reason
+        });
+      } else {
+        const reason = `\u062A\u0637\u0628\u06CC\u0642 \u06CC\u06A9\u062A\u0627 \u062F\u0631 \u0634\u063A\u0644\u200C\u0627\u0648\u0644 \u0628\u0631\u0627\u06CC \xAB${srcUnit.name}\xBB \u06CC\u0627\u0641\u062A \u0646\u0634\u062F\u061B \u0627\u0646\u062A\u0642\u0627\u0644 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0628\u0647 \xAB${hqWarehouseUnit.name}\xBB (${hqWarehouseUnit.id}) \u062F\u0631 \xAB${hqComplex.name}\xBB \u0648 \u062B\u0628\u062A \u062F\u0631 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC`;
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: hqComplex.id,
+          targetUnitId: hqWarehouseUnit.id,
+          reason
+        });
+        await deactivateUnitAndRecordAlias({
+          sourceUnit: srcUnit,
+          targetUnitId: hqWarehouseUnit.id,
+          reason
+        });
+        await run2(
+          `
+          INSERT INTO unit_mapping_review_queue (
+            source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+            target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+            jobs_count, rfr_count, review_tag, reason, status, batch_id
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '\u067E\u06CC\u0634\u200C\u0641\u0631\u0636', $11, 'pending', $12);
+          `,
+          [
+            whComplex.id,
+            whComplex.name,
+            srcUnit.id,
+            srcUnit.name,
+            hqComplex.id,
+            hqComplex.name,
+            hqWarehouseUnit.id,
+            hqWarehouseUnit.name,
+            stats.jobsTransferred,
+            stats.rfrTransferred,
+            reason,
+            batchId
+          ]
+        );
+        unitDecisions.push({
+          sourceComplexId: whComplex.id,
+          sourceComplexName: whComplex.name,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetComplexId: hqComplex.id,
+          targetComplexName: hqComplex.name,
+          targetUnitId: hqWarehouseUnit.id,
+          targetUnitName: hqWarehouseUnit.name,
+          disposition: "defaulted_to_hq_warehouse_queue",
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged,
+          queuedForReview: true,
+          reviewTag: "\u067E\u06CC\u0634\u200C\u0641\u0631\u0636",
+          reason
+        });
+      }
+    }
+    await deactivateComplexAndRecordAlias({
+      sourceComplex: whComplex,
+      targetComplexId: hqComplex.id,
+      reason: `\u0627\u0646\u062D\u0644\u0627\u0644 \u0645\u062C\u062A\u0645\u0639 \xAB${whComplex.name}\xBB (\u06F3 \u0648\u0627\u062D\u062F \u06A9\u0627\u0631\u06AF\u0627\u0647 \u0631\u0646\u06AF \u0628\u0647 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A \u0648 \u06F8 \u0648\u0627\u062D\u062F \u0628\u0647 \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC) - \u0645\u0631\u062D\u0644\u0647 \u06F0`
+    });
+    deactivatedComplexes.push({
+      id: whComplex.id,
+      name: whComplex.name,
+      mergedIntoComplexId: hqComplex.id,
+      mergedIntoComplexName: hqComplex.name
+    });
+    const newBlastJobs = await run2(
+      `
+      SELECT id, title
+      FROM exposure_jobs
+      WHERE unit_id = $1 AND is_active = TRUE
+      ORDER BY id ASC;
+      `,
+      [STAGE0_SRV_BLAST_UNIT_ID]
+    );
+    const sptBlastRows = await run2(
+      `
+      SELECT id, name
+      FROM exposure_units
+      WHERE id = $1
+      LIMIT 1;
+      `,
+      [STAGE0_SPT_BLAST_UNIT_ID]
+    );
+    const sptBlastJobs = await run2(
+      `
+      SELECT id, title
+      FROM exposure_jobs
+      WHERE unit_id = $1 AND is_active = TRUE
+      ORDER BY id ASC;
+      `,
+      [STAGE0_SPT_BLAST_UNIT_ID]
+    );
+    const overlappingJobPairs = [];
+    for (const nj of newBlastJobs) {
+      const njNorm = normalizeJobTitleForMatch(nj.title);
+      for (const sj of sptBlastJobs) {
+        const sjNorm = normalizeJobTitleForMatch(sj.title);
+        if (njNorm === sjNorm || sjNorm.includes(njNorm) || njNorm.includes(sjNorm)) {
+          overlappingJobPairs.push({
+            srvJobId: nj.id,
+            srvJobTitle: nj.title,
+            sptJobId: sj.id,
+            sptJobTitle: sj.title
+          });
+        }
+      }
+    }
+    const afterCounts = await loadActiveCountsSnapshot(run2);
+    if (afterCounts.riskFactorResults !== beforeCounts.riskFactorResults) {
+      throw new Error(
+        `\u0639\u062F\u0645 \u062A\u0637\u0627\u0628\u0642 \u062A\u0639\u062F\u0627\u062F risk_factor_results \u067E\u0633 \u0627\u0632 \u0645\u0631\u062D\u0644\u0647 \u06F0: \u0642\u0628\u0644=${beforeCounts.riskFactorResults}, \u0628\u0639\u062F=${afterCounts.riskFactorResults}`
+      );
+    }
+    const queueRows = await run2(
+      `
+      SELECT
+        id, source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+        target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+        jobs_count, rfr_count, review_tag, reason, status
+      FROM unit_mapping_review_queue
+      WHERE batch_id = $1
+      ORDER BY id ASC;
+      `,
+      [batchId]
+    );
+    report = {
+      batchId,
+      executedAt,
+      transactionAtomic: true,
+      auditRowsWritten,
+      beforeCounts,
+      afterCounts,
+      unitDecisions,
+      createdUnits,
+      deactivatedComplexes,
+      blastOverlapWithRepairSupport: {
+        newUnitId: STAGE0_SRV_BLAST_UNIT_ID,
+        newUnitName: STAGE0_SRV_BLAST_UNIT_NAME,
+        newComplexId: srvComplex.id,
+        newComplexName: srvComplex.name,
+        existingSptUnitId: STAGE0_SPT_BLAST_UNIT_ID,
+        existingSptUnitName: sptBlastRows[0]?.name || "\u0631\u0646\u06AF \u0648 \u0633\u0646\u062F \u067E\u0644\u0627\u0633\u062A",
+        existingSptComplexId: sptComplex.id,
+        existingSptComplexName: sptComplex.name,
+        newUnitJobs: newBlastJobs,
+        existingSptUnitJobs: sptBlastJobs,
+        overlappingJobPairs
+      },
+      unitMappingReviewQueue: queueRows.map((q5) => ({
+        id: Number(q5.id),
+        sourceComplexId: q5.source_complex_id,
+        sourceComplexName: q5.source_complex_name,
+        sourceUnitId: q5.source_unit_id,
+        sourceUnitName: q5.source_unit_name,
+        targetComplexId: q5.target_complex_id,
+        targetComplexName: q5.target_complex_name,
+        suggestedUnitId: q5.suggested_unit_id,
+        suggestedUnitName: q5.suggested_unit_name,
+        jobsCount: Number(q5.jobs_count),
+        rfrCount: Number(q5.rfr_count),
+        reviewTag: q5.review_tag,
+        reason: q5.reason,
+        status: q5.status
+      }))
+    };
+  });
+  if (shouldSyncLocalDb) {
+    await syncPostgresHierarchySnapshotToLocalJson();
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return report;
+}
+var STAGE1_EXPLICIT_SEMANTIC_UNIT_RULES = [
+  // آب نیرو (9 single-target semantic units)
+  { complexId: "CMP-ABN", unitName: "( \u062A\u0639\u0645\u06CC\u0631\u0627\u062A (\u0628\u0631\u0642", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "( \u062A\u0639\u0645\u06CC\u0631\u0627\u062A(\u0627\u0628\u0632\u0627\u0631\u062F\u0642\u06CC\u0642", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0633\u0627\u062E\u062A\u0645\u0627\u0646\u06CC", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0633\u0627\u062E\u062A\u0645\u0627\u0646\u06CC_", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "\u0645\u0627\u0634\u06CC\u0646\u0631\u06CC", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "\u0645\u06A9\u0627\u0646\u06CC\u06A9", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  { complexId: "CMP-ABN", unitName: "\u0648\u0644\u0648\u0634\u0627\u067E-\u062C\u0648\u0634\u06A9\u0627\u0631\u06CC", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A", method: "abn_maintenance_subunit" },
+  // بسپاران — انبارها و بسته‌بندی (6)
+  { complexId: "CMP-BSP", unitName: "\u0627\u0646\u0628\u0627\u0631 \u062F\u0627\u0631 PVC", targetUnitName: "\u0627\u0646\u0628\u0627\u0631\u0647\u0627\u06CC \u0645\u062D\u0635\u0648\u0644 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_warehouse_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0627\u0646\u0628\u0627\u0631 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC BDSR", targetUnitName: "\u0627\u0646\u0628\u0627\u0631\u0647\u0627\u06CC \u0645\u062D\u0635\u0648\u0644 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_warehouse_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0627\u0646\u0628\u0627\u0631 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC HD", targetUnitName: "\u0627\u0646\u0628\u0627\u0631\u0647\u0627\u06CC \u0645\u062D\u0635\u0648\u0644 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_warehouse_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0627\u0646\u0628\u0627\u0631 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC LD", targetUnitName: "\u0627\u0646\u0628\u0627\u0631\u0647\u0627\u06CC \u0645\u062D\u0635\u0648\u0644 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_warehouse_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0627\u0646\u0628\u0627\u0631 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC PP", targetUnitName: "\u0627\u0646\u0628\u0627\u0631\u0647\u0627\u06CC \u0645\u062D\u0635\u0648\u0644 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_warehouse_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0627\u0646\u0628\u0627\u0631 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC PVC", targetUnitName: "\u0627\u0646\u0628\u0627\u0631\u0647\u0627\u06CC \u0645\u062D\u0635\u0648\u0644 \u0648 \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_warehouse_unit" },
+  // بسپاران — تعمیرات خطی (16: BD-SR / HD / LD / PP با کاندیدای یکتا)
+  { complexId: "CMP-BSP", unitName: "\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632\u06CC BDSR", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A BD-SR", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632\u06CC HD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A HD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632\u06CC LD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A LD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0631\u0627\u0634\u06A9\u0627\u0631\u06CC LD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A LD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u0631\u0627\u062A \u0628\u0631\u0642 BDSR", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A BD-SR", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u0631\u0627\u062A \u0628\u0631\u0642 HD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A HD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u0631\u0627\u062A \u0628\u0631\u0642 LD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A LD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u0631\u0627\u062A \u0628\u0631\u0642PP", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PP", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642 BDSR", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A BD-SR", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642 HD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A HD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642 LD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A LD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642 PP", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PP", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0645\u06A9\u0627\u0646\u06CC\u06A9 \u0648 \u0645\u0627\u0634\u06CC\u0646\u0631\u06CC BDSR", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A BD-SR", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0645\u06A9\u0627\u0646\u06CC\u06A9 \u0648 \u0645\u0627\u0634\u06CC\u0646\u0631\u06CC HD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A HD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0645\u06A9\u0627\u0646\u06CC\u06A9 \u0648 \u0645\u0627\u0634\u06CC\u0646\u0631\u06CC LD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A LD", method: "bsp_line_maintenance_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0645\u06A9\u0627\u0646\u06CC\u06A9 \u0648 \u0645\u0627\u0634\u06CC\u0646\u0631\u06CC PP", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PP", method: "bsp_line_maintenance_unit" },
+  // بسپاران — تعمیرات بسته‌بندی (3)
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC HD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_packaging_maint_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC LD", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_packaging_maint_unit" },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC PVC", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0628\u0633\u062A\u0647 \u0628\u0646\u062F\u06CC", method: "bsp_packaging_maint_unit" },
+  // بسپاران — مهندسی فرآیند (5)
+  { complexId: "CMP-BSP", unitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F BDSR", targetUnitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F", method: "bsp_process_eng_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F HD", targetUnitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F", method: "bsp_process_eng_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F LD", targetUnitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F", method: "bsp_process_eng_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F PP", targetUnitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F", method: "bsp_process_eng_unit" },
+  { complexId: "CMP-BSP", unitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F PVC", targetUnitName: "\u0645\u0647\u0646\u062F\u0633\u06CC \u0641\u0631\u0627\u06CC\u0646\u062F", method: "bsp_process_eng_unit" },
+  // پشتیبانی تعمیرات — کاندیدای یکتا (10)
+  { complexId: "CMP-SPT", unitName: "\u067E\u0645\u067E \u0648\u062C\u062A", targetUnitName: "\u067E\u0645\u067E \u0648 \u062C\u062A", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u062A\u0639\u0645\u06CC\u0631\u06A9\u0627\u0631 \u0627\u0644\u06A9\u062A\u0631\u0648\u0645\u0648\u062A\u0648\u0631", targetUnitName: "\u0633\u06CC\u0645 \u067E\u06CC\u0686\u06CC", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0631\u0627\u0646\u0646\u062F\u0647 \u062C\u0631\u062B\u0642\u06CC\u0644", targetUnitName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0633\u0631\u067E\u0631\u0633\u062A \u0627\u062F\u0627\u0631\u0647", targetUnitName: "\u0627\u062F\u0627\u0631\u06CC", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0633\u0631\u067E\u0631\u0633\u062A \u0627\u062F\u0627\u0631\u06CC", targetUnitName: "\u0627\u062F\u0627\u0631\u06CC", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0633\u0648\u067E\u0627\u067E \u0633\u0627\u0632", targetUnitName: "\u0648\u0644\u0648\u0634\u0627\u067E", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0639\u0627\u06CC\u0642 \u0648 \u067E\u0644\u06CC\u062A", targetUnitName: "\u0639\u0627\u06CC\u0642 \u0648 \u067E\u0644\u06CC\u062A \u0628\u0646\u062F\u06CC", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0644\u06CC\u0641\u062A\u0631\u0627\u06A9", targetUnitName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0645\u0628\u062F\u0644", targetUnitName: "\u0645\u0628\u062F\u0644 \u0634\u0627\u067E", method: "spt_single_job_unit_map" },
+  { complexId: "CMP-SPT", unitName: "\u0646\u0642\u0627\u0634", targetUnitName: "\u0631\u0646\u06AF \u0648 \u0633\u0646\u062F \u067E\u0644\u0627\u0633\u062A", method: "spt_single_job_unit_map" },
+  // پشتیبانی خدمات (1)
+  { complexId: "CMP-SRV", unitName: "\u062E\u062F\u0645\u0627\u062A", targetUnitName: "\u062E\u062F\u0645\u0627\u062A \u0648 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC", method: "srv_services_unit" }
+];
+var STAGE1_MULTI_CANDIDATE_RULES = [
+  { complexId: "CMP-ABN", unitName: "\u062A\u0635\u0641\u06CC\u0647 \u062E\u0627\u0646\u0647 \u0645\u0631\u06A9\u0632\u06CC", suggestedTargetName: "\u0622\u0628 \u0635\u0646\u0639\u062A\u06CC", candidates: ["\u0622\u0628 \u0635\u0646\u0639\u062A\u06CC", "\u067E\u0633\u0627\u0628 \u0635\u0646\u0639\u062A\u06CC"] },
+  { complexId: "CMP-BSP", unitName: "\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632\u06CC PVC", suggestedTargetName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-BSP", unitName: "\u067E\u0644\u06CC\u062A \u0628\u0646\u062F\u06CC PVC", suggestedTargetName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u0631\u0627\u062A \u0628\u0631\u0642 PVC", suggestedTargetName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642 PVC", suggestedTargetName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0633\u0627\u062E\u062A\u0645\u0627\u0646\u06CC PVC", suggestedTargetName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A \u0645\u06A9\u0627\u0646\u06CC\u06A9 \u0648 \u0645\u0627\u0634\u06CC\u0646\u0631\u06CC PVC", suggestedTargetName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-BSP", unitName: "\u062A\u0647\u0648\u06CC\u0647 PVC", suggestedTargetName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-BSP", unitName: "\u062C\u0648\u0634\u06A9\u0627\u0631\u06CC PVC", suggestedTargetName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC", "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC"] },
+  { complexId: "CMP-SPT", unitName: "\u0622\u0647\u0646\u06AF\u0631", suggestedTargetName: "\u062C\u0648\u0634\u06A9\u0627\u0631\u06CC", candidates: ["\u062C\u0648\u0634\u06A9\u0627\u0631\u06CC", "\u06A9\u0627\u0631\u06AF\u0627\u0647 \u0645\u062A\u0645\u0631\u06A9\u0632"] },
+  { complexId: "CMP-SPT", unitName: "\u0627\u0644\u06A9\u062A\u0631\u0648\u0646\u06CC\u06A9 \u06A9\u0627\u0631", suggestedTargetName: "\u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642", candidates: ["\u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642", "\u0622\u0646\u0627\u0644\u0627\u06CC\u0632\u0631"] },
+  { complexId: "CMP-SPT", unitName: "\u0627\u0646\u0628\u0627\u0631 \u062F\u0627\u0631", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u06F2\u06F0 \u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A"] },
+  { complexId: "CMP-SPT", unitName: "\u0628\u0631\u0642", suggestedTargetName: "\u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642", candidates: ["\u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642", "\u0633\u06CC\u0645 \u067E\u06CC\u0686\u06CC", "\u06A9\u0627\u0631\u06AF\u0627\u0647 \u0645\u062A\u0645\u0631\u06A9\u0632"] },
+  { complexId: "CMP-SPT", unitName: "\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u06F2\u06F0 \u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A"] },
+  { complexId: "CMP-SPT", unitName: "\u067E\u0646\u0686\u0631 \u06AF\u06CC\u0631", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646"] },
+  { complexId: "CMP-SPT", unitName: "\u0631\u06CC\u06AF\u0631", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", "\u062F\u0627\u0631\u0628\u0633\u062A \u0628\u0646\u062F\u06CC"] },
+  { complexId: "CMP-SPT", unitName: "\u0633\u0631\u0648\u06CC\u0633 \u06A9\u0627\u0631", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646"] },
+  { complexId: "CMP-SPT", unitName: "\u0635\u0627\u0641\u06A9\u0627\u0631", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646"] },
+  { complexId: "CMP-SPT", unitName: "\u06A9\u0627\u0631\u0648\u0627\u0634", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646"] },
+  { complexId: "CMP-SPT", unitName: "\u0645\u06A9\u0627\u0646\u06CC\u06A9", suggestedTargetName: "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646", "\u067E\u0645\u067E \u0648 \u062C\u062A", "\u0645\u0628\u062F\u0644 \u0634\u0627\u067E", "\u06A9\u0627\u0631\u06AF\u0627\u0647 \u0645\u062A\u0645\u0631\u06A9\u0632"] },
+  { complexId: "CMP-SPT", unitName: "\u0647\u06CC\u062F\u0631\u0648\u0644\u06CC\u06A9 \u06A9\u0627\u0631", suggestedTargetName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", candidates: ["\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646", "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646"] }
+];
+async function runOrgDeduplicationStage1(options) {
+  const shouldSyncLocalDb = options?.syncLocalDb !== false;
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const batchId = ORG_DEDUP_STAGE1_BATCH_ID;
+  const executedAt = (/* @__PURE__ */ new Date()).toISOString();
+  let report;
+  await withDbTransaction(async (run2) => {
+    const beforeCounts = await loadActiveCountsSnapshot(run2);
+    const stage0ComplexRows = await run2(
+      `
+      SELECT id, is_active
+      FROM exposure_complexes
+      WHERE id = ANY($1::text[]);
+      `,
+      [[STAGE0_SOURCE_COMPLEX_IDS.hqDuplicate, STAGE0_SOURCE_COMPLEX_IDS.warehousesSupport]]
+    );
+    if (stage0ComplexRows.some((c4) => c4.is_active)) {
+      throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u0631\u062D\u0644\u0647 \u06F0 \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0628\u0627\u0634\u062F (\u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u062A\u06A9\u0631\u0627\u0631\u06CC \u0645\u0631\u062D\u0644\u0647 \u06F0 \u0647\u0646\u0648\u0632 \u0641\u0639\u0627\u0644 \u0647\u0633\u062A\u0646\u062F).");
+    }
+    const stage1ApplyMaxRows = await run2(
+      `SELECT MAX(id) AS max_id FROM audit_log WHERE batch_id = $1;`,
+      [batchId]
+    );
+    const stage1RollbackMaxRows = await run2(
+      `
+      SELECT MAX(id) AS max_id
+      FROM audit_log
+      WHERE entity = 'org_dedup_batch' AND entity_id = $1 AND action = 'org_dedup_rollback';
+      `,
+      [batchId]
+    );
+    if (Number(stage1ApplyMaxRows[0]?.max_id ?? 0) > Number(stage1RollbackMaxRows[0]?.max_id ?? 0)) {
+      throw new Error(
+        `\u0645\u0631\u062D\u0644\u0647 \u06F1 \u0642\u0628\u0644\u0627\u064B \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0645\u062C\u062F\u062F \u0627\u0628\u062A\u062F\u0627 batch_id \xAB${batchId}\xBB \u0631\u0627 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u06A9\u0646\u06CC\u062F.`
+      );
+    }
+    let auditRowsWritten = 0;
+    const recordAudit = async (params) => {
+      await writeAuditEntry(run2, { ...params, batchId });
+      auditRowsWritten += 1;
+    };
+    const transferUnitJobsAndActivities = async (params) => {
+      const unitJobs = await run2(
+        `
+        SELECT id, complex_id, unit_id, title, is_active, merged_into_job_id, is_official, source
+        FROM exposure_jobs
+        WHERE unit_id = $1 AND is_active = TRUE
+        ORDER BY id ASC;
+        `,
+        [params.sourceUnit.id]
+      );
+      const jobIds = unitJobs.map((j3) => j3.id);
+      const rfrCount = await countRfrForJobs(run2, jobIds);
+      let activitiesTagged = 0;
+      for (const job of unitJobs) {
+        const complexChanged = job.complex_id !== params.targetComplexId;
+        const unitChanged = job.unit_id !== params.targetUnitId;
+        if (complexChanged || unitChanged) {
+          await run2(
+            `
+            UPDATE exposure_jobs
+            SET complex_id = $2, unit_id = $3, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1;
+            `,
+            [job.id, params.targetComplexId, params.targetUnitId]
+          );
+          if (complexChanged) {
+            await recordAudit({
+              entity: "exposure_jobs",
+              entityId: job.id,
+              action: "transfer_complex",
+              fieldName: "complex_id",
+              beforeJson: { value: job.complex_id },
+              afterJson: { value: params.targetComplexId },
+              reason: params.reason
+            });
+          }
+          if (unitChanged) {
+            await recordAudit({
+              entity: "exposure_jobs",
+              entityId: job.id,
+              action: "transfer_unit",
+              fieldName: "unit_id",
+              beforeJson: { value: job.unit_id },
+              afterJson: { value: params.targetUnitId },
+              reason: params.reason
+            });
+          }
+        }
+        const actRows = await run2(
+          `
+          SELECT id, job_id, source_unit_name
+          FROM exposure_job_activities
+          WHERE job_id = $1
+          ORDER BY id ASC;
+          `,
+          [job.id]
+        );
+        for (const act of actRows) {
+          const nextSourceUnitName = act.source_unit_name || params.sourceUnit.name;
+          if (act.source_unit_name !== nextSourceUnitName) {
+            await run2(
+              `
+              UPDATE exposure_job_activities
+              SET source_unit_name = $2, updated_at = CURRENT_TIMESTAMP
+              WHERE id = $1;
+              `,
+              [act.id, nextSourceUnitName]
+            );
+            await recordAudit({
+              entity: "exposure_job_activities",
+              entityId: act.id,
+              action: "record_source_unit_name",
+              fieldName: "source_unit_name",
+              beforeJson: { value: act.source_unit_name },
+              afterJson: { value: nextSourceUnitName },
+              reason: params.reason
+            });
+            activitiesTagged += 1;
+          }
+        }
+      }
+      if (params.sourceUnit.id !== params.targetUnitId) {
+        const unitScopedActions = await run2(
+          `
+          SELECT id, scope_id
+          FROM corrective_actions
+          WHERE scope_type = 'unit' AND scope_id = $1;
+          `,
+          [params.sourceUnit.id]
+        );
+        for (const ca of unitScopedActions) {
+          await run2(
+            `UPDATE corrective_actions SET scope_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+            [ca.id, params.targetUnitId]
+          );
+          await recordAudit({
+            entity: "corrective_actions",
+            entityId: ca.id,
+            action: "transfer_unit_scope",
+            fieldName: "scope_id",
+            beforeJson: { value: ca.scope_id },
+            afterJson: { value: params.targetUnitId },
+            reason: params.reason
+          });
+        }
+      }
+      return {
+        jobsTransferred: unitJobs.length,
+        rfrTransferred: rfrCount,
+        activitiesTagged
+      };
+    };
+    const deactivateUnitAndRecordAlias = async (params) => {
+      await run2(
+        `
+        UPDATE exposure_units
+        SET is_active = FALSE, merged_into_unit_id = $2, is_official = FALSE
+        WHERE id = $1;
+        `,
+        [params.sourceUnit.id, params.targetUnitId]
+      );
+      await recordAudit({
+        entity: "exposure_units",
+        entityId: params.sourceUnit.id,
+        action: "deactivate_merged_unit",
+        fieldName: "is_active",
+        beforeJson: { value: params.sourceUnit.is_active },
+        afterJson: { value: false },
+        reason: params.reason
+      });
+      await recordAudit({
+        entity: "exposure_units",
+        entityId: params.sourceUnit.id,
+        action: "set_merged_into_unit",
+        fieldName: "merged_into_unit_id",
+        beforeJson: { value: params.sourceUnit.merged_into_unit_id },
+        afterJson: { value: params.targetUnitId },
+        reason: params.reason
+      });
+      if (params.sourceUnit.is_official) {
+        await recordAudit({
+          entity: "exposure_units",
+          entityId: params.sourceUnit.id,
+          action: "mark_non_official",
+          fieldName: "is_official",
+          beforeJson: { value: params.sourceUnit.is_official },
+          afterJson: { value: false },
+          reason: params.reason
+        });
+      }
+      await run2(
+        `
+        INSERT INTO unit_alias (unit_id, alias_name, source_complex_id, source, batch_id)
+        VALUES ($1, $2, $3, '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647', $4)
+        ON CONFLICT (unit_id, alias_name) DO NOTHING;
+        `,
+        [params.targetUnitId, params.sourceUnit.name, params.sourceUnit.complex_id, batchId]
+      );
+    };
+    const mergeJobIntoTargetJob = async (params) => {
+      return mergeJobIntoTargetJobWithAudit({
+        run: run2,
+        recordAudit,
+        batchId,
+        accumulateProfileHeadcount: false,
+        ...params
+      });
+    };
+    const defaultQueueRows = await run2(
+      `
+      SELECT id, source_unit_id, source_unit_name, suggested_unit_id, jobs_count, rfr_count,
+             status, resolved_unit_id, resolved_by, resolved_at
+      FROM unit_mapping_review_queue
+      WHERE review_tag = '\u067E\u06CC\u0634\u200C\u0641\u0631\u0636' AND status = 'pending'
+      ORDER BY id ASC;
+      `
+    );
+    if (defaultQueueRows.length !== 7) {
+      throw new Error(
+        `\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u06CC\u200C\u0631\u0641\u062A \u06F7 \u0631\u062F\u06CC\u0641 \xAB\u067E\u06CC\u0634\u200C\u0641\u0631\u0636\xBB \u062F\u0631 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0648\u062C\u0648\u062F \u0628\u0627\u0634\u062F\u060C \u0627\u0645\u0627 ${defaultQueueRows.length} \u0631\u062F\u06CC\u0641 \u06CC\u0627\u0641\u062A \u0634\u062F.`
+      );
+    }
+    const approvedWarehouseQueueRows = [];
+    for (const q5 of defaultQueueRows) {
+      const targetUnitId = q5.suggested_unit_id || STAGE0_HQ_WAREHOUSE_UNIT_ID;
+      await run2(
+        `
+        UPDATE unit_mapping_review_queue
+        SET status = 'approved',
+            resolved_unit_id = $2,
+            resolved_by = 'expert',
+            resolved_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1;
+        `,
+        [q5.id, targetUnitId]
+      );
+      await recordAudit({
+        entity: "unit_mapping_review_queue",
+        entityId: String(q5.id),
+        action: "approve_queue_mapping",
+        fieldName: "status",
+        beforeJson: {
+          status: q5.status,
+          resolved_unit_id: q5.resolved_unit_id,
+          resolved_by: q5.resolved_by,
+          resolved_at: q5.resolved_at ? String(q5.resolved_at) : null
+        },
+        afterJson: {
+          status: "approved",
+          resolved_unit_id: targetUnitId,
+          resolved_by: "expert"
+        },
+        reason: `\u062A\u0623\u06CC\u06CC\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0631\u0627\u06CC \u0648\u0627\u062D\u062F \u0627\u0646\u0628\u0627\u0631\u0647\u0627 \xAB${q5.source_unit_name}\xBB \u0628\u0647 \xAB\u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC / \u0639\u0645\u0644\u06CC\u0627\u062A \u06A9\u0627\u0644\u0627 \u0648 \u0627\u0646\u0628\u0627\u0631\xBB (${targetUnitId})\u061B \u062E\u0631\u0648\u062C \u0627\u0632 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC (\u0627\u062F\u063A\u0627\u0645 \u0645\u0634\u0627\u063A\u0644 \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F2)`
+      });
+      approvedWarehouseQueueRows.push({
+        queueId: Number(q5.id),
+        sourceUnitId: q5.source_unit_id,
+        sourceUnitName: q5.source_unit_name,
+        resolvedUnitId: targetUnitId,
+        jobsCount: Number(q5.jobs_count),
+        rfrCount: Number(q5.rfr_count)
+      });
+    }
+    const blastSrcUnitRows = await run2(
+      `
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+      FROM exposure_units
+      WHERE id = $1;
+      `,
+      [STAGE0_SRV_BLAST_UNIT_ID]
+    );
+    const blastDstUnitRows = await run2(
+      `
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+      FROM exposure_units
+      WHERE id = $1 AND is_active = TRUE;
+      `,
+      [STAGE0_SPT_BLAST_UNIT_ID]
+    );
+    const blastSrcUnit = blastSrcUnitRows[0];
+    const blastDstUnit = blastDstUnitRows[0];
+    if (!blastSrcUnit || !blastSrcUnit.is_active) {
+      throw new Error(`\u0648\u0627\u062D\u062F \u06A9\u0627\u0631\u06AF\u0627\u0647 \u0631\u0646\u06AF \xAB${STAGE0_SRV_BLAST_UNIT_ID}\xBB \u06CC\u0627\u0641\u062A \u0646\u0634\u062F \u06CC\u0627 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.`);
+    }
+    if (!blastDstUnit) {
+      throw new Error(`\u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \u0645\u0642\u0635\u062F \xAB${STAGE0_SPT_BLAST_UNIT_ID}\xBB (\u0631\u0646\u06AF \u0648 \u0633\u0646\u062F \u067E\u0644\u0627\u0633\u062A) \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.`);
+    }
+    const sptComplexRows = await run2(
+      `SELECT id, name FROM exposure_complexes WHERE id = $1 AND is_active = TRUE;`,
+      [blastDstUnit.complex_id]
+    );
+    const mergedPaintJobs = [];
+    for (const pair of STAGE1_PAINT_JOB_MERGE_PAIRS) {
+      const mergedItem = await mergeJobIntoTargetJob({
+        sourceJobId: pair.sourceJobId,
+        targetJobId: pair.targetJobId,
+        sourceUnitNameFallback: blastSrcUnit.name,
+        reason: `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 (\u06AF\u0632\u06CC\u0646\u0647\u200C\u06CC \u0627\u0644\u0641 \u06A9\u0627\u0631\u06AF\u0627\u0647 \u0631\u0646\u06AF): \u0627\u062F\u063A\u0627\u0645 \xAB${pair.sourceTitleExpected}\xBB (${pair.sourceJobId}) \u0627\u0632 \xAB${blastSrcUnit.name}\xBB \u062F\u0631 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \xAB${pair.targetTitleExpected}\xBB (${pair.targetJobId}) \u062F\u0631 \xAB\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A / \u0631\u0646\u06AF \u0648 \u0633\u0646\u062F \u067E\u0644\u0627\u0633\u062A\xBB`
+      });
+      mergedPaintJobs.push(mergedItem);
+    }
+    await deactivateUnitAndRecordAlias({
+      sourceUnit: blastSrcUnit,
+      targetUnitId: blastDstUnit.id,
+      reason: `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 (\u06AF\u0632\u06CC\u0646\u0647\u200C\u06CC \u0627\u0644\u0641 \u06A9\u0627\u0631\u06AF\u0627\u0647 \u0631\u0646\u06AF): \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0648\u0627\u062D\u062F \xAB${blastSrcUnit.name}\xBB \u067E\u0633 \u0627\u0632 \u0627\u0646\u062A\u0642\u0627\u0644 \u0647\u0631 \u06F3 \u0634\u063A\u0644 \u0628\u0647 \xAB${blastDstUnit.name}\xBB \u0648 \u062D\u0641\u0638 source_unit_name \u0631\u0648\u06CC \u0641\u0639\u0627\u0644\u06CC\u062A\u200C\u0647\u0627`
+    });
+    const activeComplexes = await run2(
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE ORDER BY id;`
+    );
+    const complexNameById = new Map(activeComplexes.map((c4) => [c4.id, c4.name]));
+    const activeUnits = await run2(
+      `
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+      FROM exposure_units
+      WHERE is_active = TRUE
+      ORDER BY complex_id, id;
+      `
+    );
+    const officialUnitRows = await run2(
+      `
+      SELECT DISTINCT j.unit_id
+      FROM exposure_jobs j
+      INNER JOIN org_summary_assessment osa ON osa.matched_job_id = j.id
+      WHERE j.is_active = TRUE;
+      `
+    );
+    const officialUnitIdSet = new Set(officialUnitRows.map((r2) => r2.unit_id));
+    const officialUnitsByComplex = /* @__PURE__ */ new Map();
+    for (const u3 of activeUnits) {
+      if (!officialUnitIdSet.has(u3.id)) continue;
+      const arr = officialUnitsByComplex.get(u3.complex_id) ?? [];
+      arr.push(u3);
+      officialUnitsByComplex.set(u3.complex_id, arr);
+    }
+    const nonOfficialActiveUnits = activeUnits.filter((u3) => !officialUnitIdSet.has(u3.id));
+    const unitMerges = [];
+    let categoryACount = 0;
+    let categoryBCount = 0;
+    let categoryCMultiCandidateQueuedCount = 0;
+    let categoryCCrossComplexQueuedCount = 0;
+    let categoryCCrossComplexAlreadyQueuedCount = 0;
+    for (const srcUnit of nonOfficialActiveUnits) {
+      const complexName = complexNameById.get(srcUnit.complex_id) ?? srcUnit.complex_id;
+      const complexOfficials = officialUnitsByComplex.get(srcUnit.complex_id) ?? [];
+      const srcNormKey = normalizeUnitKey(srcUnit.name);
+      const srcCompact = srcNormKey.replace(/\s+/g, "");
+      const srcSorted = srcNormKey.split(" ").filter(Boolean).sort().join("|");
+      const textualTarget = complexOfficials.find((ou) => {
+        const ouNorm = normalizeUnitKey(ou.name);
+        if (ouNorm === srcNormKey || ouNorm.replace(/\s+/g, "") === srcCompact) return true;
+        const ouSorted = ouNorm.split(" ").filter(Boolean).sort().join("|");
+        return srcSorted.length > 0 && ouSorted === srcSorted;
+      });
+      if (textualTarget) {
+        const reason2 = `\u0645\u0631\u062D\u0644\u0647 \u06F1 (\u0648\u0627\u062D\u062F \u062F\u0633\u062A\u0647\u200C\u06CC \u0627\u0644\u0641 - \u0645\u062A\u0646\u06CC/\u0646\u0631\u0645\u0627\u0644\u200C\u0634\u062F\u0647): \u0627\u062F\u063A\u0627\u0645 \xAB${srcUnit.name}\xBB \u062F\u0631 \u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \xAB${textualTarget.name}\xBB (${complexName}) \u0628\u062F\u0648\u0646 \u0627\u062F\u063A\u0627\u0645 \u0645\u0634\u0627\u063A\u0644`;
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: srcUnit.complex_id,
+          targetUnitId: textualTarget.id,
+          reason: reason2
+        });
+        await deactivateUnitAndRecordAlias({
+          sourceUnit: srcUnit,
+          targetUnitId: textualTarget.id,
+          reason: reason2
+        });
+        unitMerges.push({
+          category: "\u0627\u0644\u0641",
+          complexId: srcUnit.complex_id,
+          complexName,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetUnitId: textualTarget.id,
+          targetUnitName: textualTarget.name,
+          method: "normalized_unit_match",
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged
+        });
+        categoryACount += 1;
+        continue;
+      }
+      const semanticRule = STAGE1_EXPLICIT_SEMANTIC_UNIT_RULES.find(
+        (r2) => r2.complexId === srcUnit.complex_id && r2.unitName === srcUnit.name
+      );
+      if (semanticRule) {
+        const semanticTarget = complexOfficials.find((ou) => ou.name === semanticRule.targetUnitName);
+        if (!semanticTarget) {
+          throw new Error(
+            `\u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \u0645\u0642\u0635\u062F \xAB${semanticRule.targetUnitName}\xBB \u062F\u0631 \u0645\u062C\u062A\u0645\u0639 \xAB${complexName}\xBB \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`
+          );
+        }
+        const reason2 = `\u0645\u0631\u062D\u0644\u0647 \u06F1 (\u0648\u0627\u062D\u062F \u062F\u0633\u062A\u0647\u200C\u06CC \u0628 - \u0645\u062D\u062A\u0648\u0627\u06CC\u06CC \u0647\u0645\u200C\u0645\u062C\u062A\u0645\u0639 \u0628\u0627 \u0645\u0642\u0635\u062F \u06CC\u06A9\u062A\u0627): \u0627\u062F\u063A\u0627\u0645 \xAB${srcUnit.name}\xBB \u062F\u0631 \u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \xAB${semanticTarget.name}\xBB (${complexName}) \u0628\u062F\u0648\u0646 \u0627\u062F\u063A\u0627\u0645 \u0645\u0634\u0627\u063A\u0644`;
+        const stats = await transferUnitJobsAndActivities({
+          sourceUnit: srcUnit,
+          targetComplexId: srcUnit.complex_id,
+          targetUnitId: semanticTarget.id,
+          reason: reason2
+        });
+        await deactivateUnitAndRecordAlias({
+          sourceUnit: srcUnit,
+          targetUnitId: semanticTarget.id,
+          reason: reason2
+        });
+        unitMerges.push({
+          category: "\u0628",
+          complexId: srcUnit.complex_id,
+          complexName,
+          sourceUnitId: srcUnit.id,
+          sourceUnitName: srcUnit.name,
+          targetUnitId: semanticTarget.id,
+          targetUnitName: semanticTarget.name,
+          method: semanticRule.method,
+          jobsTransferred: stats.jobsTransferred,
+          rfrTransferred: stats.rfrTransferred,
+          activitiesTagged: stats.activitiesTagged
+        });
+        categoryBCount += 1;
+        continue;
+      }
+      const jobCountRows = await run2(
+        `SELECT COUNT(*) AS cnt FROM exposure_jobs WHERE unit_id = $1 AND is_active = TRUE;`,
+        [srcUnit.id]
+      );
+      const jobsInUnit = await run2(
+        `SELECT id FROM exposure_jobs WHERE unit_id = $1 AND is_active = TRUE;`,
+        [srcUnit.id]
+      );
+      const rfrInUnit = await countRfrForJobs(
+        run2,
+        jobsInUnit.map((j3) => j3.id)
+      );
+      const existingPendingQueue = await run2(
+        `
+        SELECT id
+        FROM unit_mapping_review_queue
+        WHERE source_unit_id = $1 AND status = 'pending'
+        LIMIT 1;
+        `,
+        [srcUnit.id]
+      );
+      if (existingPendingQueue.length > 0) {
+        categoryCCrossComplexAlreadyQueuedCount += 1;
+        continue;
+      }
+      const multiRule = STAGE1_MULTI_CANDIDATE_RULES.find(
+        (r2) => r2.complexId === srcUnit.complex_id && r2.unitName === srcUnit.name
+      );
+      if (multiRule) {
+        const suggestedUnit = complexOfficials.find((ou) => ou.name === multiRule.suggestedTargetName) ?? null;
+        const reason2 = `\u062F\u0633\u062A\u0647\u200C\u06CC \u062C (\u0686\u0646\u062F\u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u06CC\u06CC\u061B \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F1 \u0627\u062F\u063A\u0627\u0645 \u0646\u0634\u062F): \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u0647\u0627\u06CC \u0631\u0633\u0645\u06CC = ${multiRule.candidates.join(" | ")}`;
+        await run2(
+          `
+          INSERT INTO unit_mapping_review_queue (
+            source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+            target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+            jobs_count, rfr_count, review_tag, reason, status, batch_id
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '\u0686\u0646\u062F\u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u06CC\u06CC', $11, 'pending', $12);
+          `,
+          [
+            srcUnit.complex_id,
+            complexName,
+            srcUnit.id,
+            srcUnit.name,
+            srcUnit.complex_id,
+            complexName,
+            suggestedUnit?.id ?? null,
+            suggestedUnit?.name ?? multiRule.suggestedTargetName,
+            Number(jobCountRows[0]?.cnt ?? 0),
+            rfrInUnit,
+            reason2,
+            batchId
+          ]
+        );
+        categoryCMultiCandidateQueuedCount += 1;
+        continue;
+      }
+      const srvServicesRows = await run2(
+        `
+        SELECT id, complex_id, name
+        FROM exposure_units
+        WHERE complex_id = 'CMP-SRV' AND name = '\u062E\u062F\u0645\u0627\u062A \u0648 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC' AND is_active = TRUE
+        LIMIT 1;
+        `
+      );
+      const suggestedCross = srvServicesRows[0] ?? null;
+      const reason = `\u062F\u0633\u062A\u0647\u200C\u06CC \u062C (\u0628\u06CC\u0646\u200C\u0645\u062C\u062A\u0645\u0639\u06CC\u061B \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F1 \u0627\u062F\u063A\u0627\u0645 \u0646\u0634\u062F): \u0648\u0627\u062D\u062F \xAB${srcUnit.name}\xBB \u062F\u0631 \xAB${complexName}\xBB\u061B \u0634\u063A\u0644\u200C\u0647\u0627\u06CC \u0622\u0646 \u0628\u0627 \xAB\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A / \u062E\u062F\u0645\u0627\u062A \u0648 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC\xBB (\u06CC\u0627 \xAB\u0631\u0633\u062A\u0648\u0631\u0627\u0646\xBB) \u0647\u0645\u200C\u067E\u0648\u0634\u0627\u0646\u06CC \u062F\u0627\u0631\u0646\u062F \u0648 \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0623\u06CC\u06CC\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0627\u0633\u062A`;
+      await run2(
+        `
+        INSERT INTO unit_mapping_review_queue (
+          source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+          target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+          jobs_count, rfr_count, review_tag, reason, status, batch_id
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '\u0628\u06CC\u0646\u200C\u0645\u062C\u062A\u0645\u0639\u06CC', $11, 'pending', $12);
+        `,
+        [
+          srcUnit.complex_id,
+          complexName,
+          srcUnit.id,
+          srcUnit.name,
+          suggestedCross ? suggestedCross.complex_id : null,
+          suggestedCross ? complexNameById.get(suggestedCross.complex_id) ?? "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A" : null,
+          suggestedCross?.id ?? null,
+          suggestedCross?.name ?? null,
+          Number(jobCountRows[0]?.cnt ?? 0),
+          rfrInUnit,
+          reason,
+          batchId
+        ]
+      );
+      categoryCCrossComplexQueuedCount += 1;
+    }
+    const afterCounts = await loadActiveCountsSnapshot(run2);
+    if (afterCounts.riskFactorResults !== beforeCounts.riskFactorResults) {
+      throw new Error(
+        `\u0639\u062F\u0645 \u062A\u0637\u0627\u0628\u0642 \u062A\u0639\u062F\u0627\u062F risk_factor_results \u067E\u0633 \u0627\u0632 \u0645\u0631\u062D\u0644\u0647 \u06F1: \u0642\u0628\u0644=${beforeCounts.riskFactorResults}, \u0628\u0639\u062F=${afterCounts.riskFactorResults}`
+      );
+    }
+    const pendingQueueRows = await run2(
+      `
+      SELECT
+        id, source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+        target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+        jobs_count, rfr_count, review_tag, reason, status
+      FROM unit_mapping_review_queue
+      WHERE status = 'pending'
+      ORDER BY id ASC;
+      `
+    );
+    report = {
+      batchId,
+      executedAt,
+      transactionAtomic: true,
+      auditRowsWritten,
+      beforeCounts,
+      afterCounts,
+      approvedWarehouseQueueRows,
+      paintWorkshopMerge: {
+        sourceUnitId: blastSrcUnit.id,
+        sourceUnitName: blastSrcUnit.name,
+        targetUnitId: blastDstUnit.id,
+        targetUnitName: blastDstUnit.name,
+        targetComplexId: blastDstUnit.complex_id,
+        targetComplexName: sptComplexRows[0]?.name || "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A",
+        mergedJobs: mergedPaintJobs
+      },
+      unitMerges,
+      summaryByCategory: {
+        alreadyResolvedCount: 20,
+        // #15,19,25..31 (9 Stage 0 HQ) + #16..18,20..24 (8 WH) + #84,88,89 (3 Paint)
+        categoryACount,
+        categoryBCount,
+        categoryCMultiCandidateQueuedCount,
+        categoryCCrossComplexQueuedCount,
+        categoryCCrossComplexAlreadyQueuedCount
+      },
+      pendingQueueRows: pendingQueueRows.map((q5) => ({
+        id: Number(q5.id),
+        sourceComplexId: q5.source_complex_id,
+        sourceComplexName: q5.source_complex_name,
+        sourceUnitId: q5.source_unit_id,
+        sourceUnitName: q5.source_unit_name,
+        targetComplexId: q5.target_complex_id,
+        targetComplexName: q5.target_complex_name,
+        suggestedUnitId: q5.suggested_unit_id,
+        suggestedUnitName: q5.suggested_unit_name,
+        jobsCount: Number(q5.jobs_count),
+        rfrCount: Number(q5.rfr_count),
+        reviewTag: q5.review_tag,
+        reason: q5.reason,
+        status: q5.status
+      }))
+    };
+  });
+  if (shouldSyncLocalDb) {
+    await syncPostgresHierarchySnapshotToLocalJson();
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return report;
+}
+async function rollbackOrgDeduplicationBatchById(batchId, options) {
+  const cleanBatchId = String(batchId || "").trim();
+  if (!cleanBatchId) {
+    throw new Error("\u0634\u0646\u0627\u0633\u0647 batch_id \u0628\u0631\u0627\u06CC \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const shouldSyncLocalDb = options?.syncLocalDb !== false;
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  let result;
+  await withDbTransaction(async (run2) => {
+    const applyMaxRows = await run2(
+      `
+      SELECT MAX(id) AS max_id
+      FROM audit_log
+      WHERE batch_id = $1;
+      `,
+      [cleanBatchId]
+    );
+    const applyMaxId = Number(applyMaxRows[0]?.max_id ?? 0);
+    if (!applyMaxId) {
+      throw new Error(`\u0647\u06CC\u0686 \u0631\u06A9\u0648\u0631\u062F\u06CC \u0628\u0631\u0627\u06CC batch_id \xAB${cleanBatchId}\xBB \u062F\u0631 audit_log \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
+    }
+    const rollbackMarkerRows = await run2(
+      `
+      SELECT MAX(id) AS max_id
+      FROM audit_log
+      WHERE entity = 'org_dedup_batch'
+        AND entity_id = $1
+        AND action = 'org_dedup_rollback';
+      `,
+      [cleanBatchId]
+    );
+    const rollbackMaxId = Number(rollbackMarkerRows[0]?.max_id ?? 0);
+    if (rollbackMaxId > applyMaxId) {
+      const afterCounts2 = await loadActiveCountsSnapshot(run2);
+      result = {
+        batchId: cleanBatchId,
+        alreadyRolledBack: true,
+        restoredAuditEntries: 0,
+        deletedQueueRows: 0,
+        deletedAliasRows: 0,
+        afterCounts: afterCounts2
+      };
+      return;
+    }
+    const auditRows = await run2(
+      `
+      SELECT id, entity, entity_id, action, field_name, before_json, after_json
+      FROM audit_log
+      WHERE batch_id = $1
+      ORDER BY id DESC;
+      `,
+      [cleanBatchId]
+    );
+    const createdUnitsToDelete = [];
+    let restoredAuditEntries = 0;
+    for (const entry of auditRows) {
+      if (entry.action === "create" && entry.entity === "exposure_units") {
+        createdUnitsToDelete.push(entry.entity_id);
+        restoredAuditEntries += 1;
+        continue;
+      }
+      if (!entry.before_json) continue;
+      const prevValue = entry.before_json.value ?? null;
+      const field = entry.field_name;
+      if (entry.entity === "exposure_complexes") {
+        if (field === "is_active") {
+          await run2(`UPDATE exposure_complexes SET is_active = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            Boolean(prevValue)
+          ]);
+        } else if (field === "merged_into_complex_id") {
+          await run2(`UPDATE exposure_complexes SET merged_into_complex_id = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            prevValue
+          ]);
+        } else if (field === "is_official") {
+          await run2(`UPDATE exposure_complexes SET is_official = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            Boolean(prevValue)
+          ]);
+        }
+        restoredAuditEntries += 1;
+      } else if (entry.entity === "exposure_units") {
+        if (field === "is_active") {
+          await run2(`UPDATE exposure_units SET is_active = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            Boolean(prevValue)
+          ]);
+        } else if (field === "merged_into_unit_id") {
+          await run2(`UPDATE exposure_units SET merged_into_unit_id = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            prevValue
+          ]);
+        } else if (field === "is_official") {
+          await run2(`UPDATE exposure_units SET is_official = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            Boolean(prevValue)
+          ]);
+        } else if (field === "complex_id") {
+          await run2(`UPDATE exposure_units SET complex_id = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            String(prevValue)
+          ]);
+        } else if (field === "source") {
+          await run2(`UPDATE exposure_units SET source = $2 WHERE id = $1;`, [
+            entry.entity_id,
+            String(prevValue)
+          ]);
+        }
+        restoredAuditEntries += 1;
+      } else if (entry.entity === "exposure_jobs") {
+        if (field === "complex_id") {
+          await run2(`UPDATE exposure_jobs SET complex_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            String(prevValue)
+          ]);
+        } else if (field === "unit_id") {
+          await run2(`UPDATE exposure_jobs SET unit_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            String(prevValue)
+          ]);
+        } else if (field === "is_active") {
+          await run2(`UPDATE exposure_jobs SET is_active = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            Boolean(prevValue)
+          ]);
+        } else if (field === "merged_into_job_id") {
+          await run2(`UPDATE exposure_jobs SET merged_into_job_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            prevValue
+          ]);
+        } else if (field === "is_official") {
+          await run2(`UPDATE exposure_jobs SET is_official = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            Boolean(prevValue)
+          ]);
+        } else if (field === "profile_headcount") {
+          await run2(`UPDATE exposure_jobs SET profile_headcount = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            prevValue === null ? null : Number(prevValue)
+          ]);
+        } else if (field === "headcount_source") {
+          await run2(`UPDATE exposure_jobs SET headcount_source = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            prevValue
+          ]);
+        } else if (field === "source") {
+          await run2(`UPDATE exposure_jobs SET source = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            String(prevValue)
+          ]);
+        } else if (field === "worker_count") {
+          await run2(`UPDATE exposure_jobs SET worker_count = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`, [
+            entry.entity_id,
+            Number(prevValue)
+          ]);
+        }
+        restoredAuditEntries += 1;
+      } else if (entry.entity === "exposure_job_activities") {
+        if (field === "job_id") {
+          await run2(
+            `UPDATE exposure_job_activities SET job_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+            [entry.entity_id, String(prevValue)]
+          );
+          restoredAuditEntries += 1;
+        } else if (field === "source_unit_name") {
+          await run2(
+            `UPDATE exposure_job_activities SET source_unit_name = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+            [entry.entity_id, prevValue]
+          );
+          restoredAuditEntries += 1;
+        }
+      } else if (entry.entity === "exposure_activity_exposures" && field === "job_id") {
+        await run2(
+          `UPDATE exposure_activity_exposures SET job_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+          [entry.entity_id, String(prevValue)]
+        );
+        restoredAuditEntries += 1;
+      } else if (entry.entity === "risk_assessments") {
+        if (field === "job_id") {
+          await run2(
+            `UPDATE risk_assessments SET job_id = $2 WHERE id = $1;`,
+            [Number(entry.entity_id), String(prevValue)]
+          );
+          restoredAuditEntries += 1;
+        } else if (field === "merged_from_job_id") {
+          await run2(
+            `UPDATE risk_assessments SET merged_from_job_id = $2 WHERE id = $1;`,
+            [Number(entry.entity_id), prevValue]
+          );
+          restoredAuditEntries += 1;
+        } else if (field === "version") {
+          await run2(
+            `UPDATE risk_assessments SET version = $2 WHERE id = $1;`,
+            [Number(entry.entity_id), Number(prevValue)]
+          );
+          restoredAuditEntries += 1;
+        }
+      } else if (entry.entity === "corrective_actions") {
+        if (field === "scope_id") {
+          await run2(
+            `UPDATE corrective_actions SET scope_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+            [entry.entity_id, prevValue]
+          );
+          restoredAuditEntries += 1;
+        } else if (field === "job_id") {
+          await run2(
+            `UPDATE corrective_actions SET job_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+            [entry.entity_id, prevValue]
+          );
+          restoredAuditEntries += 1;
+        }
+      } else if (entry.entity === "action_risk_link" && field === "job_id") {
+        await run2(
+          `UPDATE action_risk_link SET job_id = $2 WHERE id = $1;`,
+          [Number(entry.entity_id), prevValue]
+        );
+        restoredAuditEntries += 1;
+      } else if (entry.entity === "unit_mapping_review_queue" && entry.action === "approve_queue_mapping") {
+        await run2(
+          `
+          UPDATE unit_mapping_review_queue
+          SET status = $2,
+              resolved_unit_id = $3,
+              resolved_by = $4,
+              resolved_at = $5::timestamptz,
+              updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [
+            Number(entry.entity_id),
+            String(entry.before_json.status ?? "pending"),
+            entry.before_json.resolved_unit_id ?? null,
+            entry.before_json.resolved_by ?? null,
+            entry.before_json.resolved_at ?? null
+          ]
+        );
+        restoredAuditEntries += 1;
+      } else if (entry.entity === "unit_mapping_review_queue" && entry.action === "update_queue_metadata") {
+        await run2(
+          `
+          UPDATE unit_mapping_review_queue
+          SET review_tag = $2,
+              jobs_count = $3,
+              rfr_count = $4,
+              reason = $5,
+              updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [
+            Number(entry.entity_id),
+            String(entry.before_json.review_tag ?? ""),
+            Number(entry.before_json.jobs_count ?? 0),
+            Number(entry.before_json.rfr_count ?? 0),
+            String(entry.before_json.reason ?? "")
+          ]
+        );
+        restoredAuditEntries += 1;
+      } else if (entry.entity === "unit_mapping_review_queue" && entry.action === "close_hq_expert_decision") {
+        await run2(
+          `
+          UPDATE unit_mapping_review_queue
+          SET status = $2,
+              target_complex_id = $3,
+              target_complex_name = $4,
+              suggested_unit_id = $5,
+              suggested_unit_name = $6,
+              review_tag = $7,
+              reason = $8,
+              resolved_unit_id = $9,
+              resolved_by = $10,
+              resolved_at = $11::timestamptz,
+              updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [
+            Number(entry.entity_id),
+            String(entry.before_json.status ?? "pending"),
+            entry.before_json.target_complex_id ?? null,
+            entry.before_json.target_complex_name ?? null,
+            entry.before_json.suggested_unit_id ?? null,
+            entry.before_json.suggested_unit_name ?? null,
+            String(entry.before_json.review_tag ?? "\u0646\u06CC\u0627\u0632 \u0628\u0647 \u0628\u0631\u0631\u0633\u06CC"),
+            String(entry.before_json.reason ?? ""),
+            entry.before_json.resolved_unit_id ?? null,
+            entry.before_json.resolved_by ?? null,
+            entry.before_json.resolved_at ?? null
+          ]
+        );
+        restoredAuditEntries += 1;
+      }
+    }
+    const delUnitQ = await run2(
+      `DELETE FROM unit_mapping_review_queue WHERE batch_id = $1 RETURNING id;`,
+      [cleanBatchId]
+    );
+    const delJobQ = await run2(
+      `DELETE FROM job_matching_review_queue WHERE batch_id = $1 RETURNING id;`,
+      [cleanBatchId]
+    );
+    const delComplexAlias = await run2(
+      `DELETE FROM complex_alias WHERE batch_id = $1 RETURNING id;`,
+      [cleanBatchId]
+    );
+    const delUnitAlias = await run2(
+      `DELETE FROM unit_alias WHERE batch_id = $1 RETURNING id;`,
+      [cleanBatchId]
+    );
+    const delJobAlias = await run2(
+      `DELETE FROM job_alias WHERE batch_id = $1 RETURNING id;`,
+      [cleanBatchId]
+    );
+    for (const unitId of createdUnitsToDelete) {
+      await run2(`DELETE FROM exposure_units WHERE id = $1;`, [unitId]);
+    }
+    await writeAuditEntry(run2, {
+      entity: "org_dedup_batch",
+      entityId: cleanBatchId,
+      action: "org_dedup_rollback",
+      fieldName: "*",
+      beforeJson: { rolled_back_batch_id: cleanBatchId },
+      afterJson: {
+        restoredAuditEntries,
+        deletedQueueRows: delUnitQ.length + delJobQ.length,
+        deletedAliasRows: delComplexAlias.length + delUnitAlias.length + delJobAlias.length
+      },
+      reason: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u06A9\u0627\u0645\u0644 \u062F\u0633\u062A\u0647\u200C\u06CC ${cleanBatchId}`,
+      batchId: `rollback:${cleanBatchId}`
+    });
+    const afterCounts = await loadActiveCountsSnapshot(run2);
+    result = {
+      batchId: cleanBatchId,
+      alreadyRolledBack: false,
+      restoredAuditEntries,
+      deletedQueueRows: delUnitQ.length + delJobQ.length,
+      deletedAliasRows: delComplexAlias.length + delUnitAlias.length + delJobAlias.length,
+      afterCounts
+    };
+  });
+  if (shouldSyncLocalDb) {
+    await syncPostgresHierarchySnapshotToLocalJson();
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return result;
+}
+async function isOrgDedupBatchCurrentlyApplied(run2, batchId) {
+  const applyMaxRows = await run2(
+    `SELECT MAX(id) AS max_id FROM audit_log WHERE batch_id = $1;`,
+    [batchId]
+  );
+  const rollbackMaxRows = await run2(
+    `
+    SELECT MAX(id) AS max_id
+    FROM audit_log
+    WHERE entity = 'org_dedup_batch' AND entity_id = $1 AND action = 'org_dedup_rollback';
+    `,
+    [batchId]
+  );
+  return Number(applyMaxRows[0]?.max_id ?? 0) > Number(rollbackMaxRows[0]?.max_id ?? 0);
+}
+async function mergeJobIntoTargetJobWithAudit(params) {
+  const { run: run2, recordAudit, batchId } = params;
+  const srcRows = await run2(
+    `
+    SELECT id, complex_id, unit_id, title, is_active, merged_into_job_id, is_official, source, worker_count, profile_headcount, headcount_source
+    FROM exposure_jobs
+    WHERE id = $1;
+    `,
+    [params.sourceJobId]
+  );
+  const dstRows = await run2(
+    `
+    SELECT id, complex_id, unit_id, title, is_active, merged_into_job_id, is_official, source, worker_count, profile_headcount, headcount_source
+    FROM exposure_jobs
+    WHERE id = $1;
+    `,
+    [params.targetJobId]
+  );
+  const srcJob = srcRows[0];
+  const dstJob = dstRows[0];
+  if (!srcJob || !dstJob) {
+    throw new Error(`\u0634\u063A\u0644 \u0645\u0628\u062F\u0623 \u06CC\u0627 \u0645\u0642\u0635\u062F \u06CC\u0627\u0641\u062A \u0646\u0634\u062F (${params.sourceJobId} -> ${params.targetJobId}).`);
+  }
+  if (!srcJob.is_active || !dstJob.is_active) {
+    throw new Error(`\u0634\u063A\u0644 \u0645\u0628\u062F\u0623 \u06CC\u0627 \u0645\u0642\u0635\u062F \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A (${params.sourceJobId} -> ${params.targetJobId}).`);
+  }
+  const actRows = await run2(
+    `
+    SELECT id, job_id, source_unit_name
+    FROM exposure_job_activities
+    WHERE job_id = $1
+    ORDER BY id ASC;
+    `,
+    [srcJob.id]
+  );
+  for (const act of actRows) {
+    const nextSourceUnitName = act.source_unit_name || params.sourceUnitNameFallback;
+    await run2(
+      `
+      UPDATE exposure_job_activities
+      SET job_id = $2, source_unit_name = $3, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1;
+      `,
+      [act.id, dstJob.id, nextSourceUnitName]
+    );
+    await recordAudit({
+      entity: "exposure_job_activities",
+      entityId: act.id,
+      action: "transfer_job_activity",
+      fieldName: "job_id",
+      beforeJson: { value: act.job_id },
+      afterJson: { value: dstJob.id },
+      reason: params.reason
+    });
+    if (act.source_unit_name !== nextSourceUnitName) {
+      await recordAudit({
+        entity: "exposure_job_activities",
+        entityId: act.id,
+        action: "record_source_unit_name",
+        fieldName: "source_unit_name",
+        beforeJson: { value: act.source_unit_name },
+        afterJson: { value: nextSourceUnitName },
+        reason: params.reason
+      });
+    }
+  }
+  const expRows = await run2(
+    `
+    SELECT id, job_id
+    FROM exposure_activity_exposures
+    WHERE job_id = $1
+    ORDER BY id ASC;
+    `,
+    [srcJob.id]
+  );
+  for (const exp of expRows) {
+    await run2(
+      `
+      UPDATE exposure_activity_exposures
+      SET job_id = $2, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1;
+      `,
+      [exp.id, dstJob.id]
+    );
+    await recordAudit({
+      entity: "exposure_activity_exposures",
+      entityId: exp.id,
+      action: "transfer_activity_exposure_job",
+      fieldName: "job_id",
+      beforeJson: { value: exp.job_id },
+      afterJson: { value: dstJob.id },
+      reason: params.reason
+    });
+  }
+  const targetMaxVerRows = await run2(
+    `SELECT MAX(version)::int AS max_ver FROM risk_assessments WHERE job_id = $1;`,
+    [dstJob.id]
+  );
+  let nextVersion = Number(targetMaxVerRows[0]?.max_ver ?? 0);
+  const raRows = await run2(
+    `
+    SELECT id, job_id, version, merged_from_job_id
+    FROM risk_assessments
+    WHERE job_id = $1
+    ORDER BY version ASC, id ASC;
+    `,
+    [srcJob.id]
+  );
+  let rfrMoved = 0;
+  for (const ra of raRows) {
+    const rfrCntRows = await run2(
+      `SELECT COUNT(*) AS cnt FROM risk_factor_results WHERE assessment_id = $1;`,
+      [ra.id]
+    );
+    rfrMoved += Number(rfrCntRows[0]?.cnt ?? 0);
+    const targetVersion = nextVersion === 0 ? ra.version : nextVersion + 1;
+    nextVersion = targetVersion;
+    const nextMergedFromJobId = ra.merged_from_job_id ?? srcJob.id;
+    await run2(
+      `
+      UPDATE risk_assessments
+      SET job_id = $2, version = $3, merged_from_job_id = $4
+      WHERE id = $1;
+      `,
+      [ra.id, dstJob.id, targetVersion, nextMergedFromJobId]
+    );
+    if (targetVersion !== ra.version) {
+      await recordAudit({
+        entity: "risk_assessments",
+        entityId: String(ra.id),
+        action: "renumber_assessment_version_on_merge",
+        fieldName: "version",
+        beforeJson: { value: ra.version },
+        afterJson: { value: targetVersion },
+        reason: params.reason
+      });
+    }
+    if (nextMergedFromJobId !== ra.merged_from_job_id) {
+      await recordAudit({
+        entity: "risk_assessments",
+        entityId: String(ra.id),
+        action: "record_merged_assessment_source_job",
+        fieldName: "merged_from_job_id",
+        beforeJson: { value: ra.merged_from_job_id },
+        afterJson: { value: nextMergedFromJobId },
+        reason: params.reason
+      });
+    }
+    await recordAudit({
+      entity: "risk_assessments",
+      entityId: String(ra.id),
+      action: "transfer_assessment_job",
+      fieldName: "job_id",
+      beforeJson: { value: ra.job_id },
+      afterJson: { value: dstJob.id },
+      reason: params.reason
+    });
+  }
+  const jobCaRows = await run2(
+    `
+    SELECT id, job_id, scope_type, scope_id
+    FROM corrective_actions
+    WHERE job_id = $1 OR (scope_type = 'job' AND scope_id = $1)
+    ORDER BY id ASC;
+    `,
+    [srcJob.id]
+  );
+  for (const ca of jobCaRows) {
+    if (ca.job_id === srcJob.id) {
+      await run2(
+        `UPDATE corrective_actions SET job_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+        [ca.id, dstJob.id]
+      );
+      await recordAudit({
+        entity: "corrective_actions",
+        entityId: ca.id,
+        action: "transfer_action_job",
+        fieldName: "job_id",
+        beforeJson: { value: ca.job_id },
+        afterJson: { value: dstJob.id },
+        reason: params.reason
+      });
+    }
+    if (ca.scope_type === "job" && ca.scope_id === srcJob.id) {
+      await run2(
+        `UPDATE corrective_actions SET scope_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+        [ca.id, dstJob.id]
+      );
+      await recordAudit({
+        entity: "corrective_actions",
+        entityId: ca.id,
+        action: "transfer_action_job_scope",
+        fieldName: "scope_id",
+        beforeJson: { value: ca.scope_id },
+        afterJson: { value: dstJob.id },
+        reason: params.reason
+      });
+    }
+  }
+  const arlRows = await run2(
+    `SELECT id, job_id FROM action_risk_link WHERE job_id = $1 ORDER BY id ASC;`,
+    [srcJob.id]
+  );
+  for (const arl of arlRows) {
+    await run2(`UPDATE action_risk_link SET job_id = $2 WHERE id = $1;`, [arl.id, dstJob.id]);
+    await recordAudit({
+      entity: "action_risk_link",
+      entityId: String(arl.id),
+      action: "transfer_action_link_job",
+      fieldName: "job_id",
+      beforeJson: { value: arl.job_id },
+      afterJson: { value: dstJob.id },
+      reason: params.reason
+    });
+  }
+  let nextProfileHeadcount = dstJob.profile_headcount;
+  if (srcJob.worker_count !== null) {
+    const srcHc = Number(srcJob.worker_count);
+    const candidateProfileHc = params.accumulateProfileHeadcount ? Number(dstJob.profile_headcount ?? 0) + srcHc : dstJob.profile_headcount === null ? srcHc : dstJob.profile_headcount;
+    if (candidateProfileHc !== dstJob.profile_headcount) {
+      nextProfileHeadcount = candidateProfileHc;
+      await run2(
+        `
+        UPDATE exposure_jobs
+        SET profile_headcount = $2, headcount_source = '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647', updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1;
+        `,
+        [dstJob.id, candidateProfileHc]
+      );
+      await recordAudit({
+        entity: "exposure_jobs",
+        entityId: dstJob.id,
+        action: "record_profile_headcount",
+        fieldName: "profile_headcount",
+        beforeJson: { value: dstJob.profile_headcount },
+        afterJson: { value: candidateProfileHc },
+        reason: params.reason
+      });
+      if (dstJob.headcount_source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+        await recordAudit({
+          entity: "exposure_jobs",
+          entityId: dstJob.id,
+          action: "record_headcount_source",
+          fieldName: "headcount_source",
+          beforeJson: { value: dstJob.headcount_source },
+          afterJson: { value: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647" },
+          reason: params.reason
+        });
+      }
+    }
+  }
+  await run2(
+    `
+    UPDATE exposure_jobs
+    SET is_active = FALSE, merged_into_job_id = $2, is_official = FALSE, updated_at = CURRENT_TIMESTAMP
+    WHERE id = $1;
+    `,
+    [srcJob.id, dstJob.id]
+  );
+  await recordAudit({
+    entity: "exposure_jobs",
+    entityId: srcJob.id,
+    action: "deactivate_merged_job",
+    fieldName: "is_active",
+    beforeJson: { value: srcJob.is_active },
+    afterJson: { value: false },
+    reason: params.reason
+  });
+  await recordAudit({
+    entity: "exposure_jobs",
+    entityId: srcJob.id,
+    action: "set_merged_into_job",
+    fieldName: "merged_into_job_id",
+    beforeJson: { value: srcJob.merged_into_job_id },
+    afterJson: { value: dstJob.id },
+    reason: params.reason
+  });
+  if (srcJob.is_official) {
+    await recordAudit({
+      entity: "exposure_jobs",
+      entityId: srcJob.id,
+      action: "mark_non_official",
+      fieldName: "is_official",
+      beforeJson: { value: srcJob.is_official },
+      afterJson: { value: false },
+      reason: params.reason
+    });
+  }
+  await run2(
+    `
+    INSERT INTO job_alias (job_id, alias_title, source_unit_id, source, batch_id)
+    VALUES ($1, $2, $3, '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647', $4)
+    ON CONFLICT (job_id, alias_title) DO NOTHING;
+    `,
+    [dstJob.id, srcJob.title, srcJob.unit_id, batchId]
+  );
+  return {
+    sourceJobId: srcJob.id,
+    sourceJobTitle: srcJob.title,
+    targetJobId: dstJob.id,
+    targetJobTitle: dstJob.title,
+    activitiesMoved: actRows.length,
+    exposuresMoved: expRows.length,
+    assessmentsMoved: raRows.length,
+    rfrMoved,
+    sourceWorkerCount: Number(srcJob.worker_count ?? 0),
+    targetOfficialWorkerCount: Number(dstJob.worker_count ?? 0),
+    targetProfileHeadcountAfter: nextProfileHeadcount
+  };
+}
+var STAGE1B_EXPLICIT_QUEUE_TARGETS = {
+  11: { targetUnitId: "UNT-BSP-011", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC" },
+  12: { targetUnitId: "UNT-BSP-011", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC" },
+  15: { targetUnitId: "UNT-BSP-011", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC" },
+  16: { targetUnitId: "UNT-BSP-011", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u0627\u062A PVC" },
+  13: { targetUnitId: "UNT-BSP-012", targetUnitName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC" },
+  14: { targetUnitId: "UNT-BSP-012", targetUnitName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC" },
+  17: { targetUnitId: "UNT-BSP-012", targetUnitName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC" },
+  18: { targetUnitId: "UNT-BSP-012", targetUnitName: "\u0633\u0631\u0648\u06CC\u0633 \u0647\u0627\u06CC \u062A\u0639\u0645\u06CC\u0631\u0627\u062A\u06CC PVC" },
+  21: { targetUnitId: "UNT-SPT-001", targetUnitName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646" },
+  22: { targetUnitId: "UNT-SPT-004", targetUnitName: "\u0627\u0628\u0632\u0627\u0631 \u062F\u0642\u06CC\u0642" },
+  25: { targetUnitId: "UNT-SPT-002", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646" },
+  27: { targetUnitId: "UNT-SPT-011", targetUnitName: "\u062C\u0648\u0634\u06A9\u0627\u0631\u06CC" },
+  28: { targetUnitId: "UNT-SPT-001", targetUnitName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646" },
+  30: { targetUnitId: "UNT-SPT-001", targetUnitName: "\u062D\u0645\u0644 \u0648 \u0646\u0642\u0644 \u0633\u0646\u06AF\u06CC\u0646" },
+  // Overridden by expert from حمل و نقل سنگین -> تعمیرگاه سنگین:
+  20: { targetUnitId: "UNT-SPT-002", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646" },
+  24: { targetUnitId: "UNT-SPT-002", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646" },
+  31: { targetUnitId: "UNT-SPT-002", targetUnitName: "\u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646" }
+};
+var STAGE1B_CENTRAL_TREATMENT_UNIT_ID = "UNT-MXB6IR9G-593";
+var STAGE1B_INDUSTRIAL_WATER_UNIT_ID = "UNT-ABN-002";
+var STAGE1B_INDUSTRIAL_WASTE_UNIT_ID = "UNT-ABN-003";
+var STAGE1B_PENDING_UNIT_IDS = [
+  "UNT-MXBKB30U-1BQ-6054",
+  // id=1 کارشناس ایمنی دفاتر پیمانکاران
+  "UNT-MXBK4TZZ-941",
+  // id=19 برنامه ریزی- اداره تغذیه
+  "UNT-MXBKB37R-424-5506",
+  // id=23 برق
+  "UNT-MXBKB37S-43E-1066",
+  // id=26 انبار دار
+  "UNT-MXBKB37V-45Z-5006"
+  // id=29 برنامه ریز
+];
+var STAGE2_WAREHOUSE_EXPLICIT_MERGES = [
+  { sourceJobId: "EXP-JOB-MXBKB31U-1QV-8542", targetJobId: "EXP-JOB-0619" },
+  // انبار دار 1 -> انبار دار
+  { sourceJobId: "EXP-JOB-MXBKB31U-1R5-7422", targetJobId: "EXP-JOB-0619" }
+  // انبار دار 2 -> انبار دار
+];
+async function runOrgDeduplicationStage1bQueueResolutions(options) {
+  const shouldSyncLocalDb = options?.syncLocalDb !== false;
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const batchId = ORG_DEDUP_STAGE1B_QUEUE_BATCH_ID;
+  const executedAt = (/* @__PURE__ */ new Date()).toISOString();
+  let report;
+  await withDbTransaction(async (run2) => {
+    const beforeCounts = await loadActiveCountsSnapshot(run2);
+    if (!await isOrgDedupBatchCurrentlyApplied(run2, ORG_DEDUP_STAGE1_BATCH_ID)) {
+      throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u0631\u062D\u0644\u0647 \u06F1 \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0628\u0627\u0634\u062F (batch \u0645\u0631\u062D\u0644\u0647 \u06F1 \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A).");
+    }
+    if (await isOrgDedupBatchCurrentlyApplied(run2, batchId)) {
+      throw new Error(
+        `\u062A\u0635\u0645\u06CC\u0645\u200C\u0647\u0627\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0631\u062D\u0644\u0647 \u06F1\u0628 \u0642\u0628\u0644\u0627\u064B \u0627\u0639\u0645\u0627\u0644 \u0634\u062F\u0647\u200C\u0627\u0646\u062F. \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0645\u062C\u062F\u062F \u0627\u0628\u062A\u062F\u0627 batch_id \xAB${batchId}\xBB \u0631\u0627 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u06A9\u0646\u06CC\u062F.`
+      );
+    }
+    let auditRowsWritten = 0;
+    const recordAudit = async (params) => {
+      await writeAuditEntry(run2, { ...params, batchId });
+      auditRowsWritten += 1;
+    };
+    const complexRows = await run2(
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE;`
+    );
+    const complexNameById = new Map(complexRows.map((c4) => [c4.id, c4.name]));
+    const transferJobAndActivitiesToUnit = async (params) => {
+      const rfrTransferred = await countRfrForJobs(run2, [params.job.id]);
+      const complexChanged = params.job.complex_id !== params.targetComplexId;
+      const unitChanged = params.job.unit_id !== params.targetUnitId;
+      if (complexChanged || unitChanged) {
+        await run2(
+          `
+          UPDATE exposure_jobs
+          SET complex_id = $2, unit_id = $3, updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [params.job.id, params.targetComplexId, params.targetUnitId]
+        );
+        if (complexChanged) {
+          await recordAudit({
+            entity: "exposure_jobs",
+            entityId: params.job.id,
+            action: "transfer_complex",
+            fieldName: "complex_id",
+            beforeJson: { value: params.job.complex_id },
+            afterJson: { value: params.targetComplexId },
+            reason: params.reason
+          });
+        }
+        if (unitChanged) {
+          await recordAudit({
+            entity: "exposure_jobs",
+            entityId: params.job.id,
+            action: "transfer_unit",
+            fieldName: "unit_id",
+            beforeJson: { value: params.job.unit_id },
+            afterJson: { value: params.targetUnitId },
+            reason: params.reason
+          });
+        }
+      }
+      const actRows = await run2(
+        `SELECT id, job_id, source_unit_name FROM exposure_job_activities WHERE job_id = $1 ORDER BY id ASC;`,
+        [params.job.id]
+      );
+      let activitiesTagged = 0;
+      for (const act of actRows) {
+        const nextSourceUnitName = act.source_unit_name || params.sourceUnitName;
+        if (act.source_unit_name !== nextSourceUnitName) {
+          await run2(
+            `
+            UPDATE exposure_job_activities
+            SET source_unit_name = $2, updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1;
+            `,
+            [act.id, nextSourceUnitName]
+          );
+          await recordAudit({
+            entity: "exposure_job_activities",
+            entityId: act.id,
+            action: "record_source_unit_name",
+            fieldName: "source_unit_name",
+            beforeJson: { value: act.source_unit_name },
+            afterJson: { value: nextSourceUnitName },
+            reason: params.reason
+          });
+          activitiesTagged += 1;
+        }
+      }
+      return { rfrTransferred, activitiesTagged };
+    };
+    const transferUnitAllToTarget = async (params) => {
+      const unitJobs = await run2(
+        `
+        SELECT id, complex_id, unit_id, title, is_active, merged_into_job_id, is_official, source
+        FROM exposure_jobs
+        WHERE unit_id = $1 AND is_active = TRUE
+        ORDER BY id ASC;
+        `,
+        [params.sourceUnit.id]
+      );
+      let rfrTransferred = 0;
+      let activitiesTagged = 0;
+      for (const job of unitJobs) {
+        const stats = await transferJobAndActivitiesToUnit({
+          job,
+          sourceUnitName: params.sourceUnit.name,
+          targetComplexId: params.targetUnit.complex_id,
+          targetUnitId: params.targetUnit.id,
+          reason: params.reason
+        });
+        rfrTransferred += stats.rfrTransferred;
+        activitiesTagged += stats.activitiesTagged;
+      }
+      if (params.sourceUnit.id !== params.targetUnit.id) {
+        const unitScopedActions = await run2(
+          `SELECT id, scope_id FROM corrective_actions WHERE scope_type = 'unit' AND scope_id = $1;`,
+          [params.sourceUnit.id]
+        );
+        for (const ca of unitScopedActions) {
+          await run2(
+            `UPDATE corrective_actions SET scope_id = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+            [ca.id, params.targetUnit.id]
+          );
+          await recordAudit({
+            entity: "corrective_actions",
+            entityId: ca.id,
+            action: "transfer_unit_scope",
+            fieldName: "scope_id",
+            beforeJson: { value: ca.scope_id },
+            afterJson: { value: params.targetUnit.id },
+            reason: params.reason
+          });
+        }
+      }
+      await run2(
+        `
+        UPDATE exposure_units
+        SET is_active = FALSE, merged_into_unit_id = $2, is_official = FALSE
+        WHERE id = $1;
+        `,
+        [params.sourceUnit.id, params.targetUnit.id]
+      );
+      await recordAudit({
+        entity: "exposure_units",
+        entityId: params.sourceUnit.id,
+        action: "deactivate_merged_unit",
+        fieldName: "is_active",
+        beforeJson: { value: params.sourceUnit.is_active },
+        afterJson: { value: false },
+        reason: params.reason
+      });
+      await recordAudit({
+        entity: "exposure_units",
+        entityId: params.sourceUnit.id,
+        action: "set_merged_into_unit",
+        fieldName: "merged_into_unit_id",
+        beforeJson: { value: params.sourceUnit.merged_into_unit_id },
+        afterJson: { value: params.targetUnit.id },
+        reason: params.reason
+      });
+      if (params.sourceUnit.is_official) {
+        await recordAudit({
+          entity: "exposure_units",
+          entityId: params.sourceUnit.id,
+          action: "mark_non_official",
+          fieldName: "is_official",
+          beforeJson: { value: params.sourceUnit.is_official },
+          afterJson: { value: false },
+          reason: params.reason
+        });
+      }
+      await run2(
+        `
+        INSERT INTO unit_alias (unit_id, alias_name, source_complex_id, source, batch_id)
+        VALUES ($1, $2, $3, '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647', $4)
+        ON CONFLICT (unit_id, alias_name) DO NOTHING;
+        `,
+        [params.targetUnit.id, params.sourceUnit.name, params.sourceUnit.complex_id, batchId]
+      );
+      return {
+        jobsTransferred: unitJobs.length,
+        rfrTransferred,
+        activitiesTagged
+      };
+    };
+    const queueRows = await run2(
+      `
+      SELECT id, source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+             target_complex_id, suggested_unit_id, suggested_unit_name, jobs_count, rfr_count,
+             review_tag, reason, status, resolved_unit_id, resolved_by, resolved_at
+      FROM unit_mapping_review_queue
+      WHERE status = 'pending'
+      ORDER BY id ASC;
+      `
+    );
+    const queueById = new Map(queueRows.map((q5) => [Number(q5.id), q5]));
+    const approvedUnitMerges = [];
+    for (const [qIdStr, rule] of Object.entries(STAGE1B_EXPLICIT_QUEUE_TARGETS)) {
+      const qId = Number(qIdStr);
+      const q5 = queueById.get(qId);
+      if (!q5) {
+        throw new Error(`\u0631\u062F\u06CC\u0641 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0648\u0627\u062D\u062F id=${qId} \u0628\u0627 \u0648\u0636\u0639\u06CC\u062A pending \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
+      }
+      const srcUnitRows = await run2(
+        `SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source FROM exposure_units WHERE id = $1 AND is_active = TRUE;`,
+        [q5.source_unit_id]
+      );
+      const dstUnitRows = await run2(
+        `SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source FROM exposure_units WHERE id = $1 AND is_active = TRUE;`,
+        [rule.targetUnitId]
+      );
+      const srcUnit = srcUnitRows[0];
+      const dstUnit = dstUnitRows[0];
+      if (!srcUnit || !dstUnit) {
+        throw new Error(`\u0648\u0627\u062D\u062F \u0645\u0628\u062F\u0623 (${q5.source_unit_id}) \u06CC\u0627 \u0645\u0642\u0635\u062F (${rule.targetUnitId}) \u0628\u0631\u0627\u06CC \u0635\u0641 id=${qId} \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.`);
+      }
+      const overrodeSuggestion = Boolean(q5.suggested_unit_id && q5.suggested_unit_id !== dstUnit.id);
+      const reason = `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0631\u0648\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0648\u0627\u062D\u062F (id=${qId}): \u0627\u062F\u063A\u0627\u0645 \xAB${srcUnit.name}\xBB \u062F\u0631 \u0648\u0627\u062D\u062F \u0631\u0633\u0645\u06CC \xAB${dstUnit.name}\xBB (${overrodeSuggestion ? "\u0627\u0635\u0644\u0627\u062D \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0628\u0647 \u062A\u0639\u0645\u06CC\u0631\u06AF\u0627\u0647 \u0633\u0646\u06AF\u06CC\u0646" : "\u062A\u0623\u06CC\u06CC\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F"})`;
+      const stats = await transferUnitAllToTarget({
+        sourceUnit: srcUnit,
+        targetUnit: dstUnit,
+        reason
+      });
+      await run2(
+        `
+        UPDATE unit_mapping_review_queue
+        SET status = 'approved',
+            resolved_unit_id = $2,
+            resolved_by = 'expert',
+            resolved_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1;
+        `,
+        [qId, dstUnit.id]
+      );
+      await recordAudit({
+        entity: "unit_mapping_review_queue",
+        entityId: String(qId),
+        action: "approve_queue_mapping",
+        fieldName: "status",
+        beforeJson: {
+          status: q5.status,
+          resolved_unit_id: q5.resolved_unit_id,
+          resolved_by: q5.resolved_by,
+          resolved_at: q5.resolved_at ? String(q5.resolved_at) : null
+        },
+        afterJson: {
+          status: "approved",
+          resolved_unit_id: dstUnit.id,
+          resolved_by: "expert"
+        },
+        reason
+      });
+      approvedUnitMerges.push({
+        queueId: qId,
+        complexId: dstUnit.complex_id,
+        complexName: complexNameById.get(dstUnit.complex_id) ?? dstUnit.complex_id,
+        sourceUnitId: srcUnit.id,
+        sourceUnitName: srcUnit.name,
+        targetUnitId: dstUnit.id,
+        targetUnitName: dstUnit.name,
+        overrodeSuggestion,
+        jobsTransferred: stats.jobsTransferred,
+        rfrTransferred: stats.rfrTransferred,
+        activitiesTagged: stats.activitiesTagged
+      });
+    }
+    const tphQueue = queueById.get(10);
+    if (!tphQueue) {
+      throw new Error("\u0631\u062F\u06CC\u0641 \u0635\u0641 id=10 (\u062A\u0635\u0641\u06CC\u0647 \u062E\u0627\u0646\u0647 \u0645\u0631\u06A9\u0632\u06CC) \u0628\u0627 \u0648\u0636\u0639\u06CC\u062A pending \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+    }
+    const tphUnitRows = await run2(
+      `SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source FROM exposure_units WHERE id = $1 AND is_active = TRUE;`,
+      [STAGE1B_CENTRAL_TREATMENT_UNIT_ID]
+    );
+    const waterUnitRows = await run2(
+      `SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source FROM exposure_units WHERE id = $1 AND is_active = TRUE;`,
+      [STAGE1B_INDUSTRIAL_WATER_UNIT_ID]
+    );
+    const wasteUnitRows = await run2(
+      `SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source FROM exposure_units WHERE id = $1 AND is_active = TRUE;`,
+      [STAGE1B_INDUSTRIAL_WASTE_UNIT_ID]
+    );
+    const tphUnit = tphUnitRows[0];
+    const waterUnit = waterUnitRows[0];
+    const wasteUnit = wasteUnitRows[0];
+    if (!tphUnit || !waterUnit || !wasteUnit) {
+      throw new Error("\u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u062A\u0635\u0641\u06CC\u0647 \u062E\u0627\u0646\u0647 \u0645\u0631\u06A9\u0632\u06CC\u060C \u0622\u0628 \u0635\u0646\u0639\u062A\u06CC \u06CC\u0627 \u067E\u0633\u0627\u0628 \u0635\u0646\u0639\u062A\u06CC \u062F\u0631 \u0622\u0628\u200C\u0646\u06CC\u0631\u0648 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F\u0646\u062F.");
+    }
+    const abnTargetUnitIds = [waterUnit.id, wasteUnit.id];
+    const abnUnitJobs = await run2(
+      `
+      SELECT j.id, j.complex_id, j.unit_id, j.title, j.is_active, j.merged_into_job_id,
+             j.is_official, j.source, j.worker_count,
+             EXISTS (
+               SELECT 1 FROM org_summary_assessment osa WHERE osa.matched_job_id = j.id
+             ) AS is_osa_official
+      FROM exposure_jobs j
+      WHERE j.unit_id = ANY($1::text[]) AND j.is_active = TRUE
+      ORDER BY j.unit_id, j.id;
+      `,
+      [abnTargetUnitIds]
+    );
+    const abnUnitNames = [tphUnit.name, waterUnit.name, wasteUnit.name, "\u062A\u0635\u0641\u06CC\u0647 \u062E\u0627\u0646\u0647"];
+    const compNames = complexRows.map((c4) => c4.name);
+    const officialByTargetUnit = /* @__PURE__ */ new Map([
+      [waterUnit.id, abnUnitJobs.filter((j3) => j3.unit_id === waterUnit.id && j3.is_osa_official)],
+      [wasteUnit.id, abnUnitJobs.filter((j3) => j3.unit_id === wasteUnit.id && j3.is_osa_official)]
+    ]);
+    const occupiedOfficialJobIds = /* @__PURE__ */ new Set();
+    for (const targetUnitId of abnTargetUnitIds) {
+      const offs = officialByTargetUnit.get(targetUnitId) ?? [];
+      const pass = abnUnitJobs.filter((j3) => j3.unit_id === targetUnitId && !j3.is_osa_official);
+      for (const pj of pass) {
+        const pNorm = normalizeJobTitleForMatching(pj.title, { unitNames: abnUnitNames, companyNames: compNames });
+        for (const oj of offs) {
+          const oNorm = normalizeJobTitleForMatching(oj.title, { unitNames: abnUnitNames, companyNames: compNames });
+          const sc = scoreJobPair({
+            officialTitleNormalized: oNorm,
+            passportTitleNormalized: pNorm,
+            officialHeadcount: oj.worker_count,
+            passportHeadcount: pj.worker_count
+          });
+          if (pNorm === oNorm || sc.score >= 0.9 && sc.roleCompatibility === "compatible") {
+            occupiedOfficialJobIds.add(oj.id);
+          }
+        }
+      }
+    }
+    const tphJobs = await run2(
+      `
+      SELECT id, complex_id, unit_id, title, is_active, merged_into_job_id, is_official, source, worker_count
+      FROM exposure_jobs
+      WHERE unit_id = $1 AND is_active = TRUE
+      ORDER BY id ASC;
+      `,
+      [tphUnit.id]
+    );
+    const centralTreatmentMoves = [];
+    for (const job of tphJobs) {
+      const pNorm = normalizeJobTitleForMatching(job.title, {
+        unitNames: abnUnitNames,
+        companyNames: compNames
+      });
+      const scoreUnit = (unitObj) => {
+        const offs = officialByTargetUnit.get(unitObj.id) ?? [];
+        let best = null;
+        for (const oj of offs) {
+          const oNorm = normalizeJobTitleForMatching(oj.title, {
+            unitNames: abnUnitNames,
+            companyNames: compNames
+          });
+          const sc = scoreJobPair({
+            officialTitleNormalized: oNorm,
+            passportTitleNormalized: pNorm,
+            officialHeadcount: oj.worker_count,
+            passportHeadcount: job.worker_count
+          });
+          if (sc.roleCompatibility === "incompatible") continue;
+          const identical = pNorm.length > 0 && pNorm === oNorm;
+          if (!identical && sc.score < 0.78) continue;
+          const cand = {
+            oj,
+            score: sc.score,
+            identical,
+            unoccupied: !occupiedOfficialJobIds.has(oj.id),
+            headcountMatches: sc.headcountMatches === true
+          };
+          if (!best || Number(cand.identical) > Number(best.identical) || cand.identical === best.identical && cand.score > best.score || cand.identical === best.identical && cand.score === best.score && Number(cand.unoccupied) > Number(best.unoccupied)) {
+            best = cand;
+          }
+        }
+        return best;
+      };
+      const waterMatch = scoreUnit(waterUnit);
+      const wasteMatch = scoreUnit(wasteUnit);
+      let chosenUnit = waterUnit;
+      let chosenMatch = waterMatch;
+      let method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u0628\u06CC\u200C\u0645\u0639\u0627\u062F\u0644 -> \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0622\u0628 \u0635\u0646\u0639\u062A\u06CC";
+      if (waterMatch && !wasteMatch) {
+        chosenUnit = waterUnit;
+        chosenMatch = waterMatch;
+        method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u0645\u0639\u0627\u062F\u0644 \u06CC\u06A9\u062A\u0627 \u062F\u0631 \u0622\u0628 \u0635\u0646\u0639\u062A\u06CC";
+      } else if (wasteMatch && !waterMatch) {
+        chosenUnit = wasteUnit;
+        chosenMatch = wasteMatch;
+        method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u0645\u0639\u0627\u062F\u0644 \u06CC\u06A9\u062A\u0627 \u062F\u0631 \u067E\u0633\u0627\u0628 \u0635\u0646\u0639\u062A\u06CC";
+      } else if (waterMatch && wasteMatch) {
+        if (wasteMatch.score > waterMatch.score) {
+          chosenUnit = wasteUnit;
+          chosenMatch = wasteMatch;
+          method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u0627\u0645\u062A\u06CC\u0627\u0632 \u0628\u0627\u0644\u0627\u062A\u0631 \u062F\u0631 \u067E\u0633\u0627\u0628 \u0635\u0646\u0639\u062A\u06CC";
+        } else if (waterMatch.score > wasteMatch.score) {
+          chosenUnit = waterUnit;
+          chosenMatch = waterMatch;
+          method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u0627\u0645\u062A\u06CC\u0627\u0632 \u0628\u0627\u0644\u0627\u062A\u0631 \u062F\u0631 \u0622\u0628 \u0635\u0646\u0639\u062A\u06CC";
+        } else if (wasteMatch.unoccupied && !waterMatch.unoccupied) {
+          chosenUnit = wasteUnit;
+          chosenMatch = wasteMatch;
+          method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u0645\u0639\u0627\u062F\u0644 \u0628\u062F\u0648\u0646 \u067E\u0631\u0633\u0646\u0644\u0650 \u0647\u0645\u062A\u0627 \u062F\u0631 \u067E\u0633\u0627\u0628 \u0635\u0646\u0639\u062A\u06CC";
+        } else if (waterMatch.unoccupied && !wasteMatch.unoccupied) {
+          chosenUnit = waterUnit;
+          chosenMatch = waterMatch;
+          method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u0645\u0639\u0627\u062F\u0644 \u0628\u062F\u0648\u0646 \u067E\u0631\u0633\u0646\u0644\u0650 \u0647\u0645\u062A\u0627 \u062F\u0631 \u0622\u0628 \u0635\u0646\u0639\u062A\u06CC";
+        } else {
+          chosenUnit = waterUnit;
+          chosenMatch = waterMatch;
+          method = "\u0634\u063A\u0644\u200C\u0627\u0648\u0644: \u062A\u0633\u0627\u0648\u06CC \u062F\u0631 \u0647\u0631 \u062F\u0648 \u0648\u0627\u062D\u062F -> \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0622\u0628 \u0635\u0646\u0639\u062A\u06CC";
+        }
+      }
+      const reason = `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0631\u0627\u06CC \xAB\u062A\u0635\u0641\u06CC\u0647 \u062E\u0627\u0646\u0647 \u0645\u0631\u06A9\u0632\u06CC\xBB (id=10\u060C ${method}): \u0627\u0646\u062A\u0642\u0627\u0644 \xAB${job.title}\xBB \u0628\u0647 \xAB${chosenUnit.name}\xBB \u0628\u0627 \u062D\u0641\u0638 source_unit_name`;
+      const moveStats = await transferJobAndActivitiesToUnit({
+        job,
+        sourceUnitName: tphUnit.name,
+        targetComplexId: chosenUnit.complex_id,
+        targetUnitId: chosenUnit.id,
+        reason
+      });
+      centralTreatmentMoves.push({
+        jobId: job.id,
+        jobTitle: job.title,
+        workerCount: Number(job.worker_count ?? 0),
+        rfrCount: moveStats.rfrTransferred,
+        targetUnitId: chosenUnit.id,
+        targetUnitName: chosenUnit.name,
+        matchedOfficialJobId: chosenMatch?.oj.id ?? null,
+        matchedOfficialJobTitle: chosenMatch?.oj.title ?? null,
+        method
+      });
+    }
+    const tphDeactReason = `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 (id=10): \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \xAB\u062A\u0635\u0641\u06CC\u0647 \u062E\u0627\u0646\u0647 \u0645\u0631\u06A9\u0632\u06CC\xBB \u067E\u0633 \u0627\u0632 \u0627\u0646\u062A\u0642\u0627\u0644 \u0634\u063A\u0644\u200C\u0627\u0648\u0644 \u06F7 \u0634\u063A\u0644 \u0628\u0647 \u0622\u0628 \u0635\u0646\u0639\u062A\u06CC \u0648 \u067E\u0633\u0627\u0628 \u0635\u0646\u0639\u062A\u06CC`;
+    await run2(
+      `
+      UPDATE exposure_units
+      SET is_active = FALSE, merged_into_unit_id = $2, is_official = FALSE
+      WHERE id = $1;
+      `,
+      [tphUnit.id, waterUnit.id]
+    );
+    await recordAudit({
+      entity: "exposure_units",
+      entityId: tphUnit.id,
+      action: "deactivate_merged_unit",
+      fieldName: "is_active",
+      beforeJson: { value: tphUnit.is_active },
+      afterJson: { value: false },
+      reason: tphDeactReason
+    });
+    await recordAudit({
+      entity: "exposure_units",
+      entityId: tphUnit.id,
+      action: "set_merged_into_unit",
+      fieldName: "merged_into_unit_id",
+      beforeJson: { value: tphUnit.merged_into_unit_id },
+      afterJson: { value: waterUnit.id },
+      reason: tphDeactReason
+    });
+    if (tphUnit.is_official) {
+      await recordAudit({
+        entity: "exposure_units",
+        entityId: tphUnit.id,
+        action: "mark_non_official",
+        fieldName: "is_official",
+        beforeJson: { value: tphUnit.is_official },
+        afterJson: { value: false },
+        reason: tphDeactReason
+      });
+    }
+    for (const targetU of [waterUnit, wasteUnit]) {
+      await run2(
+        `
+        INSERT INTO unit_alias (unit_id, alias_name, source_complex_id, source, batch_id)
+        VALUES ($1, $2, $3, '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647', $4)
+        ON CONFLICT (unit_id, alias_name) DO NOTHING;
+        `,
+        [targetU.id, tphUnit.name, tphUnit.complex_id, batchId]
+      );
+    }
+    await run2(
+      `
+      UPDATE unit_mapping_review_queue
+      SET status = 'approved',
+          resolved_unit_id = $2,
+          resolved_by = 'expert',
+          resolved_at = CURRENT_TIMESTAMP,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1;
+      `,
+      [tphQueue.id, waterUnit.id]
+    );
+    await recordAudit({
+      entity: "unit_mapping_review_queue",
+      entityId: String(tphQueue.id),
+      action: "approve_queue_mapping",
+      fieldName: "status",
+      beforeJson: {
+        status: tphQueue.status,
+        resolved_unit_id: tphQueue.resolved_unit_id,
+        resolved_by: tphQueue.resolved_by,
+        resolved_at: tphQueue.resolved_at ? String(tphQueue.resolved_at) : null
+      },
+      afterJson: {
+        status: "approved",
+        resolved_unit_id: waterUnit.id,
+        resolved_by: "expert"
+      },
+      reason: tphDeactReason
+    });
+    const nutSrcQ = queueById.get(2);
+    const nutDstQ = queueById.get(19);
+    if (!nutSrcQ || !nutDstQ) {
+      throw new Error("\u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0635\u0641 id=2 \u06CC\u0627 id=19 (\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632\u06CC- \u0627\u062F\u0627\u0631\u0647 \u062A\u063A\u0630\u06CC\u0647) \u0628\u0627 \u0648\u0636\u0639\u06CC\u062A pending \u06CC\u0627\u0641\u062A \u0646\u0634\u062F\u0646\u062F.");
+    }
+    const nutSrcUnitRows = await run2(
+      `SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source FROM exposure_units WHERE id = $1 AND is_active = TRUE;`,
+      [nutSrcQ.source_unit_id]
+    );
+    const nutDstUnitRows = await run2(
+      `SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source FROM exposure_units WHERE id = $1 AND is_active = TRUE;`,
+      [nutDstQ.source_unit_id]
+    );
+    const nutSrcUnit = nutSrcUnitRows[0];
+    const nutDstUnit = nutDstUnitRows[0];
+    if (!nutSrcUnit || !nutDstUnit) {
+      throw new Error("\u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u0645\u0628\u062F\u0623 \u06CC\u0627 \u0645\u0642\u0635\u062F \xAB\u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u06CC\u0632\u06CC- \u0627\u062F\u0627\u0631\u0647 \u062A\u063A\u0630\u06CC\u0647\xBB \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A\u0646\u062F.");
+    }
+    const nutReason = `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 (\u0627\u062F\u0627\u0631\u0647 \u062A\u063A\u0630\u06CC\u0647): \u0627\u062F\u063A\u0627\u0645 \u0648\u0627\u062D\u062F \u0647\u0645\u0646\u0627\u0645 id=2 (${nutSrcUnit.id}) \u062F\u0631 id=19 (${nutDstUnit.id}) \u062F\u0631 \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC \u0628\u0627 \u062D\u0641\u0638 is_official=false`;
+    const nutStats = await transferUnitAllToTarget({
+      sourceUnit: nutSrcUnit,
+      targetUnit: nutDstUnit,
+      reason: nutReason
+    });
+    if (nutDstUnit.is_official || nutDstUnit.source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+      await run2(
+        `UPDATE exposure_units SET is_official = FALSE, source = '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647' WHERE id = $1;`,
+        [nutDstUnit.id]
+      );
+      if (nutDstUnit.is_official) {
+        await recordAudit({
+          entity: "exposure_units",
+          entityId: nutDstUnit.id,
+          action: "mark_non_official",
+          fieldName: "is_official",
+          beforeJson: { value: nutDstUnit.is_official },
+          afterJson: { value: false },
+          reason: nutReason
+        });
+      }
+      if (nutDstUnit.source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+        await recordAudit({
+          entity: "exposure_units",
+          entityId: nutDstUnit.id,
+          action: "set_unit_source",
+          fieldName: "source",
+          beforeJson: { value: nutDstUnit.source },
+          afterJson: { value: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647" },
+          reason: nutReason
+        });
+      }
+    }
+    await run2(
+      `
+      UPDATE unit_mapping_review_queue
+      SET status = 'approved',
+          resolved_unit_id = $2,
+          resolved_by = 'expert',
+          resolved_at = CURRENT_TIMESTAMP,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1;
+      `,
+      [nutSrcQ.id, nutDstUnit.id]
+    );
+    await recordAudit({
+      entity: "unit_mapping_review_queue",
+      entityId: String(nutSrcQ.id),
+      action: "approve_queue_mapping",
+      fieldName: "status",
+      beforeJson: {
+        status: nutSrcQ.status,
+        resolved_unit_id: nutSrcQ.resolved_unit_id,
+        resolved_by: nutSrcQ.resolved_by,
+        resolved_at: nutSrcQ.resolved_at ? String(nutSrcQ.resolved_at) : null
+      },
+      afterJson: {
+        status: "approved",
+        resolved_unit_id: nutDstUnit.id,
+        resolved_by: "expert"
+      },
+      reason: nutReason
+    });
+    const totalNutJobsRows = await run2(
+      `SELECT id FROM exposure_jobs WHERE unit_id = $1 AND is_active = TRUE;`,
+      [nutDstUnit.id]
+    );
+    const totalNutRfr = await countRfrForJobs(
+      run2,
+      totalNutJobsRows.map((j3) => j3.id)
+    );
+    const nextNutTag = "\u062A\u0639\u06CC\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0627\u062F\u0627\u0631\u0647 \u062A\u063A\u0630\u06CC\u0647";
+    const nextNutReason = `\u0648\u0627\u062D\u062F \u0627\u062F\u063A\u0627\u0645\u200C\u0634\u062F\u0647 \u0627\u0632 \u0635\u0641 id=2 + id=19 \u0628\u0627 \u0648\u0636\u0639\u06CC\u062A \u063A\u06CC\u0631\u0631\u0633\u0645\u06CC\u061B \u062A\u0639\u06CC\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0645\u0642\u0635\u062F (\u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC vs \u062E\u062F\u0645\u0627\u062A \u0648 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC / \u0631\u0633\u062A\u0648\u0631\u0627\u0646) \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0627\u0633\u062A`;
+    await run2(
+      `
+      UPDATE unit_mapping_review_queue
+      SET review_tag = $2,
+          jobs_count = $3,
+          rfr_count = $4,
+          reason = $5,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1;
+      `,
+      [nutDstQ.id, nextNutTag, totalNutJobsRows.length, totalNutRfr, nextNutReason]
+    );
+    await recordAudit({
+      entity: "unit_mapping_review_queue",
+      entityId: String(nutDstQ.id),
+      action: "update_queue_metadata",
+      fieldName: "review_tag",
+      beforeJson: {
+        review_tag: nutDstQ.review_tag,
+        jobs_count: Number(nutDstQ.jobs_count),
+        rfr_count: Number(nutDstQ.rfr_count),
+        reason: nutDstQ.reason
+      },
+      afterJson: {
+        review_tag: nextNutTag,
+        jobs_count: totalNutJobsRows.length,
+        rfr_count: totalNutRfr,
+        reason: nextNutReason
+      },
+      reason: nutReason
+    });
+    const afterCounts = await loadActiveCountsSnapshot(run2);
+    if (afterCounts.riskFactorResults !== beforeCounts.riskFactorResults) {
+      throw new Error(
+        `\u0639\u062F\u0645 \u062A\u0637\u0627\u0628\u0642 \u062A\u0639\u062F\u0627\u062F risk_factor_results \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F1\u0628: \u0642\u0628\u0644=${beforeCounts.riskFactorResults}, \u0628\u0639\u062F=${afterCounts.riskFactorResults}`
+      );
+    }
+    if (beforeCounts.units - afterCounts.units !== 19) {
+      throw new Error(
+        `\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u06CC\u200C\u0631\u0641\u062A \u06F1\u06F9 \u0648\u0627\u062D\u062F \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0634\u0648\u062F (${beforeCounts.units} -> ${beforeCounts.units - 19})\u060C \u0627\u0645\u0627 \u062A\u0639\u062F\u0627\u062F \u0628\u0639\u062F=${afterCounts.units} \u0634\u062F.`
+      );
+    }
+    const pendingAfter = await run2(
+      `
+      SELECT id, source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+             target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+             jobs_count, rfr_count, review_tag, reason, status
+      FROM unit_mapping_review_queue
+      WHERE status = 'pending'
+      ORDER BY id ASC;
+      `
+    );
+    report = {
+      batchId,
+      executedAt,
+      transactionAtomic: true,
+      auditRowsWritten,
+      beforeCounts,
+      afterCounts,
+      approvedUnitMerges,
+      centralTreatmentSplit: {
+        queueId: tphQueue.id,
+        sourceUnitId: tphUnit.id,
+        sourceUnitName: tphUnit.name,
+        jobs: centralTreatmentMoves
+      },
+      nutritionMerge: {
+        mergedQueueId: nutSrcQ.id,
+        sourceUnitId: nutSrcUnit.id,
+        targetQueueId: nutDstQ.id,
+        targetUnitId: nutDstUnit.id,
+        unitName: nutDstUnit.name,
+        jobsTransferred: nutStats.jobsTransferred,
+        totalJobsInRemainingUnit: totalNutJobsRows.length,
+        totalRfrInRemainingUnit: totalNutRfr,
+        reviewTag: nextNutTag
+      },
+      pendingQueueRows: pendingAfter.map((q5) => ({
+        id: Number(q5.id),
+        sourceComplexId: q5.source_complex_id,
+        sourceComplexName: q5.source_complex_name,
+        sourceUnitId: q5.source_unit_id,
+        sourceUnitName: q5.source_unit_name,
+        targetComplexId: q5.target_complex_id,
+        targetComplexName: q5.target_complex_name,
+        suggestedUnitId: q5.suggested_unit_id,
+        suggestedUnitName: q5.suggested_unit_name,
+        jobsCount: Number(q5.jobs_count),
+        rfrCount: Number(q5.rfr_count),
+        reviewTag: q5.review_tag,
+        reason: q5.reason,
+        status: q5.status
+      }))
+    };
+  });
+  if (shouldSyncLocalDb) {
+    await syncPostgresHierarchySnapshotToLocalJson();
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return report;
+}
+async function runOrgDeduplicationStage2(options) {
+  const shouldSyncLocalDb = options?.syncLocalDb !== false;
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const batchId = ORG_DEDUP_STAGE2_BATCH_ID;
+  const executedAt = (/* @__PURE__ */ new Date()).toISOString();
+  let report;
+  await withDbTransaction(async (run2) => {
+    const beforeCounts = await loadActiveCountsSnapshot(run2);
+    if (!await isOrgDedupBatchCurrentlyApplied(run2, ORG_DEDUP_STAGE1_BATCH_ID)) {
+      throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u0631\u062D\u0644\u0647 \u06F1 \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0628\u0627\u0634\u062F.");
+    }
+    if (!await isOrgDedupBatchCurrentlyApplied(run2, ORG_DEDUP_STAGE1B_QUEUE_BATCH_ID)) {
+      throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u062A\u0635\u0645\u06CC\u0645\u200C\u0647\u0627\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0648\u0627\u062D\u062F (\u0645\u0631\u062D\u0644\u0647 \u06F1\u0628) \u0627\u0639\u0645\u0627\u0644 \u0634\u062F\u0647 \u0628\u0627\u0634\u0646\u062F.");
+    }
+    if (await isOrgDedupBatchCurrentlyApplied(run2, batchId)) {
+      throw new Error(
+        `\u0645\u0631\u062D\u0644\u0647 \u06F2 (\u0627\u062F\u063A\u0627\u0645 \u0645\u0634\u0627\u063A\u0644) \u0642\u0628\u0644\u0627\u064B \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0645\u062C\u062F\u062F \u0627\u0628\u062A\u062F\u0627 batch_id \xAB${batchId}\xBB \u0631\u0627 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u06A9\u0646\u06CC\u062F.`
+      );
+    }
+    let auditRowsWritten = 0;
+    const recordAudit = async (params) => {
+      await writeAuditEntry(run2, { ...params, batchId });
+      auditRowsWritten += 1;
+    };
+    const officialIdRows = await run2(
+      `
+      SELECT DISTINCT matched_job_id
+      FROM org_summary_assessment
+      WHERE matched_job_id IS NOT NULL;
+      `
+    );
+    const officialIdSet = new Set(officialIdRows.map((r2) => r2.matched_job_id));
+    const allActiveJobs = await run2(
+      `
+      SELECT j.id, j.complex_id, j.unit_id, j.title, j.is_active, j.merged_into_job_id,
+             j.is_official, j.source, j.worker_count, j.profile_headcount, j.headcount_source,
+             c.name AS complex_name, u.name AS unit_name
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE
+      ORDER BY j.complex_id ASC, j.unit_id ASC, j.id ASC;
+      `
+    );
+    for (const job of allActiveJobs) {
+      const shouldBeOfficial = officialIdSet.has(job.id);
+      const nextSource = shouldBeOfficial ? "\u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC" : "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647";
+      if (job.is_official !== shouldBeOfficial || job.source !== nextSource) {
+        await run2(
+          `
+          UPDATE exposure_jobs
+          SET is_official = $2, source = $3, updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [job.id, shouldBeOfficial, nextSource]
+        );
+        if (job.is_official !== shouldBeOfficial) {
+          await recordAudit({
+            entity: "exposure_jobs",
+            entityId: job.id,
+            action: shouldBeOfficial ? "mark_official_job" : "mark_passport_job",
+            fieldName: "is_official",
+            beforeJson: { value: job.is_official },
+            afterJson: { value: shouldBeOfficial },
+            reason: `\u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC \u0628\u0631\u0686\u0633\u0628 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC/\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0628\u0631\u0627\u0633\u0627\u0633 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC (org_summary_assessment) \u067E\u06CC\u0634 \u0627\u0632 \u0627\u062F\u063A\u0627\u0645 \u0645\u0631\u062D\u0644\u0647 \u06F2`
+          });
+          job.is_official = shouldBeOfficial;
+        }
+        if (job.source !== nextSource) {
+          await recordAudit({
+            entity: "exposure_jobs",
+            entityId: job.id,
+            action: "sync_job_source",
+            fieldName: "source",
+            beforeJson: { value: job.source },
+            afterJson: { value: nextSource },
+            reason: `\u0647\u0645\u06AF\u0627\u0645\u200C\u0633\u0627\u0632\u06CC \u0641\u06CC\u0644\u062F source \u067E\u06CC\u0634 \u0627\u0632 \u0627\u062F\u063A\u0627\u0645 \u0645\u0631\u062D\u0644\u0647 \u06F2`
+          });
+          job.source = nextSource;
+        }
+      }
+    }
+    const stage2bAlreadyApplied = await isOrgDedupBatchCurrentlyApplied(
+      run2,
+      ORG_DEDUP_STAGE2B_HQ_QUEUE_BATCH_ID
+    );
+    const pendingUnitIdSet = stage2bAlreadyApplied ? /* @__PURE__ */ new Set([...STAGE1B_PENDING_UNIT_IDS, ...STAGE2B_HQ_EXPERT_UNIT_IDS]) : new Set(STAGE1B_PENDING_UNIT_IDS);
+    const activeComplexRows = await run2(
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE;`
+    );
+    const compNames = activeComplexRows.map((c4) => c4.name);
+    const officialJobsByUnit = /* @__PURE__ */ new Map();
+    const allJobsById = new Map(allActiveJobs.map((j3) => [j3.id, j3]));
+    for (const j3 of allActiveJobs) {
+      if (!officialIdSet.has(j3.id)) continue;
+      const arr = officialJobsByUnit.get(j3.unit_id) ?? [];
+      arr.push(j3);
+      officialJobsByUnit.set(j3.unit_id, arr);
+    }
+    const pendingUnitJobs = allActiveJobs.filter(
+      (j3) => !officialIdSet.has(j3.id) && pendingUnitIdSet.has(j3.unit_id)
+    );
+    const nonPendingPassportJobs = allActiveJobs.filter(
+      (j3) => !officialIdSet.has(j3.id) && !pendingUnitIdSet.has(j3.unit_id)
+    );
+    const mergedJobs = [];
+    const mergedSourceIds = /* @__PURE__ */ new Set();
+    const claimedOfficialIds = /* @__PURE__ */ new Set();
+    const catATargetCounts = /* @__PURE__ */ new Map();
+    const executeStage2Merge = async (params) => {
+      const m7 = await mergeJobIntoTargetJobWithAudit({
+        run: run2,
+        recordAudit,
+        batchId,
+        sourceJobId: params.sourceJob.id,
+        targetJobId: params.targetJob.id,
+        sourceUnitNameFallback: params.sourceJob.unit_name,
+        reason: params.reason,
+        accumulateProfileHeadcount: true
+      });
+      mergedSourceIds.add(params.sourceJob.id);
+      claimedOfficialIds.add(params.targetJob.id);
+      params.targetJob.profile_headcount = m7.targetProfileHeadcountAfter;
+      mergedJobs.push({
+        category: params.category,
+        matchType: params.matchType,
+        complexId: params.targetJob.complex_id,
+        complexName: params.targetJob.complex_name,
+        unitId: params.targetJob.unit_id,
+        unitName: params.targetJob.unit_name,
+        sourceJobId: params.sourceJob.id,
+        sourceJobTitle: params.sourceJob.title,
+        sourceWorkerCount: Number(params.sourceJob.worker_count ?? 0),
+        targetJobId: params.targetJob.id,
+        targetJobTitle: params.targetJob.title,
+        targetOfficialWorkerCount: Number(params.targetJob.worker_count ?? 0),
+        targetProfileHeadcountAfter: m7.targetProfileHeadcountAfter,
+        score: params.score,
+        activitiesMoved: m7.activitiesMoved,
+        exposuresMoved: m7.exposuresMoved,
+        assessmentsMoved: m7.assessmentsMoved,
+        rfrMoved: m7.rfrMoved
+      });
+    };
+    let warehouseExpertMergedCount = 0;
+    for (const pair of STAGE2_WAREHOUSE_EXPLICIT_MERGES) {
+      const src = allJobsById.get(pair.sourceJobId);
+      const dst = allJobsById.get(pair.targetJobId);
+      if (!src || !dst) {
+        throw new Error(`\u0634\u063A\u0644 \u0627\u0646\u0628\u0627\u0631 \u0645\u0628\u062F\u0623 \u06CC\u0627 \u0645\u0642\u0635\u062F (${pair.sourceJobId} -> ${pair.targetJobId}) \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.`);
+      }
+      await executeStage2Merge({
+        category: "\u0627\u0646\u0628\u0627\u0631\u0647\u0627",
+        matchType: "expert_warehouse",
+        sourceJob: src,
+        targetJob: dst,
+        score: 1,
+        reason: `\u062A\u0635\u0645\u06CC\u0645 \u062A\u0623\u06CC\u06CC\u062F\u0634\u062F\u0647\u200C\u06CC \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0631\u0627\u06CC \u0627\u0646\u0628\u0627\u0631\u0647\u0627: \u0627\u062F\u063A\u0627\u0645 \xAB${src.title}\xBB (${src.id}) \u062F\u0631 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \xAB${dst.title}\xBB (${dst.id}) \u0628\u0627 \u062D\u0641\u0638 \u062A\u0639\u062F\u0627\u062F \u0631\u0633\u0645\u06CC \u0648 \u062A\u062C\u0645\u06CC\u0639 \u0633\u0631\u0634\u0645\u0627\u0631 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647`
+      });
+      warehouseExpertMergedCount += 1;
+    }
+    const scoreAgainstUnitOfficials = (pj) => {
+      const offs = officialJobsByUnit.get(pj.unit_id) ?? [];
+      const uNames = [pj.unit_name, ...offs.map((o5) => o5.unit_name)];
+      const pNorm = normalizeJobTitleForMatching(pj.title, {
+        unitNames: uNames,
+        companyNames: compNames
+      });
+      const scored = offs.map((oj) => {
+        const oNorm = normalizeJobTitleForMatching(oj.title, {
+          unitNames: uNames,
+          companyNames: compNames
+        });
+        const s5 = scoreJobPair({
+          officialTitleNormalized: oNorm,
+          passportTitleNormalized: pNorm,
+          officialHeadcount: oj.worker_count,
+          passportHeadcount: pj.worker_count
+        });
+        const conflict = hasConflictingSpecialtyDiscipline(pNorm, oNorm);
+        const identical = pNorm.length > 0 && pNorm === oNorm;
+        return {
+          oj,
+          oNorm,
+          score: s5.score,
+          headcountMatches: s5.headcountMatches,
+          roleCompatibility: s5.roleCompatibility,
+          conflict,
+          identical
+        };
+      }).sort(
+        (a3, b4) => Number(b4.identical) - Number(a3.identical) || b4.score - a3.score || Number(b4.headcountMatches === true) - Number(a3.headcountMatches === true)
+      );
+      return { pNorm, scored };
+    };
+    const plannedCatAMerges = [];
+    const remainingAfterCatA = [];
+    for (const pj of nonPendingPassportJobs) {
+      if (mergedSourceIds.has(pj.id)) continue;
+      const { pNorm, scored } = scoreAgainstUnitOfficials(pj);
+      const compat = scored.filter(
+        (c4) => !c4.conflict && (c4.identical || c4.score >= 0.9 && c4.roleCompatibility === "compatible")
+      );
+      const hasClearWinner = compat.length === 1 || compat.length > 1 && compat[0].identical && !compat[1].identical || compat.length > 1 && compat[0].score - compat[1].score >= 0.05;
+      if (hasClearWinner) {
+        const target = compat[0].oj;
+        catATargetCounts.set(target.id, (catATargetCounts.get(target.id) ?? 0) + 1);
+        plannedCatAMerges.push({ pj, best: compat[0] });
+      } else {
+        remainingAfterCatA.push({ pj, pNorm, scored });
+      }
+    }
+    let categoryAMergedJobsCount = 0;
+    for (const item of plannedCatAMerges) {
+      const target = item.best.oj;
+      const isManyToOne = (catATargetCounts.get(target.id) ?? 0) > 1;
+      const matchType = isManyToOne ? "many_to_1" : "exact_1to1";
+      await executeStage2Merge({
+        category: "\u0627\u0644\u0641",
+        matchType,
+        sourceJob: item.pj,
+        targetJob: target,
+        score: item.best.score,
+        reason: `\u0645\u0631\u062D\u0644\u0647 \u06F2 (\u062F\u0633\u062A\u0647\u200C\u06CC \u0627\u0644\u0641 - ${isManyToOne ? "\u0686\u0646\u062F\u200C\u0628\u0647\u200C\u06CC\u06A9" : "\u06CC\u06A9\u200C\u0628\u0647\u200C\u06CC\u06A9"}\u060C \u0627\u0645\u062A\u06CC\u0627\u0632 ${item.best.score.toFixed(2)}): \u0627\u062F\u063A\u0627\u0645 \xAB${item.pj.title}\xBB (${item.pj.id}) \u062F\u0631 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \xAB${target.title}\xBB (${target.id}) \u062F\u0631 \u0648\u0627\u062D\u062F \xAB${target.unit_name}\xBB`
+      });
+      categoryAMergedJobsCount += 1;
+    }
+    const catBEntries = [];
+    const remainingNonOfficialJobs = [];
+    for (const item of remainingAfterCatA) {
+      const bCands = item.scored.filter(
+        (c4) => !c4.conflict && c4.roleCompatibility !== "incompatible" && (c4.score >= 0.5 || hasSharedDomainToken(item.pNorm, c4.oNorm) && c4.score >= 0.35)
+      );
+      if (bCands.length > 0) {
+        catBEntries.push({ pj: item.pj, pNorm: item.pNorm, bCands });
+      } else {
+        remainingNonOfficialJobs.push({
+          id: item.pj.id,
+          complexName: item.pj.complex_name,
+          unitId: item.pj.unit_id,
+          unitName: item.pj.unit_name,
+          title: item.pj.title,
+          workerCount: Number(item.pj.worker_count ?? 0),
+          isPendingUnit: false
+        });
+      }
+    }
+    const catBTargetClaimantCounts = /* @__PURE__ */ new Map();
+    for (const b4 of catBEntries) {
+      if (b4.bCands.length === 1 && b4.bCands[0].score >= 0.55 && b4.bCands[0].roleCompatibility === "compatible" && b4.bCands[0].headcountMatches === true && !claimedOfficialIds.has(b4.bCands[0].oj.id)) {
+        const tid = b4.bCands[0].oj.id;
+        catBTargetClaimantCounts.set(tid, (catBTargetClaimantCounts.get(tid) ?? 0) + 1);
+      }
+    }
+    let categoryBAutoMergedCount = 0;
+    const queuedReviewJobs = [];
+    for (const b4 of catBEntries) {
+      const top = b4.bCands[0];
+      const isSafeAutoMerge = b4.bCands.length === 1 && top.score >= 0.55 && top.roleCompatibility === "compatible" && top.headcountMatches === true && !claimedOfficialIds.has(top.oj.id) && (catBTargetClaimantCounts.get(top.oj.id) ?? 0) === 1;
+      if (isSafeAutoMerge) {
+        await executeStage2Merge({
+          category: "\u0628",
+          matchType: "confident_category_b",
+          sourceJob: b4.pj,
+          targetJob: top.oj,
+          score: top.score,
+          reason: `\u0645\u0631\u062D\u0644\u0647 \u06F2 (\u062F\u0633\u062A\u0647\u200C\u06CC \u0628 - \u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u0628\u0631\u0627\u0628\u0631 ${b4.pj.worker_count}=${top.oj.worker_count} \u0648 \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u06CC \u06CC\u06A9\u062A\u0627\u060C \u0627\u0645\u062A\u06CC\u0627\u0632 ${top.score.toFixed(2)}): \u0627\u062F\u063A\u0627\u0645 \xAB${b4.pj.title}\xBB (${b4.pj.id}) \u062F\u0631 \xAB${top.oj.title}\xBB (${top.oj.id})`
+        });
+        categoryBAutoMergedCount += 1;
+      } else {
+        const candSummary = b4.bCands.slice(0, 4).map((c4) => `${c4.oj.title} [${c4.oj.worker_count} \u0646\u0641\u0631\u060C \u0627\u0645\u062A\u06CC\u0627\u0632 ${c4.score.toFixed(2)}\u060C ${c4.roleCompatibility}]`).join(" | ");
+        const matchReason = `\u062F\u0633\u062A\u0647\u200C\u06CC \u0628 (\u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0631\u0631\u0633\u06CC \u06A9\u0627\u0631\u0634\u0646\u0627\u0633): ${b4.bCands.length} \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627` + (claimedOfficialIds.has(top.oj.id) ? "\u061B \u0645\u0642\u0635\u062F\u0650 \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u06CC \u0642\u0628\u0644\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0647\u200C\u06CC \u0627\u0644\u0641 \u062A\u0637\u0628\u06CC\u0642 \u062E\u0648\u0631\u062F\u0647" : "") + (top.headcountMatches === false ? `\u061B \u0627\u062E\u062A\u0644\u0627\u0641 \u062A\u0639\u062F\u0627\u062F (${b4.pj.worker_count} \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 ${top.oj.worker_count})` : "") + (top.roleCompatibility === "review_only" ? "\u061B \u062A\u0641\u0627\u0648\u062A \u0631\u062F\u0647\u200C\u06CC \u0634\u063A\u0644\u06CC" : "") + ` \u2014 \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u0647\u0627: ${candSummary}`;
+        const insertedQ = await run2(
+          `
+          INSERT INTO job_matching_review_queue (
+            complex_id, complex_name, unit_id, unit_name,
+            profile_job_id, profile_job_title, profile_headcount,
+            candidate_official_job_id, candidate_official_job_title, candidate_official_headcount,
+            match_score, match_reason, status, batch_id
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', $13)
+          RETURNING id;
+          `,
+          [
+            b4.pj.complex_id,
+            b4.pj.complex_name,
+            b4.pj.unit_id,
+            b4.pj.unit_name,
+            b4.pj.id,
+            b4.pj.title,
+            Number(b4.pj.worker_count ?? 0),
+            top.oj.id,
+            top.oj.title,
+            Number(top.oj.worker_count ?? 0),
+            Number(top.score.toFixed(3)),
+            matchReason,
+            batchId
+          ]
+        );
+        queuedReviewJobs.push({
+          queueId: Number(insertedQ[0]?.id ?? 0),
+          complexId: b4.pj.complex_id,
+          complexName: b4.pj.complex_name,
+          unitId: b4.pj.unit_id,
+          unitName: b4.pj.unit_name,
+          profileJobId: b4.pj.id,
+          profileJobTitle: b4.pj.title,
+          profileHeadcount: Number(b4.pj.worker_count ?? 0),
+          candidateOfficialJobId: top.oj.id,
+          candidateOfficialJobTitle: top.oj.title,
+          candidateOfficialHeadcount: Number(top.oj.worker_count ?? 0),
+          matchScore: Number(top.score.toFixed(3)),
+          matchReason
+        });
+        remainingNonOfficialJobs.push({
+          id: b4.pj.id,
+          complexName: b4.pj.complex_name,
+          unitId: b4.pj.unit_id,
+          unitName: b4.pj.unit_name,
+          title: b4.pj.title,
+          workerCount: Number(b4.pj.worker_count ?? 0),
+          isPendingUnit: false
+        });
+      }
+    }
+    for (const pj of pendingUnitJobs) {
+      remainingNonOfficialJobs.push({
+        id: pj.id,
+        complexName: pj.complex_name,
+        unitId: pj.unit_id,
+        unitName: pj.unit_name,
+        title: pj.title,
+        workerCount: Number(pj.worker_count ?? 0),
+        isPendingUnit: true
+      });
+    }
+    const afterCounts = await loadActiveCountsSnapshot(run2);
+    if (afterCounts.riskFactorResults !== beforeCounts.riskFactorResults) {
+      throw new Error(
+        `\u0639\u062F\u0645 \u062A\u0637\u0627\u0628\u0642 \u062A\u0639\u062F\u0627\u062F risk_factor_results \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F2: \u0642\u0628\u0644=${beforeCounts.riskFactorResults}, \u0628\u0639\u062F=${afterCounts.riskFactorResults}`
+      );
+    }
+    const viewCheckRows = await run2(
+      `
+      SELECT
+        (SELECT COUNT(*) FROM vw_fact_risk) AS fact_risk_cnt,
+        (SELECT COUNT(*) FROM vw_dim_org) AS dim_org_cnt;
+      `
+    );
+    const vwFactRiskCount = Number(viewCheckRows[0]?.fact_risk_cnt ?? 0);
+    const vwDimOrgCount = Number(viewCheckRows[0]?.dim_org_cnt ?? 0);
+    if (vwFactRiskCount !== afterCounts.riskFactorResults) {
+      throw new Error(
+        `\u0639\u062F\u0645 \u062A\u0637\u0627\u0628\u0642 \u062A\u0639\u062F\u0627\u062F \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC vw_fact_risk \u0628\u0627 risk_factor_results \u067E\u0633 \u0627\u0632 \u0645\u0631\u062D\u0644\u0647 \u06F2: view=${vwFactRiskCount}, table=${afterCounts.riskFactorResults}`
+      );
+    }
+    const activeOfficialCountRows = await run2(
+      `
+      SELECT COUNT(*) AS cnt
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE AND j.is_official = TRUE;
+      `
+    );
+    const authoritativeOfficialJobsCount = Number(activeOfficialCountRows[0]?.cnt ?? 0);
+    const aliasCountRows = await run2(
+      `SELECT COUNT(*) AS cnt FROM job_alias WHERE batch_id = $1;`,
+      [batchId]
+    );
+    const groupedByTarget = /* @__PURE__ */ new Map();
+    for (const m7 of mergedJobs) {
+      const arr = groupedByTarget.get(m7.targetJobId) ?? [];
+      arr.push(m7);
+      groupedByTarget.set(m7.targetJobId, arr);
+    }
+    const manyToOneGroups = [];
+    for (const [targetJobId, items] of groupedByTarget.entries()) {
+      if (items.length <= 1) continue;
+      const last = items[items.length - 1];
+      manyToOneGroups.push({
+        unitName: last.unitName,
+        targetJobId,
+        targetJobTitle: last.targetJobTitle,
+        officialWorkerCount: last.targetOfficialWorkerCount,
+        accumulatedProfileHeadcount: Number(last.targetProfileHeadcountAfter ?? 0),
+        mergedSources: items.map((x9) => ({
+          id: x9.sourceJobId,
+          title: x9.sourceJobTitle,
+          workerCount: x9.sourceWorkerCount,
+          rfrMoved: x9.rfrMoved
+        }))
+      });
+    }
+    const headcountMismatchTargetsCount = Array.from(groupedByTarget.values()).filter((items) => {
+      const last = items[items.length - 1];
+      return last.targetProfileHeadcountAfter !== null && last.targetProfileHeadcountAfter !== last.targetOfficialWorkerCount;
+    }).length;
+    const categoryCUnmatchedNonPendingCount = remainingNonOfficialJobs.filter((j3) => !j3.isPendingUnit).length - queuedReviewJobs.length;
+    report = {
+      batchId,
+      executedAt,
+      transactionAtomic: true,
+      auditRowsWritten,
+      beforeCounts,
+      afterCounts,
+      vwFactRiskCount,
+      vwDimOrgCount,
+      authoritativeOfficialJobsCount,
+      pendingUnitsExcludedCount: pendingUnitIdSet.size,
+      pendingUnitJobsExcludedCount: pendingUnitJobs.length,
+      summary: {
+        warehouseExpertMergedCount,
+        categoryAMergedJobsCount,
+        categoryAUniqueTargetsCount: catATargetCounts.size,
+        categoryAManyToOneGroupsCount: Array.from(catATargetCounts.values()).filter((n3) => n3 > 1).length,
+        categoryBAutoMergedCount,
+        categoryBQueuedForReviewCount: queuedReviewJobs.length,
+        categoryCUnmatchedNonPendingCount,
+        pendingUnitJobsPreservedCount: pendingUnitJobs.length,
+        totalJobsMergedOut: mergedJobs.length,
+        jobAliasesCreatedCount: Number(aliasCountRows[0]?.cnt ?? 0),
+        headcountMismatchTargetsCount
+      },
+      manyToOneGroups,
+      mergedJobs,
+      queuedReviewJobs,
+      remainingNonOfficialJobs
+    };
+  });
+  if (shouldSyncLocalDb) {
+    await syncPostgresHierarchySnapshotToLocalJson();
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return report;
+}
+async function runOrgDeduplicationStage2bHqQueueResolutions(options) {
+  const shouldSyncLocalDb = options?.syncLocalDb !== false;
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+  const batchId = ORG_DEDUP_STAGE2B_HQ_QUEUE_BATCH_ID;
+  const executedAt = (/* @__PURE__ */ new Date()).toISOString();
+  let report;
+  await withDbTransaction(async (run2) => {
+    const beforeCounts = await loadActiveCountsSnapshot(run2);
+    if (!await isOrgDedupBatchCurrentlyApplied(run2, ORG_DEDUP_STAGE1_BATCH_ID)) {
+      throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u0645\u0631\u062D\u0644\u0647 \u06F1 \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0628\u0627\u0634\u062F.");
+    }
+    if (!await isOrgDedupBatchCurrentlyApplied(run2, ORG_DEDUP_STAGE1B_QUEUE_BATCH_ID)) {
+      throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0628\u0627\u06CC\u062F \u062A\u0635\u0645\u06CC\u0645\u200C\u0647\u0627\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0648\u0627\u062D\u062F (\u0645\u0631\u062D\u0644\u0647 \u06F1\u0628) \u0627\u0639\u0645\u0627\u0644 \u0634\u062F\u0647 \u0628\u0627\u0634\u0646\u062F.");
+    }
+    if (await isOrgDedupBatchCurrentlyApplied(run2, batchId)) {
+      throw new Error(
+        `\u0628\u0633\u062A\u0646 \u0635\u0641 \u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u0633\u062A\u0627\u062F\u06CC (id=1 \u0648 id=19) \u0642\u0628\u0644\u0627\u064B \u0627\u062C\u0631\u0627 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0645\u062C\u062F\u062F \u0627\u0628\u062A\u062F\u0627 batch_id \xAB${batchId}\xBB \u0631\u0627 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u06A9\u0646\u06CC\u062F.`
+      );
+    }
+    const stage2AlreadyApplied = await isOrgDedupBatchCurrentlyApplied(
+      run2,
+      ORG_DEDUP_STAGE2_BATCH_ID
+    );
+    let auditRowsWritten = 0;
+    const recordAudit = async (params) => {
+      await writeAuditEntry(run2, { ...params, batchId });
+      auditRowsWritten += 1;
+    };
+    const hqComplexRows = await run2(
+      `SELECT id, name FROM exposure_complexes WHERE id = $1 AND is_active = TRUE;`,
+      [STAGE0_TARGET_COMPLEX_IDS.hq]
+    );
+    const hqComplex = hqComplexRows[0];
+    if (!hqComplex) {
+      throw new Error(`\u0645\u062C\u062A\u0645\u0639 \u0645\u0642\u0635\u062F ${STAGE0_TARGET_COMPLEX_IDS.hq} (\u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC) \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.`);
+    }
+    const queueRows = await run2(
+      `
+      SELECT id, source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+             target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+             jobs_count, rfr_count, review_tag, reason, status,
+             resolved_unit_id, resolved_by, resolved_at
+      FROM unit_mapping_review_queue
+      WHERE id = ANY($1::int[])
+      ORDER BY id ASC;
+      `,
+      [[...STAGE2B_HQ_EXPERT_QUEUE_IDS]]
+    );
+    if (queueRows.length !== 2) {
+      throw new Error(
+        `\u0647\u0631 \u062F\u0648 \u0631\u062F\u06CC\u0641 \u0635\u0641 id=1 \u0648 id=19 \u0628\u0627\u06CC\u062F \u0648\u062C\u0648\u062F \u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u0646\u062F (\u06CC\u0627\u0641\u062A\u200C\u0634\u062F\u0647: ${queueRows.map((q5) => q5.id).join(", ")}).`
+      );
+    }
+    for (const q5 of queueRows) {
+      if (q5.status !== "pending") {
+        throw new Error(
+          `\u0631\u062F\u06CC\u0641 \u0635\u0641 id=${q5.id} (${q5.source_unit_name}) \u062F\u0631 \u0648\u0636\u0639\u06CC\u062A pending \u0646\u06CC\u0633\u062A (\u0648\u0636\u0639\u06CC\u062A \u0641\u0639\u0644\u06CC: ${q5.status}).`
+        );
+      }
+    }
+    const targetUnitIds = queueRows.map((q5) => q5.source_unit_id);
+    const unitRows = await run2(
+      `
+      SELECT id, complex_id, name, is_active, merged_into_unit_id, is_official, source
+      FROM exposure_units
+      WHERE id = ANY($1::text[])
+      ORDER BY id ASC;
+      `,
+      [targetUnitIds]
+    );
+    const unitById = new Map(unitRows.map((u3) => [u3.id, u3]));
+    const closedQueueRows = [];
+    for (const q5 of queueRows) {
+      const unit = unitById.get(q5.source_unit_id);
+      if (!unit || !unit.is_active) {
+        throw new Error(`\u0648\u0627\u062D\u062F ${q5.source_unit_id} (${q5.source_unit_name}) \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A.`);
+      }
+      const decisionReason = `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633: \u0646\u06AF\u0647\u200C\u062F\u0627\u0631\u06CC \u0648\u0627\u062D\u062F \xAB${unit.name}\xBB (${unit.id}) \u062F\u0631 \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC (${hqComplex.id}) \u0648 \u0631\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0646\u062A\u0642\u0627\u0644 \u0628\u0647 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A (${STAGE0_TARGET_COMPLEX_IDS.serviceSupport})\u061B \u062A\u0637\u0628\u06CC\u0642 \u0634\u063A\u0644\u200C\u0627\u0648\u0644 \u0628\u0627 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC \u0633\u062A\u0627\u062F`;
+      if (unit.complex_id !== hqComplex.id || unit.is_official !== false || unit.source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+        await run2(
+          `
+          UPDATE exposure_units
+          SET complex_id = $2,
+              is_official = FALSE,
+              source = '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647'
+          WHERE id = $1;
+          `,
+          [unit.id, hqComplex.id]
+        );
+        if (unit.complex_id !== hqComplex.id) {
+          await recordAudit({
+            entity: "exposure_units",
+            entityId: unit.id,
+            action: "set_unit_complex",
+            fieldName: "complex_id",
+            beforeJson: { value: unit.complex_id },
+            afterJson: { value: hqComplex.id },
+            reason: decisionReason
+          });
+          unit.complex_id = hqComplex.id;
+        }
+        if (unit.is_official !== false) {
+          await recordAudit({
+            entity: "exposure_units",
+            entityId: unit.id,
+            action: "mark_non_official",
+            fieldName: "is_official",
+            beforeJson: { value: unit.is_official },
+            afterJson: { value: false },
+            reason: decisionReason
+          });
+          unit.is_official = false;
+        }
+        if (unit.source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+          await recordAudit({
+            entity: "exposure_units",
+            entityId: unit.id,
+            action: "set_unit_source",
+            fieldName: "source",
+            beforeJson: { value: unit.source },
+            afterJson: { value: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647" },
+            reason: decisionReason
+          });
+          unit.source = "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647";
+        }
+      }
+      const activeUnitJobs = await run2(
+        `SELECT id FROM exposure_jobs WHERE unit_id = $1 AND is_active = TRUE;`,
+        [unit.id]
+      );
+      const unitRfrCount = await countRfrForJobs(
+        run2,
+        activeUnitJobs.map((j3) => j3.id)
+      );
+      const nextReason = `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633: \u0627\u0628\u0642\u0627 \u062F\u0631 \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC (${hqComplex.name}) \u0648 \u0631\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0646\u062A\u0642\u0627\u0644 \u0628\u0647 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A\u061B \u0634\u063A\u0644\u200C\u0647\u0627 \u0628\u0627 \u0631\u0648\u0634 \u0634\u063A\u0644\u200C\u0627\u0648\u0644 \u0628\u0627 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC \u0633\u062A\u0627\u062F \u0633\u0646\u062C\u06CC\u062F\u0647 \u0634\u062F\u0646\u062F (${activeUnitJobs.length} \u0634\u063A\u0644 \u063A\u06CC\u0631\u0631\u0633\u0645\u06CC \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0645\u0634\u0627\u063A\u0644 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0627\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC).`;
+      await run2(
+        `
+        UPDATE unit_mapping_review_queue
+        SET status = $2,
+            target_complex_id = $3,
+            target_complex_name = $4,
+            suggested_unit_id = NULL,
+            suggested_unit_name = NULL,
+            review_tag = $2,
+            reason = $5,
+            resolved_unit_id = $6,
+            resolved_by = 'expert',
+            resolved_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1;
+        `,
+        [
+          q5.id,
+          STAGE2B_HQ_QUEUE_STATUS,
+          hqComplex.id,
+          hqComplex.name,
+          nextReason,
+          unit.id
+        ]
+      );
+      await recordAudit({
+        entity: "unit_mapping_review_queue",
+        entityId: String(q5.id),
+        action: "close_hq_expert_decision",
+        fieldName: "status",
+        beforeJson: {
+          status: q5.status,
+          target_complex_id: q5.target_complex_id,
+          target_complex_name: q5.target_complex_name,
+          suggested_unit_id: q5.suggested_unit_id,
+          suggested_unit_name: q5.suggested_unit_name,
+          review_tag: q5.review_tag,
+          reason: q5.reason,
+          resolved_unit_id: q5.resolved_unit_id,
+          resolved_by: q5.resolved_by,
+          resolved_at: q5.resolved_at ? String(q5.resolved_at) : null
+        },
+        afterJson: {
+          status: STAGE2B_HQ_QUEUE_STATUS,
+          target_complex_id: hqComplex.id,
+          target_complex_name: hqComplex.name,
+          suggested_unit_id: null,
+          suggested_unit_name: null,
+          review_tag: STAGE2B_HQ_QUEUE_STATUS,
+          reason: nextReason,
+          resolved_unit_id: unit.id,
+          resolved_by: "expert"
+        },
+        reason: decisionReason
+      });
+      closedQueueRows.push({
+        queueId: Number(q5.id),
+        unitId: unit.id,
+        unitName: unit.name,
+        complexId: hqComplex.id,
+        complexName: hqComplex.name,
+        previousStatus: q5.status,
+        newStatus: STAGE2B_HQ_QUEUE_STATUS,
+        previousTargetComplexId: q5.target_complex_id,
+        previousSuggestedUnitId: q5.suggested_unit_id,
+        jobsCount: activeUnitJobs.length,
+        rfrCount: unitRfrCount
+      });
+    }
+    const targetJobs = await run2(
+      `
+      SELECT j.id, j.complex_id, j.unit_id, j.title, j.is_active, j.merged_into_job_id,
+             j.is_official, j.source, j.worker_count, j.profile_headcount, j.headcount_source,
+             c.name AS complex_name, u.name AS unit_name,
+             (
+               SELECT COUNT(*)
+               FROM risk_factor_results rfr
+               INNER JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+               WHERE ra.job_id = j.id
+             ) AS rfr_count
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.unit_id = ANY($1::text[])
+        AND j.is_active = TRUE
+        AND u.is_active = TRUE
+      ORDER BY j.unit_id ASC, j.id ASC;
+      `,
+      [targetUnitIds]
+    );
+    const hqOfficialJobs = await run2(
+      `
+      SELECT DISTINCT j.id, j.complex_id, j.unit_id, j.title, j.is_active, j.merged_into_job_id,
+             j.is_official, j.source, j.worker_count, j.profile_headcount, j.headcount_source,
+             c.name AS complex_name, u.name AS unit_name,
+             EXISTS (
+               SELECT 1
+               FROM exposure_jobs s
+               WHERE s.merged_into_job_id = j.id
+             ) AS already_claimed
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      INNER JOIN (
+        SELECT DISTINCT matched_job_id
+        FROM org_summary_assessment
+        WHERE matched_job_id IS NOT NULL
+      ) osa ON osa.matched_job_id = j.id
+      WHERE j.complex_id = $1
+        AND j.is_active = TRUE
+        AND u.is_active = TRUE
+        AND c.is_active = TRUE
+      ORDER BY j.unit_id ASC, j.id ASC;
+      `,
+      [hqComplex.id]
+    );
+    const activeComplexRows = await run2(
+      `SELECT id, name FROM exposure_complexes WHERE is_active = TRUE;`
+    );
+    const compNames = activeComplexRows.map((c4) => c4.name);
+    const claimedOfficialIds = new Set(
+      hqOfficialJobs.filter((oj) => Boolean(oj.already_claimed)).map((oj) => oj.id)
+    );
+    const jobFirstEvaluations = [];
+    const queuedReviewJobs = [];
+    const nonOfficialJobsOutsideOfficialList = [];
+    for (const pj of targetJobs) {
+      const rfrCount = Number(pj.rfr_count ?? 0);
+      const pNorm = normalizeJobTitleForMatching(pj.title, {
+        unitNames: [pj.unit_name],
+        companyNames: compNames
+      });
+      const scored = hqOfficialJobs.map((oj) => {
+        const oNorm = normalizeJobTitleForMatching(oj.title, {
+          unitNames: [oj.unit_name],
+          companyNames: compNames
+        });
+        const s5 = scoreJobPair({
+          officialTitleNormalized: oNorm,
+          passportTitleNormalized: pNorm,
+          officialHeadcount: oj.worker_count,
+          passportHeadcount: pj.worker_count
+        });
+        const conflict = hasConflictingSpecialtyDiscipline(pNorm, oNorm);
+        const sharedDomain = hasSharedDomainToken(pNorm, oNorm);
+        const identical = pNorm.length > 0 && pNorm === oNorm;
+        return {
+          oj,
+          oNorm,
+          score: s5.score,
+          headcountMatches: s5.headcountMatches,
+          roleCompatibility: s5.roleCompatibility,
+          conflict,
+          sharedDomain,
+          identical,
+          isClaimed: claimedOfficialIds.has(oj.id)
+        };
+      }).filter(
+        (c4) => !c4.conflict && c4.roleCompatibility !== "incompatible" && (c4.identical || c4.sharedDomain && c4.score >= 0.55)
+      ).sort(
+        (a3, b4) => Number(b4.identical) - Number(a3.identical) || Number(!b4.isClaimed) - Number(!a3.isClaimed) || Number(b4.headcountMatches === true) - Number(a3.headcountMatches === true) || b4.score - a3.score
+      );
+      const isUnambiguousSafeMerge = scored.length === 1 && !scored[0].isClaimed && scored[0].headcountMatches === true && scored[0].roleCompatibility === "compatible" && (scored[0].identical || scored[0].score >= 0.85);
+      if (isUnambiguousSafeMerge) {
+        const winner = scored[0];
+        const mergeReason = `\u062A\u0637\u0628\u06CC\u0642 \u0634\u063A\u0644\u200C\u0627\u0648\u0644 \u062F\u0631 \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC (\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0631\u0627\u06CC id=1/id=19): \u0627\u062F\u063A\u0627\u0645 \xAB${pj.title}\xBB (${pj.id}) \u062F\u0631 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \u0633\u062A\u0627\u062F\u06CC \xAB${winner.oj.title}\xBB (${winner.oj.id} - ${winner.oj.unit_name})`;
+        await mergeJobIntoTargetJobWithAudit({
+          run: run2,
+          recordAudit,
+          batchId,
+          sourceJobId: pj.id,
+          targetJobId: winner.oj.id,
+          sourceUnitNameFallback: pj.unit_name,
+          reason: mergeReason,
+          accumulateProfileHeadcount: true
+        });
+        claimedOfficialIds.add(winner.oj.id);
+        jobFirstEvaluations.push({
+          jobId: pj.id,
+          unitId: pj.unit_id,
+          unitName: pj.unit_name,
+          jobTitle: pj.title,
+          workerCount: Number(pj.worker_count ?? 0),
+          rfrCount,
+          disposition: "merged_to_hq_official",
+          isOfficial: true,
+          source: "\u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC",
+          matchedOfficialJobId: winner.oj.id,
+          matchedOfficialJobTitle: winner.oj.title,
+          matchedOfficialUnitName: winner.oj.unit_name,
+          matchedOfficialWorkerCount: Number(winner.oj.worker_count ?? 0),
+          matchScore: Number(winner.score.toFixed(3)),
+          queueId: null,
+          reason: mergeReason
+        });
+        continue;
+      }
+      if (pj.complex_id !== hqComplex.id || pj.is_official !== false || pj.source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+        await run2(
+          `
+          UPDATE exposure_jobs
+          SET complex_id = $2,
+              is_official = FALSE,
+              source = '\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647',
+              updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1;
+          `,
+          [pj.id, hqComplex.id]
+        );
+        if (pj.complex_id !== hqComplex.id) {
+          await recordAudit({
+            entity: "exposure_jobs",
+            entityId: pj.id,
+            action: "set_job_complex",
+            fieldName: "complex_id",
+            beforeJson: { value: pj.complex_id },
+            afterJson: { value: hqComplex.id },
+            reason: `\u062D\u0641\u0638 \u0634\u063A\u0644 \u062F\u0631 \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC \u067E\u0633 \u0627\u0632 \u0631\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A`
+          });
+        }
+        if (pj.is_official !== false) {
+          await recordAudit({
+            entity: "exposure_jobs",
+            entityId: pj.id,
+            action: "mark_passport_job",
+            fieldName: "is_official",
+            beforeJson: { value: pj.is_official },
+            afterJson: { value: false },
+            reason: `\u0627\u0628\u0642\u0627\u0621 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0645\u0634\u0627\u063A\u0644 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0627\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC`
+          });
+        }
+        if (pj.source !== "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647") {
+          await recordAudit({
+            entity: "exposure_jobs",
+            entityId: pj.id,
+            action: "sync_job_source",
+            fieldName: "source",
+            beforeJson: { value: pj.source },
+            afterJson: { value: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647" },
+            reason: `\u0627\u0628\u0642\u0627\u0621 \u0628\u0631\u0686\u0633\u0628 \u0645\u0646\u0628\u0639 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0628\u0631\u0627\u06CC \u0634\u063A\u0644 \u063A\u06CC\u0631\u0631\u0633\u0645\u06CC \u0633\u062A\u0627\u062F\u06CC`
+          });
+        }
+      }
+      if (scored.length > 0) {
+        const top = scored[0];
+        const candSummary = scored.slice(0, 4).map(
+          (c4) => `${c4.oj.title} [${c4.oj.unit_name}\u060C ${c4.oj.worker_count} \u0646\u0641\u0631\u060C \u0627\u0645\u062A\u06CC\u0627\u0632 ${c4.score.toFixed(2)}${c4.isClaimed ? "\u060C \u0642\u0628\u0644\u0627\u064B \u062A\u0637\u0628\u06CC\u0642\u200C\u062E\u0648\u0631\u062F\u0647" : ""}]`
+        ).join(" | ");
+        const matchReason = `\u0634\u063A\u0644\u200C\u0627\u0648\u0644 \u062F\u0631 \u0633\u062A\u0627\u062F (\u062E\u0627\u0631\u062C \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC \u0648\u0627\u062D\u062F \u2014 \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0631\u0631\u0633\u06CC \u0627\u062E\u062A\u06CC\u0627\u0631\u06CC \u06A9\u0627\u0631\u0634\u0646\u0627\u0633): ${scored.length} \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u06CC \u0647\u0645\u200C\u0639\u0646\u0648\u0627\u0646 \u062F\u0631 \u0633\u0627\u06CC\u0631 \u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u0633\u062A\u0627\u062F` + (top.isClaimed ? "\u061B \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u0647\u0627\u06CC \u0647\u0645\u200C\u0639\u0646\u0648\u0627\u0646 \u0642\u0628\u0644\u0627\u064B \u062F\u0631 \u0648\u0627\u062D\u062F \u062E\u0648\u062F \u062A\u0637\u0628\u06CC\u0642 \u062E\u0648\u0631\u062F\u0647\u200C\u0627\u0646\u062F" : "") + (top.headcountMatches === false ? `\u061B \u0627\u062E\u062A\u0644\u0627\u0641 \u062A\u0639\u062F\u0627\u062F (${pj.worker_count} \u062F\u0631 \u0628\u0631\u0627\u0628\u0631 ${top.oj.worker_count}) \u0648 \u0639\u062F\u0645 \u0647\u0645\u200C\u062E\u0648\u0627\u0646\u06CC \u0648\u0627\u062D\u062F (${pj.unit_name} \u2260 ${top.oj.unit_name})` : "") + ` \u2014 \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u0647\u0627: ${candSummary}`;
+        const existingQ = await run2(
+          `
+          SELECT id
+          FROM job_matching_review_queue
+          WHERE profile_job_id = $1 AND status = 'pending'
+          ORDER BY id ASC
+          LIMIT 1;
+          `,
+          [pj.id]
+        );
+        let queueId = existingQ[0]?.id ? Number(existingQ[0].id) : null;
+        if (!queueId) {
+          const insertedQ = await run2(
+            `
+            INSERT INTO job_matching_review_queue (
+              complex_id, complex_name, unit_id, unit_name,
+              profile_job_id, profile_job_title, profile_headcount,
+              candidate_official_job_id, candidate_official_job_title, candidate_official_headcount,
+              match_score, match_reason, status, batch_id
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', $13)
+            RETURNING id;
+            `,
+            [
+              hqComplex.id,
+              hqComplex.name,
+              pj.unit_id,
+              pj.unit_name,
+              pj.id,
+              pj.title,
+              Number(pj.worker_count ?? 0),
+              top.oj.id,
+              `${top.oj.title} (${top.oj.unit_name})`,
+              Number(top.oj.worker_count ?? 0),
+              Number(top.score.toFixed(3)),
+              matchReason,
+              batchId
+            ]
+          );
+          queueId = Number(insertedQ[0]?.id ?? 0);
+        }
+        queuedReviewJobs.push({
+          queueId,
+          complexId: hqComplex.id,
+          complexName: hqComplex.name,
+          unitId: pj.unit_id,
+          unitName: pj.unit_name,
+          profileJobId: pj.id,
+          profileJobTitle: pj.title,
+          profileHeadcount: Number(pj.worker_count ?? 0),
+          candidateOfficialJobId: top.oj.id,
+          candidateOfficialJobTitle: `${top.oj.title} (${top.oj.unit_name})`,
+          candidateOfficialHeadcount: Number(top.oj.worker_count ?? 0),
+          matchScore: Number(top.score.toFixed(3)),
+          matchReason
+        });
+        jobFirstEvaluations.push({
+          jobId: pj.id,
+          unitId: pj.unit_id,
+          unitName: pj.unit_name,
+          jobTitle: pj.title,
+          workerCount: Number(pj.worker_count ?? 0),
+          rfrCount,
+          disposition: "queued_cross_unit_or_ambiguous",
+          isOfficial: false,
+          source: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647",
+          matchedOfficialJobId: top.oj.id,
+          matchedOfficialJobTitle: top.oj.title,
+          matchedOfficialUnitName: top.oj.unit_name,
+          matchedOfficialWorkerCount: Number(top.oj.worker_count ?? 0),
+          matchScore: Number(top.score.toFixed(3)),
+          queueId,
+          reason: matchReason
+        });
+        nonOfficialJobsOutsideOfficialList.push({
+          id: pj.id,
+          unitId: pj.unit_id,
+          unitName: pj.unit_name,
+          title: pj.title,
+          workerCount: Number(pj.worker_count ?? 0),
+          rfrCount,
+          isOfficial: false,
+          source: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647",
+          hasPendingCandidateInQueue: true,
+          candidateSummary: candSummary
+        });
+      } else {
+        const unmatchedReason = `\u0645\u0639\u0627\u062F\u0644 \u0631\u0633\u0645\u06CC \u0647\u0645\u200C\u0645\u0639\u0646\u0627 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC \u0627\u062F\u0627\u0631\u0627\u062A \u0633\u062A\u0627\u062F\u06CC (org_summary_assessment) \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F\u061B \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \xAB\u0645\u0634\u0627\u063A\u0644 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0627\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC\xBB \u0628\u0627\u0642\u06CC \u0645\u06CC\u200C\u0645\u0627\u0646\u062F.`;
+        jobFirstEvaluations.push({
+          jobId: pj.id,
+          unitId: pj.unit_id,
+          unitName: pj.unit_name,
+          jobTitle: pj.title,
+          workerCount: Number(pj.worker_count ?? 0),
+          rfrCount,
+          disposition: "unmatched_non_official",
+          isOfficial: false,
+          source: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647",
+          matchedOfficialJobId: null,
+          matchedOfficialJobTitle: null,
+          matchedOfficialUnitName: null,
+          matchedOfficialWorkerCount: null,
+          matchScore: null,
+          queueId: null,
+          reason: unmatchedReason
+        });
+        nonOfficialJobsOutsideOfficialList.push({
+          id: pj.id,
+          unitId: pj.unit_id,
+          unitName: pj.unit_name,
+          title: pj.title,
+          workerCount: Number(pj.worker_count ?? 0),
+          rfrCount,
+          isOfficial: false,
+          source: "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647",
+          hasPendingCandidateInQueue: false,
+          candidateSummary: null
+        });
+      }
+    }
+    const afterCounts = await loadActiveCountsSnapshot(run2);
+    if (afterCounts.riskFactorResults !== beforeCounts.riskFactorResults) {
+      throw new Error(
+        `\u0639\u062F\u0645 \u062A\u0637\u0627\u0628\u0642 \u062A\u0639\u062F\u0627\u062F risk_factor_results \u062F\u0631 \u0645\u0631\u062D\u0644\u0647 \u06F2\u0628: \u0642\u0628\u0644=${beforeCounts.riskFactorResults}, \u0628\u0639\u062F=${afterCounts.riskFactorResults}`
+      );
+    }
+    const viewCheckRows = await run2(
+      `
+      SELECT
+        (SELECT COUNT(*) FROM vw_fact_risk) AS fact_risk_cnt,
+        (SELECT COUNT(*) FROM vw_dim_org) AS dim_org_cnt;
+      `
+    );
+    const vwFactRiskCount = Number(viewCheckRows[0]?.fact_risk_cnt ?? 0);
+    const vwDimOrgCount = Number(viewCheckRows[0]?.dim_org_cnt ?? 0);
+    if (vwFactRiskCount !== afterCounts.riskFactorResults) {
+      throw new Error(
+        `\u0639\u062F\u0645 \u062A\u0637\u0627\u0628\u0642 \u062A\u0639\u062F\u0627\u062F \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC vw_fact_risk \u0628\u0627 risk_factor_results: view=${vwFactRiskCount}, table=${afterCounts.riskFactorResults}`
+      );
+    }
+    const officialCountRows = await run2(
+      `
+      SELECT
+        COUNT(*) FILTER (WHERE j.is_official = TRUE) AS official_cnt,
+        COUNT(*) FILTER (WHERE j.is_official = FALSE) AS non_official_cnt
+      FROM exposure_jobs j
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      INNER JOIN exposure_complexes c ON c.id = j.complex_id
+      WHERE j.is_active = TRUE AND u.is_active = TRUE AND c.is_active = TRUE;
+      `
+    );
+    const pendingAfter = await run2(
+      `
+      SELECT id, source_complex_id, source_complex_name, source_unit_id, source_unit_name,
+             target_complex_id, target_complex_name, suggested_unit_id, suggested_unit_name,
+             jobs_count, rfr_count, review_tag, reason, status
+      FROM unit_mapping_review_queue
+      WHERE status = 'pending'
+      ORDER BY id ASC;
+      `
+    );
+    report = {
+      batchId,
+      executedAt,
+      transactionAtomic: true,
+      auditRowsWritten,
+      stage2AlreadyApplied,
+      beforeCounts,
+      afterCounts,
+      vwFactRiskCount,
+      vwDimOrgCount,
+      authoritativeOfficialJobsCount: Number(officialCountRows[0]?.official_cnt ?? 0),
+      nonOfficialJobsTotalCount: Number(officialCountRows[0]?.non_official_cnt ?? 0),
+      rejectedCrossComplexProposal: {
+        complexId: STAGE0_TARGET_COMPLEX_IDS.serviceSupport,
+        complexName: "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u062E\u062F\u0645\u0627\u062A",
+        suggestedUnitId: "UNT-SRV-003",
+        suggestedUnitName: "\u0631\u0633\u062A\u0648\u0631\u0627\u0646"
+      },
+      closedQueueRows,
+      jobFirstEvaluations,
+      queuedReviewJobs,
+      nonOfficialJobsOutsideOfficialList,
+      remainingPendingUnitQueueRows: pendingAfter.map((q5) => ({
+        id: Number(q5.id),
+        sourceComplexId: q5.source_complex_id,
+        sourceComplexName: q5.source_complex_name,
+        sourceUnitId: q5.source_unit_id,
+        sourceUnitName: q5.source_unit_name,
+        targetComplexId: q5.target_complex_id,
+        targetComplexName: q5.target_complex_name,
+        suggestedUnitId: q5.suggested_unit_id,
+        suggestedUnitName: q5.suggested_unit_name,
+        jobsCount: Number(q5.jobs_count),
+        rfrCount: Number(q5.rfr_count),
+        reviewTag: q5.review_tag,
+        reason: q5.reason,
+        status: q5.status
+      }))
+    };
+  });
+  if (shouldSyncLocalDb) {
+    await syncPostgresHierarchySnapshotToLocalJson();
+  }
+  await checkpointDatabase();
+  invalidateHomeSummaryCache();
+  return report;
+}
+
+// node_modules/dotenv/config.js
+(function() {
+  require_main().config(
+    Object.assign(
+      {},
+      require_env_options(),
+      require_cli_options()(process.argv)
+    )
+  );
+})();
+
+// scripts/db-restore.ts
+init_db2();
+init_postgresLocal();
+init_bookIngestor();
+import fs10 from "fs";
+import net from "net";
+import os2 from "os";
+import path9 from "path";
 import zlib2 from "zlib";
+import { fileURLToPath as fileURLToPath2 } from "url";
+function formatParamCast2(col) {
+  if (col.udtName === "tsvector") return "::tsvector";
+  if (col.udtName === "jsonb") return "::jsonb";
+  if (col.udtName === "json") return "::json";
+  if (col.udtName === "timestamptz") return "::timestamptz";
+  return "";
+}
+function serializeParamValue2(val, col) {
+  if (val === void 0 || val === null) return null;
+  if (col.udtName === "jsonb" || col.udtName === "json") {
+    return typeof val === "string" ? val : JSON.stringify(val);
+  }
+  if (typeof val === "boolean" || typeof val === "number" || typeof val === "string") {
+    return val;
+  }
+  return JSON.stringify(val);
+}
+function findLatestBackupFile() {
+  const backupDir = path9.join(APP_ROOT_DIR, "backups");
+  if (!fs10.existsSync(backupDir)) {
+    throw new Error(`\u067E\u0648\u0634\u0647\u200C\u06CC backups \u062F\u0631 ${backupDir} \u06CC\u0627\u0641\u062A \u0646\u0634\u062F. \u0645\u0633\u06CC\u0631 \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u0631\u0627 \u0628\u0627 --file=... \u0645\u0634\u062E\u0635 \u06A9\u0646\u06CC\u062F.`);
+  }
+  const files = fs10.readdirSync(backupDir).filter((f5) => f5.endsWith(".json.gz")).sort().reverse();
+  if (files.length === 0) {
+    throw new Error(`\u0647\u06CC\u0686 \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 .json.gz \u062F\u0631 ${backupDir} \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
+  }
+  return path9.join(backupDir, files[0]);
+}
+async function restoreDatabaseFromBackupArchive(inputFilePath) {
+  const targetFile = inputFilePath ? path9.resolve(APP_ROOT_DIR, inputFilePath) : findLatestBackupFile();
+  if (!fs10.existsSync(targetFile)) {
+    throw new Error(`\u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F: ${targetFile}`);
+  }
+  const rawJson = zlib2.gunzipSync(fs10.readFileSync(targetFile)).toString("utf8");
+  const archive = JSON.parse(rawJson);
+  if (archive.format !== "petrohra-full-backup" || !Array.isArray(archive.tables)) {
+    throw new Error("\u0641\u0631\u0645\u062A \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  await waitForPendingPostgresSync();
+  await initLocalPostgresDatabase();
+  await ensureBookRagSchema();
+  let totalRowsRestored = 0;
+  await withDbTransaction(async (run2) => {
+    const publicTables = await run2(
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;`
+    );
+    const allPublicSet = new Set(publicTables.map((t3) => String(t3.tablename)));
+    const archiveTableNames = archive.tables.map((t3) => t3.table).filter((t3) => allPublicSet.has(t3));
+    const extraTables = Array.from(allPublicSet).filter((t3) => !archiveTableNames.includes(t3));
+    const tablesToTruncate = [...extraTables, ...archiveTableNames].map((t3) => `public."${t3}"`);
+    if (tablesToTruncate.length > 0) {
+      await run2(
+        `TRUNCATE TABLE ${[...tablesToTruncate].reverse().join(", ")} RESTART IDENTITY CASCADE;`
+      );
+    }
+    for (const entry of archive.tables) {
+      if (!entry.rows || entry.rows.length === 0 || !entry.columns || entry.columns.length === 0) {
+        continue;
+      }
+      const colNamesSql = entry.columns.map((c4) => `"${c4.columnName}"`).join(", ");
+      const maxBatchByParams = Math.max(1, Math.floor(2e3 / entry.columns.length));
+      const batchSize = Math.min(120, maxBatchByParams);
+      for (let i2 = 0; i2 < entry.rows.length; i2 += batchSize) {
+        const chunk = entry.rows.slice(i2, i2 + batchSize);
+        const params = [];
+        const valueTuples = [];
+        for (const row of chunk) {
+          const placeholders = [];
+          for (const col of entry.columns) {
+            params.push(serializeParamValue2(row[col.columnName], col));
+            placeholders.push(`$${params.length}${formatParamCast2(col)}`);
+          }
+          valueTuples.push(`(${placeholders.join(", ")})`);
+        }
+        await run2(
+          `INSERT INTO public."${entry.table}" (${colNamesSql}) VALUES ${valueTuples.join(", ")};`,
+          params
+        );
+      }
+      for (const serialCol of entry.serialColumns || []) {
+        await run2(
+          `SELECT setval(pg_get_serial_sequence('public."${entry.table}"', '${serialCol}'), COALESCE((SELECT MAX("${serialCol}") FROM public."${entry.table}"), 1), TRUE);`
+        );
+      }
+      totalRowsRestored += entry.rows.length;
+    }
+  });
+  await checkpointDatabase();
+  return {
+    filePath: targetFile,
+    totalTables: archive.tables.length,
+    totalRowsRestored
+  };
+}
+function getCliSocketCandidates() {
+  const tmpDir = os2.tmpdir();
+  const preferredPorts = Array.from(
+    new Set(
+      [process.env.DEFAULT_APP_PORT, "3000", process.env.PORT].filter(
+        (p6) => Boolean(p6 && p6.trim())
+      )
+    )
+  ).map((p6) => path9.join(tmpDir, `petro-hra-cli-${p6.trim()}.sock`));
+  let scanned = [];
+  try {
+    scanned = fs10.readdirSync(tmpDir).filter((name2) => /^petro-hra-cli-\d+\.sock$/.test(name2)).map((name2) => path9.join(tmpDir, name2));
+  } catch {
+    scanned = [];
+  }
+  return Array.from(/* @__PURE__ */ new Set([...preferredPorts, ...scanned])).filter((p6) => fs10.existsSync(p6));
+}
+async function tryRestoreViaRunningServer(filePath) {
+  const candidates = getCliSocketCandidates();
+  for (const sockPath of candidates) {
+    const attempt = await new Promise((resolve2, reject) => {
+      const client = net.createConnection(sockPath);
+      let buffer = "";
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          client.destroy();
+          reject(new Error("Timed out waiting for running server db:restore response."));
+        }
+      }, 18e4);
+      client.on("connect", () => {
+        client.write(JSON.stringify({ action: "restore_db_backup", filePath }) + "\n");
+      });
+      client.on("data", (chunk) => {
+        buffer += chunk.toString("utf-8");
+        const nlIdx = buffer.indexOf("\n");
+        if (nlIdx !== -1 && !settled) {
+          settled = true;
+          clearTimeout(timer);
+          const line2 = buffer.slice(0, nlIdx).trim();
+          client.end();
+          try {
+            const parsed = JSON.parse(line2);
+            if (!parsed.ok || parsed.result === void 0) {
+              reject(new Error(parsed.error || "Unknown error from running server"));
+            } else {
+              resolve2(parsed.result);
+            }
+          } catch (err2) {
+            reject(err2);
+          }
+        }
+      });
+      client.on("error", () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve2(null);
+        }
+      });
+    });
+    if (attempt) return attempt;
+  }
+  return null;
+}
+var isEntry = Boolean(process.argv[1]) && path9.basename(process.argv[1]) === "db-restore.ts" && path9.resolve(process.argv[1]) === path9.resolve(fileURLToPath2(import.meta.url));
+if (isEntry) {
+  const fileArg = process.argv.find((a3) => a3.startsWith("--file="));
+  const filePath = fileArg ? fileArg.slice("--file=".length) : void 0;
+  tryRestoreViaRunningServer(filePath).then(async (ipcRes) => {
+    if (ipcRes) {
+      console.log(
+        `[db:restore] Restored via running server IPC: ${ipcRes.totalRowsRestored} rows across ${ipcRes.totalTables} tables from ${ipcRes.filePath}`
+      );
+      return;
+    }
+    const res = await restoreDatabaseFromBackupArchive(filePath);
+    console.log(
+      `[db:restore] Restored ${res.totalRowsRestored} rows across ${res.totalTables} tables from ${res.filePath}`
+    );
+    await closeDbConnections();
+  }).catch(async (err2) => {
+    console.error("[db:restore ERROR]", err2);
+    await closeDbConnections().catch(() => void 0);
+    process.exitCode = 1;
+  });
+}
+
+// src/server/hseFormPdfExtractor.ts
+import zlib3 from "zlib";
 init_db2();
 init_postgresLocal();
 init_relationalCohraSync();
@@ -79233,10 +84397,10 @@ function extractTextFromPdfBufferOffline(pdfBuffer) {
     let decodedContent = "";
     if (/\/FlateDecode/i.test(headerSlice)) {
       try {
-        decodedContent = zlib2.inflateSync(streamBuf).toString("utf8");
+        decodedContent = zlib3.inflateSync(streamBuf).toString("utf8");
       } catch {
         try {
-          decodedContent = zlib2.inflateRawSync(streamBuf).toString("utf8");
+          decodedContent = zlib3.inflateRawSync(streamBuf).toString("utf8");
         } catch {
           decodedContent = "";
         }
@@ -79702,8 +84866,8 @@ async function commitHsePdfBatch(input) {
 
 // server.ts
 import_dotenv.default.config();
-var __filename2 = fileURLToPath2(import.meta.url);
-var __dirname2 = path9.dirname(__filename2);
+var __filename2 = fileURLToPath3(import.meta.url);
+var __dirname2 = path10.dirname(__filename2);
 async function startServer() {
   validateSessionSecretOnStartup();
   const app = (0, import_express.default)();
@@ -81171,8 +86335,8 @@ ${formatted}`
     }
   });
   app.get("/jahangiri-hra-book.docx", (_req, res) => {
-    const filePath = path9.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
-    if (!fs10.existsSync(filePath)) {
+    const filePath = path10.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
+    if (!fs11.existsSync(filePath)) {
       return res.status(404).send("File not found");
     }
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
@@ -81682,11 +86846,11 @@ ${formatted}`
     res.status(404).json({ error: "API_NOT_FOUND", message: "\u0645\u0633\u06CC\u0631 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u06CC \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
   });
   const isProd = process.env.NODE_ENV === "production";
-  const distDir = path9.resolve(APP_ROOT_DIR, "dist");
-  if (isProd && fs10.existsSync(distDir)) {
+  const distDir = path10.resolve(APP_ROOT_DIR, "dist");
+  if (isProd && fs11.existsSync(distDir)) {
     app.use(import_express.default.static(distDir));
     app.get("*", (req, res) => {
-      res.sendFile(path9.join(distDir, "index.html"));
+      res.sendFile(path10.join(distDir, "index.html"));
     });
   } else {
     const { createServer: createViteServer } = await import("vite");
@@ -81702,14 +86866,14 @@ ${formatted}`
   }
   const server = http.createServer(app);
   setupLiveApiWebSocket(server);
-  const cliSocketPath = path9.join(os2.tmpdir(), `petro-hra-cli-${PORT}.sock`);
+  const cliSocketPath = path10.join(os3.tmpdir(), `petro-hra-cli-${PORT}.sock`);
   try {
-    if (fs10.existsSync(cliSocketPath)) {
-      fs10.unlinkSync(cliSocketPath);
+    if (fs11.existsSync(cliSocketPath)) {
+      fs11.unlinkSync(cliSocketPath);
     }
   } catch {
   }
-  const cliIpcServer = net.createServer((socket) => {
+  const cliIpcServer = net2.createServer((socket) => {
     let buffer = "";
     socket.on("data", (chunk) => {
       buffer += chunk.toString("utf-8");
@@ -81744,6 +86908,31 @@ ${formatted}`
           } else if (parsed.action === "rollback_oel_phase4" && parsed.batchId) {
             const result = await rollbackOelBatchById(parsed.batchId);
             socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "run_org_dedup_stage0") {
+            const result = await runOrgDeduplicationStage0({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "run_org_dedup_stage1") {
+            const result = await runOrgDeduplicationStage1({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "run_org_dedup_stage1b_queue") {
+            const result = await runOrgDeduplicationStage1bQueueResolutions({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "run_org_dedup_stage2") {
+            const result = await runOrgDeduplicationStage2({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "run_org_dedup_stage2b_hq_queue") {
+            const result = await runOrgDeduplicationStage2bHqQueueResolutions({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "rollback_org_dedup_batch" && parsed.batchId) {
+            const result = await rollbackOrgDeduplicationBatchById(parsed.batchId, {
+              syncLocalDb: true
+            });
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
+          } else if (parsed.action === "restore_db_backup") {
+            const result = await restoreDatabaseFromBackupArchive(parsed.filePath);
+            await syncPostgresHierarchySnapshotToLocalJson();
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + "\n");
           } else {
             socket.end(JSON.stringify({ ok: false, error: "Unsupported action" }) + "\n");
           }
@@ -81756,7 +86945,7 @@ ${formatted}`
   });
   cliIpcServer.listen(cliSocketPath, () => {
     try {
-      fs10.chmodSync(cliSocketPath, 384);
+      fs11.chmodSync(cliSocketPath, 384);
     } catch {
     }
   });
@@ -81771,8 +86960,8 @@ ${formatted}`
   const cleanupCliSocket = () => {
     try {
       cliIpcServer.close();
-      if (fs10.existsSync(cliSocketPath)) {
-        fs10.unlinkSync(cliSocketPath);
+      if (fs11.existsSync(cliSocketPath)) {
+        fs11.unlinkSync(cliSocketPath);
       }
     } catch {
     }

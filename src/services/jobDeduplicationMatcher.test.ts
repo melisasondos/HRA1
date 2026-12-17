@@ -31,6 +31,15 @@ test('normalizeJobTitleForMatching strips dynamic unit/company phrases and stand
     normalizeJobTitleForMatching('کارگرسایت CA شرکت کیمیا واحد : CA', { unitNames, companyNames }),
     'کارگر سایت'
   );
+  assert.equal(normalizeJobTitleForMatching(';کارشناس ایمنی'), 'کارشناس ایمنی');
+  assert.equal(normalizeJobTitleForMatching('؛ کارمند اداری :'), 'کارمند اداری');
+  assert.equal(normalizeJobTitleForMatching('عنوان شغل مسئول پارکینگ'), 'مسئول پارکینگ');
+  assert.equal(normalizeJobTitleForMatching(': عنوان شغل : مسئول پارکینگ ;'), 'مسئول پارکینگ');
+  assert.equal(normalizeJobTitleForMatching(';کارشناسHSE'), 'کارشناس hse');
+  assert.equal(
+    normalizeJobTitleForMatching('ریئس گروه برنامه ریزی و تولید'),
+    'رئیس گروه برنامه ریزی و تولید'
+  );
 });
 
 test('evaluateRoleCompatibility blocks Chief vs Deputy and Assistant vs Full Role from auto-merge', () => {

@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "createdAt": "2026-12-15T09:18:32.550Z",
-  "totalTables": 41,
+  "createdAt": "2026-12-16T08:46:09.882Z",
+  "totalTables": 46,
   "totalRows": 22550,
-  "totalCompressedBytes": 1474845,
-  "totalUncompressedBytes": 22126151,
+  "totalCompressedBytes": 1477144,
+  "totalUncompressedBytes": 22383266,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4555,
+      "compressedBytes": 4556,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8967,
+      "compressedBytes": 8969,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -639,7 +639,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3344,
+      "compressedBytes": 3343,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -1009,8 +1009,8 @@
       "table": "exposure_complexes",
       "file": "exposure_complexes.json.gz",
       "rowCount": 10,
-      "compressedBytes": 391,
-      "uncompressedBytes": 1155,
+      "compressedBytes": 448,
+      "uncompressedBytes": 1815,
       "columns": [
         {
           "columnName": "id",
@@ -1028,6 +1028,21 @@
           "dataType": "text"
         },
         {
+          "columnName": "is_active",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "merged_into_complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_official",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
@@ -1039,8 +1054,8 @@
       "table": "exposure_units",
       "file": "exposure_units.json.gz",
       "rowCount": 179,
-      "compressedBytes": 2924,
-      "uncompressedBytes": 22157,
+      "compressedBytes": 3107,
+      "uncompressedBytes": 37014,
       "columns": [
         {
           "columnName": "id",
@@ -1058,6 +1073,26 @@
           "dataType": "text"
         },
         {
+          "columnName": "is_active",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "merged_into_unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_official",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
@@ -1069,8 +1104,8 @@
       "table": "exposure_jobs",
       "file": "exposure_jobs.json.gz",
       "rowCount": 1323,
-      "compressedBytes": 34217,
-      "uncompressedBytes": 1046044,
+      "compressedBytes": 35815,
+      "uncompressedBytes": 1219357,
       "columns": [
         {
           "columnName": "id",
@@ -1148,6 +1183,36 @@
           "dataType": "text"
         },
         {
+          "columnName": "is_active",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "merged_into_job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_official",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "profile_headcount",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "headcount_source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
@@ -1164,8 +1229,8 @@
       "table": "exposure_job_activities",
       "file": "exposure_job_activities.json.gz",
       "rowCount": 663,
-      "compressedBytes": 84742,
-      "uncompressedBytes": 1266348,
+      "compressedBytes": 84903,
+      "uncompressedBytes": 1282260,
       "columns": [
         {
           "columnName": "id",
@@ -1208,6 +1273,11 @@
           "dataType": "text"
         },
         {
+          "columnName": "source_unit_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
           "columnName": "import_flags",
           "udtName": "jsonb",
           "dataType": "jsonb"
@@ -1234,8 +1304,8 @@
       "table": "exposure_activity_exposures",
       "file": "exposure_activity_exposures.json.gz",
       "rowCount": 6347,
-      "compressedBytes": 215794,
-      "uncompressedBytes": 6175754,
+      "compressedBytes": 214571,
+      "uncompressedBytes": 6174453,
       "columns": [
         {
           "columnName": "id",
@@ -1274,6 +1344,11 @@
         },
         {
           "columnName": "unit_of_measure",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit_source",
           "udtName": "text",
           "dataType": "text"
         },
@@ -1346,14 +1421,369 @@
           "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "unit_source",
-          "udtName": "text",
-          "dataType": "text"
         }
       ],
       "serialColumns": []
+    },
+    {
+      "table": "complex_alias",
+      "file": "complex_alias.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "alias_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "unit_alias",
+      "file": "unit_alias.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "alias_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "job_alias",
+      "file": "job_alias.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "alias_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "unit_mapping_review_queue",
+      "file": "unit_mapping_review_queue.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "source_complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_complex_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_unit_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "target_complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "target_complex_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "suggested_unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "suggested_unit_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "jobs_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "rfr_count",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "review_tag",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "reason",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "resolved_unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "resolved_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "resolved_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "job_matching_review_queue",
+      "file": "job_matching_review_queue.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "complex_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "profile_job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "profile_job_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "profile_headcount",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "candidate_official_job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "candidate_official_job_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "candidate_official_headcount",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "match_score",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "match_reason",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "resolved_job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "resolved_by",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "resolved_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
     },
     {
       "table": "risk_assessments",
@@ -2158,8 +2588,8 @@
       "table": "audit_log",
       "file": "audit_log.json.gz",
       "rowCount": 1677,
-      "compressedBytes": 69515,
-      "uncompressedBytes": 1694335,
+      "compressedBytes": 70926,
+      "uncompressedBytes": 1747999,
       "columns": [
         {
           "columnName": "id",
@@ -2182,6 +2612,11 @@
           "dataType": "text"
         },
         {
+          "columnName": "field_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
           "columnName": "actor_role",
           "udtName": "text",
           "dataType": "text"
@@ -2197,7 +2632,17 @@
           "dataType": "jsonb"
         },
         {
+          "columnName": "reason",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
           "columnName": "origin",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "batch_id",
           "udtName": "text",
           "dataType": "text"
         },
@@ -2205,11 +2650,6 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "batch_id",
-          "udtName": "text",
-          "dataType": "text"
         }
       ],
       "serialColumns": [

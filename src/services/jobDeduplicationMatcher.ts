@@ -142,7 +142,7 @@ const COMPLEX_CANONICAL_ALIASES: Record<string, string> = {
 const ROLE_PATTERNS: Array<{ group: string; pattern: RegExp }> = [
   { group: 'assistant', pattern: /(?:^|\s)(?:کمک)(?=\s|$)/ },
   { group: 'deputy', pattern: /(?:^|\s)(?:معاون|معاونت)(?=\s|$)/ },
-  { group: 'chief', pattern: /(?:^|\s)(?:رئیس|رییس|مدیر)(?=\s|$)/ },
+  { group: 'chief', pattern: /(?:^|\s)(?:رئیس|رییس|ریئس|مدیر)(?=\s|$)/ },
   { group: 'supervisor', pattern: /(?:^|\s)(?:سرپرست|فورمن|سرکارگر|استادکار|استاد کار)(?=\s|$)/ },
   { group: 'engineer', pattern: /(?:^|\s)(?:مهندس|مهندسی)(?=\s|$)/ },
   { group: 'specialist', pattern: /(?:^|\s)(?:کارشناس)(?=\s|$)/ },
@@ -204,23 +204,47 @@ export function normalizeJobTitleForMatching(
 ): string {
   let s = String(rawTitle ?? '').trim();
 
-  // Strip explicit trailing "واحد : X" and leading "عنوان شغل " clauses before stripping unit names
+  // Separate Persian/Arabic script boundaries from ASCII letters/digits (e.g. "کارشناسHSE" -> "کارشناس HSE")
+  s = s
+    .replace(/([\u0600-\u06FF])([A-Za-z0-9])/g, '$1 $2')
+    .replace(/([A-Za-z0-9])([\u0600-\u06FF])/g, '$1 $2');
+
+  // Strip leading/trailing punctuation and fixed prefixes like "عنوان شغل" / "نام شغل" before matching (only in normalized output)
+  const edgePunctPattern =
+    /^[\s\u200c\u200d\u200e\u200f\ufeff;؛:：،\-_.|/()[\]«»"']+|[\s\u200c\u200d\u200e\u200f\ufeff;؛:：،\-_.|/()[\]«»"']+$/gu;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const trimmedEdges = s.replace(edgePunctPattern, '').trim();
+    if (trimmedEdges.length > 0) s = trimmedEdges;
+    const withoutPrefix = s
+      .replace(/^(?:عنوان|نام)[\s\u200c]+شغل(?:[\s\u200c]*[:：؛;\-]*[\s\u200c]+|$)/u, '')
+      .replace(edgePunctPattern, '')
+      .trim();
+    if (withoutPrefix.length > 0 && withoutPrefix !== s) {
+      s = withoutPrefix;
+    } else {
+      break;
+    }
+  }
+
+  // Strip explicit trailing "واحد : X" clauses before stripping unit names
   s = s.replace(/[\s\u200c]+واحد[\s\u200c]*:[\s\u200c]*.*$/u, ' ');
-  s = s.replace(/^\s*عنوان[\s\u200c]+شغل[\s\u200c]+/u, ' ');
 
   // Normalize Persian/Arabic characters, digits, ZWNJ, and punctuation
   s = normalizeBasicPersianText(s);
 
   // Unify common compound spellings and orthographic variants
   s = s
-    .replace(/(?<=^|\s)(?:رییس|رئیس)(?=\s|$)/g, 'رئیس')
+    .replace(/(?<=^|\s)(?:رییس|ریئس|رئیس)(?=\s|$)/g, 'رئیس')
     .replace(/(?<=^|\s)(?:مسیول|مسوول|مسئول)(?=\s|$)/g, 'مسئول')
     .replace(/(?<=^|\s)کارگر\s*سایت(?=\s|$)/g, 'کارگر سایت')
     .replace(/(?<=^|\s)برد\s*من(?=\s|$)/g, 'بردمن')
     .replace(/(?<=^|\s)سایت\s*من(?=\s|$)/g, 'سایت من')
+    .replace(/(?<=^|\s)سرویس\s*کار(?=\s|$)/g, 'سرویسکار')
     .replace(/(?<=^|\s)نظافت\s*چی(?=\s|$)/g, 'نظافتچی')
     .replace(/(?<=^|\s)انبار\s*دار(?=\s|$)/g, 'انباردار')
     .replace(/(?<=^|\s)نوبت\s*کار(?=\s|$)/g, 'نوبتکار')
+    .replace(/(?<=^|\s)نوبتکار\s*سایت(?=\s|$)/g, 'نوبتکار سایت')
+    .replace(/(?<=^|\s)نوبتکار\s*ارشد(?=\s|$)/g, 'نوبتکار ارشد')
     .replace(/(?<=^|\s)مبدل\s*کار(?=\s|$)/g, 'مبدل کار')
     .replace(/(?<=^|\s)پنچر\s*گیر(?=\s|$)/g, 'پنچرگیر')
     .replace(/(?<=^|\s)ابزار\s*دقیق(?=\s|$)/g, 'ابزار دقیق')
@@ -348,7 +372,7 @@ export function computeWordSetSimilarity(a: string, b: string): number {
 export function extractJobRoles(normalizedTitle: string): Set<string> {
   const roles = new Set<string>();
   const s = normalizeBasicPersianText(normalizedTitle)
-    .replace(/(?<=^|\s)(?:رییس|رئیس)(?=\s|$)/g, 'رئیس')
+    .replace(/(?<=^|\s)(?:رییس|ریئس|رئیس)(?=\s|$)/g, 'رئیس')
     .replace(/(?<=^|\s)(?:مسیول|مسوول|مسئول)(?=\s|$)/g, 'مسئول')
     .replace(/(?<=^|\s)برد\s*من(?=\s|$)/g, 'بردمن')
     .replace(/(?<=^|\s)سایت\s*من(?=\s|$)/g, 'سایت من')
@@ -489,7 +513,7 @@ export function scoreJobPair(input: {
   };
 }
 
-function hasSharedDomainToken(normA: string, normB: string): boolean {
+export function hasSharedDomainToken(normA: string, normB: string): boolean {
   const genericTokens = new Set([
     'رئیس',
     'معاون',
@@ -511,13 +535,59 @@ function hasSharedDomainToken(normA: string, normB: string): boolean {
     'کار',
     'فنی',
     'عمومی',
+    'گروه',
+    'عملیات',
+    'روزکار',
+    'کارخانه',
   ]);
-  const tokensA = new Set(normA.split(' ').filter((w) => w.length >= 3 && !genericTokens.has(w)));
-  const tokensB = new Set(normB.split(' ').filter((w) => w.length >= 3 && !genericTokens.has(w)));
+  const tokensA = new Set(normA.split(' ').filter((w) => w.length >= 2 && !genericTokens.has(w)));
+  const tokensB = new Set(normB.split(' ').filter((w) => w.length >= 2 && !genericTokens.has(w)));
   for (const t of tokensA) {
     if (tokensB.has(t)) return true;
   }
+  const specsA = new Set(SPECIALTY_DISCIPLINE_GROUPS.filter((g) => g.pattern.test(normA)).map((g) => g.key));
+  const specsB = new Set(SPECIALTY_DISCIPLINE_GROUPS.filter((g) => g.pattern.test(normB)).map((g) => g.key));
+  for (const s of specsA) {
+    if (specsB.has(s)) return true;
+  }
   return false;
+}
+
+const SPECIALTY_DISCIPLINE_GROUPS: ReadonlyArray<{ key: string; pattern: RegExp }> = [
+  { key: 'electrical', pattern: /(?:^|\s)(?:برق|برقکار)(?=\s|$)/ },
+  { key: 'instrument', pattern: /(?:^|\s)ابزار\s*دقیق(?=\s|$)/ },
+  { key: 'mechanical', pattern: /(?:^|\s)مکانیک(?=\s|$)/ },
+  { key: 'machinery', pattern: /(?:^|\s)(?:ماشینری|ماشین\s*الات)(?=\s|$)/ },
+  { key: 'welding', pattern: /(?:^|\s)(?:جوشکار|جوشکاری)(?=\s|$)/ },
+  { key: 'turning', pattern: /(?:^|\s)(?:تراشکار|تراشکاری)(?=\s|$)/ },
+  { key: 'civil', pattern: /(?:^|\s)(?:ساختمانی|سیویل)(?=\s|$)/ },
+  { key: 'hvac', pattern: /(?:^|\s)تهویه(?=\s|$)/ },
+  { key: 'cims', pattern: /(?:^|\s)cims(?=\s|$)/ },
+  { key: 'energy', pattern: /(?:^|\s)انرژی(?=\s|$)/ },
+  { key: 'legal', pattern: /(?:^|\s)حقوقی(?=\s|$)/ },
+  { key: 'it_network', pattern: /(?:^|\s)(?:شبکه|کامپیوتر|نرم\s*افزار)(?=\s|$)/ },
+  { key: 'pr', pattern: /(?:^|\s)روابط\s*عمومی(?=\s|$)/ },
+  { key: 'media', pattern: /(?:^|\s)(?:انتشارات|سمعی|بصری)(?=\s|$)/ },
+  { key: 'procurement', pattern: /(?:^|\s)(?:تدارکات|خرید)(?=\s|$)/ },
+  { key: 'warehouse', pattern: /(?:^|\s)(?:انبار|انباردار|انبارداری)(?=\s|$)/ },
+  { key: 'tire', pattern: /(?:^|\s)پنچرگیر(?=\s|$)/ },
+  { key: 'carwash', pattern: /(?:^|\s)کارواش(?=\s|$)/ },
+  { key: 'labor_relations', pattern: /(?:^|\s)(?:روابط\s*کار|مددکاری)(?=\s|$)/ },
+  { key: 'shipping', pattern: /(?:^|\s)(?:تحویل\s*کشتیرانی|کشتیرانی)(?=\s|$)/ },
+  { key: 'metal_protection', pattern: /(?:^|\s)حفاظت\s*فلزات(?=\s|$)/ },
+  { key: 'ndt', pattern: /(?:^|\s)غیر\s*مخرب|ndt(?=\s|$)/ },
+  { key: 'planning', pattern: /(?:^|\s)برنامه\s*ریزی(?=\s|$)/ },
+  { key: 'safety', pattern: /(?:^|\s)(?:ایمنی|hse)(?=\s|$)/ },
+];
+
+export function hasConflictingSpecialtyDiscipline(normA: string, normB: string): boolean {
+  const specsA = new Set(SPECIALTY_DISCIPLINE_GROUPS.filter((g) => g.pattern.test(normA)).map((g) => g.key));
+  const specsB = new Set(SPECIALTY_DISCIPLINE_GROUPS.filter((g) => g.pattern.test(normB)).map((g) => g.key));
+  if (specsA.size === 0 || specsB.size === 0) return false;
+  for (const s of specsA) {
+    if (specsB.has(s)) return false;
+  }
+  return true;
 }
 
 function isShiftLikePair(normA: string, normB: string): boolean {

@@ -116,7 +116,13 @@ import {
   rollbackOrgDeduplicationBatchById,
   runOrgDeduplicationStage0,
   runOrgDeduplicationStage1,
+  runOrgDeduplicationStage1bQueueResolutions,
+  runOrgDeduplicationStage2,
+  runOrgDeduplicationStage2bHqQueueResolutions,
+  runOrgDeduplicationStage3HqCleanupAndHeadcount,
+  syncPostgresHierarchySnapshotToLocalJson,
 } from './src/server/orgDeduplicationService.ts';
+import { restoreDatabaseFromBackupArchive } from './scripts/db-restore.ts';
 import {
   HsePdfValidationError,
   commitHsePdfBatch,
@@ -2443,7 +2449,7 @@ async function startServer() {
       const line = buffer.slice(0, nlIdx).trim();
       void (async () => {
         try {
-          const parsed = JSON.parse(line) as { action?: string; batchId?: string };
+          const parsed = JSON.parse(line) as { action?: string; batchId?: string; filePath?: string };
           if (parsed.action === 'seed') {
             const result = await runDemoSeed();
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
@@ -2471,10 +2477,27 @@ async function startServer() {
           } else if (parsed.action === 'run_org_dedup_stage1') {
             const result = await runOrgDeduplicationStage1({ syncLocalDb: true });
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'run_org_dedup_stage1b_queue') {
+            const result = await runOrgDeduplicationStage1bQueueResolutions({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'run_org_dedup_stage2') {
+            const result = await runOrgDeduplicationStage2({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'run_org_dedup_stage2b_hq_queue') {
+            const result = await runOrgDeduplicationStage2bHqQueueResolutions({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'run_org_dedup_stage3_hq_cleanup_hc') {
+            const result = await runOrgDeduplicationStage3HqCleanupAndHeadcount({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else if (parsed.action === 'rollback_org_dedup_batch' && parsed.batchId) {
             const result = await rollbackOrgDeduplicationBatchById(parsed.batchId, {
               syncLocalDb: true,
             });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'restore_db_backup') {
+            const result = await restoreDatabaseFromBackupArchive(parsed.filePath);
+            await syncPostgresHierarchySnapshotToLocalJson();
+            invalidateHomeSummaryCache();
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else {
             socket.end(JSON.stringify({ ok: false, error: 'Unsupported action' }) + '\n');

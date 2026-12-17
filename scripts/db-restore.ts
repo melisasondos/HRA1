@@ -1,5 +1,7 @@
 import 'dotenv/config';
 import fs from 'fs';
+import net from 'net';
+import os from 'os';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
@@ -7,10 +9,10 @@ import {
   APP_ROOT_DIR,
   checkpointDatabase,
   closeDbConnections,
-  executeSql,
   type SqlParam,
+  withDbTransaction,
 } from '../src/db/index.ts';
-import { initLocalPostgresDatabase } from '../src/db/postgresLocal.ts';
+import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../src/db/postgresLocal.ts';
 import { ensureBookRagSchema } from '../src/services/bookIngestor.ts';
 import type { DatabaseBackupArchive } from './db-backup.ts';
 import type { SeedColumnMeta } from './db-export-seed.ts';
@@ -70,55 +72,65 @@ export async function restoreDatabaseFromBackupArchive(inputFilePath?: string): 
     throw new Error('فرمت فایل پشتیبان نامعتبر است.');
   }
 
+  await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureBookRagSchema();
 
-  const existingTables = archive.tables.map((t) => `public."${t.table}"`);
-  if (existingTables.length > 0) {
-    await executeSql(
-      `TRUNCATE TABLE ${[...existingTables].reverse().join(', ')} RESTART IDENTITY CASCADE;`
-    );
-  }
-
   let totalRowsRestored = 0;
 
-  for (const entry of archive.tables) {
-    if (!entry.rows || entry.rows.length === 0 || !entry.columns || entry.columns.length === 0) {
-      continue;
+  await withDbTransaction(async (run) => {
+    const publicTables = await run<{ tablename: string }>(
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;`
+    );
+    const allPublicSet = new Set(publicTables.map((t) => String(t.tablename)));
+    const archiveTableNames = archive.tables.map((t) => t.table).filter((t) => allPublicSet.has(t));
+    const extraTables = Array.from(allPublicSet).filter((t) => !archiveTableNames.includes(t));
+    const tablesToTruncate = [...extraTables, ...archiveTableNames].map((t) => `public."${t}"`);
+
+    if (tablesToTruncate.length > 0) {
+      await run(
+        `TRUNCATE TABLE ${[...tablesToTruncate].reverse().join(', ')} RESTART IDENTITY CASCADE;`
+      );
     }
 
-    const colNamesSql = entry.columns.map((c) => `"${c.columnName}"`).join(', ');
-    const maxBatchByParams = Math.max(1, Math.floor(2000 / entry.columns.length));
-    const batchSize = Math.min(120, maxBatchByParams);
-
-    for (let i = 0; i < entry.rows.length; i += batchSize) {
-      const chunk = entry.rows.slice(i, i + batchSize);
-      const params: SqlParam[] = [];
-      const valueTuples: string[] = [];
-
-      for (const row of chunk) {
-        const placeholders: string[] = [];
-        for (const col of entry.columns) {
-          params.push(serializeParamValue(row[col.columnName], col));
-          placeholders.push(`$${params.length}${formatParamCast(col)}`);
-        }
-        valueTuples.push(`(${placeholders.join(', ')})`);
+    for (const entry of archive.tables) {
+      if (!entry.rows || entry.rows.length === 0 || !entry.columns || entry.columns.length === 0) {
+        continue;
       }
 
-      await executeSql(
-        `INSERT INTO public."${entry.table}" (${colNamesSql}) VALUES ${valueTuples.join(', ')};`,
-        params
-      );
-    }
+      const colNamesSql = entry.columns.map((c) => `"${c.columnName}"`).join(', ');
+      const maxBatchByParams = Math.max(1, Math.floor(2000 / entry.columns.length));
+      const batchSize = Math.min(120, maxBatchByParams);
 
-    for (const serialCol of entry.serialColumns || []) {
-      await executeSql(
-        `SELECT setval(pg_get_serial_sequence('public."${entry.table}"', '${serialCol}'), COALESCE((SELECT MAX("${serialCol}") FROM public."${entry.table}"), 1), TRUE);`
-      );
-    }
+      for (let i = 0; i < entry.rows.length; i += batchSize) {
+        const chunk = entry.rows.slice(i, i + batchSize);
+        const params: SqlParam[] = [];
+        const valueTuples: string[] = [];
 
-    totalRowsRestored += entry.rows.length;
-  }
+        for (const row of chunk) {
+          const placeholders: string[] = [];
+          for (const col of entry.columns) {
+            params.push(serializeParamValue(row[col.columnName], col));
+            placeholders.push(`$${params.length}${formatParamCast(col)}`);
+          }
+          valueTuples.push(`(${placeholders.join(', ')})`);
+        }
+
+        await run(
+          `INSERT INTO public."${entry.table}" (${colNamesSql}) VALUES ${valueTuples.join(', ')};`,
+          params
+        );
+      }
+
+      for (const serialCol of entry.serialColumns || []) {
+        await run(
+          `SELECT setval(pg_get_serial_sequence('public."${entry.table}"', '${serialCol}'), COALESCE((SELECT MAX("${serialCol}") FROM public."${entry.table}"), 1), TRUE);`
+        );
+      }
+
+      totalRowsRestored += entry.rows.length;
+    }
+  });
 
   await checkpointDatabase();
 
@@ -129,6 +141,95 @@ export async function restoreDatabaseFromBackupArchive(inputFilePath?: string): 
   };
 }
 
+function getCliSocketCandidates(): string[] {
+  const tmpDir = os.tmpdir();
+  const preferredPorts = Array.from(
+    new Set(
+      [process.env.DEFAULT_APP_PORT, '3000', process.env.PORT].filter(
+        (p): p is string => Boolean(p && p.trim())
+      )
+    )
+  ).map((p) => path.join(tmpDir, `petro-hra-cli-${p.trim()}.sock`));
+
+  let scanned: string[] = [];
+  try {
+    scanned = fs
+      .readdirSync(tmpDir)
+      .filter((name) => /^petro-hra-cli-\d+\.sock$/.test(name))
+      .map((name) => path.join(tmpDir, name));
+  } catch {
+    scanned = [];
+  }
+
+  return Array.from(new Set([...preferredPorts, ...scanned])).filter((p) => fs.existsSync(p));
+}
+
+async function tryRestoreViaRunningServer(filePath?: string): Promise<{
+  filePath: string;
+  totalTables: number;
+  totalRowsRestored: number;
+} | null> {
+  const candidates = getCliSocketCandidates();
+  for (const sockPath of candidates) {
+    const attempt = await new Promise<{
+      filePath: string;
+      totalTables: number;
+      totalRowsRestored: number;
+    } | null>((resolve, reject) => {
+      const client = net.createConnection(sockPath);
+      let buffer = '';
+      let settled = false;
+
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          client.destroy();
+          reject(new Error('Timed out waiting for running server db:restore response.'));
+        }
+      }, 180000);
+
+      client.on('connect', () => {
+        client.write(JSON.stringify({ action: 'restore_db_backup', filePath }) + '\n');
+      });
+
+      client.on('data', (chunk) => {
+        buffer += chunk.toString('utf-8');
+        const nlIdx = buffer.indexOf('\n');
+        if (nlIdx !== -1 && !settled) {
+          settled = true;
+          clearTimeout(timer);
+          const line = buffer.slice(0, nlIdx).trim();
+          client.end();
+          try {
+            const parsed = JSON.parse(line) as {
+              ok: boolean;
+              result?: { filePath: string; totalTables: number; totalRowsRestored: number };
+              error?: string;
+            };
+            if (!parsed.ok || parsed.result === undefined) {
+              reject(new Error(parsed.error || 'Unknown error from running server'));
+            } else {
+              resolve(parsed.result);
+            }
+          } catch (err) {
+            reject(err);
+          }
+        }
+      });
+
+      client.on('error', () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(null);
+        }
+      });
+    });
+    if (attempt) return attempt;
+  }
+  return null;
+}
+
 const isEntry =
   Boolean(process.argv[1]) &&
   path.basename(process.argv[1]) === 'db-restore.ts' &&
@@ -137,8 +238,15 @@ const isEntry =
 if (isEntry) {
   const fileArg = process.argv.find((a) => a.startsWith('--file='));
   const filePath = fileArg ? fileArg.slice('--file='.length) : undefined;
-  restoreDatabaseFromBackupArchive(filePath)
-    .then(async (res) => {
+  tryRestoreViaRunningServer(filePath)
+    .then(async (ipcRes) => {
+      if (ipcRes) {
+        console.log(
+          `[db:restore] Restored via running server IPC: ${ipcRes.totalRowsRestored} rows across ${ipcRes.totalTables} tables from ${ipcRes.filePath}`
+        );
+        return;
+      }
+      const res = await restoreDatabaseFromBackupArchive(filePath);
       console.log(
         `[db:restore] Restored ${res.totalRowsRestored} rows across ${res.totalTables} tables from ${res.filePath}`
       );
