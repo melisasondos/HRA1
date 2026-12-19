@@ -50,6 +50,7 @@ const TABLE_NATIVE_REPORT_IDS = new Set([
 ]);
 
 const GROUP_PANEL_MAP: Record<ReportGroupId, 'overview' | 'analysis' | 'other'> = {
+  official: 'overview',
   overview: 'overview',
   analysis: 'analysis',
   actions: 'other',

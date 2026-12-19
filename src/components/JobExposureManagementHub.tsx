@@ -14,7 +14,8 @@ import {
   Upload,
   ShieldAlert,
   Loader2,
-  FileUp
+  FileUp,
+  ListChecks
 } from 'lucide-react';
 import {
   ComplexThemeColor,
@@ -35,10 +36,12 @@ import {
   updateExposureJob,
   deleteExposureJob,
   importExposureExcelRows,
+  fetchJobReviewQueue,
   ExcelImportRow
 } from '../services/jobExposureService';
 import { JobDetailExposurePage } from './JobDetailExposurePage';
 import { HsePdfImportModal } from './HsePdfImportModal';
+import { JobReviewQueueModal } from './JobReviewQueueModal';
 import { apiFetch } from '../services/authService';
 
 interface JobExposureManagementHubProps {
@@ -242,6 +245,8 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
   const [excelMode, setExcelMode] = useState<'merge' | 'replace'>('merge');
   const [excelError, setExcelError] = useState<string | null>(null);
   const [pdfImportOpen, setPdfImportOpen] = useState(false);
+  const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
+  const [pendingQueueCount, setPendingQueueCount] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -249,14 +254,16 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
     async function load() {
       setLoading(true);
       try {
-        const [hierarchy, agentsRes] = await Promise.all([
+        const [hierarchy, agentsRes, queueRes] = await Promise.all([
           fetchExposureHierarchy(),
-          apiFetch('/api/harmful-agents').then(r => (r.ok ? r.json() : [])).catch(() => [])
+          apiFetch('/api/harmful-agents').then(r => (r.ok ? r.json() : [])).catch(() => []),
+          fetchJobReviewQueue().catch(() => null)
         ]);
         if (!mounted) return;
         setComplexes(hierarchy.complexes);
         setUnits(hierarchy.units);
         setJobs(hierarchy.jobs);
+        if (queueRes) setPendingQueueCount(queueRes.totalPending);
 
         if (Array.isArray(agentsRes) && agentsRes.length > 0) {
           const names = Array.from(new Set([...DEFAULT_AGENT_SUGGESTIONS, ...agentsRes.map((a: HarmfulAgentItem) => a.name)]));
@@ -629,7 +636,16 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
       setExcelModalOpen(false);
       setExcelRows([]);
       setExcelFileName('');
-      showToast('success', `${toFaNum(res.importedJobsCount)} ردیف شغلی از اکسل با موفقیت وارد شد.`);
+      if (res.safeImport) {
+        const s = res.safeImport;
+        showToast(
+          'success',
+          `بررسی امن اکسل انجام شد: ${toFaNum(s.matchedJobsCount)} شغل منطبق، ${toFaNum(s.queuedUnitsCount)} واحد و ${toFaNum(s.queuedJobsCount)} شغل در صف بررسی، ${toFaNum(s.unmatchedComplexes.length)} مجتمع ناشناس (ساخت بی‌صدا: ۰).`
+        );
+        fetchJobReviewQueue().then(q => setPendingQueueCount(q.totalPending)).catch(() => undefined);
+      } else {
+        showToast('success', `${toFaNum(res.importedJobsCount)} ردیف شغلی از اکسل با موفقیت وارد شد.`);
+      }
     } catch (err: any) {
       setExcelError(err.message || 'خطا در ذخیره داده‌های اکسل');
     } finally {
@@ -703,6 +719,20 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setReviewQueueOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/90 text-xs font-bold shadow-2xs transition cursor-pointer whitespace-nowrap"
+          >
+            <ListChecks className="w-4 h-4 text-amber-700" />
+            <span>صف بررسی تطبیق مشاغل</span>
+            {pendingQueueCount !== null && (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-200/80 text-amber-950 text-[11px] font-black tabular-nums">
+                {toFaNum(pendingQueueCount)}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => setPdfImportOpen(true)}
@@ -1765,6 +1795,22 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
           }}
         />
       )}
+
+      <JobReviewQueueModal
+        open={reviewQueueOpen}
+        onClose={() => setReviewQueueOpen(false)}
+        onQueueChanged={async (summaryText) => {
+          showToast('success', summaryText);
+          const [refreshed, q] = await Promise.all([
+            fetchExposureHierarchy(),
+            fetchJobReviewQueue().catch(() => null),
+          ]);
+          setComplexes(refreshed.complexes);
+          setUnits(refreshed.units);
+          setJobs(refreshed.jobs);
+          if (q) setPendingQueueCount(q.totalPending);
+        }}
+      />
     </div>
   );
 };

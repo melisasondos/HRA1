@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "createdAt": "2026-12-16T08:46:09.882Z",
+  "createdAt": "2026-12-19T04:13:58.019Z",
   "totalTables": 46,
-  "totalRows": 22550,
-  "totalCompressedBytes": 1477144,
-  "totalUncompressedBytes": 22383266,
+  "totalRows": 32878,
+  "totalCompressedBytes": 1696111,
+  "totalUncompressedBytes": 29114005,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4556,
+      "compressedBytes": 4557,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8969,
+      "compressedBytes": 8972,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -1009,8 +1009,8 @@
       "table": "exposure_complexes",
       "file": "exposure_complexes.json.gz",
       "rowCount": 10,
-      "compressedBytes": 448,
-      "uncompressedBytes": 1815,
+      "compressedBytes": 462,
+      "uncompressedBytes": 1827,
       "columns": [
         {
           "columnName": "id",
@@ -1053,9 +1053,9 @@
     {
       "table": "exposure_units",
       "file": "exposure_units.json.gz",
-      "rowCount": 179,
-      "compressedBytes": 3107,
-      "uncompressedBytes": 37014,
+      "rowCount": 180,
+      "compressedBytes": 3381,
+      "uncompressedBytes": 38304,
       "columns": [
         {
           "columnName": "id",
@@ -1104,8 +1104,8 @@
       "table": "exposure_jobs",
       "file": "exposure_jobs.json.gz",
       "rowCount": 1323,
-      "compressedBytes": 35815,
-      "uncompressedBytes": 1219357,
+      "compressedBytes": 37066,
+      "uncompressedBytes": 1233926,
       "columns": [
         {
           "columnName": "id",
@@ -1228,9 +1228,9 @@
     {
       "table": "exposure_job_activities",
       "file": "exposure_job_activities.json.gz",
-      "rowCount": 663,
-      "compressedBytes": 84903,
-      "uncompressedBytes": 1282260,
+      "rowCount": 660,
+      "compressedBytes": 84528,
+      "uncompressedBytes": 1287905,
       "columns": [
         {
           "columnName": "id",
@@ -1303,9 +1303,9 @@
     {
       "table": "exposure_activity_exposures",
       "file": "exposure_activity_exposures.json.gz",
-      "rowCount": 6347,
-      "compressedBytes": 214571,
-      "uncompressedBytes": 6174453,
+      "rowCount": 6335,
+      "compressedBytes": 211411,
+      "uncompressedBytes": 6122833,
       "columns": [
         {
           "columnName": "id",
@@ -1428,9 +1428,9 @@
     {
       "table": "complex_alias",
       "file": "complex_alias.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 2,
+      "compressedBytes": 232,
+      "uncompressedBytes": 393,
       "columns": [
         {
           "columnName": "id",
@@ -1470,9 +1470,9 @@
     {
       "table": "unit_alias",
       "file": "unit_alias.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 97,
+      "compressedBytes": 1771,
+      "uncompressedBytes": 21118,
       "columns": [
         {
           "columnName": "id",
@@ -1517,9 +1517,9 @@
     {
       "table": "job_alias",
       "file": "job_alias.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 307,
+      "compressedBytes": 5052,
+      "uncompressedBytes": 67445,
       "columns": [
         {
           "columnName": "id",
@@ -1564,9 +1564,9 @@
     {
       "table": "unit_mapping_review_queue",
       "file": "unit_mapping_review_queue.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 31,
+      "compressedBytes": 2249,
+      "uncompressedBytes": 26590,
       "columns": [
         {
           "columnName": "id",
@@ -1676,9 +1676,9 @@
     {
       "table": "job_matching_review_queue",
       "file": "job_matching_review_queue.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 121,
+      "compressedBytes": 8385,
+      "uncompressedBytes": 125389,
       "columns": [
         {
           "columnName": "id",
@@ -1788,9 +1788,9 @@
     {
       "table": "risk_assessments",
       "file": "risk_assessments.json.gz",
-      "rowCount": 627,
-      "compressedBytes": 37223,
-      "uncompressedBytes": 542656,
+      "rowCount": 912,
+      "compressedBytes": 55845,
+      "uncompressedBytes": 817140,
       "columns": [
         {
           "columnName": "id",
@@ -1871,6 +1871,11 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "merged_from_job_id",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": [
@@ -1880,9 +1885,9 @@
     {
       "table": "risk_factor_results",
       "file": "risk_factor_results.json.gz",
-      "rowCount": 6040,
-      "compressedBytes": 156344,
-      "uncompressedBytes": 5649590,
+      "rowCount": 6027,
+      "compressedBytes": 169597,
+      "uncompressedBytes": 6153959,
       "columns": [
         {
           "columnName": "id",
@@ -2028,6 +2033,21 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "source_unit_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_superseded",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "superseded_by",
+          "udtName": "int4",
+          "dataType": "integer"
         }
       ],
       "serialColumns": [
@@ -2587,9 +2607,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 1677,
-      "compressedBytes": 70926,
-      "uncompressedBytes": 1747999,
+      "rowCount": 11189,
+      "compressedBytes": 242432,
+      "uncompressedBytes": 7489064,
       "columns": [
         {
           "columnName": "id",
@@ -3532,7 +3552,7 @@
       "table": "rag_search_settings",
       "file": "rag_search_settings.json.gz",
       "rowCount": 1,
-      "compressedBytes": 111,
+      "compressedBytes": 110,
       "uncompressedBytes": 106,
       "columns": [
         {

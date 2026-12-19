@@ -305,6 +305,9 @@ export interface AnalyticsDrilldownDto {
     hazardCode: string | null;
     hazardGroup: string | null;
     recommendedControls: string | null;
+    isSuperseded?: boolean;
+    supersededBy?: number | null;
+    sourceUnitName?: string | null;
   }>;
   jobCumulativeMatrix?: CumulativeMatrixRowDto[];
   jobTrainingCourses?: string[];

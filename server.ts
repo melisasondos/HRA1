@@ -50,8 +50,14 @@ import {
 } from './src/server/analyticsService.ts';
 import {
   getHomeSummary,
+  getOelSuspectRows,
   invalidateHomeSummaryCache,
 } from './src/server/homeSummaryService.ts';
+import {
+  getOrgSummaryComplexReport,
+  rollbackOrgSummaryComplexBatch,
+  updateOrgSummaryComplexRow,
+} from './src/server/orgSummaryService.ts';
 import {
   createBiApiToken,
   listBiApiTokens,
@@ -122,15 +128,37 @@ import {
   runOrgDeduplicationStage3HqCleanupAndHeadcount,
   syncPostgresHierarchySnapshotToLocalJson,
 } from './src/server/orgDeduplicationService.ts';
+import {
+  rollbackKimiaCaMtbeReconciliation,
+  runKimiaCaMtbeReconciliation,
+} from './src/server/kimiaCaMtbeReconciliation.ts';
+import {
+  generateDuplicateRiskMergeProposalCsv,
+  getQueueAndJobSummarySnapshot,
+  rollbackQueueExpertBatch,
+  runQueueExpertApproveA,
+  runQueueExpertRejectB,
+} from './src/server/queueExpertDecisionService.ts';
+import {
+  rollbackRiskDedupBatch,
+  runHardDeleteOrphanEmf19,
+  runSoftSupersedeDuplicateRisks,
+} from './src/server/riskDeduplicationService.ts';
 import { restoreDatabaseFromBackupArchive } from './scripts/db-restore.ts';
 import {
   HsePdfValidationError,
   commitHsePdfBatch,
+  loadOrgAliasesFromDb,
   previewHsePdfBatch,
   previewSingleHsePdfJob,
   resolveHsePdfTargetContext,
   type IncomingPdfFileInput,
 } from './src/server/hseFormPdfExtractor.ts';
+import {
+  bulkApproveJobReviewQueueByReason,
+  listPendingJobReviewQueue,
+} from './src/server/jobReviewQueueService.ts';
+import { safeImportExposureRows } from './src/server/safeImportMatcher.ts';
 
 dotenv.config();
 
@@ -1961,19 +1989,74 @@ async function startServer() {
     }
   );
 
+  app.get(
+    '/api/exposure-management/job-review-queue',
+    requireTabAccess('job-exposure-management', 'نقش شما مجوز مشاهده صف بررسی تطبیق مشاغل را ندارد.'),
+    async (_req: Request, res: Response) => {
+      try {
+        const result = await listPendingJobReviewQueue();
+        res.json({ success: true, ...result });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت صف بررسی مشاغل';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/exposure-management/job-review-queue/bulk-approve',
+    requireTabAccess('job-exposure-management', 'نقش شما مجوز تأیید گروهی صف بررسی مشاغل را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+        if (body.confirm !== true) {
+          return res.status(400).json({ error: 'تأیید دوباره برای اجرای ادغام گروهی الزامی است.' });
+        }
+        const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+        const complexId = typeof body.complexId === 'string' ? body.complexId.trim() : undefined;
+        const result = await bulkApproveJobReviewQueueByReason({
+          reason,
+          complexId,
+          approvedBy: req.authContext?.fullName || req.authContext?.username || 'کارشناس بهداشت حرفه‌ای',
+          syncLocalDb: true,
+        });
+        invalidateHomeSummaryCache();
+        res.json({ success: true, ...result });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در تأیید گروهی صف بررسی مشاغل';
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
   app.post(
     '/api/exposure-management/import',
     requireTabAccess('job-exposure-management', 'نقش شما مجوز ورود اطلاعات اکسل مشاغل را ندارد.'),
-    (req: Request, res: Response) => {
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { rows, mode } = req.body;
         if (!Array.isArray(rows) || rows.length === 0) {
           return res.status(400).json({ error: 'فایل اکسل فاقد ردیف معتبر است.' });
         }
-        const result = localDb.importExposureRows(rows, mode === 'replace' ? 'replace' : 'merge');
-        res.json({ success: true, ...result });
-      } catch (err: any) {
-        res.status(400).json({ error: err.message || 'خطا در ورود اطلاعات از اکسل' });
+        if (mode === 'replace') {
+          return res.status(400).json({
+            error: 'حالت جایگزینی کامل در مسیر امن غیرفعال است تا از حذف بی‌صدای ساختار رسمی جلوگیری شود.',
+          });
+        }
+        const safeImport = await safeImportExposureRows(rows, {
+          actorRole: req.authContext?.roleKey || 'expert',
+        });
+        const hierarchy = localDb.getExposureHierarchy();
+        invalidateHomeSummaryCache();
+        res.json({
+          success: true,
+          ...hierarchy,
+          importedJobsCount: safeImport.matchedJobsCount,
+          safeImport,
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ورود اطلاعات از اکسل';
+        res.status(400).json({ error: message });
       }
     }
   );
@@ -1981,13 +2064,14 @@ async function startServer() {
   app.post(
     '/api/exposure-management/pdf-import/resolve-target',
     requireTabAccess('job-exposure-management', 'نقش شما مجوز درون‌ریزی شناسنامه‌های شغلی از PDF را ندارد.'),
-    (req: Request, res: Response) => {
+    async (req: Request, res: Response) => {
       try {
         const body = (req.body && typeof req.body === 'object') ? req.body as Record<string, unknown> : {};
         const complexIdOrName = typeof body.complexIdOrName === 'string' ? body.complexIdOrName : '';
         const unitName = typeof body.unitName === 'string' ? body.unitName : '';
 
-        const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName });
+        const aliases = await loadOrgAliasesFromDb();
+        const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
         res.json({
           success: true,
           complexId: ctx.complex.id,
@@ -2104,15 +2188,88 @@ async function startServer() {
   // =========================================================================
   // HOME COMMAND CENTER SUMMARY API (Single Lightweight Cached Endpoint)
   // =========================================================================
-  app.get('/api/home-summary', async (req: Request, res: Response) => {
+  app.get(['/api/home-summary', '/api/home/summary'], async (req: Request, res: Response) => {
     try {
       const bypassCache = req.query.refresh === '1' || req.query.refresh === 'true';
-      const data = await getHomeSummary({ bypassCache });
+      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+      const data = await getHomeSummary({ bypassCache, complexId: complexId || null });
       res.json(data);
     } catch (err: unknown) {
       console.error('[Home Summary Error]:', err);
       const message = err instanceof Error ? err.message : 'خطا در دریافت خلاصه وضعیت صفحه اول';
       res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/home/oel-suspect-rows', async (req: Request, res: Response) => {
+    try {
+      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+      const data = await getOelSuspectRows({ complexId: complexId || null });
+      res.json(data);
+    } catch (err: unknown) {
+      console.error('[OEL Suspect Rows Error]:', err);
+      const message = err instanceof Error ? err.message : 'خطا در دریافت ردیف‌های با حد مجاز در دست بازبینی';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/org-summary-complex', async (req: Request, res: Response) => {
+    try {
+      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+      const data = await getOrgSummaryComplexReport({ complexId: complexId || null });
+      res.json(data);
+    } catch (err: unknown) {
+      console.error('[Org Summary Complex Error]:', err);
+      const message = err instanceof Error ? err.message : 'خطا در دریافت خلاصه رسمی مجتمع‌ها';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.put('/api/admin/org-summary-complex/:id', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      const body = (req.body || {}) as Record<string, unknown>;
+      const actorRole =
+        req.authContext?.username ||
+        req.authContext?.roleKey ||
+        req.authContext?.roleTitle ||
+        'admin';
+      const result = await updateOrgSummaryComplexRow({
+        id,
+        jobsUpdated: Number(body.jobsUpdated),
+        risksTotal: Number(body.risksTotal),
+        acceptable: Number(body.acceptable),
+        low: Number(body.low),
+        medium: Number(body.medium),
+        reason: String(body.reason || ''),
+        actorRole,
+      });
+      invalidateHomeSummaryCache();
+      res.json(result);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'خطا در ویرایش خلاصه رسمی مجتمع';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.post('/api/admin/org-summary-complex/rollback', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const actorRole =
+        req.authContext?.username ||
+        req.authContext?.roleKey ||
+        req.authContext?.roleTitle ||
+        'admin';
+      const result = await rollbackOrgSummaryComplexBatch({
+        batchId: String(body.batchId || ''),
+        actorRole,
+        reason: typeof body.reason === 'string' ? body.reason : undefined,
+      });
+      invalidateHomeSummaryCache();
+      res.json(result);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'خطا در بازگردانی ویرایش خلاصه رسمی';
+      res.status(400).json({ error: message });
     }
   });
 
@@ -2488,6 +2645,44 @@ async function startServer() {
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else if (parsed.action === 'run_org_dedup_stage3_hq_cleanup_hc') {
             const result = await runOrgDeduplicationStage3HqCleanupAndHeadcount({ syncLocalDb: true });
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'run_kimia_ca_mtbe') {
+            const result = await runKimiaCaMtbeReconciliation({ syncLocalDb: true, writeCsv: true });
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'rollback_kimia_ca_mtbe') {
+            const result = await rollbackKimiaCaMtbeReconciliation();
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'queue_expert_summary') {
+            const result = await getQueueAndJobSummarySnapshot();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'queue_expert_approve_a') {
+            const result = await runQueueExpertApproveA({ syncLocalDb: true });
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'queue_expert_reject_b') {
+            const result = await runQueueExpertRejectB({ syncLocalDb: true });
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'queue_expert_proposal_d') {
+            const result = await generateDuplicateRiskMergeProposalCsv();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'queue_expert_rollback' && parsed.batchId) {
+            const result = await rollbackQueueExpertBatch(parsed.batchId, { syncLocalDb: true });
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'rfr_delete_orphan_emf_19') {
+            const result = await runHardDeleteOrphanEmf19();
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'rfr_soft_supersede') {
+            const result = await runSoftSupersedeDuplicateRisks();
+            invalidateHomeSummaryCache();
+            socket.end(JSON.stringify({ ok: true, result }) + '\n');
+          } else if (parsed.action === 'rfr_dedup_rollback' && parsed.batchId) {
+            const result = await rollbackRiskDedupBatch(parsed.batchId);
+            invalidateHomeSummaryCache();
             socket.end(JSON.stringify({ ok: true, result }) + '\n');
           } else if (parsed.action === 'rollback_org_dedup_batch' && parsed.batchId) {
             const result = await rollbackOrgDeduplicationBatchById(parsed.batchId, {

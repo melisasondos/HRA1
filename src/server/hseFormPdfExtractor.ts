@@ -20,6 +20,7 @@ import {
   resolveComplexStrict,
   resolveUnitForComplex,
 } from '../services/hseFormPdfImportService.ts';
+import { normalizeJobTitleForMatching } from '../services/jobDeduplicationMatcher.ts';
 import type {
   ExposureUnitItem,
   FiveHazardCategory,
@@ -322,17 +323,66 @@ export interface HsePdfTargetContext {
   harmfulAgents: ReturnType<typeof localDb.getAllHarmfulAgents>;
 }
 
+export interface LoadedOrgAliases {
+  complexAliases: Array<{ complexId: string; aliasName: string }>;
+  unitAliases: Array<{ unitId: string; aliasName: string; sourceComplexId: string | null }>;
+  jobAliases: Array<{ jobId: string; aliasTitle: string; sourceUnitId: string | null }>;
+}
+
+export async function loadOrgAliasesFromDb(): Promise<LoadedOrgAliases> {
+  try {
+    await initLocalPostgresDatabase();
+    await ensureRelationalCohraSchema();
+    const [cRows, uRows, jRows] = await Promise.all([
+      executeSql<{ complex_id: string; alias_name: string }>(
+        `SELECT complex_id, alias_name FROM complex_alias;`
+      ),
+      executeSql<{ unit_id: string; alias_name: string; source_complex_id: string | null }>(
+        `SELECT unit_id, alias_name, source_complex_id FROM unit_alias;`
+      ),
+      executeSql<{ job_id: string; alias_title: string; source_unit_id: string | null }>(
+        `SELECT job_id, alias_title, source_unit_id FROM job_alias;`
+      ),
+    ]);
+    return {
+      complexAliases: cRows.map((r) => ({ complexId: r.complex_id, aliasName: r.alias_name })),
+      unitAliases: uRows.map((r) => ({
+        unitId: r.unit_id,
+        aliasName: r.alias_name,
+        sourceComplexId: r.source_complex_id,
+      })),
+      jobAliases: jRows.map((r) => ({
+        jobId: r.job_id,
+        aliasTitle: r.alias_title,
+        sourceUnitId: r.source_unit_id,
+      })),
+    };
+  } catch {
+    return { complexAliases: [], unitAliases: [], jobAliases: [] };
+  }
+}
+
 /**
  * Shared strict target resolution for both single-PDF and batch unit imports.
- * Never creates a new complex.
+ * Never creates a new complex. Recognizes complex_alias and unit_alias when provided.
  */
 export function resolveHsePdfTargetContext(params: {
   complexIdOrName: string;
   unitName: string;
+  aliases?: LoadedOrgAliases;
 }): HsePdfTargetContext {
   const hierarchy = localDb.getExposureHierarchy();
-  const complex = resolveComplexStrict(params.complexIdOrName, hierarchy.complexes);
-  const unitResolution = resolveUnitForComplex(params.unitName, complex.id, hierarchy.units);
+  const complex = resolveComplexStrict(
+    params.complexIdOrName,
+    hierarchy.complexes,
+    params.aliases?.complexAliases
+  );
+  const unitResolution = resolveUnitForComplex(
+    params.unitName,
+    complex.id,
+    hierarchy.units,
+    params.aliases?.unitAliases
+  );
   const harmfulAgents = localDb.getAllHarmfulAgents();
 
   const existingJobsInUnit =
@@ -437,9 +487,11 @@ export async function previewSingleHsePdfJob(params: {
   if (!params.file || typeof params.file !== 'object') {
     throw new HsePdfValidationError('فایل PDF ارسال نشده است.');
   }
+  const aliases = await loadOrgAliasesFromDb();
   const ctx = resolveHsePdfTargetContext({
     complexIdOrName: params.complexIdOrName,
     unitName: params.unitName,
+    aliases,
   });
 
   const item = await extractAndPreviewSingleHsePdf({
@@ -476,7 +528,8 @@ export async function previewHsePdfBatch(params: {
     );
   }
 
-  const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName });
+  const aliases = await loadOrgAliasesFromDb();
+  const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
 
   const previewItems = await runWithConcurrency(
     files,
@@ -515,23 +568,45 @@ export async function commitSingleHsePdfJob(params: {
   targetUnit: ExposureUnitItem;
   splitByDash: boolean;
   item: HsePdfPreviewJobItem;
+  aliases?: LoadedOrgAliases;
 }): Promise<ReturnType<typeof applyPreviewJobToJobRecord>> {
-  const { complexId, complexName, targetUnit, splitByDash, item } = params;
+  const { complexId, complexName, targetUnit, splitByDash, item, aliases } = params;
 
   const latestHierarchy = localDb.getExposureHierarchy();
+  const companyNames = latestHierarchy.complexes.map((c) => c.name);
   const targetJobKey = normalizeCompareKey(item.jobTitle);
+  const normalizedTargetJob = normalizeJobTitleForMatching(item.jobTitle, {
+    unitNames: [targetUnit.name],
+    companyNames,
+  });
+
+  const unitJobs = latestHierarchy.jobs.filter(
+    (j) => j.complexId === complexId && j.unitId === targetUnit.id
+  );
+  const aliasMatchedJobId = aliases?.jobAliases.find((a) => {
+    const targetJob = unitJobs.find((j) => j.id === a.jobId);
+    if (!targetJob) return false;
+    return (
+      normalizeJobTitleForMatching(a.aliasTitle, {
+        unitNames: [targetUnit.name],
+        companyNames,
+      }) === normalizedTargetJob
+    );
+  })?.jobId;
+
   const existingJob =
     (item.existingJobId
-      ? latestHierarchy.jobs.find(
-          (j) => j.id === item.existingJobId && j.unitId === targetUnit.id
-        )
+      ? unitJobs.find((j) => j.id === item.existingJobId)
       : undefined) ||
-    latestHierarchy.jobs.find(
+    unitJobs.find((j) => normalizeCompareKey(j.title) === targetJobKey) ||
+    unitJobs.find(
       (j) =>
-        j.complexId === complexId &&
-        j.unitId === targetUnit.id &&
-        normalizeCompareKey(j.title) === targetJobKey
-    );
+        normalizeJobTitleForMatching(j.title, {
+          unitNames: [targetUnit.name],
+          companyNames,
+        }) === normalizedTargetJob
+    ) ||
+    (aliasMatchedJobId ? unitJobs.find((j) => j.id === aliasMatchedJobId) : undefined);
 
   const applied = applyPreviewJobToJobRecord({
     item,
@@ -581,7 +656,8 @@ export async function commitHsePdfBatch(
   }
 
   const hierarchy = localDb.getExposureHierarchy();
-  const complex = resolveComplexStrict(complexId, hierarchy.complexes);
+  const aliases = await loadOrgAliasesFromDb();
+  const complex = resolveComplexStrict(complexId, hierarchy.complexes, aliases.complexAliases);
 
   let targetUnit: ExposureUnitItem;
   let unitCreated = false;
@@ -601,11 +677,20 @@ export async function commitHsePdfBatch(
     if (!cleanNewName) {
       throw new HsePdfValidationError('نام واحد جدید نمی‌تواند خالی باشد.');
     }
-    const alreadyExists = hierarchy.units.find(
-      (u) =>
-        u.complexId === complex.id &&
-        normalizeCompareKey(u.name) === normalizeCompareKey(cleanNewName)
+    const unitRes = resolveUnitForComplex(
+      cleanNewName,
+      complex.id,
+      hierarchy.units,
+      aliases.unitAliases
     );
+    const alreadyExists =
+      unitRes.matchType === 'exact' && unitRes.exactUnitId
+        ? hierarchy.units.find((u) => u.id === unitRes.exactUnitId)
+        : hierarchy.units.find(
+            (u) =>
+              u.complexId === complex.id &&
+              normalizeCompareKey(u.name) === normalizeCompareKey(cleanNewName)
+          );
     if (alreadyExists) {
       targetUnit = alreadyExists;
     } else {
@@ -687,6 +772,7 @@ export async function commitHsePdfBatch(
         targetUnit,
         splitByDash: Boolean(splitByDash),
         item,
+        aliases,
       });
 
       if (applied.itemReport.action === 'created') {

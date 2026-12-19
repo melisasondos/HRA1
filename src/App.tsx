@@ -115,11 +115,18 @@ export default function App() {
   const [reportsDeepLink, setReportsDeepLink] = useState<ReportsDeepLink | null>(null);
   const [userMgmtDeepLink, setUserMgmtDeepLink] = useState<UserManagementDeepLink | null>(null);
 
-  const loadHomeSummary = async (options?: { refresh?: boolean }) => {
+  const [homeComplexFilterId, setHomeComplexFilterId] = useState<string | null>(null);
+
+  const loadHomeSummary = async (options?: { refresh?: boolean; complexId?: string | null }) => {
+    const targetComplex =
+      options && 'complexId' in options ? options.complexId : homeComplexFilterId;
     setIsLoadingHomeSummary(true);
     setHomeSummaryError(null);
     try {
-      const data = await fetchHomeSummary(options);
+      const data = await fetchHomeSummary({
+        refresh: options?.refresh,
+        complexId: targetComplex || null,
+      });
       setHomeSummary(data);
     } catch (e: unknown) {
       setHomeSummaryError(
@@ -128,6 +135,12 @@ export default function App() {
     } finally {
       setIsLoadingHomeSummary(false);
     }
+  };
+
+  const handleChangeHomeComplexFilter = (complexId: string | null) => {
+    const normalized = complexId || null;
+    setHomeComplexFilterId(normalized);
+    loadHomeSummary({ complexId: normalized });
   };
 
   // Load companies from PostgreSQL local storage
@@ -468,7 +481,9 @@ export default function App() {
                 summary={homeSummary}
                 isLoadingSummary={isLoadingHomeSummary}
                 summaryError={homeSummaryError}
-                onRefreshSummary={() => loadHomeSummary({ refresh: true })}
+                complexFilterId={homeComplexFilterId}
+                onChangeComplexFilter={handleChangeHomeComplexFilter}
+                onRefreshSummary={() => loadHomeSummary({ refresh: true, complexId: homeComplexFilterId })}
                 onNavigateCard={handleNavigateHomeCard}
                 onOpenMegaMenu={() => setIsMegaMenuOpen(true)}
                 onNavigateToTab={(tab) => handleNavigateToCalculator(tab)}

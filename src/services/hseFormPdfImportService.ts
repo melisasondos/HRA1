@@ -245,7 +245,8 @@ export function cleanJobTitleFromFilename(rawFileName: string): {
 
 export function resolveComplexStrict(
   complexIdOrName: string,
-  complexes: ExposureComplexItem[]
+  complexes: ExposureComplexItem[],
+  aliases?: Array<{ complexId: string; aliasName: string }>
 ): ExposureComplexItem {
   const raw = String(complexIdOrName || '').trim();
   if (!raw) {
@@ -257,6 +258,14 @@ export function resolveComplexStrict(
   const targetKey = normalizeCompareKey(raw);
   const byName = complexes.find((c) => normalizeCompareKey(c.name) === targetKey);
   if (byName) return byName;
+
+  if (aliases && aliases.length > 0) {
+    const aliasHit = aliases.find((a) => normalizeCompareKey(a.aliasName) === targetKey);
+    if (aliasHit) {
+      const targetComplex = complexes.find((c) => c.id === aliasHit.complexId);
+      if (targetComplex) return targetComplex;
+    }
+  }
 
   throw new Error(
     `مجتمع «${raw}» در سامانه وجود ندارد. لطفاً یکی از مجتمع‌های ثبت‌شده را انتخاب کنید (ساخت مجتمع جدید مجاز نیست).`
@@ -322,7 +331,8 @@ export function computeUnitSimilarity(aRaw: string, bRaw: string): number {
 export function resolveUnitForComplex(
   requestedUnitName: string,
   complexId: string,
-  units: ExposureUnitItem[]
+  units: ExposureUnitItem[],
+  unitAliases?: Array<{ unitId: string; aliasName: string; sourceComplexId?: string | null }>
 ): HsePdfUnitResolution {
   const cleanName = normalizePersianText(requestedUnitName);
   if (!cleanName) {
@@ -341,6 +351,28 @@ export function resolveUnitForComplex(
       exactUnitName: exact.name,
       candidates: [{ unitId: exact.id, unitName: exact.name, similarityScore: 1 }],
     };
+  }
+
+  if (unitAliases && unitAliases.length > 0) {
+    const aliasHit = unitAliases.find((a) => {
+      if (normalizeCompareKey(a.aliasName) !== targetKey) return false;
+      const targetUnit = units.find((u) => u.id === a.unitId);
+      if (!targetUnit) return false;
+      return targetUnit.complexId === complexId || a.sourceComplexId === complexId;
+    });
+    if (aliasHit) {
+      const targetUnit = units.find((u) => u.id === aliasHit.unitId);
+      if (targetUnit) {
+        return {
+          requestedName: cleanName,
+          normalizedName: cleanName,
+          matchType: 'exact',
+          exactUnitId: targetUnit.id,
+          exactUnitName: targetUnit.name,
+          candidates: [{ unitId: targetUnit.id, unitName: targetUnit.name, similarityScore: 1 }],
+        };
+      }
+    }
   }
 
   const candidates = complexUnits

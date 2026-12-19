@@ -349,6 +349,9 @@ export interface AnalyticsDrilldownResponse {
     hazardCode: string | null;
     hazardGroup: string | null;
     recommendedControls: string | null;
+    isSuperseded?: boolean;
+    supersededBy?: number | null;
+    sourceUnitName?: string | null;
   }>;
   jobCumulativeMatrix?: CumulativeMatrixRow[];
   jobTrainingCourses?: string[];
@@ -1705,7 +1708,7 @@ export async function getAnalyticsTrend(
       INNER JOIN exposure_units u ON u.id = j.unit_id
       INNER JOIN exposure_complexes c ON c.id = j.complex_id
       LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
-      LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id
+      LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id AND COALESCE(rfr.is_superseded, FALSE) = FALSE
       ${tWhere}
       GROUP BY ra.id, ra.version, ra.assessment_date, ra.assessment_date_jalali, dd.jalali_date, ra.status
       ORDER BY ra.version ASC, ra.id ASC;
@@ -1762,7 +1765,7 @@ export async function getAnalyticsTrend(
     INNER JOIN exposure_units u ON u.id = j.unit_id
     INNER JOIN exposure_complexes c ON c.id = j.complex_id
     LEFT JOIN dim_date dd ON dd.date_key = ra.assessment_date
-    LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id
+    LEFT JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id AND COALESCE(rfr.is_superseded, FALSE) = FALSE
     ${tWhere}
     GROUP BY ra.version
     ORDER BY ra.version ASC;
@@ -2203,19 +2206,78 @@ export async function getAnalyticsDrilldown(params: {
     hazard_code: string | null;
     hazard_group: string | null;
     recommended_controls: string | null;
+    is_superseded: boolean | null;
+    superseded_by: string | number | null;
+    source_unit_name: string | null;
   }>(
     `
-    SELECT
-      factor_result_id, category, factor_key, factor_name,
-      measured_text, measured_value, oel, al, unit_of_measure,
-      initial_er, initial_hr, initial_score, initial_level_rank, initial_level_fa,
-      level_source, level_basis,
-      residual_score, residual_level_rank, residual_level_fa,
-      exposure_to_oel_ratio, risk_reduction_percent,
-      hazard_code, hazard_group, recommended_controls
-    FROM vw_fact_risk
+    WITH latest_assessments AS (
+      SELECT DISTINCT ON (ra.job_id, COALESCE(ra.merged_from_job_id, ''))
+        ra.id,
+        ra.job_id,
+        ra.merged_from_job_id,
+        ra.version,
+        ra.created_at
+      FROM risk_assessments ra
+      WHERE ra.job_id = $1
+      ORDER BY ra.job_id, COALESCE(ra.merged_from_job_id, ''), ra.version DESC, ra.id DESC
+    ),
+    job_all_factors AS (
+      SELECT
+        rfr.id AS factor_result_id,
+        la.job_id,
+        rfr.category::text AS category,
+        rfr.factor_key,
+        rfr.factor_name,
+        rfr.measured_text,
+        rfr.measured_value,
+        rfr.oel,
+        rfr.al,
+        rfr.unit_of_measure,
+        rfr.initial_er,
+        rfr.initial_hr,
+        rfr.initial_score,
+        rfr.initial_level_rank,
+        COALESCE(rl_init.label_fa, 'ارزیابی‌نشده') AS initial_level_fa,
+        rfr.level_source,
+        rfr.level_basis,
+        rfr.residual_score,
+        rfr.residual_level_rank,
+        rl_res.label_fa AS residual_level_fa,
+        CASE
+          WHEN rfr.oel IS NOT NULL AND rfr.oel > 0 AND rfr.measured_value IS NOT NULL
+            THEN ROUND(rfr.measured_value / rfr.oel, 4)
+          ELSE NULL
+        END AS exposure_to_oel_ratio,
+        CASE
+          WHEN rfr.initial_score IS NOT NULL AND rfr.initial_score > 0 AND rfr.residual_score IS NOT NULL
+            THEN ROUND(((rfr.initial_score - rfr.residual_score) / rfr.initial_score) * 100.0, 2)
+          ELSE NULL
+        END AS risk_reduction_percent,
+        rfr.hazard_code,
+        rfr.hazard_group,
+        rfr.recommended_controls,
+        COALESCE(rfr.is_superseded, FALSE) AS is_superseded,
+        rfr.superseded_by,
+        COALESCE(NULLIF(BTRIM(rfr.source_unit_name), ''), su.name, u.name) AS source_unit_name
+      FROM risk_factor_results rfr
+      INNER JOIN latest_assessments la ON la.id = rfr.assessment_id
+      INNER JOIN exposure_jobs j ON j.id = la.job_id
+      INNER JOIN exposure_units u ON u.id = j.unit_id
+      LEFT JOIN exposure_jobs sj ON sj.id = la.merged_from_job_id
+      LEFT JOIN exposure_units su ON su.id = sj.unit_id
+      LEFT JOIN risk_levels rl_init ON rl_init.rank = rfr.initial_level_rank
+      LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank
+    )
+    SELECT *
+    FROM job_all_factors
     WHERE ${fConds.join(' AND ')}
-    ORDER BY initial_level_rank DESC NULLS LAST, category ASC, factor_name ASC;
+    ORDER BY
+      initial_level_rank DESC NULLS LAST,
+      category ASC,
+      factor_name ASC,
+      is_superseded ASC,
+      factor_result_id ASC;
     `,
     factorSqlParams
   );
@@ -2349,6 +2411,9 @@ export async function getAnalyticsDrilldown(params: {
         hazardCode: f.hazard_code,
         hazardGroup: f.hazard_group,
         recommendedControls: f.recommended_controls,
+        isSuperseded: Boolean(f.is_superseded),
+        supersededBy: toNullableNum(f.superseded_by),
+        sourceUnitName: f.source_unit_name || null,
       };
     }),
     jobCumulativeMatrix: buildCumulativeMatrixFromCategoryCounts(jobCatMap),

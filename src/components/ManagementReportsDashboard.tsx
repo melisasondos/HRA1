@@ -30,8 +30,10 @@ import type {
   AuthUser,
   ComplexThemeColor,
   FiveHazardCategory,
+  OrgSummaryComplexReportDto,
   ReportsDeepLink,
 } from '../types';
+import { fetchOrgSummaryComplex } from '../services/homeSummaryService';
 import {
   AnalyticsApiError,
   type AnalyticsDrilldownDto,
@@ -69,6 +71,7 @@ import {
   getRiskRankCellStyle,
 } from './reports/SharedChartPrimitives';
 
+const OfficialExcelChartsPanel = React.lazy(() => import('./reports/OfficialExcelChartsPanel'));
 const OverviewChartsPanel = React.lazy(() => import('./reports/OverviewChartsPanel'));
 const RiskAnalysisChartsPanel = React.lazy(() => import('./reports/RiskAnalysisChartsPanel'));
 const ActionsMonitoringTrainingPanel = React.lazy(
@@ -190,6 +193,7 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const [overview, setOverview] = useState<AnalyticsOverviewDto | null>(null);
+  const [orgSummary, setOrgSummary] = useState<OrgSummaryComplexReportDto | null>(null);
   const [trend, setTrend] = useState<AnalyticsTrendDto | null>(null);
   const [selectedTrendJobId, setSelectedTrendJobId] = useState<string>('');
   const [rankingTab, setRankingTab] = useState<'units' | 'complexes'>('units');
@@ -201,6 +205,7 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
   });
   const [menuSearch, setMenuSearch] = useState('');
   const [expandedGroups, setExpandedGroups] = useState<Record<ReportGroupId, boolean>>({
+    official: true,
     overview: true,
     analysis: true,
     actions: true,
@@ -321,12 +326,14 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
     setLoading(true);
     setErrorState(null);
     try {
-      const [overviewRes, trendRes] = await Promise.all([
+      const [overviewRes, trendRes, orgSummaryRes] = await Promise.all([
         fetchAnalyticsOverview(activeFilters),
         fetchAnalyticsTrend(activeFilters, trendJob || undefined),
+        fetchOrgSummaryComplex({ complexId: activeFilters.complexId || null }).catch(() => null),
       ]);
       setOverview(overviewRes);
       setTrend(trendRes);
+      if (orgSummaryRes) setOrgSummary(orgSummaryRes);
     } catch (err: unknown) {
       if (err instanceof AnalyticsApiError) {
         setErrorState({ status: err.status, message: err.message });
@@ -479,11 +486,62 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
 
   const g1Metrics = useMemo(() => (overview ? deriveGroup1Metrics(overview) : null), [overview]);
 
-  const activeDataset = useMemo(
-    () =>
-      overview ? buildReportTableDataset(activeReport.id, overview, trend, rankingTab) : null,
-    [overview, activeReport.id, trend, rankingTab]
-  );
+  const activeDataset = useMemo(() => {
+    if (activeReport.groupId === 'official') {
+      if (!orgSummary) return null;
+      const rows = filters.complexId
+        ? orgSummary.rows.filter((r) => r.matchedComplexId === filters.complexId)
+        : orgSummary.rows;
+      const effectiveRows = rows.length > 0 ? rows : orgSummary.rows;
+      if (activeReport.id === 'official-stacked-percent') {
+        return {
+          fileBaseName: 'official-risk-stacked-percent',
+          sheetName: 'درصد رسمی مجتمع‌ها',
+          headers: ['مجتمع', 'قابل قبول (٪)', 'کم‌اهمیت (٪)', 'اهمیت متوسط (٪)', 'کل ریسک‌ها'],
+          rows: effectiveRows.map((r) => [
+            r.complex,
+            r.acceptablePct,
+            r.lowPct,
+            r.mediumPct,
+            r.risksTotal,
+          ]),
+        };
+      }
+      if (activeReport.id === 'official-complex-comparison') {
+        return {
+          fileBaseName: 'official-complex-comparison',
+          sheetName: 'مقایسه رسمی مجتمع‌ها',
+          headers: ['مجتمع', 'تعداد مشاغل ثبت‌شده', 'کل ریسک‌های رسمی', 'قابل قبول', 'کم‌اهمیت', 'اهمیت متوسط'],
+          rows: effectiveRows.map((r) => [
+            r.complex,
+            r.jobsUpdated,
+            r.risksTotal,
+            r.acceptable,
+            r.low,
+            r.medium,
+          ]),
+        };
+      }
+      return {
+        fileBaseName: 'official-risk-distribution',
+        sheetName: 'توزیع رسمی مجتمع‌ها',
+        headers: ['مجتمع', 'کل ریسک‌ها', 'قابل قبول', 'کم‌اهمیت', 'اهمیت متوسط', 'قابل قبول (٪)', 'کم‌اهمیت (٪)', 'اهمیت متوسط (٪)'],
+        rows: effectiveRows.map((r) => [
+          r.complex,
+          r.risksTotal,
+          r.acceptable,
+          r.low,
+          r.medium,
+          r.acceptablePct,
+          r.lowPct,
+          r.mediumPct,
+        ]),
+      };
+    }
+    return overview
+      ? buildReportTableDataset(activeReport.id, overview, trend, rankingTab)
+      : null;
+  }, [overview, orgSummary, filters.complexId, activeReport.id, activeReport.groupId, trend, rankingTab]);
 
   const isTableOpen =
     tableOpenByReport[activeReport.id] ?? activeReport.defaultTableOpen;
@@ -1119,6 +1177,8 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                             [
                               'دسته',
                               'عامل',
+                              'وضعیت',
+                              'خط مبدأ',
                               'مقدار اندازه‌گیری',
                               'OEL',
                               'واحد',
@@ -1132,6 +1192,10 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                             drillData.factors!.map((f) => [
                               f.categoryLabelFa,
                               f.factorName,
+                              f.isSuperseded
+                                ? `مورد دیگر از خط ${f.sourceUnitName || drillData.unit?.name || 'نامشخص'}`
+                                : 'نماینده',
+                              f.sourceUnitName || drillData.unit?.name || '-',
                               f.measuredText ?? f.measuredValue ?? '-',
                               f.oel ?? '-',
                               f.unitOfMeasure ?? '-',
@@ -1151,6 +1215,8 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                             [
                               'دسته',
                               'عامل',
+                              'وضعیت',
+                              'خط مبدأ',
                               'مقدار اندازه‌گیری',
                               'OEL',
                               'واحد',
@@ -1164,6 +1230,10 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                             drillData.factors!.map((f) => [
                               f.categoryLabelFa,
                               f.factorName,
+                              f.isSuperseded
+                                ? `مورد دیگر از خط ${f.sourceUnitName || drillData.unit?.name || 'نامشخص'}`
+                                : 'نماینده',
+                              f.sourceUnitName || drillData.unit?.name || '-',
                               f.measuredText ?? f.measuredValue ?? '-',
                               f.oel ?? '-',
                               f.unitOfMeasure ?? '-',
@@ -1263,13 +1333,30 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                               return (
                                 <tr
                                   key={f.factorResultId}
-                                  className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                  className={
+                                    f.isSuperseded
+                                      ? 'bg-slate-50/70 dark:bg-slate-800/30 opacity-80 hover:opacity-100'
+                                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                                  }
                                 >
                                   <td className="py-2 px-2.5 font-bold text-slate-600 dark:text-slate-300">
                                     {f.categoryLabelFa}
                                   </td>
                                   <td className="py-2 px-2.5 font-bold text-slate-900 dark:text-white">
-                                    <div>{f.factorName}</div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span>{f.factorName}</span>
+                                      <span
+                                        className={
+                                          f.isSuperseded
+                                            ? 'text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300'
+                                            : 'text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                                        }
+                                      >
+                                        {f.isSuperseded
+                                          ? `مورد دیگر از خط ${f.sourceUnitName || drillData.unit?.name || 'نامشخص'}`
+                                          : 'نماینده'}
+                                      </span>
+                                    </div>
                                     {f.hazardGroup && (
                                       <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                                         {f.hazardGroup} {f.hazardCode ? `(${f.hazardCode})` : ''}
@@ -1449,6 +1536,15 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                                         {toFaDigits(item.order)}.
                                       </span>
                                       <span className="flex-1">{item.title}</span>
+                                      <span
+                                        className={`shrink-0 text-[9px] font-black mt-0.5 ${
+                                          item.sourceBadge === 'official'
+                                            ? 'text-[#217A4A] dark:text-emerald-300'
+                                            : 'text-[#24476B] dark:text-sky-300'
+                                        }`}
+                                      >
+                                        {item.sourceBadge === 'official' ? 'رسمی' : 'COHRA'}
+                                      </span>
                                     </button>
                                   );
                                 })}
@@ -1471,7 +1567,7 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                       htmlFor="mobile-report-select"
                       className="text-xs font-black text-slate-800 dark:text-slate-100"
                     >
-                      انتخاب گزارش ({toFaDigits(activeReport.order)} از ۱۵)
+                      انتخاب گزارش ({toFaDigits(activeReport.order)} از {toFaDigits(REPORT_CATALOG.length)})
                     </label>
                     <input
                       type="search"
@@ -1492,7 +1588,7 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                       <optgroup key={grp.id} label={grp.title}>
                         {grp.items.map((item) => (
                           <option key={item.id} value={item.id}>
-                            {toFaDigits(item.order)}. {item.title}
+                            {toFaDigits(item.order)}. [{item.sourceBadge === 'official' ? 'رسمی' : 'COHRA'}] {item.title}
                           </option>
                         ))}
                       </optgroup>
@@ -1611,8 +1707,19 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                   {/* Chart Header: Title + 1-sentence Explanation + Action Toolbar */}
                   <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
                     <div className="space-y-1">
-                      <div className="text-[11px] font-bold text-teal-700 dark:text-teal-400 tabular-nums">
-                        {activeReport.groupTitle} · نمودار {toFaDigits(activeReport.order)} از ۱۵
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold tabular-nums">
+                        <span
+                          className={`px-2 py-0.5 rounded-md border ${
+                            activeReport.sourceBadge === 'official'
+                              ? 'bg-[#2E9E62]/10 border-[#2E9E62]/30 text-[#217A4A] dark:text-emerald-300'
+                              : 'bg-[#24476B]/10 border-[#24476B]/30 text-[#24476B] dark:text-sky-300'
+                          }`}
+                        >
+                          {activeReport.sourceBadge === 'official' ? 'رسمی' : 'COHRA'}
+                        </span>
+                        <span className="text-teal-700 dark:text-teal-400">
+                          {activeReport.groupTitle} · نمودار {toFaDigits(activeReport.order)} از {toFaDigits(REPORT_CATALOG.length)}
+                        </span>
                       </div>
                       <h2
                         id="active-report-heading"
@@ -1924,6 +2031,16 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
                   {/* LAZY-LOADED ACTIVE CHART BODY */}
                   <div ref={chartContainerRef} className="min-h-[260px]">
                     <Suspense fallback={<ChartSuspenseFallback />}>
+                      {activeReport.groupId === 'official' && orgSummary && (
+                        <OfficialExcelChartsPanel
+                          reportId={activeReport.id}
+                          orgSummary={orgSummary}
+                          complexFilterId={filters.complexId}
+                          isDark={singlePrintActive ? false : isDark}
+                          disableAnimation={singlePrintActive}
+                        />
+                      )}
+
                       {activeReport.groupId === 'overview' && (
                         <OverviewChartsPanel
                           reportId={activeReport.id}

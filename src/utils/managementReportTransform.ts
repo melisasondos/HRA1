@@ -2,6 +2,7 @@ import type { AnalyticsOverviewDto, AnalyticsTrendDto } from '../services/analyt
 import { formatFaNumber, toFaDigits } from './persianAndExport';
 
 export type ReportGroupId =
+  | 'official'
   | 'overview'
   | 'analysis'
   | 'actions'
@@ -9,6 +10,9 @@ export type ReportGroupId =
   | 'training-review';
 
 export type ReportId =
+  | 'official-distribution-by-complex'
+  | 'official-stacked-percent'
+  | 'official-complex-comparison'
   | 'risk-by-complex'
   | 'job-risk-distribution'
   | 'job-risk-share'
@@ -25,6 +29,8 @@ export type ReportId =
   | 'training-courses'
   | 'overdue-reviews';
 
+export type ReportSourceBadge = 'official' | 'cohra';
+
 export interface ReportCatalogItem {
   id: ReportId;
   order: number;
@@ -35,61 +41,106 @@ export interface ReportCatalogItem {
   hasDateFilter: boolean;
   defaultTableOpen: boolean;
   isNew: boolean;
+  sourceBadge: ReportSourceBadge;
 }
 
 export interface ReportGroupDefinition {
   id: ReportGroupId;
   title: string;
+  sourceBadge: ReportSourceBadge;
 }
 
 export const REPORT_GROUPS: ReadonlyArray<ReportGroupDefinition> = [
-  { id: 'overview', title: 'گروه ۱ — نمای کلی' },
-  { id: 'analysis', title: 'گروه ۲ — تحلیل ریسک' },
-  { id: 'actions', title: 'گروه ۳ — اقدامات' },
-  { id: 'monitoring', title: 'گروه ۴ — پایش و روند' },
-  { id: 'training-review', title: 'گروه ۵ — آموزش و بازنگری' },
+  { id: 'official', title: 'گزارش‌های رسمی سازمان (اکسل مرجع)', sourceBadge: 'official' },
+  { id: 'overview', title: 'گروه ۱ — نمای کلی (COHRA)', sourceBadge: 'cohra' },
+  { id: 'analysis', title: 'گروه ۲ — تحلیل ریسک (COHRA)', sourceBadge: 'cohra' },
+  { id: 'actions', title: 'گروه ۳ — اقدامات (COHRA)', sourceBadge: 'cohra' },
+  { id: 'monitoring', title: 'گروه ۴ — پایش و روند (COHRA)', sourceBadge: 'cohra' },
+  { id: 'training-review', title: 'گروه ۵ — آموزش و بازنگری (COHRA)', sourceBadge: 'cohra' },
 ];
 
 export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
   {
-    id: 'risk-by-complex',
+    id: 'official-distribution-by-complex',
     order: 1,
+    groupId: 'official',
+    groupTitle: 'گزارش‌های رسمی سازمان',
+    title: 'توزیع ریسک‌های رسمی به تفکیک مجتمع',
+    whatItTells:
+      'تعداد ریسک‌های رسمی در سه سطح قابل قبول، کم‌اهمیت و اهمیت متوسط را مستقیماً از جدول org_summary_complex برای ۸ مجتمع مقایسه می‌کند.',
+    hasDateFilter: false,
+    defaultTableOpen: true,
+    isNew: true,
+    sourceBadge: 'official',
+  },
+  {
+    id: 'official-stacked-percent',
+    order: 2,
+    groupId: 'official',
+    groupTitle: 'گزارش‌های رسمی سازمان',
+    title: 'درصد سه‌بخشی ریسک‌های رسمی در هر مجتمع',
+    whatItTells:
+      'سهم درصدی قابل قبول، کم‌اهمیت و اهمیت متوسط از کل ریسک‌های رسمی هر مجتمع را در قالب میله‌ی پشته‌ای ۱۰۰٪ نشان می‌دهد.',
+    hasDateFilter: false,
+    defaultTableOpen: false,
+    isNew: true,
+    sourceBadge: 'official',
+  },
+  {
+    id: 'official-complex-comparison',
+    order: 3,
+    groupId: 'official',
+    groupTitle: 'گزارش‌های رسمی سازمان',
+    title: 'مقایسه‌ی کل ریسک‌ها و مشاغل رسمی مجتمع‌ها',
+    whatItTells:
+      'مجموع ریسک‌های رسمی ارزیابی‌شده و تعداد مشاغل ثبت‌شده در هر مجتمع را کنار یکدیگر مقایسه می‌کند.',
+    hasDateFilter: false,
+    defaultTableOpen: false,
+    isNew: true,
+    sourceBadge: 'official',
+  },
+  {
+    id: 'risk-by-complex',
+    order: 4,
     groupId: 'overview',
     groupTitle: 'گروه ۱ — نمای کلی',
     title: 'تعداد ریسک‌های ارزیابی‌شده به تفکیک مجتمع/شرکت',
     whatItTells:
-      'تعداد کل ردیف‌های ریسک ارزیابی‌شده (شغل × عامل) و توزیع آن‌ها در سطوح ریسک را برای هر مجتمع نشان می‌دهد تا حجم مواجهه و کانون‌های اولویت‌دار مشخص شود.',
+      'تعداد کل ردیف‌های ریسک ارزیابی‌شده (شغل × عامل) و توزیع آن‌ها در سطوح ریسک COHRA را برای هر مجتمع نشان می‌دهد تا حجم مواجهه و کانون‌های اولویت‌دار مشخص شود.',
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: true,
+    sourceBadge: 'cohra',
   },
   {
     id: 'job-risk-distribution',
-    order: 2,
+    order: 5,
     groupId: 'overview',
     groupTitle: 'گروه ۱ — نمای کلی',
     title: 'توزیع سطح ریسک‌های ارزیابی‌شده مشاغل',
     whatItTells:
-      'تعداد و درصد ردیف‌های ریسک ارزیابی‌شده را در هر سطح ریسک در کل محدوده انتخابی نمایش می‌دهد.',
+      'تعداد و درصد ردیف‌های ریسک ارزیابی‌شده را در هر سطح ریسک COHRA در کل محدوده انتخابی نمایش می‌دهد.',
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: true,
+    sourceBadge: 'cohra',
   },
   {
     id: 'job-risk-share',
-    order: 3,
+    order: 6,
     groupId: 'overview',
     groupTitle: 'گروه ۱ — نمای کلی',
     title: 'درصد ریسک‌های ارزیابی‌شده مشاغل',
     whatItTells:
-      'سهم درصدی هر سطح ریسک از مجموع کل ریسک‌های ارزیابی‌شده مشاغل را به‌صورت نمودار حلقه‌ای همراه با جمع کل در مرکز نمایش می‌دهد.',
+      'سهم درصدی هر سطح ریسک COHRA از مجموع کل ریسک‌های ارزیابی‌شده مشاغل را به‌صورت نمودار حلقه‌ای همراه با جمع کل در مرکز نمایش می‌دهد.',
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: true,
+    sourceBadge: 'cohra',
   },
   {
     id: 'health-hazard-acceptability',
-    order: 4,
+    order: 7,
     groupId: 'overview',
     groupTitle: 'گروه ۱ — نمای کلی',
     title: 'درصد ارزیابی مخاطرات بهداشتی',
@@ -98,10 +149,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: true,
+    sourceBadge: 'cohra',
   },
   {
     id: 'health-hazard-completion',
-    order: 5,
+    order: 8,
     groupId: 'overview',
     groupTitle: 'گروه ۱ — نمای کلی',
     title: 'تعداد مخاطرات بهداشتی انجام‌شده',
@@ -110,10 +162,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: true,
+    sourceBadge: 'cohra',
   },
   {
     id: 'risk-by-category',
-    order: 6,
+    order: 9,
     groupId: 'analysis',
     groupTitle: 'گروه ۲ — تحلیل ریسک',
     title: 'توزیع سطح ریسک به تفکیک دسته‌ی عامل',
@@ -122,10 +175,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'cumulative-matrix',
-    order: 7,
+    order: 10,
     groupId: 'analysis',
     groupTitle: 'گروه ۲ — تحلیل ریسک',
     title: 'ماتریس تجمیعی مخاطرات شغلی (منطبق با کاربرگ رسمی COHRA)',
@@ -134,10 +188,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: true,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'initial-vs-residual',
-    order: 8,
+    order: 11,
     groupId: 'analysis',
     groupTitle: 'گروه ۲ — تحلیل ریسک',
     title: 'مقایسه‌ی ریسک اولیه و باقیمانده (قبل و بعد از کنترل) به تفکیک مجتمع',
@@ -146,10 +201,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'weighted-ranking',
-    order: 9,
+    order: 12,
     groupId: 'analysis',
     groupTitle: 'گروه ۲ — تحلیل ریسک',
     title: 'رتبه‌بندی بر اساس شاخص ریسک وزندار با تعداد نفرات',
@@ -158,10 +214,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: true,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'top-high-risk-jobs',
-    order: 10,
+    order: 13,
     groupId: 'analysis',
     groupTitle: 'گروه ۲ — تحلیل ریسک',
     title: '۱۰ شغل پرریسک و دسته‌ی غالب ریسک',
@@ -170,10 +227,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: true,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'actions-by-responsible',
-    order: 11,
+    order: 14,
     groupId: 'actions',
     groupTitle: 'گروه ۳ — اقدامات',
     title: 'وضعیت اقدام‌های اصلاحی به تفکیک مسئول',
@@ -182,10 +240,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: false,
     defaultTableOpen: false,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'risk-trend',
-    order: 12,
+    order: 15,
     groupId: 'monitoring',
     groupTitle: 'گروه ۴ — پایش و روند',
     title: 'روند زمانی و نسخه‌ای ریسک (بر اساس تاریخچه نسخه‌های ارزیابی)',
@@ -194,10 +253,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'stress-heatmap',
-    order: 13,
+    order: 16,
     groupId: 'monitoring',
     groupTitle: 'گروه ۴ — پایش و روند',
     title: 'نقشه‌ی حرارتی هفت بُعد استرس شغلی (HSE) در واحدها',
@@ -206,10 +266,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: true,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'training-courses',
-    order: 14,
+    order: 17,
     groupId: 'training-review',
     groupTitle: 'گروه ۵ — آموزش و بازنگری',
     title: 'پرتکرارترین دوره‌های آموزشی موردنیاز در هر مجتمع',
@@ -218,10 +279,11 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: true,
     defaultTableOpen: false,
     isNew: false,
+    sourceBadge: 'cohra',
   },
   {
     id: 'overdue-reviews',
-    order: 15,
+    order: 18,
     groupId: 'training-review',
     groupTitle: 'گروه ۵ — آموزش و بازنگری',
     title: 'فهرست کاربرگ‌های نیازمند بازنگری (بیش از ۱۲ ماه گذشته)',
@@ -230,6 +292,7 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     hasDateFilter: false,
     defaultTableOpen: true,
     isNew: false,
+    sourceBadge: 'cohra',
   },
 ];
 
@@ -914,6 +977,14 @@ export function buildReportTableDataset(
           r.lastAssessmentDateJalali,
           r.monthsSinceAssessment,
         ]),
+      };
+
+    default:
+      return {
+        fileBaseName: 'official-summary-report',
+        sheetName: 'خلاصه رسمی',
+        headers: ['توضیح'],
+        rows: [['داده‌های این گزارش از جدول رسمی org_summary_complex خوانده می‌شود.']],
       };
   }
 }

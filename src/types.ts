@@ -1334,6 +1334,167 @@ export interface HomeLevelSourceWarning {
   message: string | null;
 }
 
+export interface OrgSummaryComplexRowDto {
+  id: number;
+  complex: string;
+  matchedComplexId: string | null;
+  jobsUpdated: number;
+  risksTotal: number;
+  acceptable: number;
+  low: number;
+  medium: number;
+  acceptablePct: number;
+  lowPct: number;
+  mediumPct: number;
+  source: string | null;
+  updatedAt: string | null;
+}
+
+export interface OrgSummaryComplexTotalsDto {
+  jobsUpdated: number;
+  risksTotal: number;
+  acceptable: number;
+  low: number;
+  medium: number;
+  acceptablePct: number;
+  lowPct: number;
+  mediumPct: number;
+  complexCount: number;
+}
+
+export interface OrgSummaryAuditEntryDto {
+  id: number;
+  batchId: string | null;
+  entityId: string;
+  action: string;
+  actorRole: string;
+  reason: string | null;
+  beforeJson: Record<string, unknown> | null;
+  afterJson: Record<string, unknown> | null;
+  createdAt: string;
+  isRolledBack: boolean;
+}
+
+export interface OrgSummaryComplexReportDto {
+  rows: OrgSummaryComplexRowDto[];
+  totals: OrgSummaryComplexTotalsDto;
+  filteredTotals: OrgSummaryComplexTotalsDto;
+  lastUpdatedAt: string | null;
+  lastEditedBy: string | null;
+  lastEditBatchId: string | null;
+  recentEdits: OrgSummaryAuditEntryDto[];
+}
+
+export interface HomeMissingProfileUnitGroup {
+  unitId: string;
+  unitName: string;
+  count: number;
+  jobTitles: string[];
+}
+
+export interface HomeMissingProfileComplexGroup {
+  complexId: string;
+  complexName: string;
+  count: number;
+  units: HomeMissingProfileUnitGroup[];
+}
+
+export interface HomeOfficialViewDto {
+  source: 'org_summary_complex';
+  complexFilterId: string | null;
+  totalRisks: number;
+  acceptable: number;
+  low: number;
+  medium: number;
+  acceptablePct: number;
+  lowPct: number;
+  mediumPct: number;
+  complexCount: number;
+  complexes: OrgSummaryComplexRowDto[];
+  jobs: {
+    officialActive: number;
+    nonOfficialActive: number;
+    officialWithProfile: number;
+    officialMissingProfile: number;
+    profileCoveragePercent: number;
+  };
+  missingProfilesByComplex: HomeMissingProfileComplexGroup[];
+  lastUpdatedAt: string | null;
+  lastEditedBy: string | null;
+  lastEditBatchId: string | null;
+  recentEdits: OrgSummaryAuditEntryDto[];
+}
+
+export type OelSuspectRuleKey =
+  | 'nh3_wrong_oel'
+  | 'amine_wrong_oel'
+  | 'hcl_wrong_oel'
+  | 'h2s_unit_ug'
+  | 'oel_version_conflict';
+
+export interface HomeCohraTopRatioItem {
+  factorResultId: number;
+  complexId: string;
+  complexName: string;
+  unitName: string;
+  jobTitle: string;
+  factorName: string;
+  category: string;
+  measuredValue: number;
+  oel: number;
+  unitOfMeasure: string | null;
+  ratio: number;
+  levelRank: number;
+  oelGroup: 'above_oel' | 'near_oel';
+}
+
+export interface HomeCohraViewDto {
+  source: 'vw_fact_risk';
+  subtitleFa: string;
+  totalRepresentatives: number;
+  assessedCount: number;
+  unassessedCount: number;
+  coveragePercent: number;
+  levels: HomePortfolioSegment[];
+  highRiskSplit: {
+    total: number;
+    aboveOelCount: number;
+    nearOelCount: number;
+    aboveOelPercent: number;
+    nearOelPercent: number;
+  };
+  topRatioQueue: HomeCohraTopRatioItem[];
+  unassessedBreakdown: {
+    nonCohraCategory: { count: number; labelFa: string };
+    missingMeasurement: { count: number; labelFa: string };
+    unknownAgentOrMissingOel: { count: number; labelFa: string };
+  };
+  oelSuspect: {
+    count: number;
+    summaryByRule: Array<{ ruleKey: OelSuspectRuleKey; labelFa: string; count: number }>;
+    bannerMessage: string | null;
+  };
+}
+
+export interface OelSuspectRowItem {
+  factorResultId: number;
+  complexId: string;
+  complexName: string;
+  unitName: string;
+  jobTitle: string;
+  factorName: string;
+  category: string;
+  measuredValue: number | null;
+  measuredText: string | null;
+  oel: number | null;
+  unitOfMeasure: string | null;
+  initialLevelRank: number | null;
+  levelSource: string | null;
+  ruleKey: OelSuspectRuleKey;
+  ruleLabelFa: string;
+  reasonFa: string;
+}
+
 export interface HomeSummaryDto {
   companyName: string;
   lastUpdatedAt: string | null;
@@ -1361,6 +1522,8 @@ export interface HomeSummaryDto {
   };
   complexAttentionShare: HomeComplexAttentionItem[];
   topHighRiskFactors: HomeTopHighRiskFactorItem[];
+  officialView: HomeOfficialViewDto;
+  cohraView: HomeCohraViewDto;
   generatedAt: string;
 }
 

@@ -2,6 +2,20 @@ import { executeSql } from '../db/index.ts';
 import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../db/postgresLocal.ts';
 import { ensureRelationalCohraSchema } from '../db/relationalCohraSync.ts';
 import { normalizeLibraryAgentName } from './correctiveActionSuggestionsService.ts';
+import {
+  classifyHighRiskOelGroup,
+  classifyOelSuspect,
+  classifyUnassessedBucket,
+  detectConflictingOelAgentKeys,
+  OEL_SUSPECT_RULES,
+  type HighRiskOelGroupKey,
+  type OelSuspectRuleKey,
+} from './oelSuspectClassifier.ts';
+import {
+  getOrgSummaryComplexReport,
+  type OrgSummaryAuditEntryDto,
+  type OrgSummaryComplexRowDto,
+} from './orgSummaryService.ts';
 
 export type HomePortfolioSegmentKey =
   | 'negligible'
@@ -52,6 +66,109 @@ export interface HomeLevelSourceWarning {
   message: string | null;
 }
 
+export interface HomeMissingProfileUnitGroup {
+  unitId: string;
+  unitName: string;
+  count: number;
+  jobTitles: string[];
+}
+
+export interface HomeMissingProfileComplexGroup {
+  complexId: string;
+  complexName: string;
+  count: number;
+  units: HomeMissingProfileUnitGroup[];
+}
+
+export interface HomeOfficialViewDto {
+  source: 'org_summary_complex';
+  complexFilterId: string | null;
+  totalRisks: number;
+  acceptable: number;
+  low: number;
+  medium: number;
+  acceptablePct: number;
+  lowPct: number;
+  mediumPct: number;
+  complexCount: number;
+  complexes: OrgSummaryComplexRowDto[];
+  jobs: {
+    officialActive: number;
+    nonOfficialActive: number;
+    officialWithProfile: number;
+    officialMissingProfile: number;
+    profileCoveragePercent: number;
+  };
+  missingProfilesByComplex: HomeMissingProfileComplexGroup[];
+  lastUpdatedAt: string | null;
+  lastEditedBy: string | null;
+  lastEditBatchId: string | null;
+  recentEdits: OrgSummaryAuditEntryDto[];
+}
+
+export interface HomeCohraTopRatioItem {
+  factorResultId: number;
+  complexId: string;
+  complexName: string;
+  unitName: string;
+  jobTitle: string;
+  factorName: string;
+  category: string;
+  measuredValue: number;
+  oel: number;
+  unitOfMeasure: string | null;
+  ratio: number;
+  levelRank: number;
+  oelGroup: HighRiskOelGroupKey;
+}
+
+export interface HomeCohraViewDto {
+  source: 'vw_fact_risk';
+  subtitleFa: string;
+  totalRepresentatives: number;
+  assessedCount: number;
+  unassessedCount: number;
+  coveragePercent: number;
+  levels: HomePortfolioSegment[];
+  highRiskSplit: {
+    total: number;
+    aboveOelCount: number;
+    nearOelCount: number;
+    aboveOelPercent: number;
+    nearOelPercent: number;
+  };
+  topRatioQueue: HomeCohraTopRatioItem[];
+  unassessedBreakdown: {
+    nonCohraCategory: { count: number; labelFa: string };
+    missingMeasurement: { count: number; labelFa: string };
+    unknownAgentOrMissingOel: { count: number; labelFa: string };
+  };
+  oelSuspect: {
+    count: number;
+    summaryByRule: Array<{ ruleKey: OelSuspectRuleKey; labelFa: string; count: number }>;
+    bannerMessage: string | null;
+  };
+}
+
+export interface OelSuspectRowItem {
+  factorResultId: number;
+  complexId: string;
+  complexName: string;
+  unitName: string;
+  jobTitle: string;
+  factorName: string;
+  category: string;
+  measuredValue: number | null;
+  measuredText: string | null;
+  oel: number | null;
+  unitOfMeasure: string | null;
+  initialLevelRank: number | null;
+  levelSource: string | null;
+  ruleKey: OelSuspectRuleKey;
+  ruleLabelFa: string;
+  reasonFa: string;
+}
+
 export interface HomeSummaryDto {
   companyName: string;
   lastUpdatedAt: string | null;
@@ -79,6 +196,8 @@ export interface HomeSummaryDto {
   };
   complexAttentionShare: HomeComplexAttentionItem[];
   topHighRiskFactors: HomeTopHighRiskFactorItem[];
+  officialView: HomeOfficialViewDto;
+  cohraView: HomeCohraViewDto;
   generatedAt: string;
 }
 
@@ -96,13 +215,16 @@ export interface AgentAliasInput {
 
 const HOME_SUMMARY_CACHE_TTL_MS = 60_000;
 
-let cachedHomeSummary: {
-  data: HomeSummaryDto;
-  expiresAt: number;
-} | null = null;
+const cachedHomeSummaryByComplex = new Map<
+  string,
+  {
+    data: HomeSummaryDto;
+    expiresAt: number;
+  }
+>();
 
 export function invalidateHomeSummaryCache(): void {
-  cachedHomeSummary = null;
+  cachedHomeSummaryByComplex.clear();
 }
 
 function toNum(value: unknown, fallback = 0): number {
@@ -436,31 +558,144 @@ export function buildComplexAttentionShare(
     });
 }
 
+const COHRA_VIEW_SUBTITLE_FA =
+  'این دید با ارزیابی رسمی سازمان تفاوت دارد؛ COHRA برای مواجهه‌ی کمتر از حد مجاز هم، در صورت نزدیک بودن به حد، سطح بالاتر می‌دهد';
+
+interface RepresentativeRfrJoinedRow extends Record<string, unknown> {
+  factor_result_id: number | string;
+  complex_id: string;
+  complex_name: string;
+  unit_name: string;
+  job_title: string;
+  factor_name: string;
+  category: string;
+  initial_level_rank: number | string | null;
+  level_source: string | null;
+  measured_value: number | string | null;
+  measured_text: string | null;
+  oel: number | string | null;
+  unit_of_measure: string | null;
+}
+
+async function fetchRepresentativeRfrRows(): Promise<RepresentativeRfrJoinedRow[]> {
+  return executeSql<RepresentativeRfrJoinedRow>(`
+    SELECT
+      fr.factor_result_id,
+      fr.complex_id,
+      fr.complex_name,
+      fr.unit_name,
+      fr.job_title,
+      fr.factor_name,
+      fr.category,
+      fr.initial_level_rank,
+      fr.level_source,
+      rfr.measured_value,
+      rfr.measured_text,
+      rfr.oel,
+      rfr.unit_of_measure
+    FROM vw_fact_risk fr
+    INNER JOIN risk_factor_results rfr ON rfr.id = fr.factor_result_id
+    WHERE COALESCE(rfr.is_superseded, FALSE) = FALSE;
+  `);
+}
+
+function toNullableNum(val: unknown): number | null {
+  if (val === null || val === undefined || String(val).trim() === '') return null;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : null;
+}
+
+export async function getOelSuspectRows(options?: {
+  complexId?: string | null;
+}): Promise<{ rows: OelSuspectRowItem[]; totalCount: number }> {
+  await initLocalPostgresDatabase();
+  await waitForPendingPostgresSync();
+  await ensureRelationalCohraSchema();
+
+  const allReps = await fetchRepresentativeRfrRows();
+  const conflictMap = detectConflictingOelAgentKeys(
+    allReps.map((r) => ({ factorName: r.factor_name, oel: r.oel }))
+  );
+
+  const filterComplexId = options?.complexId ? String(options.complexId).trim() : '';
+  const items: OelSuspectRowItem[] = [];
+
+  for (const r of allReps) {
+    if (filterComplexId && r.complex_id !== filterComplexId) continue;
+    const cls = classifyOelSuspect(
+      {
+        factorName: r.factor_name,
+        oel: r.oel,
+        unitOfMeasure: r.unit_of_measure,
+        measuredText: r.measured_text,
+      },
+      conflictMap
+    );
+    if (!cls.isSuspect || !cls.ruleKey || !cls.reasonFa) continue;
+    items.push({
+      factorResultId: toNum(r.factor_result_id),
+      complexId: r.complex_id,
+      complexName: r.complex_name,
+      unitName: r.unit_name,
+      jobTitle: r.job_title,
+      factorName: r.factor_name,
+      category: r.category,
+      measuredValue: toNullableNum(r.measured_value),
+      measuredText: r.measured_text || null,
+      oel: toNullableNum(r.oel),
+      unitOfMeasure: r.unit_of_measure || null,
+      initialLevelRank: toNullableNum(r.initial_level_rank),
+      levelSource: r.level_source || null,
+      ruleKey: cls.ruleKey,
+      ruleLabelFa: OEL_SUSPECT_RULES[cls.ruleKey].labelFa,
+      reasonFa: cls.reasonFa,
+    });
+  }
+
+  items.sort((a, b) => {
+    const rankDiff = (b.initialLevelRank ?? -1) - (a.initialLevelRank ?? -1);
+    if (rankDiff !== 0) return rankDiff;
+    const cmpDiff = a.complexName.localeCompare(b.complexName, 'fa');
+    if (cmpDiff !== 0) return cmpDiff;
+    return a.factorName.localeCompare(b.factorName, 'fa');
+  });
+
+  return { rows: items, totalCount: items.length };
+}
+
 export async function getHomeSummary(options?: {
   bypassCache?: boolean;
+  complexId?: string | null;
 }): Promise<HomeSummaryDto> {
+  const complexFilterId = options?.complexId ? String(options.complexId).trim() : '';
+  const cacheKey = complexFilterId || '__ALL__';
   const now = Date.now();
-  if (!options?.bypassCache && cachedHomeSummary && cachedHomeSummary.expiresAt > now) {
-    return cachedHomeSummary.data;
+  const cached = cachedHomeSummaryByComplex.get(cacheKey);
+  if (!options?.bypassCache && cached && cached.expiresAt > now) {
+    return cached.data;
   }
 
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
 
+  const complexSqlWhere = complexFilterId ? `AND fr.complex_id = $1` : '';
+  const complexSqlParams = complexFilterId ? [complexFilterId] : [];
+  const ejComplexWhere = complexFilterId ? `AND ej.complex_id = $1` : '';
+
   const [
     companyRows,
     lastUpdatedRows,
-    rankCountRows,
     riskLevelMetaRows,
-    orgProgressRows,
+    orgSummaryReport,
+    jobClassificationRows,
     statsRows,
     overdueRows,
     complexAttentionRows,
-    highRiskFactorRows,
     agentRows,
     aliasRows,
     levelSourceColRows,
+    allRepRows,
   ] = await Promise.all([
     executeSql<{ name: string }>(`
       SELECT name
@@ -491,18 +726,6 @@ export async function getHomeSummary(options?: {
     `),
     executeSql<{
       rank: number | string;
-      cnt: number | string;
-    }>(`
-      SELECT
-        initial_level_rank AS rank,
-        COUNT(*) AS cnt
-      FROM vw_fact_risk
-      WHERE initial_level_rank IS NOT NULL
-        AND level_source <> 'catalog_default'
-      GROUP BY initial_level_rank;
-    `),
-    executeSql<{
-      rank: number | string;
       code: string;
       label_fa: string;
     }>(`
@@ -510,38 +733,66 @@ export async function getHomeSummary(options?: {
       FROM risk_levels
       ORDER BY sort_order ASC, rank ASC;
     `),
+    getOrgSummaryComplexReport({ complexId: complexFilterId || null }),
     executeSql<{
-      total_jobs: number | string;
-      assessed_jobs: number | string;
-      total_units: number | string;
-      assessed_units: number | string;
-      assessed_complexes: number | string;
-    }>(`
+      job_id: string;
+      job_title: string;
+      complex_id: string;
+      complex_name: string;
+      unit_id: string;
+      unit_name: string;
+      is_official: boolean;
+      has_profile: boolean;
+    }>(
+      `
       SELECT
-        (SELECT COUNT(DISTINCT job_id) FROM vw_dim_org) AS total_jobs,
-        (SELECT COUNT(DISTINCT job_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_jobs,
-        (SELECT COUNT(DISTINCT unit_id) FROM vw_dim_org) AS total_units,
-        (SELECT COUNT(DISTINCT unit_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_units,
-        (SELECT COUNT(DISTINCT complex_id) FROM vw_fact_risk WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS assessed_complexes;
-    `),
+        ej.id AS job_id,
+        ej.title AS job_title,
+        ec.id AS complex_id,
+        ec.name AS complex_name,
+        eu.id AS unit_id,
+        eu.name AS unit_name,
+        COALESCE(ej.is_official, FALSE) AS is_official,
+        EXISTS (
+          SELECT 1
+          FROM risk_assessments ra
+          INNER JOIN risk_factor_results rfr ON rfr.assessment_id = ra.id
+          WHERE ra.job_id = ej.id
+            AND COALESCE(rfr.is_superseded, FALSE) = FALSE
+        ) AS has_profile
+      FROM exposure_jobs ej
+      INNER JOIN exposure_units eu ON eu.id = ej.unit_id
+      INNER JOIN exposure_complexes ec ON ec.id = ej.complex_id
+      WHERE ej.is_active = TRUE
+        AND ej.merged_into_job_id IS NULL
+        AND eu.is_active = TRUE
+        AND ec.is_active = TRUE
+        ${ejComplexWhere}
+      ORDER BY ec.name ASC, eu.name ASC, ej.title ASC;
+    `,
+      complexSqlParams
+    ),
     executeSql<{
       high_risk_count: number | string;
       high_risk_without_action_count: number | string;
       in_progress_actions_count: number | string;
       pending_approval_actions_count: number | string;
-    }>(`
+    }>(
+      `
       SELECT
         (
           SELECT COUNT(*)
           FROM vw_fact_risk fr
           WHERE fr.initial_level_rank >= 4
             AND fr.level_source <> 'catalog_default'
+            ${complexSqlWhere}
         ) AS high_risk_count,
         (
           SELECT COUNT(*)
           FROM vw_fact_risk fr
           WHERE fr.initial_level_rank >= 4
             AND fr.level_source <> 'catalog_default'
+            ${complexSqlWhere}
             AND NOT EXISTS (
               SELECT 1
               FROM vw_factor_action_links fal
@@ -559,8 +810,11 @@ export async function getHomeSummary(options?: {
           FROM vw_fact_actions
           WHERE status_code IN ('proposed', 'approved')
         ) AS pending_approval_actions_count;
-    `),
-    executeSql<{ overdue_count: number | string }>(`
+    `,
+      complexSqlParams
+    ),
+    executeSql<{ overdue_count: number | string }>(
+      `
       WITH latest_ra AS (
         SELECT DISTINCT ON (job_id)
           job_id,
@@ -576,9 +830,13 @@ export async function getHomeSummary(options?: {
       WHERE lra.assessment_date IS NOT NULL
         AND lra.assessment_date < (CURRENT_DATE - INTERVAL '12 months')
         AND ej.is_active = TRUE
+        AND ej.merged_into_job_id IS NULL
         AND eu.is_active = TRUE
-        AND ec.is_active = TRUE;
-    `),
+        AND ec.is_active = TRUE
+        ${ejComplexWhere};
+    `,
+      complexSqlParams
+    ),
     executeSql<{
       complex_id: string;
       complex_name: string;
@@ -592,16 +850,6 @@ export async function getHomeSummary(options?: {
         COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS attention_risks
       FROM vw_fact_risk
       GROUP BY complex_id, complex_name;
-    `),
-    executeSql<{
-      factor_name: string;
-      cnt: number | string;
-    }>(`
-      SELECT factor_name, COUNT(*) AS cnt
-      FROM vw_fact_risk
-      WHERE initial_level_rank >= 4
-        AND level_source <> 'catalog_default'
-      GROUP BY factor_name;
     `),
     executeSql<{
       key: string;
@@ -628,25 +876,219 @@ export async function getHomeSummary(options?: {
           AND column_name = 'level_source'
       ) AS has_level_source;
     `),
+    fetchRepresentativeRfrRows(),
   ]);
 
-  const hasLevelSourceColumn = Boolean(levelSourceColRows[0]?.has_level_source);
-  let catalogDefaultCount = 0;
-  if (hasLevelSourceColumn) {
-    const defaultCountRows = await executeSql<{ cnt: number | string }>(`
-      SELECT COUNT(*) AS cnt
-      FROM vw_fact_risk
-      WHERE level_source = 'catalog_default';
-    `);
-    catalogDefaultCount = toNum(defaultCountRows[0]?.cnt, 0);
+  // --- Official View (Strictly org_summary_complex + exposure_jobs) ---
+  let officialActive = 0;
+  let nonOfficialActive = 0;
+  let officialWithProfile = 0;
+  let officialMissingProfile = 0;
+
+  const missingByComplexMap = new Map<
+    string,
+    {
+      complexId: string;
+      complexName: string;
+      count: number;
+      unitsMap: Map<string, HomeMissingProfileUnitGroup>;
+    }
+  >();
+
+  for (const job of jobClassificationRows) {
+    if (job.is_official) {
+      officialActive += 1;
+      if (job.has_profile) {
+        officialWithProfile += 1;
+      } else {
+        officialMissingProfile += 1;
+        let cmpGroup = missingByComplexMap.get(job.complex_id);
+        if (!cmpGroup) {
+          cmpGroup = {
+            complexId: job.complex_id,
+            complexName: job.complex_name,
+            count: 0,
+            unitsMap: new Map(),
+          };
+          missingByComplexMap.set(job.complex_id, cmpGroup);
+        }
+        cmpGroup.count += 1;
+        let unitGroup = cmpGroup.unitsMap.get(job.unit_id);
+        if (!unitGroup) {
+          unitGroup = {
+            unitId: job.unit_id,
+            unitName: job.unit_name,
+            count: 0,
+            jobTitles: [],
+          };
+          cmpGroup.unitsMap.set(job.unit_id, unitGroup);
+        }
+        unitGroup.count += 1;
+        unitGroup.jobTitles.push(job.job_title);
+      }
+    } else {
+      nonOfficialActive += 1;
+    }
   }
-  const levelSourceWarning = buildLevelSourceWarningBanner({
-    hasLevelSourceColumn,
-    catalogDefaultCount,
+
+  const missingProfilesByComplex: HomeMissingProfileComplexGroup[] = Array.from(
+    missingByComplexMap.values()
+  )
+    .map((c) => ({
+      complexId: c.complexId,
+      complexName: c.complexName,
+      count: c.count,
+      units: Array.from(c.unitsMap.values()).sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        return a.unitName.localeCompare(b.unitName, 'fa');
+      }),
+    }))
+    .sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return a.complexName.localeCompare(b.complexName, 'fa');
+    });
+
+  const officialTotals = complexFilterId
+    ? orgSummaryReport.filteredTotals
+    : orgSummaryReport.totals;
+
+  const profileCoveragePercent =
+    officialActive > 0
+      ? Math.round((officialWithProfile / officialActive) * 1000) / 10
+      : 0;
+
+  const officialView: HomeOfficialViewDto = {
+    source: 'org_summary_complex',
+    complexFilterId: complexFilterId || null,
+    totalRisks: officialTotals.risksTotal,
+    acceptable: officialTotals.acceptable,
+    low: officialTotals.low,
+    medium: officialTotals.medium,
+    acceptablePct: officialTotals.acceptablePct,
+    lowPct: officialTotals.lowPct,
+    mediumPct: officialTotals.mediumPct,
+    complexCount: officialTotals.complexCount,
+    complexes: orgSummaryReport.rows,
+    jobs: {
+      officialActive,
+      nonOfficialActive,
+      officialWithProfile,
+      officialMissingProfile,
+      profileCoveragePercent,
+    },
+    missingProfilesByComplex,
+    lastUpdatedAt: orgSummaryReport.lastUpdatedAt,
+    lastEditedBy: orgSummaryReport.lastEditedBy,
+    lastEditBatchId: orgSummaryReport.lastEditBatchId,
+    recentEdits: orgSummaryReport.recentEdits,
+  };
+
+  // --- COHRA View (Strictly representative rows is_superseded = FALSE) ---
+  const conflictMap = detectConflictingOelAgentKeys(
+    allRepRows.map((r) => ({ factorName: r.factor_name, oel: r.oel }))
+  );
+
+  const filteredReps = complexFilterId
+    ? allRepRows.filter((r) => r.complex_id === complexFilterId)
+    : allRepRows;
+
+  const rankCounter = new Map<number, number>();
+  const highRiskFactorCounter = new Map<string, number>();
+  const assessedUnitIds = new Set<string>();
+  const assessedComplexIds = new Set<string>();
+
+  let assessedCount = 0;
+  let unassessedCount = 0;
+  let aboveOelCount = 0;
+  let nearOelCount = 0;
+  let nonCohraCount = 0;
+  let missingMeasurementCount = 0;
+  let unknownAgentOrMissingOelCount = 0;
+  let oelSuspectCount = 0;
+  const suspectByRule = new Map<OelSuspectRuleKey, number>();
+  const ratioCandidates: HomeCohraTopRatioItem[] = [];
+
+  for (const r of filteredReps) {
+    const rankNum = toNullableNum(r.initial_level_rank);
+    const isAssessed = rankNum !== null && r.level_source !== 'catalog_default';
+
+    // OEL suspect check runs dynamically on all representative rows (zero DB mutation!)
+    const suspect = classifyOelSuspect(
+      {
+        factorName: r.factor_name,
+        oel: r.oel,
+        unitOfMeasure: r.unit_of_measure,
+        measuredText: r.measured_text,
+      },
+      conflictMap
+    );
+    if (suspect.isSuspect && suspect.ruleKey) {
+      oelSuspectCount += 1;
+      suspectByRule.set(suspect.ruleKey, (suspectByRule.get(suspect.ruleKey) || 0) + 1);
+    }
+
+    if (isAssessed && rankNum !== null) {
+      assessedCount += 1;
+      assessedComplexIds.add(r.complex_id);
+      assessedUnitIds.add(r.unit_name);
+      rankCounter.set(rankNum, (rankCounter.get(rankNum) || 0) + 1);
+
+      if (rankNum >= 4) {
+        highRiskFactorCounter.set(
+          r.factor_name,
+          (highRiskFactorCounter.get(r.factor_name) || 0) + 1
+        );
+        const oelGroup = classifyHighRiskOelGroup({
+          measuredValue: r.measured_value,
+          oel: r.oel,
+        });
+        if (oelGroup === 'above_oel') {
+          aboveOelCount += 1;
+        } else {
+          nearOelCount += 1;
+        }
+
+        const mv = toNullableNum(r.measured_value);
+        const oel = toNullableNum(r.oel);
+        if (mv !== null && mv > 0 && oel !== null && oel > 0) {
+          ratioCandidates.push({
+            factorResultId: toNum(r.factor_result_id),
+            complexId: r.complex_id,
+            complexName: r.complex_name,
+            unitName: r.unit_name,
+            jobTitle: r.job_title,
+            factorName: r.factor_name,
+            category: r.category,
+            measuredValue: mv,
+            oel,
+            unitOfMeasure: r.unit_of_measure || null,
+            ratio: Math.round((mv / oel) * 100) / 100,
+            levelRank: rankNum,
+            oelGroup,
+          });
+        }
+      }
+    } else {
+      unassessedCount += 1;
+      const bucket = classifyUnassessedBucket({
+        category: r.category,
+        measuredValue: r.measured_value,
+        oel: r.oel,
+      });
+      if (bucket === 'non_cohra_category') nonCohraCount += 1;
+      else if (bucket === 'missing_measurement') missingMeasurementCount += 1;
+      else unknownAgentOrMissingOelCount += 1;
+    }
+  }
+
+  ratioCandidates.sort((a, b) => {
+    if (b.ratio !== a.ratio) return b.ratio - a.ratio;
+    if (b.levelRank !== a.levelRank) return b.levelRank - a.levelRank;
+    return a.factorName.localeCompare(b.factorName, 'fa');
   });
 
   const portfolioNormalized = normalizeRiskLevelsSummary(
-    rankCountRows.map((r) => ({ rank: toNum(r.rank), count: toNum(r.cnt) })),
+    Array.from(rankCounter.entries()).map(([rank, count]) => ({ rank, count })),
     riskLevelMetaRows.map((m) => ({
       rank: toNum(m.rank),
       code: m.code,
@@ -654,14 +1096,96 @@ export async function getHomeSummary(options?: {
     }))
   );
 
-  const orgRow = orgProgressRows[0];
-  const totalJobs = toNum(orgRow?.total_jobs);
-  const assessedJobs = Math.min(totalJobs, toNum(orgRow?.assessed_jobs));
-  const totalUnits = toNum(orgRow?.total_units);
-  const assessedUnits = Math.min(totalUnits, toNum(orgRow?.assessed_units));
-  const unassessedUnits = Math.max(0, totalUnits - assessedUnits);
-  const coveragePercent =
-    totalJobs > 0 ? Math.round((assessedJobs / totalJobs) * 1000) / 10 : 0;
+  // Enforce required explicit COHRA labels: ناچیز / پایین / متوسط / بالا / خیلی بالا
+  const explicitLevelLabels: Record<number, string> = {
+    1: 'ناچیز',
+    2: 'پایین',
+    3: 'متوسط',
+    4: 'بالا',
+    5: 'خیلی بالا',
+  };
+  const cohraLevels: HomePortfolioSegment[] = portfolioNormalized.levels.map((seg) => ({
+    ...seg,
+    labelFa: explicitLevelLabels[seg.rank] || seg.labelFa,
+  }));
+
+  const highRiskTotal = aboveOelCount + nearOelCount;
+  const aboveOelPercent =
+    highRiskTotal > 0 ? Math.round((aboveOelCount / highRiskTotal) * 1000) / 10 : 0;
+  const nearOelPercent =
+    highRiskTotal > 0 ? Math.round((nearOelCount / highRiskTotal) * 1000) / 10 : 0;
+
+  const cohraCoveragePercent =
+    filteredReps.length > 0
+      ? Math.round((assessedCount / filteredReps.length) * 1000) / 10
+      : 0;
+
+  const suspectSummaryByRule = (Object.keys(OEL_SUSPECT_RULES) as OelSuspectRuleKey[])
+    .map((ruleKey) => ({
+      ruleKey,
+      labelFa: OEL_SUSPECT_RULES[ruleKey].labelFa,
+      count: suspectByRule.get(ruleKey) || 0,
+    }))
+    .filter((item) => item.count > 0);
+
+  const cohraView: HomeCohraViewDto = {
+    source: 'vw_fact_risk',
+    subtitleFa: COHRA_VIEW_SUBTITLE_FA,
+    totalRepresentatives: filteredReps.length,
+    assessedCount,
+    unassessedCount,
+    coveragePercent: cohraCoveragePercent,
+    levels: cohraLevels,
+    highRiskSplit: {
+      total: highRiskTotal,
+      aboveOelCount,
+      nearOelCount,
+      aboveOelPercent,
+      nearOelPercent,
+    },
+    topRatioQueue: ratioCandidates.slice(0, 10),
+    unassessedBreakdown: {
+      nonCohraCategory: {
+        count: nonCohraCount,
+        labelFa: 'ارگونومیک / روانی / بیولوژیکی (در روش COHRA نمره ER/HR ندارند و در ارزیابی رسمی سازمان پوشش داده می‌شوند)',
+      },
+      missingMeasurement: {
+        count: missingMeasurementCount,
+        labelFa: 'عوامل فیزیکی / شیمیایی بدون مقدار اندازه‌گیری',
+      },
+      unknownAgentOrMissingOel: {
+        count: unknownAgentOrMissingOelCount,
+        labelFa: 'عامل ناشناخته (فاقد کلید کاتالوگ/HR) یا بدون حد مجاز (OEL)',
+      },
+    },
+    oelSuspect: {
+      count: oelSuspectCount,
+      summaryByRule: suspectSummaryByRule,
+      bannerMessage:
+        oelSuspectCount > 0
+          ? `${formatFaInt(oelSuspectCount)} ردیف با حد مجاز در دست بازبینی؛ ریسک این ردیف‌ها ممکن است کمتر از واقع محاسبه شده باشد.`
+          : null,
+    },
+  };
+
+  // --- Legacy compatibility fields (maintained for App shell / existing badges) ---
+  const hasLevelSourceColumn = Boolean(levelSourceColRows[0]?.has_level_source);
+  const levelSourceWarning = buildLevelSourceWarningBanner({
+    hasLevelSourceColumn,
+    catalogDefaultCount: unassessedCount,
+  });
+
+  const totalUnitsSet = new Set<string>();
+  for (const job of jobClassificationRows) {
+    totalUnitsSet.add(job.unit_id);
+  }
+  const totalJobsLegacy = jobClassificationRows.length;
+  const assessedJobsLegacy = jobClassificationRows.filter((j) => j.has_profile).length;
+  const totalUnitsLegacy = totalUnitsSet.size;
+  const assessedUnitsLegacy = Math.min(totalUnitsLegacy, assessedUnitIds.size);
+  const unassessedUnitsLegacy = Math.max(0, totalUnitsLegacy - assessedUnitsLegacy);
+  const coveragePercentLegacy =
+    totalJobsLegacy > 0 ? Math.round((assessedJobsLegacy / totalJobsLegacy) * 1000) / 10 : 0;
 
   const statRow = statsRows[0];
   const overdueCount = toNum(overdueRows[0]?.overdue_count);
@@ -676,9 +1200,9 @@ export async function getHomeSummary(options?: {
   );
 
   const topHighRiskFactors = aggregateTopHighRiskFactors(
-    highRiskFactorRows.map((r) => ({
-      factorName: r.factor_name,
-      count: toNum(r.cnt),
+    Array.from(highRiskFactorCounter.entries()).map(([factorName, count]) => ({
+      factorName,
+      count,
     })),
     agentRows.map((a) => ({
       key: a.key,
@@ -694,21 +1218,22 @@ export async function getHomeSummary(options?: {
   const summary: HomeSummaryDto = {
     companyName:
       companyRows[0]?.name || 'پالایشگاه بندر امام خمینی (BIPC)',
-    lastUpdatedAt: lastUpdatedRows[0]?.last_updated_at || null,
+    lastUpdatedAt:
+      orgSummaryReport.lastUpdatedAt || lastUpdatedRows[0]?.last_updated_at || null,
     lastUpdatedJalali: lastUpdatedRows[0]?.latest_jalali || null,
     levelSourceWarning,
     portfolio: {
       totalRisks: portfolioNormalized.totalRisks,
-      assessedComplexesCount: toNum(orgRow?.assessed_complexes),
-      levels: portfolioNormalized.levels,
+      assessedComplexesCount: assessedComplexIds.size,
+      levels: cohraLevels,
     },
     jobProgress: {
-      assessedJobs,
-      totalJobs,
-      coveragePercent,
-      assessedUnits,
-      totalUnits,
-      unassessedUnits,
+      assessedJobs: assessedJobsLegacy,
+      totalJobs: totalJobsLegacy,
+      coveragePercent: coveragePercentLegacy,
+      assessedUnits: assessedUnitsLegacy,
+      totalUnits: totalUnitsLegacy,
+      unassessedUnits: unassessedUnitsLegacy,
     },
     stats: {
       highRiskCount: toNum(statRow?.high_risk_count),
@@ -719,13 +1244,16 @@ export async function getHomeSummary(options?: {
     },
     complexAttentionShare,
     topHighRiskFactors,
+    officialView,
+    cohraView,
     generatedAt: new Date().toISOString(),
   };
 
-  cachedHomeSummary = {
+  cachedHomeSummaryByComplex.set(cacheKey, {
     data: summary,
     expiresAt: now + HOME_SUMMARY_CACHE_TTL_MS,
-  };
+  });
 
   return summary;
 }
+

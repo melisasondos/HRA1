@@ -327,6 +327,9 @@ export const riskFactorResults = pgTable(
     hazardGroup: text('hazard_group'),
     consequence: text('consequence'),
     recommendedControls: text('recommended_controls'),
+    sourceUnitName: text('source_unit_name'),
+    isSuperseded: boolean('is_superseded').notNull().default(false),
+    supersededBy: integer('superseded_by'),
     isDemo: boolean('is_demo').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -335,6 +338,8 @@ export const riskFactorResults = pgTable(
     index('idx_risk_factor_results_category').on(table.category),
     uniqueIndex('uq_risk_factor_results_assessment_key').on(table.assessmentId, table.factorKey),
     index('idx_risk_factor_results_is_demo').on(table.isDemo),
+    index('idx_risk_factor_results_is_superseded').on(table.isSuperseded),
+    index('idx_risk_factor_results_superseded_by').on(table.supersededBy),
   ]
 );
 

@@ -140,10 +140,42 @@ export interface ExcelImportRow {
   exposureNotes?: string;
 }
 
+export interface SafeImportSummaryResponse {
+  batchId: string;
+  matchedJobsCount: number;
+  queuedUnitsCount: number;
+  queuedJobsCount: number;
+  unmatchedComplexes: Array<{ rowIndex: number; complexName: string; unitName: string; jobTitle: string }>;
+  queuedUnits: Array<{
+    rowIndex: number;
+    complexId: string;
+    complexName: string;
+    unitName: string;
+    suggestedUnitName: string | null;
+    queueId: number;
+  }>;
+  queuedJobs: Array<{
+    rowIndex: number;
+    complexName: string;
+    unitName: string;
+    jobTitle: string;
+    candidateJobTitle: string | null;
+    score: number;
+    reason: string;
+    queueId: number;
+  }>;
+  createdCount: number;
+}
+
 export async function importExposureExcelRows(
   rows: ExcelImportRow[],
   mode: 'merge' | 'replace' = 'merge'
-): Promise<ExposureHierarchyPayload & { importedJobsCount: number }> {
+): Promise<
+  ExposureHierarchyPayload & {
+    importedJobsCount: number;
+    safeImport?: SafeImportSummaryResponse;
+  }
+> {
   const res = await apiFetch('/api/exposure-management/import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -151,6 +183,64 @@ export async function importExposureExcelRows(
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error || 'خطا در ورود اطلاعات از اکسل');
+  return json;
+}
+
+export interface JobReviewQueueItem {
+  id: number;
+  complexId: string | null;
+  complexName: string;
+  unitId: string | null;
+  unitName: string;
+  profileJobId: string;
+  profileJobTitle: string;
+  profileHeadcount: number;
+  candidateOfficialJobId: string | null;
+  candidateOfficialJobTitle: string | null;
+  candidateOfficialHeadcount: number | null;
+  candidatesSummary: string;
+  matchScore: number;
+  matchReasonRaw: string;
+  reasonTags: string[];
+  reasonLabel: string;
+  riskRowCount: number;
+  status: string;
+}
+
+export interface JobReviewQueueResponse {
+  items: JobReviewQueueItem[];
+  totalPending: number;
+  reasonCounts: Array<{ reason: string; count: number; approvableCount: number }>;
+  complexCounts: Array<{ complexId: string; complexName: string; count: number }>;
+}
+
+export async function fetchJobReviewQueue(): Promise<JobReviewQueueResponse> {
+  const res = await apiFetch('/api/exposure-management/job-review-queue');
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در دریافت صف بررسی مشاغل');
+  return json;
+}
+
+export async function bulkApproveJobReviewQueue(payload: {
+  reason: string;
+  complexId?: string;
+  confirm: true;
+}): Promise<{
+  batchId: string;
+  approvedCount: number;
+  mergedJobsCount: number;
+  movedActivitiesCount: number;
+  movedAssessmentsCount: number;
+  skippedCount: number;
+  auditRowsWritten: number;
+}> {
+  const res = await apiFetch('/api/exposure-management/job-review-queue/bulk-approve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'خطا در تأیید گروهی صف بررسی مشاغل');
   return json;
 }
 

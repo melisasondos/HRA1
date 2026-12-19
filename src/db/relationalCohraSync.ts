@@ -24,6 +24,7 @@ import {
   executeSql,
   isExternalPostgresConfigured,
   SqlParam,
+  SqlRow,
   SqlRunner,
   withDbTransaction,
 } from './index.ts';
@@ -821,6 +822,9 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         hazard_group TEXT,
         consequence TEXT,
         recommended_controls TEXT,
+        source_unit_name TEXT,
+        is_superseded BOOLEAN NOT NULL DEFAULT FALSE,
+        superseded_by INT REFERENCES risk_factor_results(id) ON DELETE SET NULL,
         is_demo BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
@@ -830,6 +834,9 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_er_default INT;
       ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_hr_default INT;
       ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS initial_score_default NUMERIC(10, 2);
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS source_unit_name TEXT;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS is_superseded BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS superseded_by INT REFERENCES risk_factor_results(id) ON DELETE SET NULL;
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_assessment_id
         ON risk_factor_results(assessment_id);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_category
@@ -844,6 +851,10 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         ON risk_factor_results(level_source);
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_factor_name
         ON risk_factor_results(factor_name);
+      CREATE INDEX IF NOT EXISTS idx_risk_factor_results_is_superseded
+        ON risk_factor_results(is_superseded);
+      CREATE INDEX IF NOT EXISTS idx_risk_factor_results_superseded_by
+        ON risk_factor_results(superseded_by);
     `);
 
     const nullableCheckRows = await executeSql<{ is_nullable: string }>(`
@@ -2492,7 +2503,8 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       LEFT JOIN risk_levels rl_res ON rl_res.rank = rfr.residual_level_rank
       WHERE c.is_active = TRUE
         AND u.is_active = TRUE
-        AND j.is_active = TRUE;
+        AND j.is_active = TRUE
+        AND COALESCE(rfr.is_superseded, FALSE) = FALSE;
     `);
 
     await executeSql(`
@@ -2855,10 +2867,18 @@ export async function upsertExposureHierarchyToPostgres(payload: {
     );
   }
 
-  for (const j of payload.jobs) {
-    if (Array.isArray(j.activities) && j.activities.length > 0) {
-      await syncJobActivitiesWithRunner(executeSql, j);
-    }
+  const jobsWithActivities = payload.jobs.filter(
+    (j) => Array.isArray(j.activities) && j.activities.length > 0
+  );
+  for (const j of jobsWithActivities) {
+    await syncJobActivitiesWithRunner(executeSql, j, { skipActivityPrune: true });
+  }
+  for (const j of jobsWithActivities) {
+    const activeActivityIds = (j.activities || []).map((a) => a.id);
+    await executeSql(
+      `DELETE FROM exposure_job_activities WHERE job_id = $1 AND NOT (id = ANY($2::text[]));`,
+      [j.id, activeActivityIds] as unknown as SqlParam[]
+    );
   }
 
   if (payload.pruneMissing && payload.complexes.length > 0) {
@@ -2978,22 +2998,40 @@ function normalizeExposureAgentKey(name: string): string {
     .toLowerCase();
 }
 
+type ExistingExposureRow = SqlRow & {
+  id: string;
+  job_id: string;
+  activity_id: string;
+  category: string;
+  agent_name: string;
+  normalized_agent_name: string;
+  unit_of_measure: string | null;
+  unit_source: string | null;
+  exposure_amount: string | null;
+  oel_limit: string | null;
+};
+
 export async function syncJobActivitiesWithRunner(
   run: SqlRunner,
-  job: ExposureJobItem
+  job: ExposureJobItem,
+  options: { skipActivityPrune?: boolean } = {}
 ): Promise<void> {
   const activities = Array.isArray(job.activities) ? job.activities : [];
   const activeActivityIds = activities.map((a) => a.id);
 
   if (activeActivityIds.length === 0) {
-    await run(`DELETE FROM exposure_job_activities WHERE job_id = $1;`, [job.id]);
+    if (!options.skipActivityPrune) {
+      await run(`DELETE FROM exposure_job_activities WHERE job_id = $1;`, [job.id]);
+    }
     return;
   }
 
-  await run(
-    `DELETE FROM exposure_job_activities WHERE job_id = $1 AND NOT (id = ANY($2::text[]));`,
-    [job.id, activeActivityIds] as unknown as SqlParam[]
-  );
+  if (!options.skipActivityPrune) {
+    await run(
+      `DELETE FROM exposure_job_activities WHERE job_id = $1 AND NOT (id = ANY($2::text[]));`,
+      [job.id, activeActivityIds] as unknown as SqlParam[]
+    );
+  }
 
   for (const act of activities) {
     await run(
@@ -3004,6 +3042,7 @@ export async function syncJobActivitiesWithRunner(
       )
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13)
       ON CONFLICT (id) DO UPDATE SET
+        job_id = EXCLUDED.job_id,
         title = EXCLUDED.title,
         task_type = EXCLUDED.task_type,
         frequency = EXCLUDED.frequency,
@@ -3033,16 +3072,86 @@ export async function syncJobActivitiesWithRunner(
     );
 
     const exps = Array.isArray(act.exposures) ? act.exposures : [];
-    const activeExpKeys: string[] = [];
+    const activeExpIds: string[] = exps.map((e) => e.id);
+
+    const existingById = new Map<string, ExistingExposureRow>();
+    const existingByComposite = new Map<string, ExistingExposureRow>();
+
+    if (activeExpIds.length > 0) {
+      const existingRows = await run<ExistingExposureRow>(
+        `
+        SELECT id, job_id, activity_id, category::text AS category, agent_name,
+               normalized_agent_name, unit_of_measure, unit_source,
+               exposure_amount, oel_limit
+        FROM exposure_activity_exposures
+        WHERE id = ANY($1::text[]) OR (job_id = $2 AND activity_id = $3);
+        `,
+        [activeExpIds, job.id, act.id] as unknown as SqlParam[]
+      );
+
+      for (const row of existingRows) {
+        existingById.set(row.id, row);
+        if (row.job_id === job.id && row.activity_id === act.id) {
+          existingByComposite.set(
+            `${row.category}::${row.normalized_agent_name}`,
+            row
+          );
+        }
+      }
+    }
+
     for (const exp of exps) {
       const normalizedAgentName = normalizeExposureAgentKey(exp.agentName || '') || exp.id;
-      activeExpKeys.push(`${exp.category}::${normalizedAgentName}`);
+      const existing = existingById.get(exp.id);
+      const isExistingCurated = Boolean(existing?.unit_source);
+
+      let effectiveCategory = isExistingCurated ? existing!.category : exp.category;
+      let effectiveAgentName = isExistingCurated ? existing!.agent_name : exp.agentName;
+      let effectiveNormalizedAgentName = isExistingCurated
+        ? existing!.normalized_agent_name
+        : normalizedAgentName;
+      let effectiveUnit = isExistingCurated
+        ? existing!.unit_of_measure ?? exp.unit ?? null
+        : exp.unit || null;
+      let effectiveUnitSource = existing?.unit_source ?? null;
+      let effectiveExposureAmount = isExistingCurated
+        ? existing!.exposure_amount ?? exp.exposureAmount ?? null
+        : exp.exposureAmount || null;
+      let effectiveOelLimit = isExistingCurated
+        ? existing!.oel_limit ?? exp.oelLimit ?? null
+        : exp.oelLimit || null;
+
+      let compositeKey = `${effectiveCategory}::${effectiveNormalizedAgentName}`;
+      const conflict = existingByComposite.get(compositeKey);
+      if (conflict && conflict.id !== exp.id) {
+        // Inherit curated OEL Phase 4 fields before removing a colliding duplicate row
+        if (!effectiveUnitSource && conflict.unit_source) {
+          effectiveUnitSource = conflict.unit_source;
+          effectiveCategory = conflict.category;
+          effectiveAgentName = conflict.agent_name;
+          effectiveNormalizedAgentName = conflict.normalized_agent_name;
+          effectiveUnit = conflict.unit_of_measure ?? effectiveUnit;
+          effectiveExposureAmount = conflict.exposure_amount ?? effectiveExposureAmount;
+          effectiveOelLimit = conflict.oel_limit ?? effectiveOelLimit;
+          compositeKey = `${effectiveCategory}::${effectiveNormalizedAgentName}`;
+        }
+        await run(`DELETE FROM exposure_activity_exposures WHERE id = $1;`, [conflict.id]);
+        existingByComposite.delete(`${conflict.category}::${conflict.normalized_agent_name}`);
+        existingById.delete(conflict.id);
+      }
+
+      if (existing && existing.job_id === job.id && existing.activity_id === act.id) {
+        const prevKey = `${existing.category}::${existing.normalized_agent_name}`;
+        if (prevKey !== compositeKey && existingByComposite.get(prevKey)?.id === existing.id) {
+          existingByComposite.delete(prevKey);
+        }
+      }
 
       await run(
         `
         INSERT INTO exposure_activity_exposures (
           id, job_id, activity_id, category, catalog_key,
-          agent_name, normalized_agent_name, unit_of_measure,
+          agent_name, normalized_agent_name, unit_of_measure, unit_source,
           source_or_details, consequence,
           exposure_duration_text, exposure_duration_hours,
           exposure_amount, oel_limit, evaluation_text,
@@ -3051,23 +3160,28 @@ export async function syncJobActivitiesWithRunner(
         )
         VALUES (
           $1, $2, $3, $4::hazard_category, $5,
-          $6, $7, $8,
-          $9, $10,
-          $11, $12,
-          $13, $14, $15,
-          $16, $17,
-          $18, $19, $20::jsonb, $21, $22
+          $6, $7, $8, $9,
+          $10, $11,
+          $12, $13,
+          $14, $15, $16,
+          $17, $18,
+          $19, $20, $21::jsonb, $22, $23
         )
-        ON CONFLICT (job_id, activity_id, category, normalized_agent_name) DO UPDATE SET
+        ON CONFLICT (id) DO UPDATE SET
+          job_id = EXCLUDED.job_id,
+          activity_id = EXCLUDED.activity_id,
+          category = CASE WHEN exposure_activity_exposures.unit_source IS NOT NULL THEN exposure_activity_exposures.category ELSE EXCLUDED.category END,
           catalog_key = EXCLUDED.catalog_key,
-          agent_name = EXCLUDED.agent_name,
-          unit_of_measure = EXCLUDED.unit_of_measure,
+          agent_name = CASE WHEN exposure_activity_exposures.unit_source IS NOT NULL THEN exposure_activity_exposures.agent_name ELSE EXCLUDED.agent_name END,
+          normalized_agent_name = CASE WHEN exposure_activity_exposures.unit_source IS NOT NULL THEN exposure_activity_exposures.normalized_agent_name ELSE EXCLUDED.normalized_agent_name END,
+          unit_of_measure = CASE WHEN exposure_activity_exposures.unit_source IS NOT NULL THEN COALESCE(exposure_activity_exposures.unit_of_measure, EXCLUDED.unit_of_measure) ELSE EXCLUDED.unit_of_measure END,
+          unit_source = COALESCE(exposure_activity_exposures.unit_source, EXCLUDED.unit_source),
           source_or_details = EXCLUDED.source_or_details,
           consequence = EXCLUDED.consequence,
           exposure_duration_text = EXCLUDED.exposure_duration_text,
           exposure_duration_hours = EXCLUDED.exposure_duration_hours,
-          exposure_amount = EXCLUDED.exposure_amount,
-          oel_limit = EXCLUDED.oel_limit,
+          exposure_amount = CASE WHEN exposure_activity_exposures.unit_source IS NOT NULL THEN COALESCE(exposure_activity_exposures.exposure_amount, EXCLUDED.exposure_amount) ELSE EXCLUDED.exposure_amount END,
+          oel_limit = CASE WHEN exposure_activity_exposures.unit_source IS NOT NULL THEN COALESCE(exposure_activity_exposures.oel_limit, EXCLUDED.oel_limit) ELSE EXCLUDED.oel_limit END,
           evaluation_text = EXCLUDED.evaluation_text,
           existing_controls = EXCLUDED.existing_controls,
           required_controls = EXCLUDED.required_controls,
@@ -3080,17 +3194,18 @@ export async function syncJobActivitiesWithRunner(
           exp.id,
           job.id,
           act.id,
-          exp.category,
+          effectiveCategory,
           exp.catalogKey || null,
-          exp.agentName,
-          normalizedAgentName,
-          exp.unit || null,
+          effectiveAgentName,
+          effectiveNormalizedAgentName,
+          effectiveUnit,
+          effectiveUnitSource,
           exp.sourceOrDetails || null,
           exp.consequence || null,
           exp.exposureDurationText || null,
           exp.exposureDurationHours ?? null,
-          exp.exposureAmount || null,
-          exp.oelLimit || null,
+          effectiveExposureAmount,
+          effectiveOelLimit,
           exp.evaluation || null,
           exp.existingControls || null,
           exp.requiredControls || null,
@@ -3101,9 +3216,24 @@ export async function syncJobActivitiesWithRunner(
           act.updatedAt || new Date().toISOString(),
         ]
       );
+
+      const updatedRow: ExistingExposureRow = {
+        id: exp.id,
+        job_id: job.id,
+        activity_id: act.id,
+        category: effectiveCategory,
+        agent_name: effectiveAgentName,
+        normalized_agent_name: effectiveNormalizedAgentName,
+        unit_of_measure: effectiveUnit,
+        unit_source: effectiveUnitSource,
+        exposure_amount: effectiveExposureAmount,
+        oel_limit: effectiveOelLimit,
+      };
+      existingById.set(exp.id, updatedRow);
+      existingByComposite.set(compositeKey, updatedRow);
     }
 
-    if (activeExpKeys.length === 0) {
+    if (activeExpIds.length === 0) {
       await run(
         `DELETE FROM exposure_activity_exposures WHERE job_id = $1 AND activity_id = $2;`,
         [job.id, act.id]
@@ -3113,9 +3243,9 @@ export async function syncJobActivitiesWithRunner(
         `
         DELETE FROM exposure_activity_exposures
         WHERE job_id = $1 AND activity_id = $2
-          AND NOT ((category::text || '::' || normalized_agent_name) = ANY($3::text[]));
+          AND NOT (id = ANY($3::text[]));
         `,
-        [job.id, act.id, activeExpKeys] as unknown as SqlParam[]
+        [job.id, act.id, activeExpIds] as unknown as SqlParam[]
       );
     }
   }
@@ -3595,6 +3725,7 @@ export async function syncExposureJobCohraWorksheetsBatchToPostgres(input: {
   complexes: ExposureComplexItem[];
   units: ExposureUnitItem[];
   jobs: ExposureJobItem[];
+  skipExistingJobs?: boolean;
 }): Promise<BatchCohraSyncSummary> {
   await ensureRelationalCohraSchema();
 
@@ -3617,6 +3748,13 @@ export async function syncExposureJobCohraWorksheetsBatchToPostgres(input: {
   let migratedFactorRows = 0;
 
   for (const job of jobsWithWorksheet) {
+    if (
+      input.skipExistingJobs &&
+      (latestHashByJob.has(job.id) || job.isActive === false || Boolean(job.mergedIntoJobId))
+    ) {
+      skippedAlreadyMigrated += 1;
+      continue;
+    }
     const worksheet = job.cohraWorksheet!;
     const factors = extractNormalizedFactorsForJob(job, worksheet);
     const sourceHash = computeAssessmentSourceHash(job, worksheet, factors);

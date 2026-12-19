@@ -801,6 +801,7 @@ async function executeSyncJsonToLocalPostgres(jsonData: SyncJsonPayload): Promis
         complexes: jsonData.exposureComplexes || [],
         units: jsonData.exposureUnits || [],
         jobs: jsonData.exposureJobs || [],
+        skipExistingJobs: true,
       });
     }
 
