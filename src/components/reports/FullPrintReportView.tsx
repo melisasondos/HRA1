@@ -12,12 +12,15 @@ import {
   type ReportGroupId,
 } from '../../utils/managementReportTransform';
 import { formatFaNumber, toFaDigits } from '../../utils/persianAndExport';
+import type { OrgSummaryComplexReportDto } from '../../types';
+import OfficialExcelChartsPanel from './OfficialExcelChartsPanel';
 import OverviewChartsPanel from './OverviewChartsPanel';
 import RiskAnalysisChartsPanel from './RiskAnalysisChartsPanel';
 import ActionsMonitoringTrainingPanel from './ActionsMonitoringTrainingPanel';
 
 interface FullPrintReportViewProps {
   overview: AnalyticsOverviewDto;
+  orgSummary?: OrgSummaryComplexReportDto | null;
   trend: AnalyticsTrendDto | null;
   selectedTrendJobId: string;
   rankingTab: 'units' | 'complexes';
@@ -49,8 +52,8 @@ const TABLE_NATIVE_REPORT_IDS = new Set([
   'overdue-reviews',
 ]);
 
-const GROUP_PANEL_MAP: Record<ReportGroupId, 'overview' | 'analysis' | 'other'> = {
-  official: 'overview',
+const GROUP_PANEL_MAP: Record<ReportGroupId, 'official' | 'overview' | 'analysis' | 'other'> = {
+  official: 'official',
   overview: 'overview',
   analysis: 'analysis',
   actions: 'other',
@@ -64,6 +67,7 @@ const noopChangeTrendJob = () => {};
 
 export const FullPrintReportView: React.FC<FullPrintReportViewProps> = ({
   overview,
+  orgSummary,
   trend,
   selectedTrendJobId,
   rankingTab,
@@ -112,7 +116,9 @@ export const FullPrintReportView: React.FC<FullPrintReportViewProps> = ({
       {/* Sticky Print Toolbar (hidden during print) */}
       <div className="sticky top-0 z-20 bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
-          <h2 className="text-sm font-black">پیش‌نمایش گزارش کامل چاپی (A4 — شامل هر ۱۵ نمودار و جدول داده)</h2>
+          <h2 className="text-sm font-black">
+            پیش‌نمایش گزارش کامل چاپی (A4 — شامل هر {toFaDigits(REPORT_CATALOG.length)} نمودار و جدول داده)
+          </h2>
           <p className="text-[11px] text-slate-300 mt-0.5">
             تمام نمودارها بدون انیمیشن و با فونت Vazirmatn در قالب استاندارد A4 آماده چاپ یا ذخیره PDF هستند.
           </p>
@@ -152,7 +158,9 @@ export const FullPrintReportView: React.FC<FullPrintReportViewProps> = ({
             </div>
             <div className="text-left text-xs tabular-nums">
               <div className="font-bold text-slate-800">تاریخ چاپ: {printDateJalali}</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">تعداد کل گزارش‌ها: ۱۵ نمودار و جدول</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                تعداد کل گزارش‌ها: {toFaDigits(REPORT_CATALOG.length)} نمودار و جدول
+              </div>
             </div>
           </div>
 
@@ -196,12 +204,13 @@ export const FullPrintReportView: React.FC<FullPrintReportViewProps> = ({
           </div>
         </header>
 
-        {/* All 15 Reports in Menu Order */}
+        {/* All Reports in Menu Order */}
         <div className="space-y-8">
           {REPORT_CATALOG.map((item) => {
             const panelKind = GROUP_PANEL_MAP[item.groupId];
+            if (panelKind === 'official' && !orgSummary) return null;
             const dataset = buildReportTableDataset(item.id, overview, trend, rankingTab);
-            const showExtraTable = !TABLE_NATIVE_REPORT_IDS.has(item.id);
+            const showExtraTable = panelKind !== 'official' && !TABLE_NATIVE_REPORT_IDS.has(item.id);
 
             return (
               <article
@@ -209,14 +218,34 @@ export const FullPrintReportView: React.FC<FullPrintReportViewProps> = ({
                 className="border border-slate-200 rounded-xl p-4 space-y-3 break-inside-avoid print:break-inside-avoid [&_.overflow-y-auto]:max-h-none [&_.overflow-y-auto]:overflow-visible"
               >
                 <div className="border-b border-slate-200 pb-2.5">
-                  <div className="text-[10px] font-bold text-teal-700">
-                    شماره {toFaDigits(item.order)} از ۱۵ · {item.groupTitle}
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-teal-700">
+                    <span>
+                      شماره {toFaDigits(item.order)} از {toFaDigits(REPORT_CATALOG.length)} · {item.groupTitle}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded border text-[9px] font-black ${
+                        item.sourceBadge === 'official'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-sky-50 text-sky-800 border-sky-200'
+                      }`}
+                    >
+                      {item.sourceBadge === 'official' ? 'رسمی' : 'COHRA'}
+                    </span>
                   </div>
                   <h2 className="text-sm font-black text-slate-900 mt-0.5">{item.title}</h2>
                   <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">{item.whatItTells}</p>
                 </div>
 
                 <div>
+                  {panelKind === 'official' && orgSummary && (
+                    <OfficialExcelChartsPanel
+                      reportId={item.id}
+                      orgSummary={orgSummary}
+                      complexFilterId={filters.complexId || undefined}
+                      isDark={false}
+                      disableAnimation={true}
+                    />
+                  )}
                   {panelKind === 'overview' && (
                     <OverviewChartsPanel
                       reportId={item.id}

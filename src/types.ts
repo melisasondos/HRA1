@@ -1343,11 +1343,18 @@ export interface OrgSummaryComplexRowDto {
   acceptable: number;
   low: number;
   medium: number;
+  levelSum: number;
+  levelSumDiff: number;
   acceptablePct: number;
   lowPct: number;
   mediumPct: number;
   source: string | null;
   updatedAt: string | null;
+  archiveJobsUpdated?: number;
+  archiveRisksTotal?: number;
+  archiveAcceptable?: number;
+  archiveLow?: number;
+  archiveMedium?: number;
 }
 
 export interface OrgSummaryComplexTotalsDto {
@@ -1356,6 +1363,8 @@ export interface OrgSummaryComplexTotalsDto {
   acceptable: number;
   low: number;
   medium: number;
+  levelSum: number;
+  levelSumDiff: number;
   acceptablePct: number;
   lowPct: number;
   mediumPct: number;
@@ -1376,13 +1385,38 @@ export interface OrgSummaryAuditEntryDto {
 }
 
 export interface OrgSummaryComplexReportDto {
+  sourceTable: 'org_summary_assessment';
+  archiveSourceLabel: string;
   rows: OrgSummaryComplexRowDto[];
   totals: OrgSummaryComplexTotalsDto;
   filteredTotals: OrgSummaryComplexTotalsDto;
+  archiveRows: OrgSummaryComplexRowDto[];
+  archiveTotals: OrgSummaryComplexTotalsDto;
   lastUpdatedAt: string | null;
   lastEditedBy: string | null;
   lastEditBatchId: string | null;
   recentEdits: OrgSummaryAuditEntryDto[];
+}
+
+export interface OrgSummaryAssessmentRowDto {
+  id: number;
+  complex: string;
+  unit: string | null;
+  job: string;
+  matchedComplexId: string | null;
+  matchedUnitId: string | null;
+  matchedJobId: string | null;
+  matchStatus: string;
+  employeesOfficial: number;
+  employeesContract: number;
+  risksTotal: number;
+  acceptable: number;
+  low: number;
+  medium: number;
+  levelSum: number;
+  levelSumDiff: number;
+  source: string | null;
+  updatedAt: string | null;
 }
 
 export interface HomeMissingProfileUnitGroup {
@@ -1400,17 +1434,21 @@ export interface HomeMissingProfileComplexGroup {
 }
 
 export interface HomeOfficialViewDto {
-  source: 'org_summary_complex';
+  source: 'org_summary_assessment';
+  archiveSourceLabel: string;
   complexFilterId: string | null;
   totalRisks: number;
   acceptable: number;
   low: number;
   medium: number;
+  levelSum: number;
+  levelSumDiff: number;
   acceptablePct: number;
   lowPct: number;
   mediumPct: number;
   complexCount: number;
   complexes: OrgSummaryComplexRowDto[];
+  archiveTotals: OrgSummaryComplexTotalsDto;
   jobs: {
     officialActive: number;
     nonOfficialActive: number;
@@ -1490,6 +1528,7 @@ export interface OelSuspectRowItem {
   unitOfMeasure: string | null;
   initialLevelRank: number | null;
   levelSource: string | null;
+  oel_suspect: true;
   ruleKey: OelSuspectRuleKey;
   ruleLabelFa: string;
   reasonFa: string;

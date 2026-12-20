@@ -125,37 +125,43 @@ test('classifyUnassessedBucket and classifyHighRiskOelGroup split cleanly', () =
   assert.equal(classifyHighRiskOelGroup({ measuredValue: 0.3, oel: 0.5 }), 'near_oel');
 });
 
-test('computeOrgSummaryTotals computes exact sum and percentages for the 8 complexes', () => {
-  const mkRow = (id: number, complex: string, jobsUpdated: number, risksTotal: number, acceptable: number, low: number, medium: number): OrgSummaryComplexRowDto => ({
-    id,
-    complex,
-    matchedComplexId: null,
-    jobsUpdated,
-    risksTotal,
-    acceptable,
-    low,
-    medium,
-    ...computeOrgSummaryPercentages({ acceptable, low, medium, risksTotal }),
-    source: null,
-    updatedAt: null,
-  });
+test('computeOrgSummaryTotals computes exact sum and percentages including levelSumDiff handling', () => {
+  const mkRow = (id: number, complex: string, jobsUpdated: number, risksTotal: number, acceptable: number, low: number, medium: number): OrgSummaryComplexRowDto => {
+    const levelSum = acceptable + low + medium;
+    return {
+      id,
+      complex,
+      matchedComplexId: null,
+      jobsUpdated,
+      risksTotal,
+      acceptable,
+      low,
+      medium,
+      levelSum,
+      levelSumDiff: levelSum - risksTotal,
+      ...computeOrgSummaryPercentages({ acceptable, low, medium, risksTotal }),
+      source: null,
+      updatedAt: null,
+    };
+  };
 
   const totals = computeOrgSummaryTotals([
-    mkRow(1, 'ستادی بندرامام', 171, 1027, 759, 220, 48),
-    mkRow(2, 'آب نیرو', 111, 899, 708, 191, 0),
+    mkRow(1, 'ستادی بندرامام', 173, 1032, 763, 221, 48),
+    mkRow(2, 'آب نیرو', 112, 899, 708, 191, 0),
     mkRow(3, 'بسپاران', 171, 1388, 668, 720, 0),
-    mkRow(4, 'فرآورش 1', 42, 313, 196, 109, 8),
+    mkRow(4, 'فرآورش 1', 38, 313, 196, 109, 8),
     mkRow(5, 'فرآورش2', 69, 706, 507, 199, 0),
-    mkRow(6, 'پشتیبانی خدمات', 47, 253, 223, 24, 6),
-    mkRow(7, 'پشتیبانی تعمیرات', 120, 1083, 982, 98, 3),
-    mkRow(8, 'کیمیا', 66, 1697, 1384, 313, 0),
+    mkRow(6, 'پشتیبانی خدمات', 60, 305, 271, 50, 6),
+    mkRow(7, 'پشتیبانی تعمیرات', 119, 1007, 888, 116, 3),
+    mkRow(8, 'کیمیا', 65, 1697, 1384, 313, 0),
   ]);
 
-  assert.equal(totals.risksTotal, 7366);
-  assert.equal(totals.acceptable, 5427);
-  assert.equal(totals.low, 1874);
+  assert.equal(totals.risksTotal, 7347);
+  assert.equal(totals.acceptable, 5385);
+  assert.equal(totals.low, 1919);
   assert.equal(totals.medium, 65);
-  assert.equal(totals.acceptable + totals.low + totals.medium, totals.risksTotal);
-  assert.equal(totals.jobsUpdated, 797);
+  assert.equal(totals.levelSum, 7369);
+  assert.equal(totals.levelSumDiff, 22);
+  assert.equal(totals.jobsUpdated, 807);
   assert.equal(totals.complexCount, 8);
 });

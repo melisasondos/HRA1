@@ -15,6 +15,7 @@ import {
   getOrgSummaryComplexReport,
   type OrgSummaryAuditEntryDto,
   type OrgSummaryComplexRowDto,
+  type OrgSummaryComplexTotalsDto,
 } from './orgSummaryService.ts';
 
 export type HomePortfolioSegmentKey =
@@ -81,17 +82,21 @@ export interface HomeMissingProfileComplexGroup {
 }
 
 export interface HomeOfficialViewDto {
-  source: 'org_summary_complex';
+  source: 'org_summary_assessment';
+  archiveSourceLabel: string;
   complexFilterId: string | null;
   totalRisks: number;
   acceptable: number;
   low: number;
   medium: number;
+  levelSum: number;
+  levelSumDiff: number;
   acceptablePct: number;
   lowPct: number;
   mediumPct: number;
   complexCount: number;
   complexes: OrgSummaryComplexRowDto[];
+  archiveTotals: OrgSummaryComplexTotalsDto;
   jobs: {
     officialActive: number;
     nonOfficialActive: number;
@@ -164,6 +169,7 @@ export interface OelSuspectRowItem {
   unitOfMeasure: string | null;
   initialLevelRank: number | null;
   levelSource: string | null;
+  oel_suspect: true;
   ruleKey: OelSuspectRuleKey;
   ruleLabelFa: string;
   reasonFa: string;
@@ -646,6 +652,7 @@ export async function getOelSuspectRows(options?: {
       unitOfMeasure: r.unit_of_measure || null,
       initialLevelRank: toNullableNum(r.initial_level_rank),
       levelSource: r.level_source || null,
+      oel_suspect: true,
       ruleKey: cls.ruleKey,
       ruleLabelFa: OEL_SUSPECT_RULES[cls.ruleKey].labelFa,
       reasonFa: cls.reasonFa,
@@ -958,17 +965,21 @@ export async function getHomeSummary(options?: {
       : 0;
 
   const officialView: HomeOfficialViewDto = {
-    source: 'org_summary_complex',
+    source: 'org_summary_assessment',
+    archiveSourceLabel: orgSummaryReport.archiveSourceLabel,
     complexFilterId: complexFilterId || null,
     totalRisks: officialTotals.risksTotal,
     acceptable: officialTotals.acceptable,
     low: officialTotals.low,
     medium: officialTotals.medium,
+    levelSum: officialTotals.levelSum,
+    levelSumDiff: officialTotals.levelSumDiff,
     acceptablePct: officialTotals.acceptablePct,
     lowPct: officialTotals.lowPct,
     mediumPct: officialTotals.mediumPct,
     complexCount: officialTotals.complexCount,
     complexes: orgSummaryReport.rows,
+    archiveTotals: orgSummaryReport.archiveTotals,
     jobs: {
       officialActive,
       nonOfficialActive,

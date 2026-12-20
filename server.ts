@@ -54,8 +54,11 @@ import {
   invalidateHomeSummaryCache,
 } from './src/server/homeSummaryService.ts';
 import {
+  getOrgSummaryAssessmentRows,
   getOrgSummaryComplexReport,
+  rollbackOrgSummaryAssessmentBatch,
   rollbackOrgSummaryComplexBatch,
+  updateOrgSummaryAssessmentRow,
   updateOrgSummaryComplexRow,
 } from './src/server/orgSummaryService.ts';
 import {
@@ -2269,6 +2272,67 @@ async function startServer() {
       res.json(result);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'خطا در بازگردانی ویرایش خلاصه رسمی';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.get('/api/org-summary-assessment', async (req: Request, res: Response) => {
+    try {
+      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+      const data = await getOrgSummaryAssessmentRows({ complexId: complexId || null });
+      res.json(data);
+    } catch (err: unknown) {
+      console.error('[Org Summary Assessment Error]:', err);
+      const message = err instanceof Error ? err.message : 'خطا در دریافت ردیف‌های رسمی مشاغل مجتمع‌ها';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.put('/api/admin/org-summary-assessment/:id', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      const body = (req.body || {}) as Record<string, unknown>;
+      const actorRole =
+        req.authContext?.username ||
+        req.authContext?.roleKey ||
+        req.authContext?.roleTitle ||
+        'admin';
+      const result = await updateOrgSummaryAssessmentRow({
+        id,
+        employeesOfficial: Number(body.employeesOfficial),
+        employeesContract: Number(body.employeesContract),
+        risksTotal: Number(body.risksTotal),
+        acceptable: Number(body.acceptable),
+        low: Number(body.low),
+        medium: Number(body.medium),
+        reason: String(body.reason || ''),
+        actorRole,
+      });
+      invalidateHomeSummaryCache();
+      res.json(result);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'خطا در ویرایش ردیف شغل رسمی';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.post('/api/admin/org-summary-assessment/rollback', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const actorRole =
+        req.authContext?.username ||
+        req.authContext?.roleKey ||
+        req.authContext?.roleTitle ||
+        'admin';
+      const result = await rollbackOrgSummaryAssessmentBatch({
+        batchId: String(body.batchId || ''),
+        actorRole,
+        reason: typeof body.reason === 'string' ? body.reason : undefined,
+      });
+      invalidateHomeSummaryCache();
+      res.json(result);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'خطا در بازگردانی ویرایش ردیف شغل رسمی';
       res.status(400).json({ error: message });
     }
   });

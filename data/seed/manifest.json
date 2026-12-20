@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "createdAt": "2026-12-19T04:13:58.019Z",
+  "createdAt": "2026-12-20T02:56:10.255Z",
   "totalTables": 46,
-  "totalRows": 32878,
-  "totalCompressedBytes": 1696111,
-  "totalUncompressedBytes": 29114005,
+  "totalRows": 32886,
+  "totalCompressedBytes": 1695763,
+  "totalUncompressedBytes": 29119821,
   "tables": [
     {
       "table": "companies",
       "file": "companies.json.gz",
       "rowCount": 5,
-      "compressedBytes": 820,
-      "uncompressedBytes": 2088,
+      "compressedBytes": 880,
+      "uncompressedBytes": 2232,
       "columns": [
         {
           "columnName": "id",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4557,
+      "compressedBytes": 4555,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -529,7 +529,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8972,
+      "compressedBytes": 8973,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -639,7 +639,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3343,
+      "compressedBytes": 3339,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -1886,7 +1886,7 @@
       "table": "risk_factor_results",
       "file": "risk_factor_results.json.gz",
       "rowCount": 6027,
-      "compressedBytes": 169597,
+      "compressedBytes": 168555,
       "uncompressedBytes": 6153959,
       "columns": [
         {
@@ -2025,16 +2025,6 @@
           "dataType": "text"
         },
         {
-          "columnName": "is_demo",
-          "udtName": "bool",
-          "dataType": "boolean"
-        },
-        {
-          "columnName": "created_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        },
-        {
           "columnName": "source_unit_name",
           "udtName": "text",
           "dataType": "text"
@@ -2048,6 +2038,16 @@
           "columnName": "superseded_by",
           "udtName": "int4",
           "dataType": "integer"
+        },
+        {
+          "columnName": "is_demo",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
         }
       ],
       "serialColumns": [
@@ -2058,8 +2058,8 @@
       "table": "org_summary_complex",
       "file": "org_summary_complex.json.gz",
       "rowCount": 8,
-      "compressedBytes": 582,
-      "uncompressedBytes": 2581,
+      "compressedBytes": 586,
+      "uncompressedBytes": 2509,
       "columns": [
         {
           "columnName": "id",
@@ -2607,9 +2607,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 11189,
-      "compressedBytes": 242432,
-      "uncompressedBytes": 7489064,
+      "rowCount": 11197,
+      "compressedBytes": 243067,
+      "uncompressedBytes": 7494808,
       "columns": [
         {
           "columnName": "id",
@@ -2986,6 +2986,21 @@
           "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "book_page",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "book_table",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": [

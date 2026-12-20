@@ -67,7 +67,7 @@ export const REPORT_CATALOG: ReadonlyArray<ReportCatalogItem> = [
     groupTitle: 'گزارش‌های رسمی سازمان',
     title: 'توزیع ریسک‌های رسمی به تفکیک مجتمع',
     whatItTells:
-      'تعداد ریسک‌های رسمی در سه سطح قابل قبول، کم‌اهمیت و اهمیت متوسط را مستقیماً از جدول org_summary_complex برای ۸ مجتمع مقایسه می‌کند.',
+      'تعداد ریسک‌های رسمی در سه سطح قابل قبول، کم‌اهمیت و اهمیت متوسط را مستقیماً از جدول org_summary_assessment (ردیف‌های شیت مجتمع‌ها) برای ۸ مجتمع مقایسه می‌کند.',
     hasDateFilter: false,
     defaultTableOpen: true,
     isNew: true,
@@ -984,7 +984,7 @@ export function buildReportTableDataset(
         fileBaseName: 'official-summary-report',
         sheetName: 'خلاصه رسمی',
         headers: ['توضیح'],
-        rows: [['داده‌های این گزارش از جدول رسمی org_summary_complex خوانده می‌شود.']],
+        rows: [['داده‌های این گزارش از جدول رسمی org_summary_assessment (ردیف‌های شیت مجتمع‌ها) خوانده می‌شود.']],
       };
   }
 }

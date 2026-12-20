@@ -1072,8 +1072,8 @@ export function buildOelAuditStage2And3Report(input: {
     oelOfficialRowCount: input.officialRows.length,
     oelOfficialStatusMessage:
       input.officialRows.length === 0
-        ? 'منتظر فایل فهرست رسمی'
-        : `${input.officialRows.length} ماده در oel_official بارگذاری شده است.`,
+        ? 'منتظر دریافت جدول کتاب جهانگیری (COHRA)'
+        : `${input.officialRows.length} ماده در کتاب جهانگیری (COHRA) (oel_official) بارگذاری شده است.`,
     totalPhysicalChemicalRows: physChemRows.length,
     substanceCount: substanceSummary.length,
     substanceSummary,

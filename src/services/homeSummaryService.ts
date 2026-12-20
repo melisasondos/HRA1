@@ -134,3 +134,99 @@ export async function rollbackOrgSummaryComplex(payload: {
     rollbackAuditBatchId: string;
   };
 }
+
+export async function fetchOrgSummaryAssessmentRows(options?: {
+  complexId?: string | null;
+}): Promise<{ rows: import('../types').OrgSummaryAssessmentRowDto[]; totalCount: number }> {
+  const qs = options?.complexId
+    ? `?complexId=${encodeURIComponent(options.complexId)}`
+    : '';
+  const response = await apiFetch(`/api/org-summary-assessment${qs}`);
+  if (!response.ok) {
+    let message = 'خطا در دریافت فهرست مشاغل رسمی';
+    try {
+      const errBody = await response.json();
+      if (errBody?.error) message = String(errBody.error);
+    } catch {
+      // ignore json parse failure
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as {
+    rows: import('../types').OrgSummaryAssessmentRowDto[];
+    totalCount: number;
+  };
+}
+
+export async function updateOrgSummaryAssessment(
+  id: number,
+  payload: {
+    employeesOfficial: number;
+    employeesContract: number;
+    risksTotal: number;
+    acceptable: number;
+    low: number;
+    medium: number;
+    reason: string;
+  }
+): Promise<{
+  row: import('../types').OrgSummaryAssessmentRowDto;
+  batchId: string;
+  auditId: number;
+}> {
+  const response = await apiFetch(`/api/admin/org-summary-assessment/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    let message = 'خطا در ویرایش ردیف شغل رسمی';
+    try {
+      const errBody = await response.json();
+      if (errBody?.error || errBody?.message) {
+        message = String(errBody.message || errBody.error);
+      }
+    } catch {
+      // ignore json parse failure
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as {
+    row: import('../types').OrgSummaryAssessmentRowDto;
+    batchId: string;
+    auditId: number;
+  };
+}
+
+export async function rollbackOrgSummaryAssessment(payload: {
+  batchId: string;
+  reason?: string;
+}): Promise<{
+  restoredCount: number;
+  rolledBackBatchId: string;
+  rollbackAuditBatchId: string;
+}> {
+  const response = await apiFetch('/api/admin/org-summary-assessment/rollback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    let message = 'خطا در بازگردانی ویرایش';
+    try {
+      const errBody = await response.json();
+      if (errBody?.error || errBody?.message) {
+        message = String(errBody.message || errBody.error);
+      }
+    } catch {
+      // ignore json parse failure
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as {
+    restoredCount: number;
+    rolledBackBatchId: string;
+    rollbackAuditBatchId: string;
+  };
+}
+

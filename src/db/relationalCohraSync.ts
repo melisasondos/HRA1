@@ -1200,7 +1200,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         acceptable INT NOT NULL DEFAULT 0,
         low INT NOT NULL DEFAULT 0,
         medium INT NOT NULL DEFAULT 0,
-        source TEXT NOT NULL DEFAULT 'برگه خلاصه فایل مجتمع‌ها',
+        source TEXT NOT NULL DEFAULT 'برگه‌ی خلاصه (آرشیو)',
         normalized_key TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1269,7 +1269,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         ON oel_reference(conflict);
     `);
 
-    // 6l. Official Iran OEL Reference Table (Empty until official list file is supplied)
+    // 6l. Official OEL Reference Table — کتاب جهانگیری (COHRA)
     await executeSql(`
       CREATE TABLE IF NOT EXISTS oel_official (
         id SERIAL PRIMARY KEY,
@@ -1282,13 +1282,20 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         ceiling NUMERIC(14, 4),
         unit TEXT,
         edition_year TEXT,
+        source TEXT NOT NULL DEFAULT 'کتاب جهانگیری',
+        book_page TEXT,
+        book_table TEXT,
         notes TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT uq_oel_official_substance_name UNIQUE (substance_name)
       );
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'کتاب جهانگیری';
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS book_page TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS book_table TEXT;
       CREATE INDEX IF NOT EXISTS idx_oel_official_cas_number
         ON oel_official(cas_number);
+      COMMENT ON TABLE oel_official IS 'مرجع OEL رسمی: کتاب جهانگیری (COHRA)';
     `);
 
     // 6m. Organizational Deduplication Aliases & Review Queues

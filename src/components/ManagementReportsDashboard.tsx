@@ -2152,6 +2152,7 @@ export const ManagementReportsDashboard: React.FC<ManagementReportsDashboardProp
         >
           <FullPrintReportView
             overview={overview}
+            orgSummary={orgSummary}
             trend={trend}
             selectedTrendJobId={selectedTrendJobId}
             rankingTab={rankingTab}

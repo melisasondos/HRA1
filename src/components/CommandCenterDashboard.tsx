@@ -254,7 +254,7 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
                 وضعیت رسمی سازمان
               </div>
               <div className="text-[11px] text-slate-500 truncate">
-                منبع: جدول خلاصه‌ی رسمی ۸ مجتمع (org_summary_complex)
+                منبع: ردیف‌های شیت مجتمع‌ها (org_summary_assessment)
               </div>
             </div>
           </div>
@@ -318,7 +318,7 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
         <HomeSkeleton />
       ) : viewMode === 'official' && official ? (
         /* =========================================================
-         * VIEW 1 — وضعیت رسمی سازمان (SOURCE: org_summary_complex)
+         * VIEW 1 — وضعیت رسمی سازمان (SOURCE: org_summary_assessment)
          * ========================================================= */
         <div className="space-y-5">
           {/* Row 1: Official Risks KPI + 3-Segment Bar & Jobs/Profiles Progress */}
@@ -328,7 +328,7 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="text-[11px] font-bold text-[#2E9E62]">
-                    منبع: خلاصه رسمی سازمان (org_summary_complex)
+                    منبع: ردیف‌های شیت مجتمع‌ها (org_summary_assessment)
                   </div>
                   <h2 className="text-sm font-black text-slate-900">
                     جمع ریسک‌های ارزیابی‌شده‌ی{' '}
@@ -445,6 +445,12 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
                     </div>
                   </div>
                 </div>
+                {official.levelSumDiff !== 0 && (
+                  <p className="text-[11px] text-slate-500 leading-relaxed tabular-nums">
+                    مجموع سه سطح ({formatFaNumber(official.levelSum)}) با «کل ریسک‌ها» ({formatFaNumber(official.totalRisks)}) به میزان{' '}
+                    {toFaDigits(official.levelSumDiff > 0 ? `+${official.levelSumDiff}` : official.levelSumDiff)} اختلاف دارد (ناشی از اختلاف جمع داخلی در ردیف‌های فایل ورودی)؛ درصدها بر پایه‌ی مجموع سه سطح محاسبه شده‌اند.
+                  </p>
+                )}
               </div>
             </section>
 
@@ -648,6 +654,9 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
                     <th className="py-2.5 px-2 font-bold text-center text-[#217A4A]">قابل قبول</th>
                     <th className="py-2.5 px-2 font-bold text-center text-[#8A6D00]">کم‌اهمیت</th>
                     <th className="py-2.5 px-2 font-bold text-center text-[#C25A14]">اهمیت متوسط</th>
+                    <th className="py-2.5 px-2 font-bold text-center text-slate-400">
+                      مقایسه ({official.archiveSourceLabel})
+                    </th>
                     <th className="py-2.5 px-2 font-bold min-w-[200px]">توزیع درصدی</th>
                   </tr>
                 </thead>
@@ -692,6 +701,20 @@ export const CommandCenterDashboard: React.FC<CommandCenterDashboardProps> = ({
                           <div className="text-[10px] text-[#C25A14]">
                             {toFaDigits(row.mediumPct)}٪
                           </div>
+                        </td>
+                        <td className="py-3 px-2 text-center tabular-nums text-slate-400 whitespace-nowrap">
+                          {row.archiveRisksTotal !== undefined ? (
+                            <>
+                              <div>{formatFaNumber(row.archiveRisksTotal)}</div>
+                              {row.archiveRisksTotal !== row.risksTotal && (
+                                <div className="text-[10px] text-amber-600">
+                                  ({toFaDigits(row.risksTotal - row.archiveRisksTotal > 0 ? `+${row.risksTotal - row.archiveRisksTotal}` : row.risksTotal - row.archiveRisksTotal)})
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td className="py-3 px-2">
                           <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-[#F4F6F9] border border-[#E3E8EE]">

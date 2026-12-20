@@ -682,7 +682,7 @@ export const orgSummaryComplex = pgTable(
     acceptable: integer('acceptable').notNull().default(0),
     low: integer('low').notNull().default(0),
     medium: integer('medium').notNull().default(0),
-    source: text('source').notNull().default('برگه خلاصه فایل مجتمع‌ها'),
+    source: text('source').notNull().default('برگه‌ی خلاصه (آرشیو)'),
     normalizedKey: text('normalized_key').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -768,7 +768,7 @@ export const oelReference = pgTable(
 );
 
 // =========================================================================
-// OFFICIAL IRAN OEL REFERENCE TABLE (Populated solely from official file)
+// OFFICIAL OEL REFERENCE TABLE — کتاب جهانگیری (COHRA)
 // =========================================================================
 
 export const oelOfficial = pgTable(
@@ -784,6 +784,9 @@ export const oelOfficial = pgTable(
     ceiling: numeric('ceiling', { precision: 14, scale: 4 }),
     unit: text('unit'),
     editionYear: text('edition_year'),
+    source: text('source').notNull().default('کتاب جهانگیری'),
+    bookPage: text('book_page'),
+    bookTable: text('book_table'),
     notes: text('notes'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
