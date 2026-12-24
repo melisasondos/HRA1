@@ -1,10 +1,63 @@
-import { AuthUser, RoleDefinition, UserAccount } from '../types';
+import type {
+  AuditLogRecord,
+  AuthUser,
+  RoleDefinition,
+  SetupStatusResponse,
+  UserAccount,
+} from '../types';
 
-const SESSION_KEY = 'petrohra_auth_session_v3';
+const SESSION_TOKEN_KEY = 'petrohra_session_token_v1';
+const SESSION_USER_KEY = 'petrohra_session_user_v1';
 
 let inMemoryAuthToken: string | null = null;
 
-type UnauthorizedListener = () => void;
+// Restore opaque session token from sessionStorage only (never localStorage)
+function readSessionTokenFromStorage(): string | null {
+  if (inMemoryAuthToken) return inMemoryAuthToken;
+  try {
+    const stored = sessionStorage.getItem(SESSION_TOKEN_KEY);
+    if (stored && stored.trim().length > 0) {
+      inMemoryAuthToken = stored.trim();
+      return inMemoryAuthToken;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
+function writeSessionState(token: string, user: AuthUser): void {
+  inMemoryAuthToken = token;
+  try {
+    sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+  } catch {
+    // Ignore storage errors
+  }
+  // Remove any legacy localStorage auth keys
+  try {
+    localStorage.removeItem('petrohra_auth_session_v3');
+  } catch {
+    // Ignore
+  }
+}
+
+function clearSessionState(): void {
+  inMemoryAuthToken = null;
+  try {
+    sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    sessionStorage.removeItem(SESSION_USER_KEY);
+  } catch {
+    // Ignore
+  }
+  try {
+    localStorage.removeItem('petrohra_auth_session_v3');
+  } catch {
+    // Ignore
+  }
+}
+
+type UnauthorizedListener = (reason?: string) => void;
 const unauthorizedListeners = new Set<UnauthorizedListener>();
 
 export function subscribeUnauthorized(listener: UnauthorizedListener): () => void {
@@ -14,10 +67,10 @@ export function subscribeUnauthorized(listener: UnauthorizedListener): () => voi
   };
 }
 
-function notifyUnauthorized(): void {
+function notifyUnauthorized(reason?: string): void {
   for (const listener of unauthorizedListeners) {
     try {
-      listener();
+      listener(reason);
     } catch {
       // Ignore listener errors
     }
@@ -25,17 +78,40 @@ function notifyUnauthorized(): void {
 }
 
 export function getInMemoryAuthToken(): string | null {
-  return inMemoryAuthToken;
+  return readSessionTokenFromStorage();
 }
 
 export function clearInMemoryAuthToken(): void {
-  inMemoryAuthToken = null;
+  clearSessionState();
+}
+
+export class ClientAuthError extends Error {
+  status: number;
+  code?: string;
+  remainingMinutes?: number;
+  lockedUntil?: string;
+  retryAfterSec?: number;
+
+  constructor(
+    message: string,
+    status: number,
+    extra?: { code?: string; remainingMinutes?: number; lockedUntil?: string; retryAfterSec?: number }
+  ) {
+    super(message);
+    this.name = 'ClientAuthError';
+    this.status = status;
+    this.code = extra?.code;
+    this.remainingMinutes = extra?.remainingMinutes;
+    this.lockedUntil = extra?.lockedUntil;
+    this.retryAfterSec = extra?.retryAfterSec;
+  }
 }
 
 export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const token = readSessionTokenFromStorage();
   const headers = new Headers(init.headers);
-  if (inMemoryAuthToken && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${inMemoryAuthToken}`);
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   const res = await fetch(input, { ...init, headers });
@@ -47,152 +123,322 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
         ? input.toString()
         : input.url;
 
-  if (res.status === 401 && !urlStr.includes('/api/auth/login')) {
-    logoutUser();
-    notifyUnauthorized();
+  const isAuthEntryRoute =
+    urlStr.includes('/api/auth/login') ||
+    urlStr.includes('/api/auth/bootstrap-admin') ||
+    urlStr.includes('/api/auth/setup-status') ||
+    urlStr.includes('/api/auth/logout');
+
+  if (res.status === 401 && !isAuthEntryRoute) {
+    clearSessionState();
+    notifyUnauthorized('expired');
   }
 
   return res;
+}
+
+export async function fetchSetupStatus(): Promise<SetupStatusResponse> {
+  const res = await fetch('/api/auth/setup-status', { cache: 'no-store' });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || 'خطا در بررسی وضعیت راه‌اندازی سامانه');
+  }
+  return data as SetupStatusResponse;
+}
+
+export async function bootstrapAdminApi(payload: {
+  username: string;
+  password: string;
+  fullName: string;
+  email?: string;
+  department?: string;
+}): Promise<AuthUser> {
+  const res = await fetch('/api/auth/bootstrap-admin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new ClientAuthError(data.message || 'خطا در ایجاد حساب مدیر ارشد اولیه', res.status, {
+      code: data.error || data.code,
+    });
+  }
+  if (typeof data.token === 'string' && data.token.length > 0) {
+    writeSessionState(data.token, data.user);
+  }
+  return data.user as AuthUser;
 }
 
 export async function loginUser(username: string, password: string): Promise<AuthUser> {
   const res = await fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password })
+    body: JSON.stringify({ username, password }),
   });
 
   const data = await res.json();
   if (!res.ok || !data.success) {
-    throw new Error(data.message || 'خطا در ورود به سامانه');
+    throw new ClientAuthError(data.message || 'خطا در ورود به سامانه', res.status, {
+      code: data.error || data.code,
+      remainingMinutes: typeof data.remainingMinutes === 'number' ? data.remainingMinutes : undefined,
+      lockedUntil: typeof data.lockedUntil === 'string' ? data.lockedUntil : undefined,
+      retryAfterSec: typeof data.retryAfterSec === 'number' ? data.retryAfterSec : undefined,
+    });
   }
 
   if (typeof data.token === 'string' && data.token.length > 0) {
-    inMemoryAuthToken = data.token;
+    writeSessionState(data.token, data.user);
   }
 
-  const user: AuthUser = data.user;
-  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  return data.user as AuthUser;
+}
+
+export async function fetchCurrentUserApi(): Promise<AuthUser | null> {
+  const token = readSessionTokenFromStorage();
+  if (!token) return null;
+  const res = await apiFetch('/api/auth/me', { cache: 'no-store' });
+  if (!res.ok) return null;
+  const data = await res.json();
+  if (!data?.success || !data.user) return null;
+  const user: AuthUser = {
+    ...data.user,
+    id: data.user.id ?? data.user.userId,
+  };
+  writeSessionState(token, user);
   return user;
 }
 
 export function getStoredSession(): AuthUser | null {
-  if (!inMemoryAuthToken) {
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // Ignore storage errors
-    }
+  const token = readSessionTokenFromStorage();
+  if (!token) {
+    clearSessionState();
     return null;
   }
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
+    const raw = sessionStorage.getItem(SESSION_USER_KEY);
     if (raw) {
-      return JSON.parse(raw);
+      return JSON.parse(raw) as AuthUser;
     }
-  } catch (e) {}
+  } catch {
+    // Ignore parse error
+  }
   return null;
 }
 
-export function logoutUser(): void {
-  inMemoryAuthToken = null;
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Ignore storage errors
+export async function logoutUser(): Promise<void> {
+  const token = readSessionTokenFromStorage();
+  clearSessionState();
+  if (token) {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // Ignore network error during logout cleanup
+    }
   }
 }
 
-export async function changePasswordApi(userId: number, currentPassword: string, newPassword: string): Promise<void> {
+export async function changePasswordApi(
+  _userId: number,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
   const res = await apiFetch('/api/auth/change-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, currentPassword, newPassword })
+    body: JSON.stringify({ currentPassword, newPassword }),
   });
   const data = await res.json();
   if (!res.ok || !data.success) {
     throw new Error(data.message || 'خطا در تغییر کلمه عبور');
   }
+  // Update local cached mustChangePassword flag immediately
+  const cached = getStoredSession();
+  const token = readSessionTokenFromStorage();
+  if (cached && token) {
+    writeSessionState(token, { ...cached, mustChangePassword: false });
+  }
 }
 
-// Roles API
+// Roles & 11x5 Matrix API (6 fixed roles)
 export async function fetchRolesApi(): Promise<RoleDefinition[]> {
   const res = await apiFetch('/api/roles');
-  if (!res.ok) throw new Error('خطا در بارگذاری نقش‌ها');
-  return await res.json();
-}
-
-export async function createRoleApi(role: Partial<RoleDefinition>): Promise<RoleDefinition> {
-  const res = await apiFetch('/api/roles', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(role)
-  });
   const data = await res.json();
-  if (!res.ok || !data.success) {
-    throw new Error(data.message || 'خطا در تعریف نقش');
-  }
-  return data.role;
+  if (!res.ok) throw new Error(data.message || 'خطا در بارگذاری نقش‌ها');
+  return data as RoleDefinition[];
 }
 
-export async function updateRoleApi(key: string, role: Partial<RoleDefinition>): Promise<RoleDefinition> {
-  const res = await apiFetch(`/api/roles/${key}`, {
+export async function updateRoleMatrixApi(
+  key: string,
+  updates: { title?: string; description?: string; modulePermissions: Record<string, number> }
+): Promise<RoleDefinition> {
+  const res = await apiFetch(`/api/roles/${encodeURIComponent(key)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(role)
+    body: JSON.stringify(updates),
   });
   const data = await res.json();
   if (!res.ok || !data.success) {
-    throw new Error(data.message || 'خطا در ویرایش نقش');
+    throw new Error(data.message || 'خطا در ویرایش ماتریس دسترسی نقش');
   }
-  return data.role;
+  return data.role as RoleDefinition;
 }
 
-export async function deleteRoleApi(key: string): Promise<void> {
-  const res = await apiFetch(`/api/roles/${key}`, { method: 'DELETE' });
-  const data = await res.json();
-  if (!res.ok || !data.success) {
-    throw new Error(data.message || 'خطا در حذف نقش');
-  }
-}
-
-// Users API
+// Users API (NO physical delete — activate / deactivate / reset-password only)
 export async function fetchUsersApi(): Promise<UserAccount[]> {
   const res = await apiFetch('/api/users');
-  if (!res.ok) throw new Error('خطا در بارگذاری کاربران');
-  return await res.json();
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'خطا در بارگذاری کاربران');
+  return data as UserAccount[];
 }
 
-export async function createUserApi(user: any): Promise<UserAccount> {
+export async function createUserApi(user: {
+  username: string;
+  password: string;
+  fullName: string;
+  email?: string;
+  phone?: string;
+  department?: string;
+  roleKey: string;
+  allComplexes: boolean;
+  complexIds: string[];
+}): Promise<UserAccount> {
   const res = await apiFetch('/api/users', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(user)
+    body: JSON.stringify(user),
   });
   const data = await res.json();
   if (!res.ok || !data.success) {
     throw new Error(data.message || 'خطا در ایجاد کاربر');
   }
-  return data.user;
+  return data.user as UserAccount;
 }
 
-export async function updateUserApi(id: number, updates: any): Promise<UserAccount> {
+export async function updateUserApi(
+  id: number,
+  updates: {
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    department?: string;
+    roleKey?: string;
+    allComplexes?: boolean;
+    complexIds?: string[];
+  }
+): Promise<UserAccount> {
   const res = await apiFetch(`/api/users/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(updates)
+    body: JSON.stringify(updates),
   });
   const data = await res.json();
   if (!res.ok || !data.success) {
     throw new Error(data.message || 'خطا در بروزرسانی کاربر');
   }
-  return data.user;
+  return data.user as UserAccount;
 }
 
-export async function deleteUserApi(id: number): Promise<void> {
-  const res = await apiFetch(`/api/users/${id}`, { method: 'DELETE' });
+export async function activateUserApi(id: number): Promise<UserAccount> {
+  const res = await apiFetch(`/api/users/${id}/activate`, { method: 'POST' });
   const data = await res.json();
   if (!res.ok || !data.success) {
-    throw new Error(data.message || 'خطا در حذف کاربر');
+    throw new Error(data.message || 'خطا در فعال‌سازی کاربر');
   }
+  return data.user as UserAccount;
+}
+
+export async function deactivateUserApi(id: number): Promise<UserAccount> {
+  const res = await apiFetch(`/api/users/${id}/deactivate`, { method: 'POST' });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'خطا در غیرفعال‌سازی کاربر');
+  }
+  return data.user as UserAccount;
+}
+
+export async function resetUserPasswordApi(id: number, newPassword: string): Promise<string> {
+  const res = await apiFetch(`/api/users/${id}/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newPassword }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'خطا در بازنشانی کلمه عبور');
+  }
+  return data.message || 'رمز عبور موقت ثبت شد.';
+}
+
+// System Settings (Idle Timeout)
+export async function fetchSystemSettingsApi(): Promise<{ sessionIdleTimeoutMinutes: number }> {
+  const res = await apiFetch('/api/system/settings');
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'خطا در دریافت تنظیمات نشست');
+  }
+  return data.settings as { sessionIdleTimeoutMinutes: number };
+}
+
+export async function updateSystemSettingsApi(sessionIdleTimeoutMinutes: number): Promise<number> {
+  const res = await apiFetch('/api/system/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionIdleTimeoutMinutes }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'خطا در ذخیره تنظیمات نشست');
+  }
+  return Number(data.settings?.sessionIdleTimeoutMinutes ?? sessionIdleTimeoutMinutes);
+}
+
+// Audit Logs API
+export async function fetchAuditLogsApi(params: {
+  actor?: string;
+  role?: string;
+  action?: string;
+  entity?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  search?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{ total: number; limit: number; offset: number; logs: AuditLogRecord[] }> {
+  const qs = new URLSearchParams();
+  if (params.actor) qs.set('actor', params.actor);
+  if (params.role) qs.set('role', params.role);
+  if (params.action) qs.set('action', params.action);
+  if (params.entity) qs.set('entity', params.entity);
+  if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
+  if (params.dateTo) qs.set('dateTo', params.dateTo);
+  if (params.search) qs.set('search', params.search);
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.offset !== undefined) qs.set('offset', String(params.offset));
+
+  const res = await apiFetch(`/api/audit-logs?${qs.toString()}`);
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'خطا در دریافت گزارش فعالیت کاربران');
+  }
+  return {
+    total: Number(data.total ?? 0),
+    limit: Number(data.limit ?? 50),
+    offset: Number(data.offset ?? 0),
+    logs: Array.isArray(data.logs) ? (data.logs as AuditLogRecord[]) : [],
+  };
+}
+
+// Fetch complexes for user scoping selector
+export async function fetchComplexesForScopingApi(): Promise<Array<{ id: string; name: string }>> {
+  const res = await apiFetch('/api/exposure/complexes');
+  if (!res.ok) return [];
+  const data = await res.json();
+  const list = Array.isArray(data) ? data : Array.isArray(data?.complexes) ? data.complexes : [];
+  return list
+    .filter((c: any) => c && c.id && c.name && c.isActive !== false)
+    .map((c: any) => ({ id: String(c.id), name: String(c.name) }));
 }

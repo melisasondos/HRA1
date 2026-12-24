@@ -13,11 +13,64 @@ import {
   executeSql,
   isExternalPostgresConfigured,
 } from '../src/db/index.ts';
-import {
-  TABLE_SEED_ORDER,
-  type SeedColumnMeta,
-  type SeedManifestTableEntry,
+import type {
+  SeedColumnMeta,
+  SeedManifestTableEntry,
 } from './db-export-seed.ts';
+
+// Full disaster-recovery backup list (SENSITIVE — contains users, password hashes, tokens, sessions!)
+export const FULL_BACKUP_TABLE_ORDER: readonly string[] = [
+  'companies',
+  'departments',
+  'jobs',
+  'activities',
+  'segs',
+  'workflow_cases',
+  'roles',
+  'role_module_permissions',
+  'users',
+  'user_complex_scopes',
+  'user_sessions',
+  'system_settings',
+  'harmful_agents',
+  'jha_forms',
+  'reference_values',
+  'niosh_reference_tables',
+  'risk_levels',
+  'dim_date',
+  'exposure_complexes',
+  'exposure_units',
+  'exposure_jobs',
+  'exposure_job_activities',
+  'exposure_activity_exposures',
+  'complex_alias',
+  'unit_alias',
+  'job_alias',
+  'unit_mapping_review_queue',
+  'job_matching_review_queue',
+  'risk_assessments',
+  'risk_factor_results',
+  'org_summary_complex',
+  'org_summary_assessment',
+  'control_rule',
+  'corrective_actions',
+  'action_risk_link',
+  'residual_risk',
+  'audit_log',
+  'control_level_reduction_defaults',
+  'control_action_agent',
+  'control_action_alias',
+  'oel_reference',
+  'oel_official',
+  'control_action_library',
+  'action_suggestion',
+  'mcdm_weight',
+  'bi_api_tokens',
+  'book_chapters',
+  'book_chunks',
+  'rag_search_settings',
+  'rag_query_logs',
+];
 
 const BACKUP_DIR = path.join(APP_ROOT_DIR, 'backups');
 
@@ -92,8 +145,8 @@ export async function createDatabaseBackupArchive(outputFilePath?: string): Prom
     );
     const availableSet = new Set(pgTables.map((t) => String(t.tablename)));
     const orderedTables = [
-      ...TABLE_SEED_ORDER.filter((t) => availableSet.has(t)),
-      ...Array.from(availableSet).filter((t) => !TABLE_SEED_ORDER.includes(t)),
+      ...FULL_BACKUP_TABLE_ORDER.filter((t) => availableSet.has(t)),
+      ...Array.from(availableSet).filter((t) => !FULL_BACKUP_TABLE_ORDER.includes(t)),
     ];
 
     const tablesOut: DatabaseBackupArchive['tables'] = [];

@@ -174,9 +174,20 @@ export async function bulkApproveJobReviewQueueByReason(params: {
   reason: string;
   complexId?: string;
   approvedBy?: string;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
+  actorRole?: string | null;
   syncLocalDb?: boolean;
 }): Promise<BulkApproveJobQueueResult> {
-  const { reason, complexId, approvedBy = 'کارشناس بهداشت حرفه‌ای', syncLocalDb = true } = params;
+  const {
+    reason,
+    complexId,
+    approvedBy = 'کارشناس بهداشت حرفه‌ای',
+    actorUserId = null,
+    actorUsername = null,
+    actorRole = 'expert',
+    syncLocalDb = true,
+  } = params;
   if (!reason || !JOB_QUEUE_REASON_LABELS.includes(reason as JobQueueReasonLabel)) {
     throw new Error('دلیل انتخاب‌شده برای تأیید گروهی معتبر نیست.');
   }
@@ -239,14 +250,17 @@ export async function bulkApproveJobReviewQueueByReason(params: {
       await run(
         `
         INSERT INTO audit_log (
-          entity, entity_id, action, field_name, actor_role, before_json, after_json, reason, origin, batch_id
-        ) VALUES ($1, $2, $3, $4, 'expert', $5::jsonb, $6::jsonb, $7, 'queue_bulk_approve', $8);
+          entity, entity_id, action, field_name, actor_role, actor_user_id, actor_username, before_json, after_json, reason, origin, batch_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10, 'queue_bulk_approve', $11);
         `,
         [
           entry.entity,
           entry.entityId,
           entry.action,
           entry.fieldName ?? null,
+          actorRole || 'expert',
+          actorUserId,
+          actorUsername,
           entry.beforeJson === undefined ? null : JSON.stringify(entry.beforeJson),
           entry.afterJson === undefined ? null : JSON.stringify(entry.afterJson),
           entry.reason,

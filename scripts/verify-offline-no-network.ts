@@ -212,7 +212,6 @@ async function verifyAirGappedRuntimeServer() {
         NODE_ENV: 'production',
         PORT: String(testPort),
         PGLITE_DATA_DIR: tmpPgDir,
-        SESSION_SECRET: 'offline-verify-test-secret-0123456789abcdef',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     }
@@ -228,8 +227,14 @@ async function verifyAirGappedRuntimeServer() {
   });
 
   try {
-    const status = await waitForServerReady(baseUrl);
-    assert.equal(status.isPostgres, true);
+    const status = (await waitForServerReady(baseUrl)) as { ready?: boolean; status?: string };
+    assert.equal(status.ready, true, 'Expected db-status ready === true');
+    assert.equal(status.status, 'ready', 'Expected db-status status === "ready"');
+    assert.deepEqual(
+      Object.keys(status).sort(),
+      ['ready', 'status'],
+      'db-status must expose minimal fields only (ready, status)'
+    );
 
     // 1. HTML entry loads locally
     const htmlRes = await fetch(`${baseUrl}/`);
@@ -237,11 +242,40 @@ async function verifyAirGappedRuntimeServer() {
     const htmlBody = await htmlRes.text();
     assert.ok(!htmlBody.includes('fonts.googleapis.com'), 'index.html still references fonts.googleapis.com');
 
-    // 2. Login locally
+    // 2. Unauthenticated access to protected route must return 401
+    const unauthRes = await fetch(`${baseUrl}/api/corrective-actions/top-priorities`);
+    assert.equal(unauthRes.status, 401, 'Protected route must reject unauthenticated requests');
+
+    // 3. Initial bootstrap setup-status & create temporary test admin for isolated DB
+    const setupRes = await fetch(`${baseUrl}/api/auth/setup-status`);
+    assert.equal(setupRes.status, 200);
+    const setupData = (await setupRes.json()) as {
+      needsBootstrap: boolean;
+      devDefaultAdminActive: boolean;
+    };
+    assert.equal(setupData.needsBootstrap, true, 'Fresh isolated production DB must require bootstrap');
+    assert.equal(setupData.devDefaultAdminActive, false, 'DEV default admin must be off in production');
+
+    const ephemeralUser = `offline.check.${process.pid}`;
+    const ephemeralPass = `Chk!${Date.now()}Ax9`;
+
+    const bootRes = await fetch(`${baseUrl}/api/auth/bootstrap-admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: ephemeralUser,
+        password: ephemeralPass,
+        fullName: 'بررسی آفلاین سامانه',
+        department: 'آزمون آفلاین',
+      }),
+    });
+    assert.equal(bootRes.status, 201, `Bootstrap failed: ${bootRes.status}`);
+
+    // 4. Login locally with opaque server-side session
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'admin' }),
+      body: JSON.stringify({ username: ephemeralUser, password: ephemeralPass }),
     });
     assert.equal(loginRes.status, 200, `Login failed: ${loginRes.status}`);
     const loginData = (await loginRes.json()) as { token: string };

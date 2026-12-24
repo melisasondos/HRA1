@@ -35,13 +35,44 @@ import {
 import {
   requireAdminAccess,
   requireAnalyticsAccess,
+  requireAnyModuleAccess,
+  requireAuthenticatedDownload,
   requireBiTokenAccess,
   requireGlobalApiAuth,
-  requireTabAccess,
-  signAuthSessionToken,
-  validateSessionSecretOnStartup,
+  requireModuleAccess,
   type AuthenticatedRequest,
 } from './src/server/authMiddleware.ts';
+import {
+  AuthHttpError,
+  ForbiddenScopeError,
+  assertRecordInComplexScope,
+  authenticateWithLockout,
+  bootstrapInitialAdmin,
+  changeOwnPassword,
+  createUserAccount,
+  getSessionIdleTimeoutMinutes,
+  getSetupStatus,
+  listRolesWithMatrix,
+  listUsersSafe,
+  resetUserPasswordByAdmin,
+  resolveEffectiveComplexScope,
+  revokeSessionByToken,
+  setUserActiveStatus,
+  updateRoleMatrix,
+  updateSessionIdleTimeoutMinutes,
+  updateUserAccount,
+} from './src/server/authService.ts';
+import {
+  centralMutationAuditMiddleware,
+  queryAuditLogs,
+  recordAuditEvent,
+} from './src/server/auditLogService.ts';
+import {
+  assertDevDefaultAdminSafeForEnvironment,
+  ensureUserManagementSchema,
+} from './src/server/userSchemaAndMigration.ts';
+import { executeSql } from './src/db/index.ts';
+import { initLocalPostgresDatabase, waitForPendingPostgresSync } from './src/db/postgresLocal.ts';
 import {
   getAnalyticsDrilldown,
   getAnalyticsOverview,
@@ -169,7 +200,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function startServer() {
-  validateSessionSecretOnStartup();
+  // Hard fail immediately if DEV default admin flag is enabled in production
+  assertDevDefaultAdminSafeForEnvironment();
 
   const app = express();
   const portArgIdx = process.argv.indexOf('--port');
@@ -187,103 +219,94 @@ async function startServer() {
   app.use(express.json({ limit: '10mb' }));
 
   // Global authentication gate for /api/*:
-  // Only POST /api/auth/login and GET /api/system/db-status are public;
+  // Only login, setup-status, bootstrap-admin, and minimal db-status are public;
   // /api/bi/* remains isolated with static BI header token auth.
   app.use('/api', requireGlobalApiAuth);
+  app.use('/api', centralMutationAuditMiddleware);
 
-  // Initialize Local Hard Drive Database
+  // Initialize Local Hard Drive Database + User Management Schema Migration
+  let dbReady = false;
   console.log('[Server Startup] Initializing local database on server hard drive...');
   await localDb.init();
-  console.log('[Server Startup] Local database ready and verified on hard drive.');
+  await initLocalPostgresDatabase();
+  await waitForPendingPostgresSync();
+  const userMgmtMigration = await ensureUserManagementSchema();
+  dbReady = true;
+  console.log('[Server Startup] Local database & RBAC schema ready.', {
+    seededRoles: userMgmtMigration.seededRoles,
+    seededPermissions: userMgmtMigration.seededPermissions,
+    purgedLegacyJsonUsers: userMgmtMigration.purgedLegacyJsonUsers,
+    bootstrappedDevAdmin: userMgmtMigration.bootstrappedDevAdmin,
+  });
+
+  // Helper to send consistent HTTP status for Auth / Scope errors
+  const handleScopedError = (res: Response, err: unknown, fallbackMessage: string) => {
+    if (err instanceof AuthHttpError) {
+      return res.status(err.statusCode).json({ success: false, error: err.code, message: err.message });
+    }
+    if (err instanceof ForbiddenScopeError) {
+      return res.status(403).json({ success: false, error: 'FORBIDDEN_COMPLEX_SCOPE', message: err.message });
+    }
+    const status = (err as { statusCode?: number })?.statusCode;
+    if (status === 403 || status === 404 || status === 400) {
+      const msg = err instanceof Error ? err.message : fallbackMessage;
+      return res.status(status).json({ success: false, error: msg, message: msg });
+    }
+    const msg = err instanceof Error ? err.message : fallbackMessage;
+    return res.status(500).json({ success: false, error: msg, message: msg });
+  };
+
+  // Lookup complexId of a risk_factor_result for strict complex-scope enforcement
+  const getFactorResultComplexId = async (factorResultId: number): Promise<string | null> => {
+    const rows = await executeSql<{ complex_id: string }>(
+      `
+      SELECT complex_id
+      FROM vw_fact_risk
+      WHERE factor_result_id = $1
+      LIMIT 1;
+      `,
+      [factorResultId]
+    );
+    return rows[0]?.complex_id ?? null;
+  };
+
+  const getExposureUnitComplexId = (unitId: string): string | null => {
+    const hierarchy = localDb.getExposureHierarchy();
+    const u = hierarchy.units.find((item) => item.id === unitId);
+    return u?.complexId ?? null;
+  };
+
+  const getExposureJobComplexId = (jobId: string): string | null => {
+    const hierarchy = localDb.getExposureHierarchy();
+    const j = hierarchy.jobs.find((item) => item.id === jobId);
+    return j?.complexId ?? null;
+  };
 
   // =========================================================================
-  // SYSTEM & DATABASE STATUS
+  // SYSTEM & DATABASE STATUS (Public Minimal Readiness Endpoint)
   // =========================================================================
-  app.get('/api/system/db-status', (req: Request, res: Response) => {
-    const orgs = localDb.getAllOrganizations();
-    const defaultOrg = orgs.find(o => o.isDefault) || orgs[0];
-    const driverInfo = getDatabaseDriverInfo();
-    const isPglite = driverInfo.mode === 'pglite';
-    res.json({
-      storage: isPglite ? 'POSTGRESQL_LOCAL_HARD_DRIVE' : 'POSTGRESQL_EXTERNAL_DATABASE_URL',
-      engine: driverInfo.engine,
-      databaseDirectory: driverInfo.storageLocation,
-      schemaDumpFile: 'data/petro_hra_schema.sql',
-      jsonBackupFile: 'data/petro_hra_database.json',
-      isLocalHardDrive: isPglite,
-      isPostgres: true,
-      isCloudDatabase: !isPglite,
-      usesDatabaseUrl: driverInfo.usesDatabaseUrl,
-      status: isPglite ? 'CONNECTED_LOCAL_POSTGRESQL' : 'CONNECTED_POSTGRESQL',
-      message: isPglite
-        ? 'پایگاه داده رابطه‌ای PostgreSQL به صورت ۱۰۰٪ لوکال روی هارد سرور ذخیره می‌شود.'
-        : 'متصل به سرور پایگاه داده PostgreSQL از طریق DATABASE_URL.',
-      activeCompany: defaultOrg ? defaultOrg.name : 'پتروشیمی بندر امام خمینی (BIPC)',
-      totalCompanies: orgs.length,
-      tables: [
-        'companies',
-        'departments',
-        'jobs',
-        'activities',
-        'segs',
-        'harmful_agents',
-        'jha_forms',
-        'reference_values',
-        'niosh_reference_tables',
-        'workflow_cases',
-        'corrective_actions',
-        'control_rule',
-        'action_risk_link',
-        'residual_risk',
-        'audit_log',
-        'control_level_reduction_defaults',
-        'control_action_agent',
-        'control_action_alias',
-        'control_action_library',
-        'action_suggestion',
-        'mcdm_weight',
-        'roles',
-        'users',
-        'exposure_complexes',
-        'exposure_units',
-        'exposure_jobs',
-        'exposure_job_activities',
-        'exposure_activity_exposures',
-        'risk_levels',
-        'risk_assessments',
-        'risk_factor_results',
-        'dim_date',
-        'bi_api_tokens',
-        'book_chapters',
-        'book_chunks',
-        'rag_search_settings',
-        'rag_query_logs'
-      ],
-      views: [
-        'vw_dim_org',
-        'vw_fact_risk',
-        'vw_fact_actions',
-        'vw_fact_training_courses',
-        'vw_dim_date',
-      ]
+  app.get('/api/system/db-status', (_req: Request, res: Response) => {
+    res.status(dbReady ? 200 : 503).json({
+      ready: dbReady,
+      status: dbReady ? 'ready' : 'not_ready',
     });
   });
 
   // =========================================================================
   // ORGANIZATIONS & COMPANIES MANAGEMENT (Multi-Company HRA Support)
   // =========================================================================
-  app.get('/api/organizations', (req: Request, res: Response) => {
+  app.get('/api/organizations', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
     try {
       const orgs = localDb.getAllOrganizations();
       res.json(orgs);
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست شرکت‌ها از پایگاه داده PostgreSQL سرور' });
     }
   });
 
   app.post(
     '/api/organizations',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز ثبت یا ویرایش سازمان را ندارد.'),
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ثبت یا ویرایش سازمان را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const { name } = req.body;
@@ -300,7 +323,7 @@ async function startServer() {
 
   app.post(
     '/api/organizations/:id/set-default',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز تغییر شرکت پیش‌فرض را ندارد.'),
+    requireModuleAccess('org_structure', 4, 'نقش شما مجوز تغییر شرکت پیش‌فرض را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.setDefaultOrganization(req.params.id);
@@ -317,7 +340,7 @@ async function startServer() {
 
   app.delete(
     '/api/organizations/:id',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز حذف شرکت را ندارد.'),
+    requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف شرکت را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const success = localDb.deleteOrganization(req.params.id);
@@ -331,207 +354,452 @@ async function startServer() {
     }
   );
 
-  app.get('/api/ai/offline-model-metadata', (req: Request, res: Response) => {
+  app.get('/api/ai/offline-model-metadata', requireModuleAccess('risks', 1), (_req: Request, res: Response) => {
     const status = getOfflineModelStatus();
     res.json(status);
   });
 
-  // System Sections Metadata (for building role access checkboxes)
-  app.get('/api/system/sections', (req: Request, res: Response) => {
+  app.get('/api/system/sections', requireModuleAccess('user_management', 1), (_req: Request, res: Response) => {
     res.json(ALL_SECTIONS);
   });
 
   // =========================================================================
-  // AUTHENTICATION & LOGIN ENDPOINTS (Backed by Local Server Hard Drive)
+  // AUTHENTICATION, BOOTSTRAP & SERVER-SIDE SESSIONS (Offline PostgreSQL)
   // =========================================================================
-  
-  // Login with Username & Password
-  app.post('/api/auth/login', async (req: Request, res: Response) => {
+
+  app.get('/api/auth/setup-status', async (_req: Request, res: Response) => {
     try {
-      const { username, password } = req.body;
-      if (!username || !password) {
-        return res.status(400).json({ success: false, message: 'لطفاً نام کاربری و کلمه عبور را وارد نمایید.' });
-      }
+      const status = await getSetupStatus();
+      res.json(status);
+    } catch (err: unknown) {
+      handleScopedError(res, err, 'خطا در بررسی وضعیت راه‌اندازی سامانه');
+    }
+  });
 
-      const user = await localDb.authenticateUser(username, password);
-      if (!user) {
-        return res.status(401).json({ success: false, message: 'نام کاربری یا کلمه عبور نادرست است.' });
-      }
-
-      const token = signAuthSessionToken(user);
-
-      res.json({
+  app.post('/api/auth/bootstrap-admin', async (req: Request, res: Response) => {
+    try {
+      const { username, password, fullName, email, department } = req.body || {};
+      const result = await bootstrapInitialAdmin({
+        username: String(username || ''),
+        password: String(password || ''),
+        fullName: String(fullName || ''),
+        email: typeof email === 'string' ? email : undefined,
+        department: typeof department === 'string' ? department : undefined,
+      });
+      res.status(201).json({
         success: true,
-        message: 'ورود موفقیت‌آمیز بود (داده‌ها از هارد لوکال سرور تایید شدند).',
-        user,
-        token
+        message: 'حساب مدیر ارشد اولیه با موفقیت ایجاد شد.',
+        user: result.user,
+        token: result.token,
+        expiresAt: result.expiresAt,
       });
     } catch (err: unknown) {
-      console.error('Login error:', err);
-      const message = err instanceof Error ? err.message : 'خطا در ورود به سامانه';
-      res.status(500).json({ success: false, message });
+      handleScopedError(res, err, 'خطا در ایجاد حساب مدیر ارشد اولیه');
     }
   });
 
-  // Change Password
+  app.post('/api/auth/login', async (req: Request, res: Response) => {
+    try {
+      const { username, password } = req.body || {};
+      const result = await authenticateWithLockout({
+        username: String(username || ''),
+        password: String(password || ''),
+        clientKey: req.ip || 'unknown',
+      });
+      res.json({
+        success: true,
+        message: 'ورود موفقیت‌آمیز بود.',
+        user: result.user,
+        token: result.token,
+        expiresAt: result.expiresAt,
+        idleTimeoutMinutes: result.user.idleTimeoutMinutes,
+      });
+    } catch (err: unknown) {
+      handleScopedError(res, err, 'خطا در ورود به سامانه');
+    }
+  });
+
+  app.post('/api/auth/logout', async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (req.rawSessionToken) {
+        await revokeSessionByToken(req.rawSessionToken, 'logout');
+      }
+      if (req.authContext) {
+        await recordAuditEvent({
+          entity: 'auth_session',
+          entityId: String(req.authContext.userId),
+          action: 'logout',
+          actor: {
+            userId: req.authContext.userId,
+            username: req.authContext.username,
+            roleKey: req.authContext.roleKey,
+          },
+          reason: 'خروج کاربر از سامانه',
+        });
+      }
+      res.json({ success: true, message: 'خروج از سامانه با موفقیت انجام شد.' });
+    } catch (err: unknown) {
+      handleScopedError(res, err, 'خطا در خروج از سامانه');
+    }
+  });
+
+  app.get('/api/auth/me', async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.authContext) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'نشست کاربری معتبر نیست.' });
+      }
+      const ctx = req.authContext;
+      const idleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+      res.json({
+        success: true,
+        user: {
+          id: ctx.userId,
+          userId: ctx.userId,
+          username: ctx.username,
+          fullName: ctx.fullName,
+          email: ctx.email,
+          phone: ctx.phone,
+          department: ctx.department,
+          roleKey: ctx.roleKey,
+          roleTitle: ctx.roleTitle,
+          allowedTabs: ctx.allowedTabs,
+          permissions: [],
+          modulePermissions: ctx.modulePermissions,
+          allComplexes: ctx.allComplexes,
+          complexIds: ctx.complexIds,
+          mustChangePassword: ctx.mustChangePassword,
+          isDevAccount: ctx.isDevAccount,
+          devDefaultAdminActive: ctx.devDefaultAdminActive,
+          idleTimeoutMinutes,
+          isAdmin: ctx.isAdmin,
+        },
+        idleTimeoutMinutes,
+      });
+    } catch (err: unknown) {
+      handleScopedError(res, err, 'خطا در دریافت اطلاعات کاربر');
+    }
+  });
+
   app.post('/api/auth/change-password', async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { userId, currentPassword, newPassword } = req.body;
-      const targetUserId = Number(userId);
-      if (!userId || !Number.isFinite(targetUserId) || !currentPassword || !newPassword) {
-        return res.status(400).json({ success: false, message: 'تمامی فیلدها الزامی است.' });
+      if (!req.authContext) {
+        return res.status(401).json({ success: false, message: 'نشست کاربری معتبر نیست.' });
       }
-      if (!req.authContext?.isAdmin && req.authContext?.userId !== targetUserId) {
-        return res.status(403).json({ success: false, message: 'شما مجاز به تغییر رمز عبور کاربر دیگر نیستید.' });
-      }
-      if (newPassword.length < 4) {
-        return res.status(400).json({ success: false, message: 'کلمه عبور جدید باید حداقل ۴ کاراکتر باشد.' });
-      }
-
-      await localDb.changeUserPassword(targetUserId, currentPassword, newPassword);
-      res.json({ success: true, message: 'کلمه عبور با موفقیت در هارد لوکال سرور تغییر یافت.' });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || 'خطا در تغییر کلمه عبور' });
-    }
-  });
-
-  // =========================================================================
-  // ROLES MANAGEMENT ENDPOINTS (RBAC - Admin Only)
-  // =========================================================================
-  app.use('/api/roles', requireAdminAccess);
-
-  app.get('/api/roles', requireAdminAccess, (req: Request, res: Response) => {
-    try {
-      const rolesList = localDb.getAllRoles();
-      res.json(rolesList);
-    } catch (err: any) {
-      res.status(500).json({ error: 'خطا در دریافت لیست نقش‌ها از هارد لوکال' });
-    }
-  });
-
-  app.post('/api/roles', requireAdminAccess, (req: Request, res: Response) => {
-    try {
-      const { key, title, description, allowedTabs, permissions } = req.body;
-      if (!key || !title) {
-        return res.status(400).json({ success: false, message: 'شناسه انگلیسی و عنوان فارسی نقش الزامی است.' });
-      }
-
-      const created = localDb.createRole({
-        key,
-        title,
-        description,
-        allowedTabs: allowedTabs || ['dashboard'],
-        permissions: permissions || ['custom_access']
+      const { currentPassword, newPassword } = req.body || {};
+      await changeOwnPassword({
+        userId: req.authContext.userId,
+        currentPassword: String(currentPassword || ''),
+        newPassword: String(newPassword || ''),
+        currentTokenHash: req.authContext.tokenHash,
       });
-      res.status(201).json({ success: true, role: created });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || 'خطا در ایجاد نقش جدید' });
-    }
-  });
-
-  app.put('/api/roles/:key', requireAdminAccess, (req: Request, res: Response) => {
-    try {
-      const { key } = req.params;
-      const { title, description, allowedTabs, permissions } = req.body;
-      const updated = localDb.updateRole(key, { title, description, allowedTabs, permissions });
-      res.json({ success: true, role: updated });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || 'خطا در بروزرسانی نقش' });
-    }
-  });
-
-  app.delete('/api/roles/:key', requireAdminAccess, (req: Request, res: Response) => {
-    try {
-      const { key } = req.params;
-      localDb.deleteRole(key);
-      res.json({ success: true, message: 'نقش با موفقیت از هارد لوکال سرور حذف شد.' });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || 'خطا در حذف نقش' });
-    }
-  });
-
-  // =========================================================================
-  // USERS MANAGEMENT ENDPOINTS (Admin Only)
-  // =========================================================================
-  app.use('/api/users', requireAdminAccess);
-
-  app.get('/api/users', requireAdminAccess, (req: Request, res: Response) => {
-    try {
-      const usersList = localDb.getAllUsers();
-      res.json(usersList);
-    } catch (err: any) {
-      res.status(500).json({ error: 'خطا در دریافت لیست کاربران' });
-    }
-  });
-
-  app.post('/api/users', requireAdminAccess, async (req: Request, res: Response) => {
-    try {
-      const { username, password, fullName, email, phone, department, roleKey } = req.body;
-      if (!username || !password || !fullName || !roleKey) {
-        return res.status(400).json({ success: false, message: 'نام کاربری، رمز عبور، نام و نقش الزامی است.' });
-      }
-
-      const created = await localDb.createUser({
-        username,
-        password,
-        fullName,
-        email,
-        phone,
-        department,
-        roleKey
+      res.json({
+        success: true,
+        message: 'کلمه عبور با موفقیت تغییر یافت و سایر نشست‌های فعال شما بسته شد.',
       });
-      res.status(201).json({ success: true, user: created });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || 'خطا در ثبت کاربر' });
+    } catch (err: unknown) {
+      handleScopedError(res, err, 'خطا در تغییر کلمه عبور');
     }
   });
 
-  app.put('/api/users/:id', requireAdminAccess, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id, 10);
-      const updated = await localDb.updateUser(id, req.body);
-      res.json({ success: true, user: updated });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || 'خطا در ویرایش کاربر' });
+  // =========================================================================
+  // SYSTEM SETTINGS (Session Idle Timeout - Admin Only)
+  // =========================================================================
+  app.get(
+    '/api/system/settings',
+    requireModuleAccess('user_management', 4, 'مشاهده تنظیمات نشست فقط برای مدیر ارشد مجاز است.'),
+    async (_req: Request, res: Response) => {
+      try {
+        const sessionIdleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+        res.json({
+          success: true,
+          settings: { sessionIdleTimeoutMinutes },
+        });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت تنظیمات سامانه');
+      }
     }
-  });
+  );
 
-  app.delete('/api/users/:id', requireAdminAccess, (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id, 10);
-      localDb.deleteUser(id);
-      res.json({ success: true, message: 'کاربر با موفقیت از هارد لوکال سرور حذف شد.' });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || 'خطا در حذف کاربر' });
+  app.put(
+    '/api/system/settings',
+    requireModuleAccess('user_management', 4, 'ویرایش تنظیمات نشست فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const minutes = Number(req.body?.sessionIdleTimeoutMinutes);
+        const actor = req.authContext!;
+        const updated = await updateSessionIdleTimeoutMinutes(minutes, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey,
+        });
+        res.json({
+          success: true,
+          settings: { sessionIdleTimeoutMinutes: updated },
+          message: 'مدت زمان انقضای نشست در اثر عدم فعالیت با موفقیت ذخیره شد.',
+        });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در ذخیره تنظیمات سامانه');
+      }
     }
-  });
+  );
+
+  // =========================================================================
+  // AUDIT LOGS (audit_log module Level >= 1)
+  // =========================================================================
+  app.get(
+    '/api/audit-logs',
+    requireModuleAccess('audit_log', 1, 'نقش شما مجوز مشاهده گزارش فعالیت و حسابرسی را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const result = await queryAuditLogs({
+          actorUsername: typeof req.query.actor === 'string' ? req.query.actor : undefined,
+          actorRole: typeof req.query.role === 'string' ? req.query.role : undefined,
+          action: typeof req.query.action === 'string' ? req.query.action : undefined,
+          entity: typeof req.query.entity === 'string' ? req.query.entity : undefined,
+          dateFrom: typeof req.query.dateFrom === 'string' ? req.query.dateFrom : undefined,
+          dateTo: typeof req.query.dateTo === 'string' ? req.query.dateTo : undefined,
+          search: typeof req.query.search === 'string' ? req.query.search : undefined,
+          limit: typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined,
+          offset: typeof req.query.offset === 'string' ? Number(req.query.offset) : undefined,
+        });
+        res.json({ success: true, ...result });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت گزارش فعالیت کاربران');
+      }
+    }
+  );
+
+  // =========================================================================
+  // ROLES & 11x5 PERMISSION MATRIX (Strictly 6 Fixed Roles)
+  // =========================================================================
+  app.get(
+    '/api/roles',
+    requireModuleAccess('user_management', 1, 'نقش شما مجوز مشاهده نقش‌ها و ماتریس دسترسی را ندارد.'),
+    async (_req: Request, res: Response) => {
+      try {
+        const rolesList = await listRolesWithMatrix();
+        res.json(rolesList);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت لیست نقش‌ها');
+      }
+    }
+  );
+
+  app.put(
+    '/api/roles/:key',
+    requireModuleAccess('user_management', 4, 'ویرایش ماتریس دسترسی فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const updated = await updateRoleMatrix(
+          req.params.key,
+          {
+            title: typeof req.body?.title === 'string' ? req.body.title : undefined,
+            description: typeof req.body?.description === 'string' ? req.body.description : undefined,
+            modulePermissions: req.body?.modulePermissions || req.body?.permissions || {},
+          },
+          {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey,
+          }
+        );
+        res.json({ success: true, role: updated });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در بروزرسانی ماتریس دسترسی نقش');
+      }
+    }
+  );
+
+  // =========================================================================
+  // USERS MANAGEMENT ENDPOINTS (No physical DELETE — Deactivate only)
+  // =========================================================================
+  app.get(
+    '/api/users',
+    requireModuleAccess('user_management', 1, 'نقش شما مجوز مشاهده لیست کاربران را ندارد.'),
+    async (_req: Request, res: Response) => {
+      try {
+        const usersList = await listUsersSafe();
+        res.json(usersList);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت لیست کاربران');
+      }
+    }
+  );
+
+  app.post(
+    '/api/users',
+    requireModuleAccess('user_management', 4, 'ایجاد کاربر جدید فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const body = req.body || {};
+        const created = await createUserAccount(
+          {
+            username: String(body.username || ''),
+            password: String(body.password || ''),
+            fullName: String(body.fullName || ''),
+            email: typeof body.email === 'string' ? body.email : undefined,
+            phone: typeof body.phone === 'string' ? body.phone : undefined,
+            department: typeof body.department === 'string' ? body.department : undefined,
+            roleKey: String(body.roleKey || ''),
+            allComplexes: body.allComplexes !== undefined ? Boolean(body.allComplexes) : undefined,
+            complexIds: Array.isArray(body.complexIds) ? body.complexIds.map(String) : undefined,
+          },
+          {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey,
+          }
+        );
+        res.status(201).json({ success: true, user: created });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در ایجاد حساب کاربری');
+      }
+    }
+  );
+
+  app.put(
+    '/api/users/:id',
+    requireModuleAccess('user_management', 4, 'ویرایش کاربر فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const id = parseInt(req.params.id, 10);
+        const body = req.body || {};
+        const updated = await updateUserAccount(
+          id,
+          {
+            fullName: typeof body.fullName === 'string' ? body.fullName : undefined,
+            email: typeof body.email === 'string' ? body.email : undefined,
+            phone: typeof body.phone === 'string' ? body.phone : undefined,
+            department: typeof body.department === 'string' ? body.department : undefined,
+            roleKey: typeof body.roleKey === 'string' ? body.roleKey : undefined,
+            allComplexes: body.allComplexes !== undefined ? Boolean(body.allComplexes) : undefined,
+            complexIds: Array.isArray(body.complexIds) ? body.complexIds.map(String) : undefined,
+          },
+          {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey,
+          }
+        );
+        res.json({ success: true, user: updated });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در ویرایش کاربر');
+      }
+    }
+  );
+
+  app.post(
+    '/api/users/:id/activate',
+    requireModuleAccess('user_management', 4, 'فعال‌سازی کاربر فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const id = parseInt(req.params.id, 10);
+        const updated = await setUserActiveStatus(id, true, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey,
+        });
+        res.json({ success: true, user: updated });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در فعال‌سازی کاربر');
+      }
+    }
+  );
+
+  app.post(
+    '/api/users/:id/deactivate',
+    requireModuleAccess('user_management', 4, 'غیرفعال‌سازی کاربر فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const id = parseInt(req.params.id, 10);
+        const updated = await setUserActiveStatus(id, false, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey,
+        });
+        res.json({ success: true, user: updated });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در غیرفعال‌سازی کاربر');
+      }
+    }
+  );
+
+  app.post(
+    '/api/users/:id/reset-password',
+    requireModuleAccess('user_management', 4, 'بازنشانی رمز عبور فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const id = parseInt(req.params.id, 10);
+        const newPassword = String(req.body?.newPassword || '');
+        await resetUserPasswordByAdmin(id, newPassword, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey,
+        });
+        res.json({
+          success: true,
+          message: 'رمز عبور موقت ثبت شد، نشست‌های کاربر بسته شد و کاربر در ورود بعدی ملزم به تغییر رمز خواهد بود.',
+        });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در بازنشانی رمز عبور');
+      }
+    }
+  );
 
   // =========================================================================
   // CORRECTIVE ACTIONS API (PostgreSQL + JSON Backup + Phase A Workflow)
   // =========================================================================
-  app.get('/api/corrective-actions', async (_req: Request, res: Response) => {
-    try {
-      const actions = await listCorrectiveActionsWithDetails();
-      res.json(actions);
-    } catch (err: unknown) {
-      console.error('Error listing corrective actions:', err);
-      res.status(500).json({ error: 'خطا در دریافت اقدامات اصلاحی از پایگاه داده' });
+  app.get(
+    '/api/corrective-actions',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext!).allowedComplexIds;
+        const actions = await listCorrectiveActionsWithDetails();
+        if (scope === null) {
+          res.json(actions);
+          return;
+        }
+        const allowedSet = new Set(scope);
+        const filtered = actions.filter((a) => {
+          const cid = (a as { complexId?: string; linkedRisks?: Array<{ complexId?: string }> }).complexId;
+          if (cid) return allowedSet.has(cid);
+          const links = (a as { linkedRisks?: Array<{ complexId?: string }> }).linkedRisks;
+          if (Array.isArray(links) && links.length > 0) {
+            return links.some((lr) => lr.complexId && allowedSet.has(lr.complexId));
+          }
+          return false;
+        });
+        res.json(filtered);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت اقدامات اصلاحی از پایگاه داده');
+      }
     }
-  });
+  );
 
-  app.get('/api/corrective-actions/rules', async (_req: Request, res: Response) => {
-    try {
-      const rules = await listControlRules();
-      res.json({ success: true, rules });
-    } catch (err: unknown) {
-      console.error('Error listing control rules:', err);
-      res.status(500).json({ error: 'خطا در دریافت قواعد کنترلی' });
+  app.get(
+    '/api/corrective-actions/rules',
+    requireModuleAccess('risks', 1),
+    async (_req: Request, res: Response) => {
+      try {
+        const rules = await listControlRules();
+        res.json({ success: true, rules });
+      } catch (err: unknown) {
+        console.error('Error listing control rules:', err);
+        res.status(500).json({ error: 'خطا در دریافت قواعد کنترلی' });
+      }
     }
-  });
+  );
 
   app.put(
     '/api/corrective-actions/rules/:id',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ویرایش قواعد کنترلی را ندارد.'),
+    requireModuleAccess('risks', 4, 'نقش شما مجوز ویرایش قواعد کنترلی را ندارد.'),
     async (req: Request, res: Response) => {
       try {
         const ruleId = Number(req.params.id);
@@ -555,41 +823,64 @@ async function startServer() {
     }
   );
 
-  app.get('/api/corrective-actions/risk-rows', async (req: Request, res: Response) => {
-    try {
-      const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-      const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
-      const data = await listRiskRowsForLinking({ search, limit });
-      res.json({ success: true, ...data });
-    } catch (err: unknown) {
-      console.error('Error listing risk rows for linking:', err);
-      res.status(500).json({ error: 'خطا در دریافت ردیف‌های ریسک' });
+  app.get(
+    '/api/corrective-actions/risk-rows',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext!).allowedComplexIds;
+        const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+        const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+        const data = await listRiskRowsForLinking({ search, limit });
+        if (scope === null) {
+          res.json({ success: true, ...data });
+          return;
+        }
+        const allowedSet = new Set(scope);
+        res.json({
+          success: true,
+          ...data,
+          riskRows: data.riskRows.filter((r) => allowedSet.has(r.complexId)),
+          units: data.units.filter((u) => allowedSet.has(u.complexId)),
+          jobs: data.jobs.filter((j) => allowedSet.has(j.complexId)),
+        });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت ردیف‌های ریسک');
+      }
     }
-  });
+  );
 
-  app.get('/api/corrective-actions/risk-map', async (_req: Request, res: Response) => {
-    try {
-      const data = await getRiskMapData();
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('Error computing risk map:', err);
-      res.status(500).json({ error: 'خطا در محاسبه نقشه ریسک' });
+  app.get(
+    '/api/corrective-actions/risk-map',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext!).allowedComplexIds;
+        const data = await getRiskMapData(scope);
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در محاسبه نقشه ریسک');
+      }
     }
-  });
+  );
 
-  app.get('/api/corrective-actions/top-priorities', async (req: Request, res: Response) => {
-    try {
-      const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 10;
-      const method: TopPriorityMethod = req.query.method === 'mcdm' ? 'mcdm' : 'simple';
-      const data = await getTopPriorityRiskRows(limit, method);
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('Error listing top priority risk rows:', err);
-      res.status(500).json({ error: 'خطا در دریافت ۱۰ اولویت اول ریسک' });
+  app.get(
+    '/api/corrective-actions/top-priorities',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext!).allowedComplexIds;
+        const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 10;
+        const method: TopPriorityMethod = req.query.method === 'mcdm' ? 'mcdm' : 'simple';
+        const data = await getTopPriorityRiskRows(limit, method, scope);
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت ۱۰ اولویت اول ریسک');
+      }
     }
-  });
+  );
 
-  const parseAgentGroupFilters = (req: Request) => {
+  const parseAgentGroupFilters = (req: AuthenticatedRequest) => {
     const rawLevel = typeof req.query.riskLevel === 'string' ? req.query.riskLevel : 'all';
     const riskLevel: 'all' | 'high' | 'moderate' =
       rawLevel === 'high' || rawLevel === 'moderate' ? rawLevel : 'all';
@@ -602,65 +893,82 @@ async function startServer() {
       rawCat === 'psychosocial'
         ? rawCat
         : 'all';
+    const requestedComplexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+    const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, requestedComplexId || null).allowedComplexIds;
     return {
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
       riskLevel,
       category,
-      complexId: typeof req.query.complexId === 'string' ? req.query.complexId : undefined,
+      complexId: requestedComplexId || undefined,
       unitId: typeof req.query.unitId === 'string' ? req.query.unitId : undefined,
       withoutActionOnly: req.query.withoutActionOnly === 'true',
       page: typeof req.query.page === 'string' ? Number(req.query.page) : 1,
       pageSize: typeof req.query.pageSize === 'string' ? Number(req.query.pageSize) : undefined,
+      allowedComplexIds,
     };
   };
 
-  app.get('/api/corrective-actions/agent-groups', async (req: Request, res: Response) => {
-    try {
-      const filters = parseAgentGroupFilters(req);
-      const data = await listAgentRiskGroups(filters);
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('Error listing agent risk groups:', err);
-      res.status(500).json({ error: 'خطا در گروه‌بندی ریسک‌ها بر اساس عامل' });
-    }
-  });
-
-  app.get('/api/corrective-actions/agent-groups/rows', async (req: Request, res: Response) => {
-    try {
-      const factorName = typeof req.query.factorName === 'string' ? req.query.factorName.trim() : '';
-      if (!factorName) {
-        return res.status(400).json({ error: 'نام عامل (factorName) الزامی است.' });
+  app.get(
+    '/api/corrective-actions/agent-groups',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const filters = parseAgentGroupFilters(req);
+        const data = await listAgentRiskGroups(filters);
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در گروه‌بندی ریسک‌ها بر اساس عامل');
       }
-      const filters = parseAgentGroupFilters(req);
-      const data = await listAgentGroupRiskRows({
-        ...filters,
-        factorName,
-      });
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('Error listing agent group risk rows:', err);
-      res.status(500).json({ error: 'خطا در دریافت ردیف‌های عامل' });
     }
-  });
+  );
 
-  app.get('/api/corrective-actions/risk-rows/:factorResultId', async (req: Request, res: Response) => {
-    try {
-      const factorResultId = Number(req.params.factorResultId);
-      if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
-        return res.status(400).json({ error: 'شناسه ردیف ریسک معتبر نیست.' });
+  app.get(
+    '/api/corrective-actions/agent-groups/rows',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const factorName = typeof req.query.factorName === 'string' ? req.query.factorName.trim() : '';
+        if (!factorName) {
+          return res.status(400).json({ error: 'نام عامل (factorName) الزامی است.' });
+        }
+        const filters = parseAgentGroupFilters(req);
+        const data = await listAgentGroupRiskRows({
+          ...filters,
+          factorName,
+        });
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت ردیف‌های عامل');
       }
-      const detail = await getRiskRowDetail(factorResultId);
-      if (!detail) {
-        return res.status(404).json({ error: 'ردیف ریسک مورد نظر یافت نشد.' });
-      }
-      res.json(detail);
-    } catch (err: unknown) {
-      console.error('Error getting risk row detail:', err);
-      res.status(500).json({ error: 'خطا در دریافت جزئیات ردیف ریسک' });
     }
-  });
+  );
 
-  // Phase C: AI Suggestions (RAG + Gemini) & MCDM Ranking Endpoints
+  app.get(
+    '/api/corrective-actions/risk-rows/:factorResultId',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const factorResultId = Number(req.params.factorResultId);
+        if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
+          return res.status(400).json({ error: 'شناسه ردیف ریسک معتبر نیست.' });
+        }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: 'ردیف ریسک مورد نظر یافت نشد.' });
+        }
+        assertRecordInComplexScope(req.authContext!, complexId);
+        const detail = await getRiskRowDetail(factorResultId);
+        if (!detail) {
+          return res.status(404).json({ error: 'ردیف ریسک مورد نظر یافت نشد.' });
+        }
+        res.json(detail);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت جزئیات ردیف ریسک');
+      }
+    }
+  );
+
+  // Phase C: Suggestions (Offline Library & FTS) & MCDM Ranking Endpoints
   const resolveActorAndRateKey = (req: Request) => {
     const authCtx = (req as AuthenticatedRequest).authContext;
     const actorRole = authCtx?.roleKey || 'system';
@@ -670,12 +978,18 @@ async function startServer() {
 
   app.get(
     '/api/corrective-actions/risk-rows/:factorResultId/suggestions',
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const factorResultId = Number(req.params.factorResultId);
         if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
           return res.status(400).json({ error: 'شناسه ردیف ریسک معتبر نیست.' });
         }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: 'ردیف ریسک مورد نظر یافت نشد.' });
+        }
+        assertRecordInComplexScope(req.authContext!, complexId);
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const result = await getOrGenerateRiskRowSuggestions({
           factorResultId,
@@ -691,21 +1005,25 @@ async function startServer() {
         if (err instanceof CorrectiveActionWorkflowError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('Error loading risk row suggestions:', err);
-        res.status(500).json({ error: 'خطا در دریافت پیشنهادهای اقدام اصلاحی' });
+        handleScopedError(res, err, 'خطا در دریافت پیشنهادهای اقدام اصلاحی');
       }
     }
   );
 
   app.post(
     '/api/corrective-actions/risk-rows/:factorResultId/suggestions/generate',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز تولید پیشنهاد اقدام اصلاحی را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 2, 'نقش شما مجوز تولید پیشنهاد اقدام اصلاحی را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const factorResultId = Number(req.params.factorResultId);
         if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
           return res.status(400).json({ error: 'شناسه ردیف ریسک معتبر نیست.' });
         }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: 'ردیف ریسک مورد نظر یافت نشد.' });
+        }
+        assertRecordInComplexScope(req.authContext!, complexId);
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const result = await getOrGenerateRiskRowSuggestions({
           factorResultId,
@@ -721,20 +1039,25 @@ async function startServer() {
         if (err instanceof CorrectiveActionWorkflowError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('Error regenerating risk row suggestions:', err);
-        res.status(500).json({ error: 'خطا در تولید مجدد پیشنهادهای اقدام اصلاحی' });
+        handleScopedError(res, err, 'خطا در تولید مجدد پیشنهادهای اقدام اصلاحی');
       }
     }
   );
 
   app.post(
     '/api/corrective-actions/risk-rows/:factorResultId/rank',
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 1, 'نقش شما مجوز رتبه‌بندی اقدامات را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const factorResultId = Number(req.params.factorResultId);
         if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
           return res.status(400).json({ error: 'شناسه ردیف ریسک معتبر نیست.' });
         }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: 'ردیف ریسک مورد نظر یافت نشد.' });
+        }
+        assertRecordInComplexScope(req.authContext!, complexId);
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const method: McdmMethod = req.body?.method === 'topsis' ? 'topsis' : 'wsm';
         const weightsOverride =
@@ -754,25 +1077,31 @@ async function startServer() {
         if (err instanceof CorrectiveActionWorkflowError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('Error ranking risk row suggestions:', err);
-        res.status(500).json({ error: 'خطا در رتبه‌بندی چندمعیاره اقدامات' });
+        handleScopedError(res, err, 'خطا در رتبه‌بندی چندمعیاره اقدامات');
       }
     }
   );
 
   app.post(
     '/api/corrective-actions/agent-groups/suggestions',
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 2, 'نقش شما مجوز تولید پیشنهادهای گروه عامل را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const factorName = typeof req.body?.factorName === 'string' ? req.body.factorName.trim() : '';
         if (!factorName) {
           return res.status(400).json({ error: 'نام عامل (factorName) الزامی است.' });
         }
+        const rawFilters =
+          req.body?.filters && typeof req.body.filters === 'object' ? req.body.filters : {};
+        const allowedComplexIds = resolveEffectiveComplexScope(
+          req.authContext!,
+          typeof rawFilters.complexId === 'string' ? rawFilters.complexId : null
+        ).allowedComplexIds;
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const result = await getOrGenerateAgentGroupSuggestions({
           factorName,
           category: typeof req.body?.category === 'string' ? req.body.category : undefined,
-          filters: req.body?.filters && typeof req.body.filters === 'object' ? req.body.filters : {},
+          filters: { ...rawFilters, allowedComplexIds },
           regenerate: Boolean(req.body?.regenerate),
           actorRole,
           userRateKey,
@@ -785,20 +1114,26 @@ async function startServer() {
         if (err instanceof CorrectiveActionWorkflowError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('Error getting agent group suggestions:', err);
-        res.status(500).json({ error: 'خطا در تولید پیشنهادهای گروه عامل' });
+        handleScopedError(res, err, 'خطا در تولید پیشنهادهای گروه عامل');
       }
     }
   );
 
   app.post(
     '/api/corrective-actions/agent-groups/rank',
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 1, 'نقش شما مجوز رتبه‌بندی گروه عامل را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const factorName = typeof req.body?.factorName === 'string' ? req.body.factorName.trim() : '';
         if (!factorName) {
           return res.status(400).json({ error: 'نام عامل (factorName) الزامی است.' });
         }
+        const rawFilters =
+          req.body?.filters && typeof req.body.filters === 'object' ? req.body.filters : {};
+        const allowedComplexIds = resolveEffectiveComplexScope(
+          req.authContext!,
+          typeof rawFilters.complexId === 'string' ? rawFilters.complexId : null
+        ).allowedComplexIds;
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const method: McdmMethod = req.body?.method === 'topsis' ? 'topsis' : 'wsm';
         const weightsOverride =
@@ -806,7 +1141,7 @@ async function startServer() {
         const result = await rankActionsForAgentGroup({
           factorName,
           category: typeof req.body?.category === 'string' ? req.body.category : undefined,
-          filters: req.body?.filters && typeof req.body.filters === 'object' ? req.body.filters : {},
+          filters: { ...rawFilters, allowedComplexIds },
           method,
           weightsOverride,
           actorRole,
@@ -820,25 +1155,28 @@ async function startServer() {
         if (err instanceof CorrectiveActionWorkflowError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('Error ranking agent group suggestions:', err);
-        res.status(500).json({ error: 'خطا در رتبه‌بندی چندمعیاره گروه عامل' });
+        handleScopedError(res, err, 'خطا در رتبه‌بندی چندمعیاره گروه عامل');
       }
     }
   );
 
-  app.get('/api/corrective-actions/mcdm/weights', async (_req: Request, res: Response) => {
-    try {
-      const config = await getMcdmWeightsConfig();
-      res.json(config);
-    } catch (err: unknown) {
-      console.error('Error loading MCDM weights:', err);
-      res.status(500).json({ error: 'خطا در دریافت وزن معیارهای رتبه‌بندی' });
+  app.get(
+    '/api/corrective-actions/mcdm/weights',
+    requireModuleAccess('risks', 1),
+    async (_req: Request, res: Response) => {
+      try {
+        const config = await getMcdmWeightsConfig();
+        res.json(config);
+      } catch (err: unknown) {
+        console.error('Error loading MCDM weights:', err);
+        res.status(500).json({ error: 'خطا در دریافت وزن معیارهای رتبه‌بندی' });
+      }
     }
-  });
+  );
 
   app.put(
     '/api/corrective-actions/mcdm/weights',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ویرایش وزن معیارهای MCDM را ندارد.'),
+    requireModuleAccess('risks', 4, 'نقش شما مجوز ویرایش وزن معیارهای MCDM را ندارد.'),
     async (req: Request, res: Response) => {
       try {
         const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
@@ -859,33 +1197,41 @@ async function startServer() {
   );
 
   // Offline Curated Control Action Library & Reduction Defaults APIs
-  app.get('/api/corrective-actions/library/agents', async (_req: Request, res: Response) => {
-    try {
-      const agents = await listControlActionAgents();
-      res.json({ success: true, agents });
-    } catch (err: unknown) {
-      console.error('Error listing control action agents:', err);
-      res.status(500).json({ error: 'خطا در دریافت فهرست عوامل کتابخانه اقدامات' });
+  app.get(
+    '/api/corrective-actions/library/agents',
+    requireModuleAccess('risks', 1),
+    async (_req: Request, res: Response) => {
+      try {
+        const agents = await listControlActionAgents();
+        res.json({ success: true, agents });
+      } catch (err: unknown) {
+        console.error('Error listing control action agents:', err);
+        res.status(500).json({ error: 'خطا در دریافت فهرست عوامل کتابخانه اقدامات' });
+      }
     }
-  });
+  );
 
-  app.get('/api/corrective-actions/library', async (req: Request, res: Response) => {
-    try {
-      const items = await listControlActionLibrary({
-        category: typeof req.query.category === 'string' ? req.query.category : undefined,
-        status: typeof req.query.status === 'string' ? req.query.status : undefined,
-        search: typeof req.query.search === 'string' ? req.query.search : undefined,
-      });
-      res.json({ success: true, items });
-    } catch (err: unknown) {
-      console.error('Error listing control action library:', err);
-      res.status(500).json({ error: 'خطا در دریافت کتابخانه اقدامات اصلاحی' });
+  app.get(
+    '/api/corrective-actions/library',
+    requireModuleAccess('risks', 1),
+    async (req: Request, res: Response) => {
+      try {
+        const items = await listControlActionLibrary({
+          category: typeof req.query.category === 'string' ? req.query.category : undefined,
+          status: typeof req.query.status === 'string' ? req.query.status : undefined,
+          search: typeof req.query.search === 'string' ? req.query.search : undefined,
+        });
+        res.json({ success: true, items });
+      } catch (err: unknown) {
+        console.error('Error listing control action library:', err);
+        res.status(500).json({ error: 'خطا در دریافت کتابخانه اقدامات اصلاحی' });
+      }
     }
-  });
+  );
 
   app.post(
     '/api/corrective-actions/library',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز افزودن اقدام به کتابخانه را ندارد.'),
+    requireModuleAccess('risks', 3, 'نقش شما مجوز افزودن اقدام به کتابخانه را ندارد.'),
     async (req: Request, res: Response) => {
       try {
         const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
@@ -906,7 +1252,7 @@ async function startServer() {
 
   app.post(
     '/api/corrective-actions/library/import',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ورود گروهی کتابخانه را ندارد.'),
+    requireModuleAccess('bulk_import', 2, 'نقش شما مجوز ورود گروهی کتابخانه را ندارد.'),
     async (req: Request, res: Response) => {
       try {
         const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
@@ -928,7 +1274,7 @@ async function startServer() {
 
   app.put(
     '/api/corrective-actions/library/:id',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ویرایش کتابخانه اقدامات را ندارد.'),
+    requireModuleAccess('risks', 3, 'نقش شما مجوز ویرایش کتابخانه اقدامات را ندارد.'),
     async (req: Request, res: Response) => {
       try {
         const id = Number(req.params.id);
@@ -954,7 +1300,7 @@ async function startServer() {
 
   app.patch(
     '/api/corrective-actions/library/:id/status',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز تغییر وضعیت ردیف کتابخانه را ندارد.'),
+    requireModuleAccess('risks', 3, 'نقش شما مجوز تغییر وضعیت ردیف کتابخانه را ندارد.'),
     async (req: Request, res: Response) => {
       try {
         const id = Number(req.params.id);
@@ -981,19 +1327,23 @@ async function startServer() {
     }
   );
 
-  app.get('/api/corrective-actions/control-level-defaults', async (_req: Request, res: Response) => {
-    try {
-      const items = await listControlLevelReductionDefaults();
-      res.json({ success: true, items });
-    } catch (err: unknown) {
-      console.error('Error listing control level reduction defaults:', err);
-      res.status(500).json({ error: 'خطا در دریافت جدول کاهش ریسک پیش‌فرض سطوح کنترل' });
+  app.get(
+    '/api/corrective-actions/control-level-defaults',
+    requireModuleAccess('risks', 1),
+    async (_req: Request, res: Response) => {
+      try {
+        const items = await listControlLevelReductionDefaults();
+        res.json({ success: true, items });
+      } catch (err: unknown) {
+        console.error('Error listing control level reduction defaults:', err);
+        res.status(500).json({ error: 'خطا در دریافت جدول کاهش ریسک پیش‌فرض سطوح کنترل' });
+      }
     }
-  });
+  );
 
   app.put(
     '/api/corrective-actions/control-level-defaults',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ویرایش جدول کاهش ریسک پیش‌فرض را ندارد.'),
+    requireModuleAccess('risks', 4, 'نقش شما مجوز ویرایش جدول کاهش ریسک پیش‌فرض را ندارد.'),
     async (req: Request, res: Response) => {
       try {
         const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
@@ -1013,25 +1363,29 @@ async function startServer() {
     }
   );
 
-  app.get('/api/corrective-actions/audit-logs', async (req: Request, res: Response) => {
-    try {
-      const entity = typeof req.query.entity === 'string' ? req.query.entity : undefined;
-      const entityId = typeof req.query.entityId === 'string' ? req.query.entityId : undefined;
-      const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
-      const logs = await listAuditLogs({ entity, entityId, limit });
-      res.json({ success: true, logs });
-    } catch (err: unknown) {
-      console.error('Error listing audit logs:', err);
-      res.status(500).json({ error: 'خطا در دریافت لاگ حسابرسی' });
+  app.get(
+    '/api/corrective-actions/audit-logs',
+    requireModuleAccess('audit_log', 1, 'نقش شما مجوز مشاهده لاگ حسابرسی را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const entity = typeof req.query.entity === 'string' ? req.query.entity : undefined;
+        const entityId = typeof req.query.entityId === 'string' ? req.query.entityId : undefined;
+        const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+        const logs = await listAuditLogs({ entity, entityId, limit });
+        res.json({ success: true, logs });
+      } catch (err: unknown) {
+        console.error('Error listing audit logs:', err);
+        res.status(500).json({ error: 'خطا در دریافت لاگ حسابرسی' });
+      }
     }
-  });
+  );
 
   app.post(
     '/api/corrective-actions',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ثبت اقدام اصلاحی جدید را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ثبت اقدام اصلاحی جدید را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
-        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const actorRole = req.authContext?.roleKey || 'system';
         const created = await createCorrectiveActionWorkflow({
           payload: req.body || {},
           actorRole,
@@ -1057,11 +1411,11 @@ async function startServer() {
 
   app.put(
     '/api/corrective-actions/:id',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ویرایش اقدامات اصلاحی را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ویرایش اقدامات اصلاحی را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { id } = req.params;
-        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const actorRole = req.authContext?.roleKey || 'system';
         const updated = await updateCorrectiveActionWorkflow({
           id,
           payload: req.body || {},
@@ -1088,19 +1442,31 @@ async function startServer() {
 
   app.post(
     '/api/corrective-actions/:id/transition',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز تغییر وضعیت اقدام اصلاحی را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 2, 'نقش شما مجوز تغییر وضعیت اقدام اصلاحی را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { id } = req.params;
-        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const actor = req.authContext!;
         const statusCode = req.body?.statusCode || req.body?.status;
         if (!statusCode) {
           return res.status(400).json({ success: false, message: 'وضعیت مقصد الزامی است.' });
         }
+        const normalizedTarget = String(statusCode).trim().toLowerCase();
+        if (
+          (normalizedTarget === 'approved' || normalizedTarget === 'rejected' || normalizedTarget === 'closed') &&
+          !actor.isAdmin &&
+          Number(actor.modulePermissions?.risks ?? 0) < 3
+        ) {
+          return res.status(403).json({
+            success: false,
+            error: 'FORBIDDEN_MODULE_ACCESS',
+            message: 'تأیید، رد یا بستن اقدام اصلاحی نیازمند سطح دسترسی «تأیید» در ماژول ریسک‌ها است.',
+          });
+        }
         const updated = await updateCorrectiveActionWorkflow({
           id,
           payload: { statusCode: String(statusCode) },
-          actorRole,
+          actorRole: actor.roleKey || 'system',
         });
         invalidateHomeSummaryCache();
         res.json({ success: true, action: updated });
@@ -1123,11 +1489,15 @@ async function startServer() {
 
   app.post(
     '/api/corrective-actions/:id/residual-risk',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز ثبت ریسک باقی‌مانده را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ثبت ریسک باقی‌مانده را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { id } = req.params;
-        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const actorRole = req.authContext?.roleKey || 'system';
+        if (req.body?.factorResultId) {
+          const cid = await getFactorResultComplexId(Number(req.body.factorResultId));
+          if (cid) assertRecordInComplexScope(req.authContext!, cid);
+        }
         const result = await recordResidualRiskForAction({
           actionId: id,
           factorResultId: req.body?.factorResultId ?? null,
@@ -1143,21 +1513,18 @@ async function startServer() {
         if (err instanceof CorrectiveActionWorkflowError) {
           return res.status(err.statusCode).json({ success: false, message: err.message });
         }
-        res.status(400).json({
-          success: false,
-          message: err instanceof Error ? err.message : 'خطا در ثبت ریسک باقی‌مانده',
-        });
+        handleScopedError(res, err, 'خطا در ثبت ریسک باقی‌مانده');
       }
     }
   );
 
   app.delete(
     '/api/corrective-actions/:id',
-    requireTabAccess('corrective-actions', 'نقش شما مجوز حذف اقدامات اصلاحی را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('risks', 4, 'نقش شما مجوز حذف اقدامات اصلاحی را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { id } = req.params;
-        const actorRole = (req as AuthenticatedRequest).authContext?.roleKey || 'system';
+        const actorRole = req.authContext?.roleKey || 'system';
         await deleteCorrectiveActionWorkflow({ id, actorRole });
         invalidateHomeSummaryCache();
         res.json({ success: true, message: 'اقدام اصلاحی با موفقیت حذف شد.' });
@@ -1173,17 +1540,16 @@ async function startServer() {
     }
   );
 
-  // 100% OFFLINE AI INFERENCE ENDPOINT (No internet or external cloud API required)
   app.post(
     '/api/corrective-actions/ai-recommend',
-    requireTabAccess(['corrective-actions', 'jha-analysis'], 'نقش شما مجوز دریافت پیشنهاد اقدام اصلاحی را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز دریافت پیشنهاد اقدام اصلاحی را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const recommendation = runOfflineAiCorrectiveActionInference(req.body);
         res.json({ success: true, recommendation, mode: 'OFFLINE_LOCAL_MODEL' });
       } catch (err: any) {
         console.error('Error during offline AI inference:', err);
-        res.status(500).json({ success: false, message: 'خطا در پردازش استنتاج آفلاین هوش مصنوعی' });
+        res.status(500).json({ success: false, message: 'خطا در پردازش استنتاج آفلاین' });
       }
     }
   );
@@ -1191,19 +1557,18 @@ async function startServer() {
   // =========================================================================
   // ORGANIZATIONAL HIERARCHY & FLOWCHART APIs (Persisted on Hard Drive)
   // =========================================================================
-  
-  // Organization Info
-  app.get('/api/org/info', (req: Request, res: Response) => {
+
+  app.get('/api/org/info', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getOrganization());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت اطلاعات سازمان' });
     }
   });
 
   app.put(
     '/api/org/info',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز ویرایش اطلاعات سازمان را ندارد.'),
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش اطلاعات سازمان را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateOrganization(req.body);
@@ -1214,18 +1579,17 @@ async function startServer() {
     }
   );
 
-  // Departments / Units (واحدها)
-  app.get('/api/org/departments', (req: Request, res: Response) => {
+  app.get('/api/org/departments', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllDepartments());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست واحدها' });
     }
   });
 
   app.post(
     '/api/org/departments',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز ایجاد واحد را ندارد.'),
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ایجاد واحد را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createDepartment(req.body);
@@ -1238,7 +1602,7 @@ async function startServer() {
 
   app.put(
     '/api/org/departments/:id',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز ویرایش واحد را ندارد.'),
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش واحد را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateDepartment(req.params.id, req.body);
@@ -1251,7 +1615,7 @@ async function startServer() {
 
   app.delete(
     '/api/org/departments/:id',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز حذف واحد را ندارد.'),
+    requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف واحد را ندارد.'),
     (req: Request, res: Response) => {
       try {
         localDb.deleteDepartment(req.params.id);
@@ -1262,18 +1626,17 @@ async function startServer() {
     }
   );
 
-  // Job Positions (مشاغل)
-  app.get('/api/org/jobs', (req: Request, res: Response) => {
+  app.get('/api/org/jobs', requireModuleAccess('jobs', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllJobs());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست مشاغل' });
     }
   });
 
   app.post(
     '/api/org/jobs',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز ثبت شغل جدید را ندارد.'),
+    requireModuleAccess('jobs', 2, 'نقش شما مجوز ثبت شغل جدید را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createJob(req.body);
@@ -1286,7 +1649,7 @@ async function startServer() {
 
   app.put(
     '/api/org/jobs/:id',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز ویرایش شغل را ندارد.'),
+    requireModuleAccess('jobs', 2, 'نقش شما مجوز ویرایش شغل را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateJob(req.params.id, req.body);
@@ -1299,7 +1662,7 @@ async function startServer() {
 
   app.delete(
     '/api/org/jobs/:id',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز حذف شغل را ندارد.'),
+    requireModuleAccess('jobs', 4, 'نقش شما مجوز حذف شغل را ندارد.'),
     (req: Request, res: Response) => {
       try {
         localDb.deleteJob(req.params.id);
@@ -1310,18 +1673,17 @@ async function startServer() {
     }
   );
 
-  // Activities (فعالیت‌ها)
-  app.get('/api/org/activities', (req: Request, res: Response) => {
+  app.get('/api/org/activities', requireModuleAccess('activities', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllActivities());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست فعالیت‌ها' });
     }
   });
 
   app.post(
     '/api/org/activities',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز ثبت فعالیت را ندارد.'),
+    requireModuleAccess('activities', 2, 'نقش شما مجوز ثبت فعالیت را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createActivity(req.body);
@@ -1334,7 +1696,7 @@ async function startServer() {
 
   app.put(
     '/api/org/activities/:id',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز ویرایش فعالیت را ندارد.'),
+    requireModuleAccess('activities', 2, 'نقش شما مجوز ویرایش فعالیت را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateActivity(req.params.id, req.body);
@@ -1347,7 +1709,7 @@ async function startServer() {
 
   app.delete(
     '/api/org/activities/:id',
-    requireTabAccess(['hra-flowchart', 'job-exposure-management'], 'نقش شما مجوز حذف فعالیت را ندارد.'),
+    requireModuleAccess('activities', 4, 'نقش شما مجوز حذف فعالیت را ندارد.'),
     (req: Request, res: Response) => {
       try {
         localDb.deleteActivity(req.params.id);
@@ -1361,17 +1723,17 @@ async function startServer() {
   // =========================================================================
   // 5-CATEGORY HARMFUL AGENTS REGISTRY API (عوامل زیان‌آور ۵ دسته کلی)
   // =========================================================================
-  app.get('/api/harmful-agents', (req: Request, res: Response) => {
+  app.get('/api/harmful-agents', requireModuleAccess('risks', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllHarmfulAgents());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست عوامل زیان‌آور' });
     }
   });
 
   app.post(
     '/api/harmful-agents',
-    requireTabAccess('harmful-agents', 'نقش شما مجوز ثبت عامل زیان‌آور را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ثبت عامل زیان‌آور را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createHarmfulAgent(req.body);
@@ -1384,7 +1746,7 @@ async function startServer() {
 
   app.put(
     '/api/harmful-agents/:id',
-    requireTabAccess('harmful-agents', 'نقش شما مجوز ویرایش عامل زیان‌آور را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ویرایش عامل زیان‌آور را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateHarmfulAgent(req.params.id, req.body);
@@ -1397,7 +1759,7 @@ async function startServer() {
 
   app.delete(
     '/api/harmful-agents/:id',
-    requireTabAccess('harmful-agents', 'نقش شما مجوز حذف عامل زیان‌آور را ندارد.'),
+    requireModuleAccess('risks', 4, 'نقش شما مجوز حذف عامل زیان‌آور را ندارد.'),
     (req: Request, res: Response) => {
       try {
         localDb.deleteHarmfulAgent(req.params.id);
@@ -1409,19 +1771,19 @@ async function startServer() {
   );
 
   // =========================================================================
-  // JOB HAZARD ANALYSIS (JHA) FORMS API (فرم شناسایی خطرات و ارزیابی ریسک JHA)
+  // JOB HAZARD ANALYSIS (JHA) FORMS API
   // =========================================================================
-  app.get('/api/jha-forms', (req: Request, res: Response) => {
+  app.get('/api/jha-forms', requireModuleAccess('risks', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllJhaForms());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت فرم‌های JHA' });
     }
   });
 
   app.post(
     '/api/jha-forms',
-    requireTabAccess('jha-analysis', 'نقش شما مجوز ثبت فرم JHA را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ثبت فرم JHA را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createJhaForm(req.body);
@@ -1434,7 +1796,7 @@ async function startServer() {
 
   app.put(
     '/api/jha-forms/:id',
-    requireTabAccess('jha-analysis', 'نقش شما مجوز ویرایش فرم JHA را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ویرایش فرم JHA را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateJhaForm(req.params.id, req.body);
@@ -1447,7 +1809,7 @@ async function startServer() {
 
   app.delete(
     '/api/jha-forms/:id',
-    requireTabAccess('jha-analysis', 'نقش شما مجوز حذف فرم JHA را ندارد.'),
+    requireModuleAccess('risks', 4, 'نقش شما مجوز حذف فرم JHA را ندارد.'),
     (req: Request, res: Response) => {
       try {
         localDb.deleteJhaForm(req.params.id);
@@ -1458,18 +1820,18 @@ async function startServer() {
     }
   );
 
-  // Similar Exposure Groups - SEGs (گروه‌های مواجهه مشابه)
-  app.get('/api/org/segs', (req: Request, res: Response) => {
+  // Similar Exposure Groups - SEGs
+  app.get('/api/org/segs', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllSegs());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست گروه‌های مواجهه مشابه (SEG)' });
     }
   });
 
   app.post(
     '/api/org/segs',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز ثبت گروه مواجهه مشابه را ندارد.'),
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ثبت گروه مواجهه مشابه را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createSeg(req.body);
@@ -1482,7 +1844,7 @@ async function startServer() {
 
   app.put(
     '/api/org/segs/:id',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز ویرایش گروه مواجهه مشابه را ندارد.'),
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش گروه مواجهه مشابه را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateSeg(req.params.id, req.body);
@@ -1495,7 +1857,7 @@ async function startServer() {
 
   app.delete(
     '/api/org/segs/:id',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز حذف گروه مواجهه مشابه را ندارد.'),
+    requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف گروه مواجهه مشابه را ندارد.'),
     (req: Request, res: Response) => {
       try {
         localDb.deleteSeg(req.params.id);
@@ -1506,28 +1868,28 @@ async function startServer() {
     }
   );
 
-  // HRA Workflow Cases (پرونده‌های فلوچارت HRA)
-  app.get('/api/workflow/cases', (req: Request, res: Response) => {
+  // HRA Workflow Cases
+  app.get('/api/workflow/cases', requireModuleAccess('risks', 1), (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllWorkflowCases());
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست پرونده‌های فلوچارت' });
     }
   });
 
-  app.get('/api/workflow/cases/:id', (req: Request, res: Response) => {
+  app.get('/api/workflow/cases/:id', requireModuleAccess('risks', 1), (req: Request, res: Response) => {
     try {
       const c = localDb.getWorkflowCaseById(req.params.id);
       if (!c) return res.status(404).json({ error: 'پرونده فلوچارت یافت نشد.' });
       res.json(c);
-    } catch (err: any) {
+    } catch {
       res.status(500).json({ error: 'خطا در دریافت پرونده فلوچارت' });
     }
   });
 
   app.post(
     '/api/workflow/cases',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز ایجاد پرونده فلوچارت را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ایجاد پرونده فلوچارت را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createWorkflowCase(req.body);
@@ -1540,7 +1902,7 @@ async function startServer() {
 
   app.put(
     '/api/workflow/cases/:id',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز ویرایش پرونده فلوچارت را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز ویرایش پرونده فلوچارت را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateWorkflowCase(req.params.id, req.body);
@@ -1553,7 +1915,7 @@ async function startServer() {
 
   app.delete(
     '/api/workflow/cases/:id',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز حذف پرونده فلوچارت را ندارد.'),
+    requireModuleAccess('risks', 4, 'نقش شما مجوز حذف پرونده فلوچارت را ندارد.'),
     (req: Request, res: Response) => {
       try {
         localDb.deleteWorkflowCase(req.params.id);
@@ -1564,116 +1926,161 @@ async function startServer() {
     }
   );
 
-  // Workflow Case AI Recommendation Trigger
   app.post(
     '/api/workflow/cases/:id/ai-recommend',
-    requireTabAccess('hra-flowchart', 'نقش شما مجوز اجرای پیشنهاد هوش مصنوعی روی پرونده را ندارد.'),
+    requireModuleAccess('risks', 2, 'نقش شما مجوز اجرای پیشنهاد تحلیلی روی پرونده را ندارد.'),
     (req: Request, res: Response) => {
-    try {
-      const c = localDb.getWorkflowCaseById(req.params.id);
-      if (!c) return res.status(404).json({ error: 'پرونده فلوچارت یافت نشد.' });
+      try {
+        const c = localDb.getWorkflowCaseById(req.params.id);
+        if (!c) return res.status(404).json({ error: 'پرونده فلوچارت یافت نشد.' });
 
-      // Run offline 16-chapter AI model inference
-      const aiInput = {
-        hazardCategory: c.identifiedHazards.category,
-        hazardSource: `${c.identifiedHazards.hazardName} (${c.identifiedHazards.hazardSources || ''})`,
-        jobTitle: c.organization.jobTitle || 'تکنسین فرآیندی',
-        unit: c.organization.departmentName || 'واحد عملیاتی',
-        measuredValue: c.dataAndMeasurements.measuredValue,
-        riskScore: typeof c.riskCalculation.score === 'string' ? c.riskCalculation.score : String(c.riskCalculation.score),
-        riskLevel: c.riskCalculation.riskLevel,
-        chapterNumber: c.selectedMethod.referenceChapter || 1
-      };
+        const aiInput = {
+          hazardCategory: c.identifiedHazards.category,
+          hazardSource: `${c.identifiedHazards.hazardName} (${c.identifiedHazards.hazardSources || ''})`,
+          jobTitle: c.organization.jobTitle || 'تکنسین فرآیندی',
+          unit: c.organization.departmentName || 'واحد عملیاتی',
+          measuredValue: c.dataAndMeasurements.measuredValue,
+          riskScore: typeof c.riskCalculation.score === 'string' ? c.riskCalculation.score : String(c.riskCalculation.score),
+          riskLevel: c.riskCalculation.riskLevel,
+          chapterNumber: c.selectedMethod.referenceChapter || 1
+        };
 
-      const aiRec = runOfflineAiCorrectiveActionInference(aiInput);
+        const aiRec = runOfflineAiCorrectiveActionInference(aiInput);
 
-      const aiAssistanceData = {
-        generatedAt: new Date().toISOString(),
-        recommendedActions: [
-          {
-            level: aiRec.controlLevel as any,
-            actionTitle: aiRec.title,
-            description: aiRec.description,
-            expectedRiskReductionPercent: aiRec.riskReductionPercent,
-            disproportionRatio: aiRec.disproportionFactor,
-            standardReference: aiRec.referenceStandard
-          }
-        ],
-        modelRationale: aiRec.aiRationale
-      };
+        const aiAssistanceData = {
+          generatedAt: new Date().toISOString(),
+          recommendedActions: [
+            {
+              level: aiRec.controlLevel as any,
+              actionTitle: aiRec.title,
+              description: aiRec.description,
+              expectedRiskReductionPercent: aiRec.riskReductionPercent,
+              disproportionRatio: aiRec.disproportionFactor,
+              standardReference: aiRec.referenceStandard
+            }
+          ],
+          modelRationale: aiRec.aiRationale
+        };
 
-      const updated = localDb.updateWorkflowCase(req.params.id, {
-        aiAssistance: aiAssistanceData,
-        currentStep: 'step11_specialist_review',
-        status: 'need_controls',
-        history: [
-          ...(c.history || []),
-          {
-            step: 'پیشنهاد اقدامات کنترلی با هوش مصنوعی',
-            timestamp: new Date().toISOString(),
-            user: 'سیستم هوش مصنوعی آفلاین (مدل ۱۶ فصل)',
-            actionNote: `ارائه راهکار مهندسی: ${aiRec.title}`
-          }
-        ]
-      });
+        const updated = localDb.updateWorkflowCase(req.params.id, {
+          aiAssistance: aiAssistanceData,
+          currentStep: 'step11_specialist_review',
+          status: 'need_controls',
+          history: [
+            ...(c.history || []),
+            {
+              step: 'پیشنهاد اقدامات کنترلی آفلاین',
+              timestamp: new Date().toISOString(),
+              user: 'موتور قواعد محلی (۱۶ فصل)',
+              actionNote: `ارائه راهکار مهندسی: ${aiRec.title}`
+            }
+          ]
+        });
 
-      res.json({ success: true, workflowCase: updated, recommendation: aiRec });
-    } catch (err: any) {
-      console.error('Error generating AI recommendation for workflow case:', err);
-      res.status(500).json({ error: err.message || 'خطا در استنتاج هوش مصنوعی برای پرونده' });
+        res.json({ success: true, workflowCase: updated, recommendation: aiRec });
+      } catch (err: any) {
+        console.error('Error generating AI recommendation for workflow case:', err);
+        res.status(500).json({ error: err.message || 'خطا در استنتاج آفلاین برای پرونده' });
+      }
     }
-  });
+  );
 
   // =========================================================================
-  // SERVER-SIDE OFFLINE ALGORITHMIC AI ENDPOINT
+  // SERVER-SIDE OFFLINE ALGORITHMIC ANALYSIS ENDPOINT
   // =========================================================================
+  app.post(
+    '/api/ai/analyze',
+    requireModuleAccess('risks', 1, 'نقش شما مجوز اجرای تحلیل ریسک آفلاین را ندارد.'),
+    async (req: Request, res: Response) => {
+      try {
+        const { module, contextData } = req.body;
+        const { runFuzzyAlarpInference, runAutoCohraSynthesis } = await import('./src/services/aiAlgorithms.ts');
+        if (module === 'executive_strategy') {
+          const fuzzy = runFuzzyAlarpInference(7.5, 6.0, contextData);
+          return res.json({
+            success: true,
+            source: 'سیستم استنتاج فازی ALARP و ماتریس ریسک پتروشیمی (سرور لوکال)',
+            text: `### تحلیل استراتژیک و نقشه راه کاهش ریسک\n**واحد هدف:** ${contextData?.unit || 'واحدهای عملیاتی'}\n\n${fuzzy.executiveAdvice}`,
+          });
+        }
 
-  // Server-side offline algorithmic analysis endpoint (no external LLM calls)
-  app.post('/api/ai/analyze', async (req: Request, res: Response) => {
-    try {
-      const { module, contextData } = req.body;
-      const { runFuzzyAlarpInference, runAutoCohraSynthesis } = await import('./src/services/aiAlgorithms.ts');
-      if (module === 'executive_strategy') {
-        const fuzzy = runFuzzyAlarpInference(7.5, 6.0, contextData);
+        if (module === 'auto_cohra') {
+          const rows = runAutoCohraSynthesis(contextData?.unit || 'واحد فرآیندی', contextData?.taskName || 'عملیات');
+          const formatted = rows
+            .map(
+              (r, i) =>
+                `ردیف ${i + 1} [${r.category}]:\n• منبع خطر: ${r.hazardSource}\n• شدت اولیه: ${r.severity} | احتمال: ${r.probability} ← تراز ریسک: ${r.initialRR} (${r.alarpStatus})\n• اقدام کنترلی استاندارد: ${r.control}`
+            )
+            .join('\n\n');
+          return res.json({
+            success: true,
+            source: 'موتور استنتاج خطرات پتروشیمی (Auto-COHRA - سرور لوکال)',
+            text: `### کاربرگ پیشنهادی ارزیابی ریسک پنج‌گانه بهداشت حرفه‌ای (COHRA)\n\n${formatted}`,
+          });
+        }
+
         return res.json({
           success: true,
-          source: 'سیستم استنتاج فازی ALARP و ماتریس ریسک پتروشیمی (سرور لوکال)',
-          text: `### 📊 تحلیل استراتژیک و نقشه راه کاهش ریسک (مبتنی بر منطق فازی و کتاب دکتر جهانگیری)\n**واحد هدف:** ${contextData?.unit || 'واحدهای الفین و آروماتیک'}\n\n${fuzzy.executiveAdvice}`,
+          source: 'موتور تحلیلی بهداشت حرفه‌ای سرور لوکال',
+          text: 'تحلیل بر اساس استانداردهای بهداشت حرفه‌ای انجام شد.',
         });
+      } catch (err: any) {
+        res.status(500).json({ error: err.message || 'خطا در تحلیل آفلاین سرور' });
       }
-
-      if (module === 'auto_cohra') {
-        const rows = runAutoCohraSynthesis(contextData?.unit || 'واحد فرآیندی', contextData?.taskName || 'عملیات');
-        const formatted = rows
-          .map(
-            (r, i) =>
-              `ردیف ${i + 1} [${r.category}]:\n• منبع خطر: ${r.hazardSource}\n• شدت اولیه: ${r.severity} | احتمال: ${r.probability} ➔ تراز ریسک: ${r.initialRR} (${r.alarpStatus})\n• اقدام کنترلی استاندارد: ${r.control}`
-          )
-          .join('\n\n');
-        return res.json({
-          success: true,
-          source: 'موتور استنتاج خطرات پتروشیمی (Auto-COHRA - سرور لوکال)',
-          text: `### 📋 کاربرگ پیشنهادی ارزیابی ریسک پنج‌گانه بهداشت حرفه‌ای (COHRA)\n\n${formatted}`,
-        });
-      }
-
-      return res.json({
-        success: true,
-        source: 'موتور تحلیلی بهداشت حرفه‌ای سرور لوکال BIPC',
-        text: 'تحلیل بر اساس استانداردهای بهداشت حرفه‌ای انجام شد.',
-      });
-    } catch (err: any) {
-      res.status(500).json({ error: err.message || 'خطا در تحلیل هوش مصنوعی سرور' });
     }
-  });
+  );
 
   // =========================================================================
-  // RAG (RETRIEVAL-AUGMENTED GENERATION) - DR. JAHANGIRI 16-CHAPTER BOOK
+  // LOCAL OFFLINE BOOK SEARCH (FTS/BM25) - DR. JAHANGIRI 16-CHAPTER BOOK
   // =========================================================================
+  app.post(
+    '/api/rag/ask',
+    requireModuleAccess('oel_reference', 1, 'نقش شما مجوز جستجو در مرجع علمی کتاب را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const userRateKey = req.authContext
+          ? `u:${req.authContext.userId}`
+          : `ip:${req.ip || 'unknown'}`;
+        const rateCheck = checkRagUserRateLimit(userRateKey);
+        if (!rateCheck.allowed) {
+          return res.status(429).json({
+            error: 'RAG_RATE_LIMIT_EXCEEDED',
+            retryAfterSec: rateCheck.retryAfterSec,
+            message: `تعداد پرسش‌های شما از سقف مجاز فراتر رفته است. لطفاً ${rateCheck.retryAfterSec} ثانیه دیگر تلاش کنید.`,
+          });
+        }
 
-  // Query the RAG Engine with PostgreSQL retrieval & single-call grounded Gemini generation
-  app.post('/api/rag/ask', async (req: AuthenticatedRequest, res: Response) => {
-    try {
+        const { query, chapterFilter, includeReferences } = req.body ?? {};
+        if (!query || typeof query !== 'string' || !query.trim()) {
+          return res.status(400).json({ error: 'لطفاً متن پرسش را وارد نمایید.' });
+        }
+
+        const parsedChapter =
+          chapterFilter === null || chapterFilter === undefined || chapterFilter === 'all' || chapterFilter === ''
+            ? null
+            : Number(chapterFilter);
+
+        const ragResult = await executeServerRag({
+          query: query.trim(),
+          chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
+          includeReferences: Boolean(includeReferences),
+        });
+
+        res.json({
+          success: true,
+          ...ragResult,
+        });
+      } catch (err: any) {
+        console.error('RAG Query Error:', err);
+        res.status(500).json({ error: err.message || 'خطا در جستجوی پایگاه دانش کتاب' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/rag/ask-stream',
+    requireModuleAccess('oel_reference', 1, 'نقش شما مجوز جستجو در مرجع علمی کتاب را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       const userRateKey = req.authContext
         ? `u:${req.authContext.userId}`
         : `ip:${req.ip || 'unknown'}`;
@@ -1696,168 +2103,165 @@ async function startServer() {
           ? null
           : Number(chapterFilter);
 
-      const ragResult = await executeServerRag({
-        query: query.trim(),
-        chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
-        includeReferences: Boolean(includeReferences),
-      });
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
 
-      res.json({
-        success: true,
-        ...ragResult,
-      });
-    } catch (err: any) {
-      console.error('RAG Query Error:', err);
-      res.status(500).json({ error: err.message || 'خطا در اجرای فرآیند RAG کتاب' });
-    }
-  });
-
-  // Streaming RAG Query endpoint via Server-Sent Events (SSE)
-  app.post('/api/rag/ask-stream', async (req: AuthenticatedRequest, res: Response) => {
-    const userRateKey = req.authContext
-      ? `u:${req.authContext.userId}`
-      : `ip:${req.ip || 'unknown'}`;
-    const rateCheck = checkRagUserRateLimit(userRateKey);
-    if (!rateCheck.allowed) {
-      return res.status(429).json({
-        error: 'RAG_RATE_LIMIT_EXCEEDED',
-        retryAfterSec: rateCheck.retryAfterSec,
-        message: `تعداد پرسش‌های شما از سقف مجاز فراتر رفته است. لطفاً ${rateCheck.retryAfterSec} ثانیه دیگر تلاش کنید.`,
-      });
-    }
-
-    const { query, chapterFilter, includeReferences } = req.body ?? {};
-    if (!query || typeof query !== 'string' || !query.trim()) {
-      return res.status(400).json({ error: 'لطفاً متن پرسش را وارد نمایید.' });
-    }
-
-    const parsedChapter =
-      chapterFilter === null || chapterFilter === undefined || chapterFilter === 'all' || chapterFilter === ''
-        ? null
-        : Number(chapterFilter);
-
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-
-    try {
-      await streamServerRag({
-        query: query.trim(),
-        chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
-        includeReferences: Boolean(includeReferences),
-        onMetadata: (meta) => {
-          res.write(`data: ${JSON.stringify({ type: 'metadata', data: meta })}\n\n`);
-        },
-        onChunk: (text) => {
-          res.write(`data: ${JSON.stringify({ type: 'chunk', text })}\n\n`);
-        },
-        onDone: (finalResult) => {
-          res.write(`data: ${JSON.stringify({ type: 'done', data: finalResult })}\n\n`);
-          res.write('data: [DONE]\n\n');
-          res.end();
-        },
-      });
-    } catch (err: any) {
-      console.error('[Server Stream RAG] Error:', err);
-      res.write(`data: ${JSON.stringify({ type: 'error', error: err.message || 'خطا در استریم پاسخ' })}\n\n`);
-      res.end();
-    }
-  });
-
-  // Corpus metadata and real PostgreSQL chapter statistics
-  app.get('/api/rag/corpus', async (_req: Request, res: Response) => {
-    try {
-      const stats = await getBookCorpusStats();
-      res.json(stats);
-    } catch (err: any) {
-      console.error('RAG Corpus Stats Error:', err);
-      res.status(500).json({ error: err.message || 'خطا در دریافت آمار پایگاه دانش کتاب' });
-    }
-  });
-
-  // Get admin-configurable three-state search thresholds (and anonymous summary counts for admins)
-  app.get('/api/rag/settings', async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const settings = await getRagSearchSettings();
-      const summary = req.authContext?.isAdmin ? await getRagTelemetrySummary() : null;
-      res.json({ settings, summary });
-    } catch (err: any) {
-      console.error('RAG Settings Fetch Error:', err);
-      res.status(500).json({ error: err.message || 'خطا در دریافت تنظیمات آستانه‌های جستجو' });
-    }
-  });
-
-  // Update the two three-state search thresholds (Admin only)
-  app.put('/api/rag/settings', requireAdminAccess, async (req: Request, res: Response) => {
-    try {
-      const { uncertainMinScore, foundMinScore } = req.body ?? {};
-      const settings = await updateRagSearchSettings({ uncertainMinScore, foundMinScore });
-      clearRagResponseCache();
-      const summary = await getRagTelemetrySummary();
-      res.json({ success: true, settings, summary });
-    } catch (err: any) {
-      res.status(400).json({ error: err.message || 'مقادیر آستانه‌های جستجو نامعتبر است.' });
-    }
-  });
-
-  // Anonymous helpful / not-helpful feedback linked strictly by surrogate queryLogId (zero PII)
-  app.post('/api/rag/feedback', async (req: Request, res: Response) => {
-    try {
-      const rawId = req.body?.queryLogId;
-      const queryLogId = Number(rawId);
-      const rawFeedback = req.body?.feedback;
-      const normalizedFeedback: 'helpful' | 'not_helpful' | null =
-        rawFeedback === 'helpful' || rawFeedback === 'up'
-          ? 'helpful'
-          : rawFeedback === 'not_helpful' || rawFeedback === 'down'
-            ? 'not_helpful'
-            : rawFeedback === null
-              ? null
-              : (undefined as unknown as null);
-
-      if (!Number.isInteger(queryLogId) || queryLogId <= 0) {
-        return res.status(400).json({ error: 'شناسه ثبت جستجو نامعتبر است.' });
+      try {
+        await streamServerRag({
+          query: query.trim(),
+          chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
+          includeReferences: Boolean(includeReferences),
+          onMetadata: (meta) => {
+            res.write(`data: ${JSON.stringify({ type: 'metadata', data: meta })}\n\n`);
+          },
+          onChunk: (text) => {
+            res.write(`data: ${JSON.stringify({ type: 'chunk', text })}\n\n`);
+          },
+          onDone: (finalResult) => {
+            res.write(`data: ${JSON.stringify({ type: 'done', data: finalResult })}\n\n`);
+            res.write('data: [DONE]\n\n');
+            res.end();
+          },
+        });
+      } catch (err: any) {
+        console.error('[Server Stream RAG] Error:', err);
+        res.write(`data: ${JSON.stringify({ type: 'error', error: err.message || 'خطا در استریم پاسخ' })}\n\n`);
+        res.end();
       }
-      if (normalizedFeedback === undefined) {
-        return res.status(400).json({ error: 'مقدار بازخورد نامعتبر است.' });
-      }
-
-      const updated = await submitRagQueryFeedback({
-        queryLogId,
-        feedback: normalizedFeedback,
-      });
-      if (!updated) {
-        return res.status(404).json({ error: 'رکورد جستجوی مورد نظر یافت نشد.' });
-      }
-      res.json({ success: true, log: updated });
-    } catch (err: any) {
-      res.status(400).json({ error: err.message || 'خطا در ثبت بازخورد جستجو' });
     }
-  });
+  );
 
-  app.get('/jahangiri-hra-book.docx', (_req: Request, res: Response) => {
-    const filePath = path.resolve(__dirname, 'public', 'jahangiri-hra-book.docx');
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).send('File not found');
+  app.get(
+    '/api/rag/corpus',
+    requireModuleAccess('oel_reference', 1),
+    async (_req: Request, res: Response) => {
+      try {
+        const stats = await getBookCorpusStats();
+        res.json(stats);
+      } catch (err: any) {
+        console.error('RAG Corpus Stats Error:', err);
+        res.status(500).json({ error: err.message || 'خطا در دریافت آمار پایگاه دانش کتاب' });
+      }
     }
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-    res.download(filePath, 'Jahangiri-HRA-Book-16-Chapters.docx');
-  });
+  );
+
+  app.get(
+    '/api/rag/settings',
+    requireModuleAccess('oel_reference', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const settings = await getRagSearchSettings();
+        const summary = req.authContext?.isAdmin ? await getRagTelemetrySummary() : null;
+        res.json({ settings, summary });
+      } catch (err: any) {
+        console.error('RAG Settings Fetch Error:', err);
+        res.status(500).json({ error: err.message || 'خطا در دریافت تنظیمات آستانه‌های جستجو' });
+      }
+    }
+  );
+
+  app.put(
+    '/api/rag/settings',
+    requireModuleAccess('oel_reference', 4, 'ویرایش تنظیمات جستجوی مرجع فقط برای مدیر ارشد مجاز است.'),
+    async (req: Request, res: Response) => {
+      try {
+        const { uncertainMinScore, foundMinScore } = req.body ?? {};
+        const settings = await updateRagSearchSettings({ uncertainMinScore, foundMinScore });
+        clearRagResponseCache();
+        const summary = await getRagTelemetrySummary();
+        res.json({ success: true, settings, summary });
+      } catch (err: any) {
+        res.status(400).json({ error: err.message || 'مقادیر آستانه‌های جستجو نامعتبر است.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/rag/feedback',
+    requireModuleAccess('oel_reference', 1),
+    async (req: Request, res: Response) => {
+      try {
+        const rawId = req.body?.queryLogId;
+        const queryLogId = Number(rawId);
+        const rawFeedback = req.body?.feedback;
+        const normalizedFeedback: 'helpful' | 'not_helpful' | null =
+          rawFeedback === 'helpful' || rawFeedback === 'up'
+            ? 'helpful'
+            : rawFeedback === 'not_helpful' || rawFeedback === 'down'
+              ? 'not_helpful'
+              : rawFeedback === null
+                ? null
+                : (undefined as unknown as null);
+
+        if (!Number.isInteger(queryLogId) || queryLogId <= 0) {
+          return res.status(400).json({ error: 'شناسه ثبت جستجو نامعتبر است.' });
+        }
+        if (normalizedFeedback === undefined) {
+          return res.status(400).json({ error: 'مقدار بازخورد نامعتبر است.' });
+        }
+
+        const updated = await submitRagQueryFeedback({
+          queryLogId,
+          feedback: normalizedFeedback,
+        });
+        if (!updated) {
+          return res.status(404).json({ error: 'رکورد جستجوی مورد نظر یافت نشد.' });
+        }
+        res.json({ success: true, log: updated });
+      } catch (err: any) {
+        res.status(400).json({ error: err.message || 'خطا در ثبت بازخورد جستجو' });
+      }
+    }
+  );
+
+  app.get(
+    '/jahangiri-hra-book.docx',
+    requireAuthenticatedDownload,
+    requireModuleAccess('oel_reference', 1),
+    (_req: Request, res: Response) => {
+      const filePath = path.resolve(__dirname, 'public', 'jahangiri-hra-book.docx');
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).send('File not found');
+      }
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      res.download(filePath, 'Jahangiri-HRA-Book-16-Chapters.docx');
+    }
+  );
 
   // =========================================================================
   // JOB EXPOSURE MANAGEMENT APIs (Complex -> Unit -> Job & Exposure Specs)
   // =========================================================================
-  app.get('/api/exposure-management', (_req: Request, res: Response) => {
-    try {
-      res.json(localDb.getExposureHierarchy());
-    } catch (err: any) {
-      res.status(500).json({ error: err.message || 'خطا در دریافت داده‌های مدیریت مواجهه مشاغل' });
+  app.get(
+    '/api/exposure-management',
+    requireAnyModuleAccess([
+      { module: 'org_structure', minLevel: 1 },
+      { module: 'jobs', minLevel: 1 },
+    ]),
+    (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext!).allowedComplexIds;
+        const hierarchy = localDb.getExposureHierarchy();
+        if (scope === null) {
+          res.json(hierarchy);
+          return;
+        }
+        const allowedSet = new Set(scope);
+        res.json({
+          ...hierarchy,
+          complexes: hierarchy.complexes.filter((c) => allowedSet.has(c.id)),
+          units: hierarchy.units.filter((u) => allowedSet.has(u.complexId)),
+          jobs: hierarchy.jobs.filter((j) => allowedSet.has(j.complexId)),
+        });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت داده‌های مدیریت مواجهه مشاغل');
+      }
     }
-  });
+  );
 
   app.post(
     '/api/exposure-management/complexes',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ثبت مجتمع جدید را ندارد.'),
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ثبت مجتمع جدید را ندارد.'),
     (req: Request, res: Response) => {
       try {
         const created = localDb.createExposureComplex(req.body);
@@ -1870,74 +2274,86 @@ async function startServer() {
 
   app.put(
     '/api/exposure-management/complexes/:id',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ویرایش مجتمع را ندارد.'),
-    (req: Request, res: Response) => {
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش مجتمع را ندارد.'),
+    (req: AuthenticatedRequest, res: Response) => {
       try {
+        assertRecordInComplexScope(req.authContext!, req.params.id);
         const updated = localDb.updateExposureComplex(req.params.id, req.body);
         res.json({ success: true, complex: updated });
-      } catch (err: any) {
-        res.status(400).json({ error: err.message || 'خطا در ویرایش مجتمع' });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در ویرایش مجتمع');
       }
     }
   );
 
   app.delete(
     '/api/exposure-management/complexes/:id',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز حذف مجتمع را ندارد.'),
-    (req: Request, res: Response) => {
+    requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف مجتمع را ندارد.'),
+    (req: AuthenticatedRequest, res: Response) => {
       try {
+        assertRecordInComplexScope(req.authContext!, req.params.id);
         localDb.deleteExposureComplex(req.params.id);
         res.json({ success: true });
-      } catch (err: any) {
-        res.status(400).json({ error: err.message || 'خطا در حذف مجتمع' });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در حذف مجتمع');
       }
     }
   );
 
   app.post(
     '/api/exposure-management/units',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ثبت واحد جدید را ندارد.'),
-    (req: Request, res: Response) => {
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ثبت واحد جدید را ندارد.'),
+    (req: AuthenticatedRequest, res: Response) => {
       try {
+        if (req.body?.complexId) {
+          assertRecordInComplexScope(req.authContext!, String(req.body.complexId));
+        }
         const created = localDb.createExposureUnit(req.body);
         res.status(201).json({ success: true, unit: created });
-      } catch (err: any) {
-        res.status(400).json({ error: err.message || 'خطا در ثبت واحد جدید' });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در ثبت واحد جدید');
       }
     }
   );
 
   app.put(
     '/api/exposure-management/units/:id',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ویرایش واحد را ندارد.'),
-    (req: Request, res: Response) => {
+    requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش واحد را ندارد.'),
+    (req: AuthenticatedRequest, res: Response) => {
       try {
+        const unitComplexId = getExposureUnitComplexId(req.params.id);
+        if (unitComplexId) assertRecordInComplexScope(req.authContext!, unitComplexId);
         const updated = localDb.updateExposureUnit(req.params.id, req.body);
         res.json({ success: true, unit: updated });
-      } catch (err: any) {
-        res.status(400).json({ error: err.message || 'خطا در ویرایش واحد' });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در ویرایش واحد');
       }
     }
   );
 
   app.delete(
     '/api/exposure-management/units/:id',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز حذف واحد را ندارد.'),
-    (req: Request, res: Response) => {
+    requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف واحد را ندارد.'),
+    (req: AuthenticatedRequest, res: Response) => {
       try {
+        const unitComplexId = getExposureUnitComplexId(req.params.id);
+        if (unitComplexId) assertRecordInComplexScope(req.authContext!, unitComplexId);
         localDb.deleteExposureUnit(req.params.id);
         res.json({ success: true });
-      } catch (err: any) {
-        res.status(400).json({ error: err.message || 'خطا در حذف واحد' });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در حذف واحد');
       }
     }
   );
 
   app.post(
     '/api/exposure-management/jobs',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ثبت شغل جدید را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('jobs', 2, 'نقش شما مجوز ثبت شغل جدید را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
+        if (req.body?.complexId) {
+          assertRecordInComplexScope(req.authContext!, String(req.body.complexId));
+        }
         const created = localDb.createExposureJob(req.body);
         const relationalVersion = created.cohraWorksheet
           ? await localDb.recordJobCohraRelationalVersion(created)
@@ -1945,17 +2361,18 @@ async function startServer() {
         invalidateHomeSummaryCache();
         res.status(201).json({ success: true, job: created, relationalVersion });
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'خطا در ثبت شغل جدید';
-        res.status(400).json({ error: message });
+        handleScopedError(res, err, 'خطا در ثبت شغل جدید');
       }
     }
   );
 
   app.put(
     '/api/exposure-management/jobs/:id',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ویرایش شغل و کاربرگ مواجهه را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('jobs', 2, 'نقش شما مجوز ویرایش شغل و کاربرگ مواجهه را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
+        const jobComplexId = getExposureJobComplexId(req.params.id);
+        if (jobComplexId) assertRecordInComplexScope(req.authContext!, jobComplexId);
         const updated = localDb.updateExposureJob(req.params.id, req.body);
         const hasExplicitWorksheet =
           req.body?.cohraWorksheet !== undefined && Boolean(updated.cohraWorksheet);
@@ -1969,46 +2386,56 @@ async function startServer() {
         invalidateHomeSummaryCache();
         res.json({ success: true, job: updated, relationalVersion });
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'خطا در ویرایش شغل و مشخصات مواجهه';
-        res.status(400).json({ error: message });
+        handleScopedError(res, err, 'خطا در ویرایش شغل و مشخصات مواجهه');
       }
     }
   );
 
   app.delete(
     '/api/exposure-management/jobs/:id',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز حذف شغل را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('jobs', 4, 'نقش شما مجوز حذف شغل را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
+        const jobComplexId = getExposureJobComplexId(req.params.id);
+        if (jobComplexId) assertRecordInComplexScope(req.authContext!, jobComplexId);
         localDb.deleteExposureJob(req.params.id);
         const { deleteExposureJobFromPostgres } = await import('./src/db/relationalCohraSync.ts');
         await deleteExposureJobFromPostgres(req.params.id);
         invalidateHomeSummaryCache();
         res.json({ success: true });
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'خطا در حذف شغل';
-        res.status(400).json({ error: message });
+        handleScopedError(res, err, 'خطا در حذف شغل');
       }
     }
   );
 
   app.get(
     '/api/exposure-management/job-review-queue',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز مشاهده صف بررسی تطبیق مشاغل را ندارد.'),
-    async (_req: Request, res: Response) => {
+    requireModuleAccess('review_queues', 1, 'نقش شما مجوز مشاهده صف بررسی تطبیق مشاغل را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
+        const scope = resolveEffectiveComplexScope(req.authContext!).allowedComplexIds;
         const result = await listPendingJobReviewQueue();
-        res.json({ success: true, ...result });
+        if (scope === null) {
+          res.json({ success: true, ...result });
+          return;
+        }
+        const allowedSet = new Set(scope);
+        const filteredItems = Array.isArray((result as { items?: Array<{ complexId?: string | null }> }).items)
+          ? (result as { items: Array<{ complexId?: string | null }> }).items.filter(
+              (item) => !item.complexId || allowedSet.has(item.complexId)
+            )
+          : [];
+        res.json({ success: true, ...result, items: filteredItems });
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'خطا در دریافت صف بررسی مشاغل';
-        res.status(500).json({ error: message });
+        handleScopedError(res, err, 'خطا در دریافت صف بررسی مشاغل');
       }
     }
   );
 
   app.post(
     '/api/exposure-management/job-review-queue/bulk-approve',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز تأیید گروهی صف بررسی مشاغل را ندارد.'),
+    requireModuleAccess('review_queues', 3, 'نقش شما مجوز تأیید گروهی صف بررسی مشاغل را ندارد.'),
     async (req: AuthenticatedRequest, res: Response) => {
       try {
         const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
@@ -2017,24 +2444,27 @@ async function startServer() {
         }
         const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
         const complexId = typeof body.complexId === 'string' ? body.complexId.trim() : undefined;
+        if (complexId) assertRecordInComplexScope(req.authContext!, complexId);
         const result = await bulkApproveJobReviewQueueByReason({
           reason,
           complexId,
           approvedBy: req.authContext?.fullName || req.authContext?.username || 'کارشناس بهداشت حرفه‌ای',
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey ?? null,
           syncLocalDb: true,
         });
         invalidateHomeSummaryCache();
         res.json({ success: true, ...result });
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'خطا در تأیید گروهی صف بررسی مشاغل';
-        res.status(400).json({ error: message });
+        handleScopedError(res, err, 'خطا در تأیید گروهی صف بررسی مشاغل');
       }
     }
   );
 
   app.post(
     '/api/exposure-management/import',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ورود اطلاعات اکسل مشاغل را ندارد.'),
+    requireModuleAccess('bulk_import', 2, 'نقش شما مجوز ورود اطلاعات اکسل مشاغل را ندارد.'),
     async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { rows, mode } = req.body;
@@ -2048,6 +2478,8 @@ async function startServer() {
         }
         const safeImport = await safeImportExposureRows(rows, {
           actorRole: req.authContext?.roleKey || 'expert',
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
         });
         const hierarchy = localDb.getExposureHierarchy();
         invalidateHomeSummaryCache();
@@ -2066,8 +2498,8 @@ async function startServer() {
 
   app.post(
     '/api/exposure-management/pdf-import/resolve-target',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز درون‌ریزی شناسنامه‌های شغلی از PDF را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('bulk_import', 2, 'نقش شما مجوز درون‌ریزی شناسنامه‌های شغلی از PDF را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const body = (req.body && typeof req.body === 'object') ? req.body as Record<string, unknown> : {};
         const complexIdOrName = typeof body.complexIdOrName === 'string' ? body.complexIdOrName : '';
@@ -2075,6 +2507,7 @@ async function startServer() {
 
         const aliases = await loadOrgAliasesFromDb();
         const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
+        assertRecordInComplexScope(req.authContext!, ctx.complex.id);
         res.json({
           success: true,
           complexId: ctx.complex.id,
@@ -2086,16 +2519,15 @@ async function startServer() {
         if (err instanceof HsePdfValidationError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        const message = err instanceof Error ? err.message : 'خطا در بررسی مجتمع و واحد مقصد';
-        res.status(400).json({ error: message });
+        handleScopedError(res, err, 'خطا در بررسی مجتمع و واحد مقصد');
       }
     }
   );
 
   app.post(
     '/api/exposure-management/pdf-import/extract-single',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز درون‌ریزی شناسنامه‌های شغلی از PDF را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('bulk_import', 2, 'نقش شما مجوز درون‌ریزی شناسنامه‌های شغلی از PDF را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const body = (req.body && typeof req.body === 'object') ? req.body as Record<string, unknown> : {};
         const complexIdOrName = typeof body.complexIdOrName === 'string' ? body.complexIdOrName : '';
@@ -2106,6 +2538,10 @@ async function startServer() {
         if (!file) {
           return res.status(400).json({ error: 'فایل PDF ارسال نشده است.' });
         }
+
+        const aliases = await loadOrgAliasesFromDb();
+        const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
+        assertRecordInComplexScope(req.authContext!, ctx.complex.id);
 
         const result = await previewSingleHsePdfJob({
           complexIdOrName,
@@ -2118,23 +2554,25 @@ async function startServer() {
         if (err instanceof HsePdfValidationError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('[HSE PDF Extract Single Error]:', err);
-        const message = err instanceof Error ? err.message : 'خطا در استخراج شناسنامه PDF';
-        res.status(500).json({ error: message });
+        handleScopedError(res, err, 'خطا در استخراج شناسنامه PDF');
       }
     }
   );
 
   app.post(
     '/api/exposure-management/pdf-import/preview',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز درون‌ریزی شناسنامه‌های شغلی از PDF را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('bulk_import', 2, 'نقش شما مجوز درون‌ریزی شناسنامه‌های شغلی از PDF را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const body = (req.body && typeof req.body === 'object') ? req.body as Record<string, unknown> : {};
         const complexIdOrName = typeof body.complexIdOrName === 'string' ? body.complexIdOrName : '';
         const unitName = typeof body.unitName === 'string' ? body.unitName : '';
         const splitByDash = Boolean(body.splitByDash);
         const files = Array.isArray(body.files) ? body.files : [];
+
+        const aliases = await loadOrgAliasesFromDb();
+        const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
+        assertRecordInComplexScope(req.authContext!, ctx.complex.id);
 
         const result = await previewHsePdfBatch({
           complexIdOrName,
@@ -2147,20 +2585,19 @@ async function startServer() {
         if (err instanceof HsePdfValidationError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('[HSE PDF Preview Error]:', err);
-        const message = err instanceof Error ? err.message : 'خطا در پردازش و پیش‌نمایش فایل‌های PDF';
-        res.status(500).json({ error: message });
+        handleScopedError(res, err, 'خطا در پردازش و پیش‌نمایش فایل‌های PDF');
       }
     }
   );
 
   app.post(
     '/api/exposure-management/pdf-import/commit',
-    requireTabAccess('job-exposure-management', 'نقش شما مجوز ثبت نهایی شناسنامه‌های شغلی از PDF را ندارد.'),
-    async (req: Request, res: Response) => {
+    requireModuleAccess('bulk_import', 2, 'نقش شما مجوز ثبت نهایی شناسنامه‌های شغلی از PDF را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const body = (req.body && typeof req.body === 'object') ? req.body as Record<string, unknown> : {};
         const complexId = typeof body.complexId === 'string' ? body.complexId : '';
+        assertRecordInComplexScope(req.authContext!, complexId);
         const unitResolutionMode = body.unitResolutionMode === 'use_existing' ? 'use_existing' : 'create_new';
         const existingUnitId = typeof body.existingUnitId === 'string' ? body.existingUnitId : undefined;
         const newUnitName = typeof body.newUnitName === 'string' ? body.newUnitName : undefined;
@@ -2181,193 +2618,232 @@ async function startServer() {
         if (err instanceof HsePdfValidationError) {
           return res.status(err.statusCode).json({ error: err.message });
         }
-        console.error('[HSE PDF Commit Error]:', err);
-        const message = err instanceof Error ? err.message : 'خطا در ذخیره نهایی شناسنامه‌های PDF';
-        res.status(500).json({ error: message });
+        handleScopedError(res, err, 'خطا در ذخیره نهایی شناسنامه‌های PDF');
       }
     }
   );
 
   // =========================================================================
-  // HOME COMMAND CENTER SUMMARY API (Single Lightweight Cached Endpoint)
+  // HOME COMMAND CENTER SUMMARY API (Complex-Scoped)
   // =========================================================================
-  app.get(['/api/home-summary', '/api/home/summary'], async (req: Request, res: Response) => {
-    try {
-      const bypassCache = req.query.refresh === '1' || req.query.refresh === 'true';
-      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
-      const data = await getHomeSummary({ bypassCache, complexId: complexId || null });
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('[Home Summary Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در دریافت خلاصه وضعیت صفحه اول';
-      res.status(500).json({ error: message });
+  app.get(
+    ['/api/home-summary', '/api/home/summary'],
+    requireAnyModuleAccess([
+      { module: 'reports', minLevel: 1 },
+      { module: 'risks', minLevel: 1 },
+    ]),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const bypassCache = req.query.refresh === '1' || req.query.refresh === 'true';
+        const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, complexId || null).allowedComplexIds;
+        const data = await getHomeSummary({
+          bypassCache,
+          complexId: complexId || null,
+          allowedComplexIds,
+        });
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت خلاصه وضعیت صفحه اول');
+      }
     }
-  });
+  );
 
-  app.get('/api/home/oel-suspect-rows', async (req: Request, res: Response) => {
-    try {
-      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
-      const data = await getOelSuspectRows({ complexId: complexId || null });
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('[OEL Suspect Rows Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در دریافت ردیف‌های با حد مجاز در دست بازبینی';
-      res.status(500).json({ error: message });
+  app.get(
+    '/api/home/oel-suspect-rows',
+    requireModuleAccess('risks', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, complexId || null).allowedComplexIds;
+        const data = await getOelSuspectRows({
+          complexId: complexId || null,
+          allowedComplexIds,
+        });
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت ردیف‌های با حد مجاز در دست بازبینی');
+      }
     }
-  });
+  );
 
-  app.get('/api/org-summary-complex', async (req: Request, res: Response) => {
-    try {
-      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
-      const data = await getOrgSummaryComplexReport({ complexId: complexId || null });
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('[Org Summary Complex Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در دریافت خلاصه رسمی مجتمع‌ها';
-      res.status(500).json({ error: message });
+  app.get(
+    '/api/org-summary-complex',
+    requireAnyModuleAccess([
+      { module: 'reports', minLevel: 1 },
+      { module: 'risks', minLevel: 1 },
+    ]),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, complexId || null).allowedComplexIds;
+        const data = await getOrgSummaryComplexReport({
+          complexId: complexId || null,
+          allowedComplexIds,
+        });
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت خلاصه رسمی مجتمع‌ها');
+      }
     }
-  });
+  );
 
-  app.put('/api/admin/org-summary-complex/:id', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const id = Number(req.params.id);
-      const body = (req.body || {}) as Record<string, unknown>;
-      const actorRole =
-        req.authContext?.username ||
-        req.authContext?.roleKey ||
-        req.authContext?.roleTitle ||
-        'admin';
-      const result = await updateOrgSummaryComplexRow({
-        id,
-        jobsUpdated: Number(body.jobsUpdated),
-        risksTotal: Number(body.risksTotal),
-        acceptable: Number(body.acceptable),
-        low: Number(body.low),
-        medium: Number(body.medium),
-        reason: String(body.reason || ''),
-        actorRole,
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در ویرایش خلاصه رسمی مجتمع';
-      res.status(400).json({ error: message });
+  app.put(
+    '/api/admin/org-summary-complex/:id',
+    requireModuleAccess('risks', 4, 'ویرایش خلاصه رسمی فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        const body = (req.body || {}) as Record<string, unknown>;
+        const actor = req.authContext!;
+        const result = await updateOrgSummaryComplexRow({
+          id,
+          jobsUpdated: Number(body.jobsUpdated),
+          risksTotal: Number(body.risksTotal),
+          acceptable: Number(body.acceptable),
+          low: Number(body.low),
+          medium: Number(body.medium),
+          reason: String(body.reason || ''),
+          actorRole: actor.roleKey || 'admin',
+          actorUserId: actor.userId,
+          actorUsername: actor.username,
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ویرایش خلاصه رسمی مجتمع';
+        res.status(400).json({ error: message });
+      }
     }
-  });
+  );
 
-  app.post('/api/admin/org-summary-complex/rollback', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const body = (req.body || {}) as Record<string, unknown>;
-      const actorRole =
-        req.authContext?.username ||
-        req.authContext?.roleKey ||
-        req.authContext?.roleTitle ||
-        'admin';
-      const result = await rollbackOrgSummaryComplexBatch({
-        batchId: String(body.batchId || ''),
-        actorRole,
-        reason: typeof body.reason === 'string' ? body.reason : undefined,
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در بازگردانی ویرایش خلاصه رسمی';
-      res.status(400).json({ error: message });
+  app.post(
+    '/api/admin/org-summary-complex/rollback',
+    requireModuleAccess('risks', 4, 'بازگردانی خلاصه رسمی فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const body = (req.body || {}) as Record<string, unknown>;
+        const actor = req.authContext!;
+        const result = await rollbackOrgSummaryComplexBatch({
+          batchId: String(body.batchId || ''),
+          actorRole: actor.roleKey || 'admin',
+          actorUserId: actor.userId,
+          actorUsername: actor.username,
+          reason: typeof body.reason === 'string' ? body.reason : undefined,
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در بازگردانی ویرایش خلاصه رسمی';
+        res.status(400).json({ error: message });
+      }
     }
-  });
+  );
 
-  app.get('/api/org-summary-assessment', async (req: Request, res: Response) => {
-    try {
-      const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
-      const data = await getOrgSummaryAssessmentRows({ complexId: complexId || null });
-      res.json(data);
-    } catch (err: unknown) {
-      console.error('[Org Summary Assessment Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در دریافت ردیف‌های رسمی مشاغل مجتمع‌ها';
-      res.status(500).json({ error: message });
+  app.get(
+    '/api/org-summary-assessment',
+    requireAnyModuleAccess([
+      { module: 'reports', minLevel: 1 },
+      { module: 'risks', minLevel: 1 },
+    ]),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const complexId = typeof req.query.complexId === 'string' ? req.query.complexId.trim() : undefined;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, complexId || null).allowedComplexIds;
+        const data = await getOrgSummaryAssessmentRows({
+          complexId: complexId || null,
+          allowedComplexIds,
+        });
+        res.json(data);
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت ردیف‌های رسمی مشاغل مجتمع‌ها');
+      }
     }
-  });
+  );
 
-  app.put('/api/admin/org-summary-assessment/:id', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const id = Number(req.params.id);
-      const body = (req.body || {}) as Record<string, unknown>;
-      const actorRole =
-        req.authContext?.username ||
-        req.authContext?.roleKey ||
-        req.authContext?.roleTitle ||
-        'admin';
-      const result = await updateOrgSummaryAssessmentRow({
-        id,
-        employeesOfficial: Number(body.employeesOfficial),
-        employeesContract: Number(body.employeesContract),
-        risksTotal: Number(body.risksTotal),
-        acceptable: Number(body.acceptable),
-        low: Number(body.low),
-        medium: Number(body.medium),
-        reason: String(body.reason || ''),
-        actorRole,
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در ویرایش ردیف شغل رسمی';
-      res.status(400).json({ error: message });
+  app.put(
+    '/api/admin/org-summary-assessment/:id',
+    requireModuleAccess('risks', 4, 'ویرایش ردیف شغل رسمی فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        const body = (req.body || {}) as Record<string, unknown>;
+        const actor = req.authContext!;
+        const result = await updateOrgSummaryAssessmentRow({
+          id,
+          employeesOfficial: Number(body.employeesOfficial),
+          employeesContract: Number(body.employeesContract),
+          risksTotal: Number(body.risksTotal),
+          acceptable: Number(body.acceptable),
+          low: Number(body.low),
+          medium: Number(body.medium),
+          reason: String(body.reason || ''),
+          actorRole: actor.roleKey || 'admin',
+          actorUserId: actor.userId,
+          actorUsername: actor.username,
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ویرایش ردیف شغل رسمی';
+        res.status(400).json({ error: message });
+      }
     }
-  });
+  );
 
-  app.post('/api/admin/org-summary-assessment/rollback', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const body = (req.body || {}) as Record<string, unknown>;
-      const actorRole =
-        req.authContext?.username ||
-        req.authContext?.roleKey ||
-        req.authContext?.roleTitle ||
-        'admin';
-      const result = await rollbackOrgSummaryAssessmentBatch({
-        batchId: String(body.batchId || ''),
-        actorRole,
-        reason: typeof body.reason === 'string' ? body.reason : undefined,
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در بازگردانی ویرایش ردیف شغل رسمی';
-      res.status(400).json({ error: message });
+  app.post(
+    '/api/admin/org-summary-assessment/rollback',
+    requireModuleAccess('risks', 4, 'بازگردانی ردیف شغل رسمی فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const body = (req.body || {}) as Record<string, unknown>;
+        const actor = req.authContext!;
+        const result = await rollbackOrgSummaryAssessmentBatch({
+          batchId: String(body.batchId || ''),
+          actorRole: actor.roleKey || 'admin',
+          actorUserId: actor.userId,
+          actorUsername: actor.username,
+          reason: typeof body.reason === 'string' ? body.reason : undefined,
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در بازگردانی ویرایش ردیف شغل رسمی';
+        res.status(400).json({ error: message });
+      }
     }
-  });
+  );
 
   // =========================================================================
-  // MANAGEMENT ANALYTICS APIs (/api/analytics/* - Server-Side SQL Views + RBAC)
+  // MANAGEMENT ANALYTICS APIs (/api/analytics/* - Server-Side SQL Views + Scope)
   // =========================================================================
-  app.get('/api/analytics/overview', requireAnalyticsAccess, async (req: Request, res: Response) => {
+  app.get('/api/analytics/overview', requireAnalyticsAccess, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const filters = sanitizeAnalyticsFilters(req.query as Record<string, unknown>);
-      const data = await getAnalyticsOverview(filters);
+      const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, filters.complexId || null).allowedComplexIds;
+      const data = await getAnalyticsOverview({ ...filters, allowedComplexIds });
       res.json(data);
     } catch (err: unknown) {
-      console.error('[Analytics Overview Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در پردازش گزارش‌های مدیریتی';
-      res.status(500).json({ error: message });
+      handleScopedError(res, err, 'خطا در پردازش گزارش‌های مدیریتی');
     }
   });
 
-  app.get('/api/analytics/trend', requireAnalyticsAccess, async (req: Request, res: Response) => {
+  app.get('/api/analytics/trend', requireAnalyticsAccess, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const filters = sanitizeAnalyticsFilters(req.query as Record<string, unknown>);
+      const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, filters.complexId || null).allowedComplexIds;
       const jobId = typeof req.query.jobId === 'string' ? req.query.jobId.trim() : undefined;
-      const data = await getAnalyticsTrend({ ...filters, jobId });
+      const data = await getAnalyticsTrend({ ...filters, allowedComplexIds, jobId });
       res.json(data);
     } catch (err: unknown) {
-      console.error('[Analytics Trend Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در دریافت روند زمانی ریسک';
-      res.status(500).json({ error: message });
+      handleScopedError(res, err, 'خطا در دریافت روند زمانی ریسک');
     }
   });
 
-  app.get('/api/analytics/drilldown', requireAnalyticsAccess, async (req: Request, res: Response) => {
+  app.get('/api/analytics/drilldown', requireAnalyticsAccess, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const filters = sanitizeAnalyticsFilters(req.query as Record<string, unknown>);
+      const allowedComplexIds = resolveEffectiveComplexScope(req.authContext!, filters.complexId || null).allowedComplexIds;
       const rawLevel = typeof req.query.level === 'string' ? req.query.level : 'complex';
       const level: 'complex' | 'unit' | 'job' =
         rawLevel === 'unit' || rawLevel === 'job' ? rawLevel : 'complex';
@@ -2380,70 +2856,128 @@ async function startServer() {
         complexId,
         unitId,
         jobId,
-        filters,
+        filters: { ...filters, allowedComplexIds },
       });
       res.json(data);
     } catch (err: unknown) {
-      console.error('[Analytics Drilldown Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در دریافت جزئیات سطوح پایین‌تر';
-      res.status(400).json({ error: message });
+      handleScopedError(res, err, 'خطا در دریافت جزئیات سطوح پایین‌تر');
     }
   });
 
   // =========================================================================
-  // ADMIN BI STATIC TOKEN MANAGEMENT APIs (Admin-Only RBAC)
+  // ADMIN BI STATIC TOKEN MANAGEMENT APIs (Reports Level 4 / Admin Only)
+  // Note: BI tokens are global read-only tokens covering ALL complexes.
   // =========================================================================
-  app.get('/api/admin/bi-tokens', requireAdminAccess, async (_req: Request, res: Response) => {
-    try {
-      const tokens = await listBiApiTokens();
-      res.json({ success: true, tokens });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در دریافت لیست توکن‌های Power BI';
-      res.status(500).json({ error: message });
-    }
-  });
-
-  app.post('/api/admin/bi-tokens', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const name = typeof req.body?.name === 'string' ? req.body.name : '';
-      const createdBy = req.authContext?.username || 'admin';
-      const created = await createBiApiToken({ name, createdBy });
-      res.status(201).json({
-        success: true,
-        token: created.token,
-        record: created.record,
-      });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در ایجاد توکن Power BI';
-      res.status(400).json({ error: message });
-    }
-  });
-
-  app.post('/api/admin/bi-tokens/:id/revoke', requireAdminAccess, async (req: Request, res: Response) => {
-    try {
-      const revoked = await revokeBiApiToken(req.params.id);
-      if (!revoked) {
-        return res.status(404).json({ error: 'توکن مورد نظر یافت نشد.' });
+  app.get(
+    '/api/admin/bi-tokens',
+    requireModuleAccess('reports', 4, 'مدیریت توکن‌های BI فقط برای مدیر ارشد مجاز است.'),
+    async (_req: Request, res: Response) => {
+      try {
+        const tokens = await listBiApiTokens();
+        res.json({ success: true, tokens });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت لیست توکن‌های Power BI';
+        res.status(500).json({ error: message });
       }
-      res.json({ success: true, record: revoked });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در ابطال توکن Power BI';
-      res.status(500).json({ error: message });
     }
-  });
+  );
 
-  app.delete('/api/admin/bi-tokens/:id', requireAdminAccess, async (req: Request, res: Response) => {
-    try {
-      const revoked = await revokeBiApiToken(req.params.id);
-      if (!revoked) {
-        return res.status(404).json({ error: 'توکن مورد نظر یافت نشد.' });
+  app.post(
+    '/api/admin/bi-tokens',
+    requireModuleAccess('reports', 4, 'ایجاد توکن BI فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const name = typeof req.body?.name === 'string' ? req.body.name : '';
+        const actor = req.authContext!;
+        const created = await createBiApiToken({ name, createdBy: actor.username });
+        await recordAuditEvent({
+          entity: 'bi_api_tokens',
+          entityId: created.record.id,
+          action: 'bi_token_created',
+          actor: {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey,
+          },
+          afterJson: {
+            id: created.record.id,
+            name: created.record.name,
+            prefix: created.record.tokenPrefix,
+            scopeNote: 'all_complexes_read_only',
+          },
+          reason: 'ایجاد توکن خروجی BI (دسترسی سراسری به همه مجتمع‌ها)',
+        });
+        res.status(201).json({
+          success: true,
+          token: created.token,
+          record: created.record,
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ایجاد توکن Power BI';
+        res.status(400).json({ error: message });
       }
-      res.json({ success: true, record: revoked });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در ابطال توکن Power BI';
-      res.status(500).json({ error: message });
     }
-  });
+  );
+
+  app.post(
+    '/api/admin/bi-tokens/:id/revoke',
+    requireModuleAccess('reports', 4, 'ابطال توکن BI فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const revoked = await revokeBiApiToken(req.params.id);
+        if (!revoked) {
+          return res.status(404).json({ error: 'توکن مورد نظر یافت نشد.' });
+        }
+        await recordAuditEvent({
+          entity: 'bi_api_tokens',
+          entityId: String(revoked.id),
+          action: 'bi_token_revoked',
+          actor: {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey,
+          },
+          afterJson: { id: revoked.id, name: revoked.name, revokedAt: revoked.revokedAt },
+          reason: 'ابطال توکن خروجی BI',
+        });
+        res.json({ success: true, record: revoked });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ابطال توکن Power BI';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/admin/bi-tokens/:id',
+    requireModuleAccess('reports', 4, 'ابطال توکن BI فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext!;
+        const revoked = await revokeBiApiToken(req.params.id);
+        if (!revoked) {
+          return res.status(404).json({ error: 'توکن مورد نظر یافت نشد.' });
+        }
+        await recordAuditEvent({
+          entity: 'bi_api_tokens',
+          entityId: String(revoked.id),
+          action: 'bi_token_revoked',
+          actor: {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey,
+          },
+          afterJson: { id: revoked.id, name: revoked.name, revokedAt: revoked.revokedAt },
+          reason: 'ابطال توکن خروجی BI',
+        });
+        res.json({ success: true, record: revoked });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ابطال توکن Power BI';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
 
   // =========================================================================
   // READ-ONLY POWER BI REST EXPORT APIs (/api/bi/* - Static Header Token Auth)
@@ -2499,119 +3033,155 @@ async function startServer() {
   });
 
   // =========================================================================
-  // ADMIN DEMO SEED / CLEAR ENDPOINTS (Admin-Only RBAC)
+  // ADMIN DEMO SEED / CLEAR ENDPOINTS (backup_restore Level 4)
   // =========================================================================
-  app.post('/api/admin/demo-seed', requireAdminAccess, async (_req: Request, res: Response) => {
-    try {
-      const summary = await runDemoSeed();
-      res.json({ success: true, summary });
-    } catch (err: unknown) {
-      console.error('[Admin Demo Seed Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در تولید داده‌های نمایشی';
-      res.status(500).json({ error: message });
-    }
-  });
-
-  app.delete('/api/admin/demo-seed', requireAdminAccess, async (_req: Request, res: Response) => {
-    try {
-      const summary = await clearDemoSeed();
-      res.json({ success: true, summary });
-    } catch (err: unknown) {
-      console.error('[Admin Demo Clear Error]:', err);
-      const message = err instanceof Error ? err.message : 'خطا در حذف داده‌های نمایشی';
-      res.status(500).json({ error: message });
-    }
-  });
-
-  // =========================================================================
-  // ADMIN-MANAGED REFERENCE VALUES APIs (Postgres-Backed, RBAC Enforced)
-  // =========================================================================
-  app.get('/api/reference-values', async (req: Request, res: Response) => {
-    try {
-      const category = typeof req.query.category === 'string' && req.query.category.trim()
-        ? req.query.category.trim()
-        : undefined;
-      const items = await localDb.getReferenceValues(category);
-      res.json({ success: true, items });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در دریافت مقادیر مرجع از پایگاه داده';
-      res.status(500).json({ error: message });
-    }
-  });
-
-  app.post('/api/reference-values', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const actor = req.authContext?.fullName || req.authContext?.username || 'admin';
-      const item = await localDb.upsertReferenceValue(req.body || {}, actor);
-      res.status(201).json({ success: true, item });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در ثبت مقدار مرجع';
-      res.status(400).json({ error: message });
-    }
-  });
-
-  app.put('/api/reference-values/:id', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const actor = req.authContext?.fullName || req.authContext?.username || 'admin';
-      const item = await localDb.upsertReferenceValue({ ...(req.body || {}), id: req.params.id }, actor);
-      res.json({ success: true, item });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در بروزرسانی مقدار مرجع';
-      res.status(400).json({ error: message });
-    }
-  });
-
-  app.delete('/api/reference-values/:id', requireAdminAccess, async (req: Request, res: Response) => {
-    try {
-      const result = await localDb.deleteReferenceValue(req.params.id);
-      res.json(result);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در حذف مقدار مرجع';
-      res.status(400).json({ error: message });
-    }
-  });
-
-  // =========================================================================
-  // ADMIN-MANAGED NIOSH FM / CM REFERENCE TABLES (CSV -> Postgres-Backed)
-  // =========================================================================
-  app.get('/api/niosh-reference-tables', async (_req: Request, res: Response) => {
-    try {
-      const items = await localDb.getNioshReferenceTables();
-      res.json({ success: true, items });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در دریافت جدول‌های مرجع نایوش از پایگاه داده';
-      res.status(500).json({ error: message });
-    }
-  });
-
-  app.put('/api/niosh-reference-tables/:tableType', requireAdminAccess, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const rawType = String(req.params.tableType || '').toUpperCase();
-      if (rawType !== 'FM' && rawType !== 'CM') {
-        return res.status(400).json({ error: 'شناسه جدول مرجع باید FM یا CM باشد.' });
+  app.post(
+    '/api/admin/demo-seed',
+    requireModuleAccess('backup_restore', 4, 'اجرای عملیات داده نمایشی فقط برای مدیر ارشد مجاز است.'),
+    async (_req: Request, res: Response) => {
+      try {
+        const summary = await runDemoSeed();
+        res.json({ success: true, summary });
+      } catch (err: unknown) {
+        console.error('[Admin Demo Seed Error]:', err);
+        const message = err instanceof Error ? err.message : 'خطا در تولید داده‌های نمایشی';
+        res.status(500).json({ error: message });
       }
-      const actor = req.authContext?.fullName || req.authContext?.username || 'admin';
-      const item = await localDb.upsertNioshReferenceTable(rawType, req.body || {}, actor);
-      res.json({ success: true, item });
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در ذخیره جدول مرجع نایوش';
-      res.status(400).json({ error: message });
     }
-  });
+  );
 
-  app.delete('/api/niosh-reference-tables/:tableType', requireAdminAccess, async (req: Request, res: Response) => {
-    try {
-      const rawType = String(req.params.tableType || '').toUpperCase();
-      if (rawType !== 'FM' && rawType !== 'CM') {
-        return res.status(400).json({ error: 'شناسه جدول مرجع باید FM یا CM باشد.' });
+  app.delete(
+    '/api/admin/demo-seed',
+    requireModuleAccess('backup_restore', 4, 'حذف داده نمایشی فقط برای مدیر ارشد مجاز است.'),
+    async (_req: Request, res: Response) => {
+      try {
+        const summary = await clearDemoSeed();
+        res.json({ success: true, summary });
+      } catch (err: unknown) {
+        console.error('[Admin Demo Clear Error]:', err);
+        const message = err instanceof Error ? err.message : 'خطا در حذف داده‌های نمایشی';
+        res.status(500).json({ error: message });
       }
-      const result = await localDb.deleteNioshReferenceTable(rawType);
-      res.json(result);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'خطا در حذف جدول مرجع نایوش';
-      res.status(400).json({ error: message });
     }
-  });
+  );
+
+  // =========================================================================
+  // ADMIN-MANAGED REFERENCE VALUES APIs (oel_reference RBAC)
+  // =========================================================================
+  app.get(
+    '/api/reference-values',
+    requireModuleAccess('oel_reference', 1),
+    async (req: Request, res: Response) => {
+      try {
+        const category = typeof req.query.category === 'string' && req.query.category.trim()
+          ? req.query.category.trim()
+          : undefined;
+        const items = await localDb.getReferenceValues(category);
+        res.json({ success: true, items });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت مقادیر مرجع از پایگاه داده';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/reference-values',
+    requireModuleAccess('oel_reference', 4, 'ثبت مقدار مرجع فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext?.fullName || req.authContext?.username || 'admin';
+        const item = await localDb.upsertReferenceValue(req.body || {}, actor);
+        res.status(201).json({ success: true, item });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ثبت مقدار مرجع';
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  app.put(
+    '/api/reference-values/:id',
+    requireModuleAccess('oel_reference', 4, 'ویرایش مقدار مرجع فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const actor = req.authContext?.fullName || req.authContext?.username || 'admin';
+        const item = await localDb.upsertReferenceValue({ ...(req.body || {}), id: req.params.id }, actor);
+        res.json({ success: true, item });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در بروزرسانی مقدار مرجع';
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/reference-values/:id',
+    requireModuleAccess('oel_reference', 4, 'حذف مقدار مرجع فقط برای مدیر ارشد مجاز است.'),
+    async (req: Request, res: Response) => {
+      try {
+        const result = await localDb.deleteReferenceValue(req.params.id);
+        res.json(result);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در حذف مقدار مرجع';
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  // =========================================================================
+  // ADMIN-MANAGED NIOSH FM / CM REFERENCE TABLES (oel_reference RBAC)
+  // =========================================================================
+  app.get(
+    '/api/niosh-reference-tables',
+    requireModuleAccess('oel_reference', 1),
+    async (_req: Request, res: Response) => {
+      try {
+        const items = await localDb.getNioshReferenceTables();
+        res.json({ success: true, items });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت جدول‌های مرجع نایوش از پایگاه داده';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  app.put(
+    '/api/niosh-reference-tables/:tableType',
+    requireModuleAccess('oel_reference', 4, 'ویرایش جدول مرجع نایوش فقط برای مدیر ارشد مجاز است.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const rawType = String(req.params.tableType || '').toUpperCase();
+        if (rawType !== 'FM' && rawType !== 'CM') {
+          return res.status(400).json({ error: 'شناسه جدول مرجع باید FM یا CM باشد.' });
+        }
+        const actor = req.authContext?.fullName || req.authContext?.username || 'admin';
+        const item = await localDb.upsertNioshReferenceTable(rawType, req.body || {}, actor);
+        res.json({ success: true, item });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ذخیره جدول مرجع نایوش';
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/niosh-reference-tables/:tableType',
+    requireModuleAccess('oel_reference', 4, 'حذف جدول مرجع نایوش فقط برای مدیر ارشد مجاز است.'),
+    async (req: Request, res: Response) => {
+      try {
+        const rawType = String(req.params.tableType || '').toUpperCase();
+        if (rawType !== 'FM' && rawType !== 'CM') {
+          return res.status(400).json({ error: 'شناسه جدول مرجع باید FM یا CM باشد.' });
+        }
+        const result = await localDb.deleteNioshReferenceTable(rawType);
+        res.json(result);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در حذف جدول مرجع نایوش';
+        res.status(400).json({ error: message });
+      }
+    }
+  );
 
   // Fallback JSON 404 for unknown /api/* routes (already gated by requireGlobalApiAuth)
   app.all('/api/*', (_req: Request, res: Response) => {

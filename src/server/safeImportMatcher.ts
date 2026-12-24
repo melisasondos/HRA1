@@ -80,7 +80,7 @@ function normalizeOrgKey(raw: string): string {
  */
 export async function safeImportExposureRows(
   rows: IncomingSafeImportRow[],
-  options?: { actorRole?: string }
+  options?: { actorRole?: string; actorUserId?: number | null; actorUsername?: string | null }
 ): Promise<SafeImportResult> {
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
@@ -89,6 +89,8 @@ export async function safeImportExposureRows(
   const stamp = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
   const batchId = `import-review-${stamp}`;
   const actorRole = options?.actorRole || 'expert';
+  const actorUserId = options?.actorUserId ?? null;
+  const actorUsername = options?.actorUsername ?? null;
 
   const result: SafeImportResult = {
     batchId,
@@ -194,12 +196,14 @@ export async function safeImportExposureRows(
         });
         await run(
           `
-          INSERT INTO audit_log (entity, entity_id, action, actor_role, after_json, reason, origin, batch_id)
-          VALUES ('import_row', $1, 'skip_unknown_complex', $2, $3::jsonb, $4, 'safe_import', $5);
+          INSERT INTO audit_log (entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id)
+          VALUES ('import_row', $1, 'skip_unknown_complex', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7);
           `,
           [
             `row-${i + 1}`,
             actorRole,
+            actorUserId,
+            actorUsername,
             JSON.stringify({ complex: rawComplex, unit: rawUnit, jobTitle: rawJob }),
             `مجتمع «${rawComplex}» در فهرست فعال یا complex_alias یافت نشد؛ از ساخت بی‌صدا جلوگیری شد.`,
             batchId,
@@ -225,13 +229,15 @@ export async function safeImportExposureRows(
         const [qInserted] = await run<SqlRow & { id: number }>(
           `
           INSERT INTO audit_log (
-            entity, entity_id, action, actor_role, after_json, reason, origin, batch_id
-          ) VALUES ('import_review_queue', $1, 'queue_unmatched_unit', $2, $3::jsonb, $4, 'safe_import', $5)
+            entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id
+          ) VALUES ('import_review_queue', $1, 'queue_unmatched_unit', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7)
           RETURNING id;
           `,
           [
             `IMP-UNIT-${stamp}-${i + 1}`,
             actorRole,
+            actorUserId,
+            actorUsername,
             JSON.stringify({
               complexId: matchedComplex.id,
               complexName: matchedComplex.name,
@@ -303,12 +309,14 @@ export async function safeImportExposureRows(
           );
           await run(
             `
-            INSERT INTO audit_log (entity, entity_id, action, actor_role, after_json, reason, origin, batch_id)
-            VALUES ('exposure_jobs', $1, 'safe_import_update', $2, $3::jsonb, $4, 'safe_import', $5);
+            INSERT INTO audit_log (entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id)
+            VALUES ('exposure_jobs', $1, 'safe_import_update', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7);
             `,
             [
               matchedJob.id,
               actorRole,
+              actorUserId,
+              actorUsername,
               JSON.stringify({ incomingTitle: rawJob, normalized: normJobTitle }),
               `تطبیق خودکار درون‌ریزی «${rawJob}» با شغل موجود «${matchedJob.title}» (بدون ساخت تکراری).`,
               batchId,
@@ -352,13 +360,15 @@ export async function safeImportExposureRows(
       const [jqInserted] = await run<SqlRow & { id: number }>(
         `
         INSERT INTO audit_log (
-          entity, entity_id, action, actor_role, after_json, reason, origin, batch_id
-        ) VALUES ('import_review_queue', $1, 'queue_unmatched_or_ambiguous_job', $2, $3::jsonb, $4, 'safe_import', $5)
+          entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id
+        ) VALUES ('import_review_queue', $1, 'queue_unmatched_or_ambiguous_job', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7)
         RETURNING id;
         `,
         [
           `IMP-JOB-${stamp}-${i + 1}`,
           actorRole,
+          actorUserId,
+          actorUsername,
           JSON.stringify({
             complexId: matchedComplex.id,
             complexName: matchedComplex.name,

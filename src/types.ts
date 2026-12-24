@@ -26,6 +26,7 @@ export interface RoleDefinition {
   description?: string;
   allowedTabs: string[]; // List of ActiveTab IDs allowed for this role
   permissions: string[];
+  modulePermissions?: Record<string, number>;
   isSystem?: boolean;
 }
 
@@ -40,6 +41,14 @@ export interface AuthUser {
   roleTitle: string;
   allowedTabs: string[];
   permissions: string[];
+  modulePermissions?: Record<string, number>;
+  allComplexes?: boolean;
+  complexIds?: string[];
+  mustChangePassword?: boolean;
+  isDevAccount?: boolean;
+  devDefaultAdminActive?: boolean;
+  idleTimeoutMinutes?: number;
+  lastLoginAt?: string | null;
   isAdmin: boolean;
 }
 
@@ -51,8 +60,20 @@ export interface UserAccount {
   phone?: string;
   department?: string;
   roleKey: string;
+  roleTitle?: string;
   isActive: boolean;
+  allComplexes?: boolean;
+  complexIds?: string[];
+  mustChangePassword?: boolean;
+  isDevAccount?: boolean;
+  failedLoginAttempts?: number;
+  lockedUntil?: string | null;
+  isLocked?: boolean;
+  lastLoginAt?: string | null;
+  passwordChangedAt?: string | null;
   createdAt?: string;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
   lastLogin?: string;
 }
 
@@ -204,10 +225,15 @@ export interface AuditLogRecord {
   entity: string;
   entityId: string;
   action: string;
+  fieldName?: string | null;
   actorRole: string;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
   beforeJson: Record<string, unknown> | null;
   afterJson: Record<string, unknown> | null;
+  reason?: string | null;
   origin: 'human' | 'llm' | 'system';
+  batchId?: string | null;
   createdAt: string;
 }
 
@@ -1591,6 +1617,13 @@ export interface ReportsDeepLink {
 
 export interface UserManagementDeepLink {
   nonce: number;
-  subTab: 'users' | 'roles' | 'password' | 'bi-tokens';
+  subTab: 'users' | 'roles' | 'password' | 'audit-log' | 'bi-tokens';
+}
+
+export interface SetupStatusResponse {
+  needsBootstrap: boolean;
+  devDefaultAdminActive: boolean;
+  devFlagEnabled: boolean;
+  sessionIdleTimeoutMinutes: number;
 }
 

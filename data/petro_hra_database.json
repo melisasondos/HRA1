@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "lastUpdated": "2026-12-19T04:01:18.853Z",
+  "lastUpdated": "2026-12-24T06:56:03.128Z",
   "storageType": "LOCAL_SERVER_HARD_DRIVE",
   "roles": [
     {
@@ -152,32 +152,7 @@
       "createdAt": "2026-10-26T12:16:59.603Z"
     }
   ],
-  "users": [
-    {
-      "id": 1,
-      "username": "admin",
-      "passwordHash": "$2b$10$.XdUNdDI30IXzPOv/3LdQu24fceQvfhYIZ4kROLRYY929dmuRc1Ra",
-      "fullName": "مدیر ارشد سامانه (Admin)",
-      "email": "admin@bipc.ir",
-      "phone": "۰۶۱-۵۲۳۴۴۰۰۱",
-      "department": "مدیریت ارشد HSE و فناوری اطلاعات",
-      "roleKey": "admin",
-      "isActive": true,
-      "createdAt": "2026-10-26T12:16:59.821Z"
-    },
-    {
-      "id": 2,
-      "username": "hygienist",
-      "passwordHash": "$2b$10$.XdUNdDI30IXzPOv/3LdQusYcterO4NV4XISwhIbe33cT6XT10vIa",
-      "fullName": "مهندس حسینی (ارزیاب بهداشت)",
-      "email": "hygienist@bipc.ir",
-      "phone": "۰۹۱۲۳۴۵۶۷۸۹",
-      "department": "اداره بهداشت حرفه‌ای",
-      "roleKey": "occupational_hygienist",
-      "isActive": true,
-      "createdAt": "2026-10-26T12:16:59.821Z"
-    }
-  ],
+  "users": [],
   "correctiveActions": [],
   "assessments": [],
   "workers": [],

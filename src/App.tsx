@@ -48,8 +48,14 @@ import {
   type HomeCardTargetKey,
   type NavActionPayload,
 } from './utils/navigationCatalog';
-import { getStoredSession, logoutUser, subscribeUnauthorized } from './services/authService';
-import { Lock } from 'lucide-react';
+import {
+  fetchCurrentUserApi,
+  getStoredSession,
+  logoutUser,
+  subscribeUnauthorized,
+} from './services/authService';
+import { isTabAllowedByMatrix } from './auth/rbacCatalog';
+import { AlertTriangle, Lock } from 'lucide-react';
 
 const TAB_TITLES: Record<string, string> = {
   'dashboard': 'داشبورد فرماندهی',
@@ -116,6 +122,9 @@ export default function App() {
   const [userMgmtDeepLink, setUserMgmtDeepLink] = useState<UserManagementDeepLink | null>(null);
 
   const [homeComplexFilterId, setHomeComplexFilterId] = useState<string | null>(null);
+  const [accessBanner, setAccessBanner] = useState<string | null>(null);
+  const [idleWarningVisible, setIdleWarningVisible] = useState(false);
+  const [idleSecondsLeft, setIdleSecondsLeft] = useState(120);
 
   const loadHomeSummary = async (options?: { refresh?: boolean; complexId?: string | null }) => {
     const targetComplex =
@@ -155,18 +164,36 @@ export default function App() {
     }
   };
 
-  // Load persistent local records & workers on mount
+  // Validate & hydrate authoritative session from server on mount
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const fresh = await fetchCurrentUserApi();
+      if (cancelled) return;
+      if (fresh) {
+        setCurrentUser(fresh);
+      } else {
+        setCurrentUser(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load persistent local records & workers when authenticated
+  useEffect(() => {
+    if (!currentUser || currentUser.mustChangePassword) return;
     async function initData() {
       const [loadedWorkers, loadedAssessments] = await Promise.all([
         fetchWorkers(),
-        fetchAssessments()
+        fetchAssessments(),
       ]);
       setWorkers(loadedWorkers);
       setRecords(loadedAssessments);
     }
     initData();
-  }, []);
+  }, [currentUser?.id, currentUser?.mustChangePassword]);
 
   // Return to login screen automatically on any 401 response
   useEffect(() => {
@@ -178,28 +205,72 @@ export default function App() {
       setInitialSubMethod(undefined);
       setCompanies([]);
       setActiveCompany(null);
+      setIdleWarningVisible(false);
       setSessionNotice('نشست کاری شما منقضی شده یا نیاز به احراز هویت مجدد دارد. لطفاً دوباره وارد شوید.');
     });
   }, []);
 
-  // Load organizations & home summary only when authenticated, and enforce allowedTabs
+  // Inactivity warning modal before server-side idle timeout expires
   useEffect(() => {
-    if (currentUser) {
+    if (!currentUser || currentUser.mustChangePassword) {
+      setIdleWarningVisible(false);
+      return;
+    }
+    const timeoutMin = Math.max(5, Math.min(480, Number(currentUser.idleTimeoutMinutes ?? 30)));
+    const timeoutMs = timeoutMin * 60 * 1000;
+    const warningMs = Math.max(1000, timeoutMs - 2 * 60 * 1000);
+    let lastActivityAt = Date.now();
+
+    const markActive = () => {
+      lastActivityAt = Date.now();
+      setIdleWarningVisible(false);
+    };
+
+    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+    for (const ev of events) {
+      window.addEventListener(ev, markActive, { passive: true });
+    }
+
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - lastActivityAt;
+      if (elapsed >= warningMs && elapsed < timeoutMs) {
+        setIdleWarningVisible(true);
+        setIdleSecondsLeft(Math.max(1, Math.ceil((timeoutMs - elapsed) / 1000)));
+      } else if (elapsed >= timeoutMs) {
+        void logoutUser().then(() => {
+          setCurrentUser(null);
+          setIdleWarningVisible(false);
+          setSessionNotice('به دلیل عدم فعالیت، نشست کاری شما بسته شد. لطفاً مجدداً وارد شوید.');
+        });
+      }
+    }, 5000);
+
+    return () => {
+      window.clearInterval(interval);
+      for (const ev of events) {
+        window.removeEventListener(ev, markActive);
+      }
+    };
+  }, [currentUser?.id, currentUser?.idleTimeoutMinutes, currentUser?.mustChangePassword]);
+
+  // Load organizations & home summary only when authenticated, and enforce matrix tab access
+  useEffect(() => {
+    if (currentUser && !currentUser.mustChangePassword) {
       loadCompanies();
       loadHomeSummary();
-      if (!currentUser.isAdmin && !currentUser.allowedTabs.includes(activeTab)) {
-        setActiveTab((currentUser.allowedTabs[0] as ActiveTab) || 'dashboard');
+      if (!isTabAllowedByMatrix(activeTab, currentUser.modulePermissions, currentUser.isAdmin)) {
+        setActiveTab((currentUser.allowedTabs[0] as ActiveTab) || 'user-management');
       }
-    } else {
+    } else if (!currentUser) {
       setCompanies([]);
       setActiveCompany(null);
       setHomeSummary(null);
       setIsMegaMenuOpen(false);
     }
-  }, [currentUser]);
+  }, [currentUser?.id, currentUser?.roleKey, currentUser?.mustChangePassword]);
 
   useEffect(() => {
-    if (currentUser && activeTab === 'dashboard') {
+    if (currentUser && !currentUser.mustChangePassword && activeTab === 'dashboard') {
       loadHomeSummary();
     }
   }, [activeTab]);
@@ -241,10 +312,15 @@ export default function App() {
       resetSubMethod?: boolean;
     }
   ) => {
-    if (currentUser && !currentUser.isAdmin && !currentUser.allowedTabs.includes(nextTab)) {
-      alert('نقش کاربری شما اجازه دسترسی به این بخش را ندارد.');
+    if (
+      currentUser &&
+      !isTabAllowedByMatrix(nextTab, currentUser.modulePermissions, currentUser.isAdmin)
+    ) {
+      setAccessBanner('نقش کاربری شما مجوز دسترسی به این بخش را ندارد.');
+      window.setTimeout(() => setAccessBanner(null), 4000);
       return;
     }
+    setAccessBanner(null);
 
     const nextCategory =
       options?.dashboardCategory !== undefined
@@ -325,8 +401,12 @@ export default function App() {
   };
 
   const handleOpenAICopilot = (prefill: any) => {
-    if (currentUser && !currentUser.isAdmin && !currentUser.allowedTabs.includes('ai-modules')) {
-      alert('نقش کاربری شما اجازه دسترسی به ماژول هوش مصنوعی را ندارد.');
+    if (
+      currentUser &&
+      !isTabAllowedByMatrix('ai-modules', currentUser.modulePermissions, currentUser.isAdmin)
+    ) {
+      setAccessBanner('نقش کاربری شما مجوز دسترسی به این بخش را ندارد.');
+      window.setTimeout(() => setAccessBanner(null), 4000);
       return;
     }
     setAiPrefill(prefill);
@@ -388,10 +468,11 @@ export default function App() {
     navigateTo(dest.tab, { resetSubMethod: true });
   };
 
-  const handleLogout = () => {
-    logoutUser();
+  const handleLogout = async () => {
+    await logoutUser();
     setCurrentUser(null);
     setSessionNotice(null);
+    setIdleWarningVisible(false);
     setNavHistory([]);
     setDashboardCategory(null);
     setActiveTab('dashboard');
@@ -399,28 +480,43 @@ export default function App() {
     setIsMegaMenuOpen(false);
   };
 
-  // If not logged in, show Login Screen
-  if (!currentUser) {
+  // If not logged in or forced password change required, show LoginModal
+  if (!currentUser || currentUser.mustChangePassword) {
     return (
-      <LoginModal 
+      <LoginModal
         sessionNotice={sessionNotice}
+        forcePasswordChangeUser={currentUser?.mustChangePassword ? currentUser : null}
+        onCancelForcePasswordChange={() => {
+          void handleLogout();
+        }}
         onSuccess={(user) => {
           setSessionNotice(null);
           setCurrentUser(user);
           setNavHistory([]);
           setDashboardCategory(null);
-          setActiveTab((user.allowedTabs[0] as ActiveTab) || 'dashboard');
-        }} 
+          setActiveTab((user.allowedTabs[0] as ActiveTab) || 'user-management');
+        }}
       />
     );
   }
 
-  // Check if current tab is allowed for logged in role
-  const isTabAllowed = currentUser.isAdmin || currentUser.allowedTabs.includes(activeTab);
+  // Check if current tab is allowed by role's 11x5 module matrix
+  const isTabAllowed = isTabAllowedByMatrix(
+    activeTab,
+    currentUser.modulePermissions,
+    currentUser.isAdmin
+  );
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col font-sans selection:bg-[#24476B] selection:text-white text-right overflow-x-clip">
-      
+      {/* Fixed Red DEV Mode Banner */}
+      {currentUser.devDefaultAdminActive && (
+        <div className="w-full bg-rose-700 text-white px-4 py-2 text-center text-xs font-black shadow-md flex items-center justify-center gap-2 z-50 border-b border-rose-500 print:hidden">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>حالت توسعه فعال است — فقط برای محیط غیرعملیاتی</span>
+        </div>
+      )}
+
       {/* Top Navbar */}
       <Navbar
         activeTab={activeTab}
@@ -452,6 +548,18 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        {accessBanner && (
+          <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center justify-between">
+            <span>{accessBanner}</span>
+            <button
+              type="button"
+              onClick={() => setAccessBanner(null)}
+              className="text-rose-600 hover:text-rose-900 font-black cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        )}
         
         {/* Access Denied Warning if tab is not permitted for this role */}
         {!isTabAllowed ? (
@@ -559,12 +667,12 @@ export default function App() {
             )}
 
             {activeTab === 'user-management' && (
-              <UserManagementHub 
+              <UserManagementHub
                 currentUser={currentUser}
                 deepLink={userMgmtDeepLink}
                 onRefreshSession={async () => {
-                  const stored = getStoredSession();
-                  if (stored) setCurrentUser(stored);
+                  const fresh = await fetchCurrentUserApi();
+                  if (fresh) setCurrentUser(fresh);
                 }}
               />
             )}
@@ -703,6 +811,44 @@ export default function App() {
         onRefreshCompanies={loadCompanies}
       />
 
+      {/* Idle Timeout Warning Modal */}
+      {idleWarningVisible && (
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-amber-200 space-y-4 text-right text-xs">
+            <div className="flex items-center gap-2 text-amber-800 font-black text-sm">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+              <span>هشدار پایان نشست کاری</span>
+            </div>
+            <p className="text-slate-600 leading-relaxed">
+              نشست کاری شما به دلیل عدم فعالیت تا حدود{' '}
+              <strong>{Math.max(1, Math.ceil(idleSecondsLeft / 60))} دقیقه</strong> دیگر منقضی خواهد شد. برای ادامهٔ کار روی دکمهٔ زیر کلیک کنید.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
+              >
+                خروج
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setIdleWarningVisible(false);
+                  const fresh = await fetchCurrentUserApi();
+                  if (fresh) setCurrentUser(fresh);
+                }}
+                className="px-5 py-2 rounded-xl bg-[#24476B] hover:bg-[#1B365D] text-white font-black cursor-pointer"
+              >
+                ادامهٔ نشست
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

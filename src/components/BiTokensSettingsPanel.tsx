@@ -184,7 +184,7 @@ export const BiTokensSettingsPanel: React.FC<BiTokensSettingsPanelProps> = ({ cu
           <span>تایید مجدد نشست برای مدیریت توکن‌های امنیتی</span>
         </div>
         <p className="text-xs text-slate-600 leading-relaxed">
-          توکن‌های نشست امنیتی فقط در حافظه موقت مرورگر نگهداری می‌شوند. برای مشاهده و ساخت توکن‌های Power BI، لطفاً کلمه عبور مدیر ({currentUser?.username}) را مجدداً وارد کنید.
+          توکن نشست کاربری فقط در <span className="font-mono">sessionStorage</span> مرورگر نگهداری می‌شود. برای مشاهده و مدیریت توکن‌های اتصال BI، لطفاً کلمه عبور مدیر ({currentUser?.username}) را مجدداً وارد کنید.
         </p>
         {errorMsg && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
@@ -238,6 +238,13 @@ export const BiTokensSettingsPanel: React.FC<BiTokensSettingsPanelProps> = ({ cu
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>بروزرسانی لیست</span>
           </button>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-bold flex items-start gap-2 leading-relaxed">
+          <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <span>
+            هشدار دامنهٔ دسترسی: توکن‌های اتصال Power BI به‌صورت فقط‌خواندنی، داده‌های <strong>همهٔ مجتمع‌ها</strong> را در مسیرهای <span dir="ltr" className="font-mono">/api/bi/*</span> در دسترس قرار می‌دهند و محدود به مجتمع خاصی نیستند. این توکن‌ها را فقط در سامانهٔ گزارش‌گیری مجاز ثبت کنید و در صورت عدم نیاز فوراً باطل نمایید.
+          </span>
         </div>
 
         {errorMsg && (

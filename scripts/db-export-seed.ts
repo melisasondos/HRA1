@@ -16,8 +16,9 @@ import {
 
 export const SEED_DIR = path.join(DATA_DIR, 'seed');
 
-// Strict topological insertion order satisfying all foreign keys
-export const TABLE_SEED_ORDER: readonly string[] = [
+// Explicit allowlist of non-secret tables permitted in distributable data/seed/.
+// Unknown tables are NEVER auto-exported!
+export const SEED_TABLE_ALLOWLIST: readonly string[] = [
   'companies',
   'departments',
   'jobs',
@@ -25,7 +26,8 @@ export const TABLE_SEED_ORDER: readonly string[] = [
   'segs',
   'workflow_cases',
   'roles',
-  'users',
+  'role_module_permissions',
+  'system_settings',
   'harmful_agents',
   'jha_forms',
   'reference_values',
@@ -59,12 +61,27 @@ export const TABLE_SEED_ORDER: readonly string[] = [
   'control_action_library',
   'action_suggestion',
   'mcdm_weight',
-  'bi_api_tokens',
   'book_chapters',
   'book_chunks',
   'rag_search_settings',
-  'rag_query_logs',
 ];
+
+// Hard denylist: sensitive user/auth/session/token/log tables must NEVER enter data/seed/
+export const SEED_TABLE_DENYLIST = new Set<string>([
+  'users',
+  'user_sessions',
+  'user_complex_scopes',
+  'bi_api_tokens',
+  'rag_query_logs',
+]);
+
+const FORBIDDEN_SECRET_COLUMN_REGEX =
+  /^(password|passwd|pwd|password_hash|token|token_hash|access_token|refresh_token|secret|api_key)$/i;
+
+const FORBIDDEN_SETTINGS_KEY_REGEX = /secret|password|token|api_key|private/i;
+
+// Keep TABLE_SEED_ORDER alias exported only for compatibility with existing safe callers
+export const TABLE_SEED_ORDER: readonly string[] = SEED_TABLE_ALLOWLIST;
 
 export interface SeedColumnMeta {
   columnName: string;
@@ -116,8 +133,6 @@ async function openExportQueryRunner(): Promise<{
     throw new Error(`پوشه‌ی پایگاه داده در مسیر ${POSTGRES_LOCAL_DIR} وجود ندارد.`);
   }
 
-  // Always snapshot data/postgres_local into an isolated temp copy before reading
-  // so running dev servers never experience lock conflicts.
   const tmpSnap = fs.mkdtempSync(path.join(os.tmpdir(), 'petrohra-export-'));
   const snapPgDir = path.join(tmpSnap, 'pg');
   fs.cpSync(POSTGRES_LOCAL_DIR, snapPgDir, { recursive: true });
@@ -157,10 +172,10 @@ export async function exportDatabaseToCompressedSeed(outputDir = SEED_DIR): Prom
     );
     const availableSet = new Set(pgTables.map((t) => String(t.tablename)));
 
-    const orderedTables = [
-      ...TABLE_SEED_ORDER.filter((t) => availableSet.has(t)),
-      ...Array.from(availableSet).filter((t) => !TABLE_SEED_ORDER.includes(t)),
-    ];
+    // Strict allowlist ONLY — unknown tables and denylisted tables are never exported!
+    const orderedTables = SEED_TABLE_ALLOWLIST.filter(
+      (t) => availableSet.has(t) && !SEED_TABLE_DENYLIST.has(t)
+    );
 
     const manifestTables: SeedManifestTableEntry[] = [];
     let totalRows = 0;
@@ -179,6 +194,15 @@ export async function exportDatabaseToCompressedSeed(outputDir = SEED_DIR): Prom
         WHERE table_schema = 'public' AND table_name = '${table.replace(/'/g, "''")}'
         ORDER BY ordinal_position;
       `);
+
+      // Safety guard: refuse to export any table carrying password/hash/token/secret columns
+      const forbiddenCol = colRows.find((c) => FORBIDDEN_SECRET_COLUMN_REGEX.test(String(c.column_name)));
+      if (forbiddenCol) {
+        console.warn(
+          `[db:export-seed] Skipping table "${table}" because it contains sensitive column "${forbiddenCol.column_name}".`
+        );
+        continue;
+      }
 
       const columns: SeedColumnMeta[] = colRows.map((c) => ({
         columnName: String(c.column_name),
@@ -206,13 +230,18 @@ export async function exportDatabaseToCompressedSeed(outputDir = SEED_DIR): Prom
         `SELECT ${selectList} FROM public."${table}"${orderClause};`
       );
 
-      const cleanRows = rawRows.map((row) => {
+      let cleanRows = rawRows.map((row) => {
         const out: Record<string, unknown> = {};
         for (const col of columns) {
           out[col.columnName] = normalizeExportValue(row[col.columnName]);
         }
         return out;
       });
+
+      // Strip any secret-looking keys from system_settings just in case
+      if (table === 'system_settings') {
+        cleanRows = cleanRows.filter((row) => !FORBIDDEN_SETTINGS_KEY_REGEX.test(String(row.key || '')));
+      }
 
       const jsonText = JSON.stringify(cleanRows);
       const uncompressedBuf = Buffer.from(jsonText, 'utf8');
@@ -236,7 +265,7 @@ export async function exportDatabaseToCompressedSeed(outputDir = SEED_DIR): Prom
     }
 
     const manifest: SeedManifest = {
-      version: 1,
+      version: 2,
       createdAt: new Date().toISOString(),
       totalTables: manifestTables.length,
       totalRows,
@@ -269,17 +298,15 @@ if (isExecutedDirectly()) {
   exportDatabaseToCompressedSeed()
     .then((manifest) => {
       console.log(
-        `[db:export-seed] Exported ${manifest.totalTables} tables (${manifest.totalRows} rows) into ${SEED_DIR}`
+        `[db:export-seed] Exported ${manifest.totalTables} allowlisted tables (${manifest.totalRows} rows) into ${SEED_DIR}`
       );
       console.log(
         `[db:export-seed] Uncompressed: ${(manifest.totalUncompressedBytes / 1024 / 1024).toFixed(2)} MB -> Gzipped: ${(manifest.totalCompressedBytes / 1024 / 1024).toFixed(2)} MB`
       );
       for (const entry of manifest.tables) {
-        if (entry.rowCount > 0) {
-          console.log(
-            `  - ${entry.table.padEnd(30)} rows=${String(entry.rowCount).padStart(5)} | ${(entry.compressedBytes / 1024).toFixed(1)} KB`
-          );
-        }
+        console.log(
+          `  - ${entry.table.padEnd(32)} rows=${String(entry.rowCount).padStart(5)} | ${(entry.compressedBytes / 1024).toFixed(1)} KB`
+        );
       }
     })
     .catch((err) => {

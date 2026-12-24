@@ -158,6 +158,7 @@ export function computeOrgSummaryTotals(rows: OrgSummaryComplexRowDto[]): OrgSum
  */
 export async function getOrgSummaryComplexReport(options?: {
   complexId?: string | null;
+  allowedComplexIds?: string[] | null;
 }): Promise<OrgSummaryComplexReportDto> {
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
@@ -327,12 +328,22 @@ export async function getOrgSummaryComplexReport(options?: {
     };
   });
 
-  const totals = computeOrgSummaryTotals(rows);
-  const archiveTotals = computeOrgSummaryTotals(archiveRows);
+  const allowedSet = Array.isArray(options?.allowedComplexIds)
+    ? new Set(options.allowedComplexIds)
+    : null;
+  const scopedRows = allowedSet
+    ? rows.filter((r) => Boolean(r.matchedComplexId && allowedSet.has(r.matchedComplexId)))
+    : rows;
+  const scopedArchiveRows = allowedSet
+    ? archiveRows.filter((r) => Boolean(r.matchedComplexId && allowedSet.has(r.matchedComplexId)))
+    : archiveRows;
+
+  const totals = computeOrgSummaryTotals(scopedRows);
+  const archiveTotals = computeOrgSummaryTotals(scopedArchiveRows);
   const filterId = options?.complexId ? String(options.complexId).trim() : '';
   const filteredRows = filterId
-    ? rows.filter((r) => r.matchedComplexId === filterId || String(r.id) === filterId)
-    : rows;
+    ? scopedRows.filter((r) => r.matchedComplexId === filterId || String(r.id) === filterId)
+    : scopedRows;
   const filteredTotals = computeOrgSummaryTotals(filteredRows);
 
   let lastUpdatedAt: string | null = null;
@@ -366,10 +377,10 @@ export async function getOrgSummaryComplexReport(options?: {
   return {
     sourceTable: 'org_summary_assessment',
     archiveSourceLabel: ARCHIVE_COMPLEX_SOURCE_LABEL,
-    rows,
+    rows: scopedRows,
     totals,
     filteredTotals,
-    archiveRows,
+    archiveRows: scopedArchiveRows,
     archiveTotals,
     lastUpdatedAt,
     lastEditedBy: latestActiveEdit?.actorRole || null,
@@ -380,14 +391,29 @@ export async function getOrgSummaryComplexReport(options?: {
 
 export async function getOrgSummaryAssessmentRows(options?: {
   complexId?: string | null;
+  allowedComplexIds?: string[] | null;
 }): Promise<{ rows: OrgSummaryAssessmentRowDto[]; totalCount: number }> {
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
 
   const filterComplexId = options?.complexId ? String(options.complexId).trim() : '';
-  const whereClause = filterComplexId ? `WHERE matched_complex_id = $1` : '';
-  const params = filterComplexId ? [filterComplexId] : [];
+  const conds: string[] = [];
+  const params: Array<string | string[]> = [];
+  let pIdx = 1;
+  if (Array.isArray(options?.allowedComplexIds)) {
+    if (options.allowedComplexIds.length === 0) {
+      conds.push(`1 = 0`);
+    } else {
+      conds.push(`matched_complex_id = ANY($${pIdx++}::text[])`);
+      params.push(options.allowedComplexIds);
+    }
+  }
+  if (filterComplexId) {
+    conds.push(`matched_complex_id = $${pIdx++}`);
+    params.push(filterComplexId);
+  }
+  const whereClause = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
 
   const rawRows = await executeSql<{
     id: number | string;
@@ -462,6 +488,8 @@ export interface UpdateOrgSummaryAssessmentInput {
   medium: number;
   reason: string;
   actorRole: string;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
 }
 
 export async function updateOrgSummaryAssessmentRow(
@@ -580,13 +608,15 @@ export async function updateOrgSummaryAssessmentRow(
           entity_id,
           action,
           actor_role,
+          actor_user_id,
+          actor_username,
           before_json,
           after_json,
           reason,
           origin,
           batch_id
         )
-        VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8)
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10)
         RETURNING id;
       `,
       [
@@ -594,6 +624,8 @@ export async function updateOrgSummaryAssessmentRow(
         String(id),
         'update_org_summary_assessment',
         actorRole,
+        input.actorUserId ?? null,
+        input.actorUsername ?? null,
         JSON.stringify(before),
         JSON.stringify(updatedRow),
         reason,
@@ -637,6 +669,8 @@ export async function updateOrgSummaryAssessmentRow(
 export async function rollbackOrgSummaryAssessmentBatch(input: {
   batchId: string;
   actorRole: string;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
   reason?: string;
 }): Promise<{
   restoredCount: number;
@@ -735,19 +769,23 @@ export async function rollbackOrgSummaryAssessmentBatch(input: {
               entity_id,
               action,
               actor_role,
+              actor_user_id,
+              actor_username,
               before_json,
               after_json,
               reason,
               origin,
               batch_id
             )
-            VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8);
+            VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10);
           `,
           [
             'org_summary_assessment',
             String(targetId),
             'rollback_org_summary_assessment',
             actorRole,
+            input.actorUserId ?? null,
+            input.actorUsername ?? null,
             JSON.stringify(log.after_json || null),
             JSON.stringify(restoredRes[0]),
             reason,
@@ -782,6 +820,8 @@ export interface UpdateOrgSummaryInput {
   medium: number;
   reason: string;
   actorRole: string;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
 }
 
 export async function updateOrgSummaryComplexRow(input: UpdateOrgSummaryInput): Promise<{
@@ -885,13 +925,15 @@ export async function updateOrgSummaryComplexRow(input: UpdateOrgSummaryInput): 
           entity_id,
           action,
           actor_role,
+          actor_user_id,
+          actor_username,
           before_json,
           after_json,
           reason,
           origin,
           batch_id
         )
-        VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8)
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10)
         RETURNING id;
       `,
       [
@@ -899,6 +941,8 @@ export async function updateOrgSummaryComplexRow(input: UpdateOrgSummaryInput): 
         String(id),
         'update_org_summary_complex',
         actorRole,
+        input.actorUserId ?? null,
+        input.actorUsername ?? null,
         JSON.stringify(before),
         JSON.stringify(updatedRow),
         reason,
@@ -938,6 +982,8 @@ export async function updateOrgSummaryComplexRow(input: UpdateOrgSummaryInput): 
 export async function rollbackOrgSummaryComplexBatch(input: {
   batchId: string;
   actorRole: string;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
   reason?: string;
 }): Promise<{
   restoredCount: number;
@@ -1036,19 +1082,23 @@ export async function rollbackOrgSummaryComplexBatch(input: {
               entity_id,
               action,
               actor_role,
+              actor_user_id,
+              actor_username,
               before_json,
               after_json,
               reason,
               origin,
               batch_id
             )
-            VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8);
+            VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10);
           `,
           [
             'org_summary_complex',
             String(targetId),
             'rollback_org_summary_complex',
             actorRole,
+            input.actorUserId ?? null,
+            input.actorUsername ?? null,
             JSON.stringify(log.after_json || null),
             JSON.stringify(restoredRes[0]),
             reason,

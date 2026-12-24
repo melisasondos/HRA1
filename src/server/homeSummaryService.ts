@@ -613,6 +613,7 @@ function toNullableNum(val: unknown): number | null {
 
 export async function getOelSuspectRows(options?: {
   complexId?: string | null;
+  allowedComplexIds?: string[] | null;
 }): Promise<{ rows: OelSuspectRowItem[]; totalCount: number }> {
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
@@ -624,9 +625,13 @@ export async function getOelSuspectRows(options?: {
   );
 
   const filterComplexId = options?.complexId ? String(options.complexId).trim() : '';
+  const allowedSet = Array.isArray(options?.allowedComplexIds)
+    ? new Set(options.allowedComplexIds)
+    : null;
   const items: OelSuspectRowItem[] = [];
 
   for (const r of allReps) {
+    if (allowedSet && !allowedSet.has(r.complex_id)) continue;
     if (filterComplexId && r.complex_id !== filterComplexId) continue;
     const cls = classifyOelSuspect(
       {
@@ -673,9 +678,14 @@ export async function getOelSuspectRows(options?: {
 export async function getHomeSummary(options?: {
   bypassCache?: boolean;
   complexId?: string | null;
+  allowedComplexIds?: string[] | null;
 }): Promise<HomeSummaryDto> {
   const complexFilterId = options?.complexId ? String(options.complexId).trim() : '';
-  const cacheKey = complexFilterId || '__ALL__';
+  const allowedIds = Array.isArray(options?.allowedComplexIds)
+    ? [...options.allowedComplexIds].sort()
+    : null;
+  const scopeKey = allowedIds ? `SCOPE:${allowedIds.join(',') || 'NONE'}` : 'SCOPE:ALL';
+  const cacheKey = `${scopeKey}|${complexFilterId || '__ALL__'}`;
   const now = Date.now();
   const cached = cachedHomeSummaryByComplex.get(cacheKey);
   if (!options?.bypassCache && cached && cached.expiresAt > now) {
@@ -686,9 +696,34 @@ export async function getHomeSummary(options?: {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
 
-  const complexSqlWhere = complexFilterId ? `AND fr.complex_id = $1` : '';
-  const complexSqlParams = complexFilterId ? [complexFilterId] : [];
-  const ejComplexWhere = complexFilterId ? `AND ej.complex_id = $1` : '';
+  const complexSqlConds: string[] = [];
+  const ejComplexConds: string[] = [];
+  const actComplexConds: string[] = [];
+  const complexSqlParams: Array<string | string[]> = [];
+  let pIdx = 1;
+  if (allowedIds) {
+    if (allowedIds.length === 0) {
+      complexSqlConds.push(`1 = 0`);
+      ejComplexConds.push(`1 = 0`);
+      actComplexConds.push(`1 = 0`);
+    } else {
+      complexSqlConds.push(`fr.complex_id = ANY($${pIdx}::text[])`);
+      ejComplexConds.push(`ej.complex_id = ANY($${pIdx}::text[])`);
+      actComplexConds.push(`complex_id = ANY($${pIdx}::text[])`);
+      complexSqlParams.push(allowedIds);
+      pIdx += 1;
+    }
+  }
+  if (complexFilterId) {
+    complexSqlConds.push(`fr.complex_id = $${pIdx}`);
+    ejComplexConds.push(`ej.complex_id = $${pIdx}`);
+    actComplexConds.push(`complex_id = $${pIdx}`);
+    complexSqlParams.push(complexFilterId);
+    pIdx += 1;
+  }
+  const complexSqlWhere = complexSqlConds.length > 0 ? `AND ${complexSqlConds.join(' AND ')}` : '';
+  const ejComplexWhere = ejComplexConds.length > 0 ? `AND ${ejComplexConds.join(' AND ')}` : '';
+  const actComplexWhere = actComplexConds.length > 0 ? `AND ${actComplexConds.join(' AND ')}` : '';
 
   const [
     companyRows,
@@ -740,7 +775,10 @@ export async function getHomeSummary(options?: {
       FROM risk_levels
       ORDER BY sort_order ASC, rank ASC;
     `),
-    getOrgSummaryComplexReport({ complexId: complexFilterId || null }),
+    getOrgSummaryComplexReport({
+      complexId: complexFilterId || null,
+      allowedComplexIds: allowedIds,
+    }),
     executeSql<{
       job_id: string;
       job_title: string;
@@ -811,11 +849,13 @@ export async function getHomeSummary(options?: {
           SELECT COUNT(*)
           FROM vw_fact_actions
           WHERE status_code = 'in_progress'
+            ${actComplexWhere}
         ) AS in_progress_actions_count,
         (
           SELECT COUNT(*)
           FROM vw_fact_actions
           WHERE status_code IN ('proposed', 'approved')
+            ${actComplexWhere}
         ) AS pending_approval_actions_count;
     `,
       complexSqlParams
@@ -849,15 +889,20 @@ export async function getHomeSummary(options?: {
       complex_name: string;
       total_risks: number | string;
       attention_risks: number | string;
-    }>(`
+    }>(
+      `
       SELECT
-        complex_id,
-        complex_name,
-        COUNT(*) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS total_risks,
-        COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS attention_risks
-      FROM vw_fact_risk
-      GROUP BY complex_id, complex_name;
-    `),
+        fr.complex_id,
+        fr.complex_name,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank IS NOT NULL AND fr.level_source <> 'catalog_default') AS total_risks,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4 AND fr.level_source <> 'catalog_default') AS attention_risks
+      FROM vw_fact_risk fr
+      WHERE 1 = 1
+        ${complexSqlWhere}
+      GROUP BY fr.complex_id, fr.complex_name;
+    `,
+      complexSqlParams
+    ),
     executeSql<{
       key: string;
       canonical_name: string;
@@ -999,9 +1044,12 @@ export async function getHomeSummary(options?: {
     allRepRows.map((r) => ({ factorName: r.factor_name, oel: r.oel }))
   );
 
-  const filteredReps = complexFilterId
-    ? allRepRows.filter((r) => r.complex_id === complexFilterId)
-    : allRepRows;
+  const allowedSet = allowedIds ? new Set(allowedIds) : null;
+  const filteredReps = allRepRows.filter((r) => {
+    if (allowedSet && !allowedSet.has(r.complex_id)) return false;
+    if (complexFilterId && r.complex_id !== complexFilterId) return false;
+    return true;
+  });
 
   const rankCounter = new Map<number, number>();
   const highRiskFactorCounter = new Map<string, number>();

@@ -96,6 +96,7 @@ export interface AgentGroupFilterParams {
   riskLevel?: 'all' | 'high' | 'moderate';
   category?: 'all' | FiveHazardCategory;
   complexId?: string;
+  allowedComplexIds?: string[] | null;
   unitId?: string;
   withoutActionOnly?: boolean;
   page?: number;
@@ -123,6 +124,14 @@ function buildAgentRiskWhereClause(
   if (filters.complexId) {
     conds.push(`${p}complex_id = $${idx++}`);
     params.push(filters.complexId);
+  }
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      conds.push('1 = 0');
+    } else {
+      conds.push(`${p}complex_id = ANY($${idx++}::text[])`);
+      params.push(filters.allowedComplexIds as unknown as SqlParam);
+    }
   }
   if (filters.unitId) {
     conds.push(`${p}unit_id = $${idx++}`);
@@ -234,17 +243,46 @@ function mapRiskRowItem(r: {
 // 1. RISK MAP (Unit × Hazard Category, aggregated server-side)
 // ============================================================================
 
-export async function getRiskMapData(): Promise<RiskMapResponse> {
+export async function getRiskMapData(allowedComplexIds?: string[] | null): Promise<RiskMapResponse> {
   await ensureReady();
   const startedAt = performance.now();
 
+  const hasScope = Array.isArray(allowedComplexIds);
+  const scopeParams: SqlParam[] = hasScope && allowedComplexIds.length > 0
+    ? [allowedComplexIds as unknown as SqlParam]
+    : [];
+  const complexScopeSql = hasScope
+    ? allowedComplexIds.length === 0
+      ? `AND 1 = 0`
+      : `AND id = ANY($1::text[])`
+    : '';
+  const unitScopeSql = hasScope
+    ? allowedComplexIds.length === 0
+      ? `AND 1 = 0`
+      : `AND c.id = ANY($1::text[])`
+    : '';
+  const factScopeSql = hasScope
+    ? allowedComplexIds.length === 0
+      ? `WHERE 1 = 0`
+      : `WHERE complex_id = ANY($1::text[])`
+    : '';
+  const unmappedScopeSql = hasScope
+    ? allowedComplexIds.length === 0
+      ? `AND 1 = 0`
+      : `AND complex_id = ANY($1::text[])`
+    : '';
+
   const [complexRows, unitStatsRows, catAggRows, unmappedRows] = await Promise.all([
-    executeSql<{ id: string; name: string; theme_color: string }>(`
+    executeSql<{ id: string; name: string; theme_color: string }>(
+      `
       SELECT id, name, theme_color
       FROM exposure_complexes
       WHERE is_active = TRUE
+        ${complexScopeSql}
       ORDER BY name ASC;
-    `),
+    `,
+      scopeParams
+    ),
     executeSql<{
       unit_id: string;
       unit_name: string;
@@ -252,7 +290,8 @@ export async function getRiskMapData(): Promise<RiskMapResponse> {
       complex_name: string;
       total_jobs: string | number;
       assessed_jobs: string | number;
-    }>(`
+    }>(
+      `
       SELECT
         u.id AS unit_id,
         u.name AS unit_name,
@@ -266,29 +305,40 @@ export async function getRiskMapData(): Promise<RiskMapResponse> {
       LEFT JOIN vw_fact_risk fr ON fr.job_id = j.id
       WHERE u.is_active = TRUE
         AND c.is_active = TRUE
+        ${unitScopeSql}
       GROUP BY u.id, u.name, c.id, c.name
       ORDER BY c.name ASC, u.name ASC;
-    `),
+    `,
+      scopeParams
+    ),
     executeSql<{
       unit_id: string;
       category: string;
       high_count: string | number;
       total_count: string | number;
-    }>(`
+    }>(
+      `
       SELECT
         unit_id,
         category,
         COUNT(*) FILTER (WHERE initial_level_rank >= 4)::int AS high_count,
         COUNT(*)::int AS total_count
       FROM vw_fact_risk
+      ${factScopeSql}
       GROUP BY unit_id, category;
-    `),
-    executeSql<{ cnt: string | number }>(`
+    `,
+      scopeParams
+    ),
+    executeSql<{ cnt: string | number }>(
+      `
       SELECT COUNT(*)::int AS cnt
       FROM vw_fact_risk
-      WHERE category IS NULL
-         OR category NOT IN ('physical', 'chemical', 'ergonomic', 'biological', 'psychosocial');
-    `),
+      WHERE (category IS NULL
+         OR category NOT IN ('physical', 'chemical', 'ergonomic', 'biological', 'psychosocial'))
+        ${unmappedScopeSql};
+    `,
+      scopeParams
+    ),
   ]);
 
   const cellMap = new Map<string, Record<FiveHazardCategory, RiskMapCellCount>>();
@@ -426,12 +476,31 @@ export async function getRiskMapData(): Promise<RiskMapResponse> {
 
 export async function getTopPriorityRiskRows(
   limit = 10,
-  method: TopPriorityMethod = 'simple'
+  method: TopPriorityMethod = 'simple',
+  allowedComplexIds?: string[] | null
 ): Promise<TopPriorityRiskResponse> {
   await ensureReady();
   const safeLimit = Math.min(25, Math.max(1, Number(limit) || 10));
   const activeMethod: TopPriorityMethod = method === 'mcdm' ? 'mcdm' : 'simple';
   const orderSql = getTopPrioritySqlOrderClause('fr');
+
+  const topParams: SqlParam[] = [];
+  let scopeClause = '';
+  if (Array.isArray(allowedComplexIds)) {
+    if (allowedComplexIds.length === 0) {
+      return {
+        items: [],
+        sortCriteriaLabel: activeMethod === 'mcdm' ? TOP_PRIORITY_MCDM_LABEL_FA : TOP_PRIORITY_SORT_LABEL_FA,
+        method: activeMethod,
+      };
+    }
+    topParams.push(allowedComplexIds as unknown as SqlParam);
+    scopeClause = `AND fr.complex_id = ANY($${topParams.length}::text[])`;
+  }
+  const limitPlaceholder = activeMethod === 'simple' ? `LIMIT $${topParams.length + 1}` : 'LIMIT 1500';
+  if (activeMethod === 'simple') {
+    topParams.push(safeLimit);
+  }
 
   const rows = await executeSql<{
     factor_result_id: number;
@@ -499,6 +568,7 @@ export async function getTopPriorityRiskRows(
     ) act ON TRUE
     WHERE fr.initial_level_rank IS NOT NULL
       AND fr.level_source <> 'catalog_default'
+      ${scopeClause}
       AND NOT EXISTS (
         SELECT 1
         FROM vw_factor_action_links fal
@@ -506,9 +576,9 @@ export async function getTopPriorityRiskRows(
           AND fal.status_code IN ('approved', 'in_progress')
       )
     ORDER BY ${orderSql}
-    ${activeMethod === 'simple' ? 'LIMIT $1' : 'LIMIT 1500'};
+    ${limitPlaceholder};
     `,
-    activeMethod === 'simple' ? [safeLimit] : []
+    topParams
   );
 
   if (activeMethod === 'simple') {

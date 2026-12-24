@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import bcrypt from 'bcryptjs';
+import { hashPasswordScrypt, validatePasswordPolicy, verifyPasswordScrypt } from '../server/passwordPolicy.ts';
 import { 
   DepartmentItem, 
   JobPositionItem, 
@@ -1093,27 +1093,11 @@ class LocalDatabaseManager {
           }
         }
 
-        // Ensure default admin user exists
-        if (this.inMemoryDb.users) {
-          const hasAdmin = this.inMemoryDb.users.some(u => u.username === 'admin');
-          if (!hasAdmin) {
-            console.log('[Local Hard Drive DB] Seeding default admin user...');
-            const salt = await bcrypt.genSalt(10);
-            const hash = await bcrypt.hash('admin', salt);
-            this.inMemoryDb.users.push({
-              id: 1,
-              username: 'admin',
-              passwordHash: hash,
-              fullName: 'مدیر ارشد سامانه (Admin)',
-              email: 'admin@bipc.ir',
-              phone: '۰۶۱-۵۲۳۴۴۰۰۱',
-              department: 'مدیریت ارشد HSE و فناوری اطلاعات',
-              roleKey: 'admin',
-              isActive: true,
-              createdAt: new Date().toISOString()
-            });
-            changed = true;
-          }
+        // Legacy default accounts are never auto-seeded into local JSON.
+        // PostgreSQL is the single source of truth for users/roles/permissions/sessions.
+        if (Array.isArray(this.inMemoryDb.users) && this.inMemoryDb.users.length > 0) {
+          this.inMemoryDb.users = [];
+          changed = true;
         }
 
         // Ensure admin and hygienist/HSE roles have access to new sections
@@ -1177,10 +1161,6 @@ class LocalDatabaseManager {
   }
 
   private async buildInitialData(): Promise<LocalDbSchema> {
-    const salt = await bcrypt.genSalt(10);
-    const adminHash = await bcrypt.hash('admin', salt);
-    const hygienistHash = await bcrypt.hash('123456', salt);
-
     return {
       version: '3.0.0',
       lastUpdated: new Date().toISOString(),
@@ -1192,32 +1172,7 @@ class LocalDatabaseManager {
       segs: DEFAULT_SEGS,
       workflowCases: DEFAULT_WORKFLOW_CASES,
       roles: DEFAULT_ROLES,
-      users: [
-        {
-          id: 1,
-          username: 'admin',
-          passwordHash: adminHash,
-          fullName: 'مدیر ارشد سامانه (Admin)',
-          email: 'admin@bipc.ir',
-          phone: '۰۶۱-۵۲۳۴۴۰۰۱',
-          department: 'مدیریت ارشد HSE و فناوری اطلاعات',
-          roleKey: 'admin',
-          isActive: true,
-          createdAt: new Date().toISOString()
-        },
-        {
-          id: 2,
-          username: 'hygienist',
-          passwordHash: hygienistHash,
-          fullName: 'مهندس حسینی (ارزیاب بهداشت)',
-          email: 'hygienist@bipc.ir',
-          phone: '۰۹۱۲۳۴۵۶۷۸۹',
-          department: 'اداره بهداشت حرفه‌ای',
-          roleKey: 'occupational_hygienist',
-          isActive: true,
-          createdAt: new Date().toISOString()
-        }
-      ],
+      users: [],
       correctiveActions: [],
       assessments: [],
       workers: [],
@@ -1870,8 +1825,12 @@ class LocalDatabaseManager {
       throw new Error(`نام کاربری "${cleanUsername}" تکراری است.`);
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hash = await bcrypt.hash(data.password, salt);
+    const pwdCheck = validatePasswordPolicy(data.password, cleanUsername);
+    if (!pwdCheck.valid) {
+      throw new Error(pwdCheck.errors.join(' '));
+    }
+
+    const hash = await hashPasswordScrypt(data.password);
 
     const newId = db.users.length > 0 ? Math.max(...db.users.map(u => u.id)) + 1 : 1;
     const newUser = {
@@ -1918,8 +1877,11 @@ class LocalDatabaseManager {
     if (data.isActive !== undefined) user.isActive = data.isActive;
 
     if (data.password && data.password.trim().length > 0) {
-      const salt = await bcrypt.genSalt(10);
-      user.passwordHash = await bcrypt.hash(data.password.trim(), salt);
+      const pwdCheck = validatePasswordPolicy(data.password.trim(), user.username);
+      if (!pwdCheck.valid) {
+        throw new Error(pwdCheck.errors.join(' '));
+      }
+      user.passwordHash = await hashPasswordScrypt(data.password.trim());
     }
 
     this.saveSync();
@@ -1931,15 +1893,8 @@ class LocalDatabaseManager {
     };
   }
 
-  public deleteUser(id: number) {
-    const db = this.getDb();
-    const user = db.users.find(u => u.id === id);
-    if (!user) throw new Error('کاربر یافت نشد.');
-    if (user.username === 'admin') throw new Error('کاربر اصلی ادمین سیستم قابل حذف نمی‌باشد.');
-
-    db.users = db.users.filter(u => u.id !== id);
-    this.saveSync();
-    return { success: true };
+  public deleteUser(_id: number) {
+    throw new Error('حذف فیزیکی کاربر غیرمجاز است؛ از غیرفعال‌سازی حساب استفاده کنید.');
   }
 
   public async authenticateUser(username: string, pass: string) {
@@ -1948,11 +1903,11 @@ class LocalDatabaseManager {
     const user = db.users.find(u => u.username === cleanUser);
     if (!user || !user.isActive) return null;
 
-    const isMatch = await bcrypt.compare(pass, user.passwordHash);
+    const isMatch = await verifyPasswordScrypt(pass, user.passwordHash);
     if (!isMatch) return null;
 
     const role = db.roles.find(r => r.key === user.roleKey);
-    const isAdmin = user.username === 'admin' || user.roleKey === 'admin';
+    const isAdmin = user.roleKey === 'admin';
 
     return {
       id: user.id,
@@ -1973,11 +1928,15 @@ class LocalDatabaseManager {
     const user = db.users.find(u => u.id === id);
     if (!user) throw new Error('کاربر یافت نشد.');
 
-    const match = await bcrypt.compare(currentPass, user.passwordHash);
+    const match = await verifyPasswordScrypt(currentPass, user.passwordHash);
     if (!match) throw new Error('کلمه عبور فعلی نادرست است.');
 
-    const salt = await bcrypt.genSalt(10);
-    user.passwordHash = await bcrypt.hash(newPass, salt);
+    const pwdCheck = validatePasswordPolicy(newPass, user.username);
+    if (!pwdCheck.valid) {
+      throw new Error(pwdCheck.errors.join(' '));
+    }
+
+    user.passwordHash = await hashPasswordScrypt(newPass);
     this.saveSync();
     return { success: true };
   }

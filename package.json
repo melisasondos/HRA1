@@ -17,7 +17,10 @@
     "db:seed": "tsx scripts/db-seed.ts",
     "db:backup": "tsx scripts/db-backup.ts",
     "db:restore": "tsx scripts/db-restore.ts",
-    "verify:offline": "tsx scripts/verify-offline-no-network.ts"
+    "verify:offline": "tsx scripts/verify-offline-no-network.ts",
+    "dev-admin:status": "tsx scripts/dev-admin-status.ts",
+    "dev-admin:disable": "tsx scripts/dev-admin-disable.ts",
+    "rollback:user-mgmt-stage2": "tsx scripts/rollback-user-mgmt-stage2.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.13",

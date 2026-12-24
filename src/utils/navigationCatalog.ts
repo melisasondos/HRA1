@@ -5,6 +5,7 @@ import type {
   ReportsDeepLink,
   UserManagementDeepLink,
 } from '../types';
+import { isTabAllowedByMatrix } from '../auth/rbacCatalog';
 
 export type NavGroupId =
   | 'exposure'
@@ -355,13 +356,29 @@ export function canUserAccessNavItem(
   item: NavMenuItem,
   currentUser: AuthUser | null
 ): boolean {
-  if (!currentUser) return true;
+  if (!currentUser) return false;
   if (currentUser.isAdmin) return true;
   if (item.requiredTab === 'admin-or-companies') {
     return (
-      currentUser.allowedTabs.includes('user-management') ||
-      currentUser.allowedTabs.includes('job-exposure-management')
+      isTabAllowedByMatrix('job-exposure-management', currentUser.modulePermissions, currentUser.isAdmin) ||
+      Number(currentUser.modulePermissions?.user_management ?? 0) >= 1 ||
+      Number(currentUser.modulePermissions?.audit_log ?? 0) >= 1
     );
+  }
+  if (item.action.kind === 'user-management') {
+    if (item.action.subTab === 'users' || item.action.subTab === 'roles') {
+      return Number(currentUser.modulePermissions?.user_management ?? 0) >= 1;
+    }
+    if (item.action.subTab === 'audit-log') {
+      return Number(currentUser.modulePermissions?.audit_log ?? 0) >= 1;
+    }
+    if (item.action.subTab === 'bi-tokens') {
+      return Number(currentUser.modulePermissions?.backup_restore ?? 0) >= 4;
+    }
+    return true;
+  }
+  if (currentUser.modulePermissions) {
+    return isTabAllowedByMatrix(item.requiredTab, currentUser.modulePermissions, currentUser.isAdmin);
   }
   return currentUser.allowedTabs.includes(item.requiredTab);
 }
@@ -374,12 +391,13 @@ export function getVisibleNavGroups(
 
   const visibleGroups: NavGroupDefinition[] = [];
   for (const group of MEGA_MENU_GROUPS) {
-    if (
-      group.adminOnly &&
-      currentUser &&
-      !currentUser.isAdmin &&
-      !currentUser.allowedTabs.includes('user-management')
-    ) {
+    const canSeeAdminGroup =
+      Boolean(currentUser?.isAdmin) ||
+      Number(currentUser?.modulePermissions?.user_management ?? 0) >= 1 ||
+      Number(currentUser?.modulePermissions?.audit_log ?? 0) >= 1 ||
+      Number(currentUser?.modulePermissions?.backup_restore ?? 0) >= 4;
+
+    if (group.adminOnly && currentUser && !canSeeAdminGroup) {
       continue;
     }
 

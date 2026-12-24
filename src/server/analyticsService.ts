@@ -53,6 +53,7 @@ export const STRESS_SEVEN_DIMENSIONS: ReadonlyArray<{
 
 export interface AnalyticsFilterInput {
   complexId?: string;
+  allowedComplexIds?: string[] | null;
   unitId?: string;
   category?: FiveHazardCategory;
   dateFrom?: string;
@@ -453,6 +454,14 @@ function buildFactRiskWhere(
     conditions.push(`${prefix}complex_id = $${idx++}`);
     params.push(filters.complexId);
   }
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      conditions.push('1 = 0');
+    } else {
+      conditions.push(`${prefix}complex_id = ANY($${idx++}::text[])`);
+      params.push(filters.allowedComplexIds as unknown as SqlParam);
+    }
+  }
   if (filters.unitId) {
     conditions.push(`${prefix}unit_id = $${idx++}`);
     params.push(filters.unitId);
@@ -491,6 +500,14 @@ function buildOrgWhere(filters: AnalyticsFilterInput, alias = 'o'): WhereClauseR
   if (filters.complexId) {
     conditions.push(`${prefix}complex_id = $${idx++}`);
     params.push(filters.complexId);
+  }
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      conditions.push('1 = 0');
+    } else {
+      conditions.push(`${prefix}complex_id = ANY($${idx++}::text[])`);
+      params.push(filters.allowedComplexIds as unknown as SqlParam);
+    }
   }
   if (filters.unitId) {
     conditions.push(`${prefix}unit_id = $${idx++}`);
@@ -691,6 +708,14 @@ export async function getAnalyticsOverview(
   const actionConditions: string[] = [];
   const actionParams: SqlParam[] = [];
   let aIdx = 1;
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      actionConditions.push(`1 = 0`);
+    } else {
+      actionConditions.push(`complex_id = ANY($${aIdx++}::text[])`);
+      actionParams.push(filters.allowedComplexIds as unknown as SqlParam);
+    }
+  }
   if (filters.complexId) {
     actionConditions.push(`complex_id = $${aIdx++}`);
     actionParams.push(filters.complexId);
@@ -977,6 +1002,7 @@ export async function getAnalyticsOverview(
     dateFrom: filters.dateFrom,
     dateTo: filters.dateTo,
     riskRank: filters.riskRank,
+    allowedComplexIds: filters.allowedComplexIds,
   };
   const stressWhere = buildFactRiskWhere(stressFilters, {
     includeCategory: false,
@@ -1214,7 +1240,12 @@ export async function getAnalyticsOverview(
   }));
 
   const riskByComplexAndLevel = complexRows
-    .filter((c) => !filters.complexId || c.complex_id === filters.complexId)
+    .filter((c) => {
+      if (Array.isArray(filters.allowedComplexIds) && !filters.allowedComplexIds.includes(c.complex_id)) {
+        return false;
+      }
+      return !filters.complexId || c.complex_id === filters.complexId;
+    })
     .map((c) => {
       const rankCounts = complexRankMap.get(c.complex_id) || {};
       const totalRisks = Object.values(rankCounts).reduce((s, n) => s + n, 0);
@@ -1595,6 +1626,14 @@ export async function getAnalyticsTrend(
   ];
   let sjIdx = 1;
 
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      sjConds.push(`1 = 0`);
+    } else {
+      sjConds.push(`c.id = ANY($${sjIdx++}::text[])`);
+      selectableJobsParams.push(filters.allowedComplexIds as unknown as SqlParam);
+    }
+  }
   if (filters.complexId) {
     sjConds.push(`c.id = $${sjIdx++}`);
     selectableJobsParams.push(filters.complexId);
@@ -1658,6 +1697,14 @@ export async function getAnalyticsTrend(
   ];
   let tIdx = 1;
 
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      tConds.push(`1 = 0`);
+    } else {
+      tConds.push(`j.complex_id = ANY($${tIdx++}::text[])`);
+      trendParams.push(filters.allowedComplexIds as unknown as SqlParam);
+    }
+  }
   if (safeJobId) {
     tConds.push(`ra.job_id = $${tIdx++}`);
     trendParams.push(safeJobId);
@@ -1830,6 +1877,14 @@ export async function getAnalyticsDrilldown(params: {
     if (compRows.length === 0) {
       throw new Error('مجتمع مورد نظر یافت نشد.');
     }
+    if (
+      Array.isArray(params.filters.allowedComplexIds) &&
+      !params.filters.allowedComplexIds.includes(compRows[0].complex_id)
+    ) {
+      const err = new Error('شما مجاز به مشاهده اطلاعات این مجتمع نیستید.') as Error & { statusCode?: number };
+      err.statusCode = 403;
+      throw err;
+    }
 
     const sqlParams: SqlParam[] = [params.complexId];
     let pIdx = 2;
@@ -1970,6 +2025,14 @@ export async function getAnalyticsDrilldown(params: {
     );
     if (unitMetaRows.length === 0) {
       throw new Error('واحد مورد نظر یافت نشد.');
+    }
+    if (
+      Array.isArray(params.filters.allowedComplexIds) &&
+      !params.filters.allowedComplexIds.includes(unitMetaRows[0].complex_id)
+    ) {
+      const err = new Error('شما مجاز به مشاهده اطلاعات این مجتمع نیستید.') as Error & { statusCode?: number };
+      err.statusCode = 403;
+      throw err;
     }
 
     const sqlParams: SqlParam[] = [params.unitId];
@@ -2150,6 +2213,14 @@ export async function getAnalyticsDrilldown(params: {
   }
 
   const jobMeta = jobOrgRows[0];
+  if (
+    Array.isArray(params.filters.allowedComplexIds) &&
+    !params.filters.allowedComplexIds.includes(jobMeta.complex_id)
+  ) {
+    const err = new Error('شما مجاز به مشاهده اطلاعات این مجتمع نیستید.') as Error & { statusCode?: number };
+    err.statusCode = 403;
+    throw err;
+  }
 
   const latestAssessmentRows = await executeSql<{
     version: string | number;

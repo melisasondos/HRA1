@@ -1,10 +1,10 @@
 {
-  "version": 1,
-  "createdAt": "2026-12-20T02:56:10.255Z",
-  "totalTables": 46,
-  "totalRows": 32886,
-  "totalCompressedBytes": 1695763,
-  "totalUncompressedBytes": 29119821,
+  "version": 2,
+  "createdAt": "2026-12-24T07:00:22.451Z",
+  "totalTables": 45,
+  "totalRows": 32959,
+  "totalCompressedBytes": 1701490,
+  "totalUncompressedBytes": 29614148,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4555,
+      "compressedBytes": 4559,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -414,9 +414,9 @@
     {
       "table": "roles",
       "file": "roles.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 6,
+      "compressedBytes": 938,
+      "uncompressedBytes": 3748,
       "columns": [
         {
           "columnName": "id",
@@ -464,72 +464,80 @@
       ]
     },
     {
-      "table": "users",
-      "file": "users.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "table": "role_module_permissions",
+      "file": "role_module_permissions.json.gz",
+      "rowCount": 66,
+      "compressedBytes": 643,
+      "uncompressedBytes": 8913,
       "columns": [
-        {
-          "columnName": "id",
-          "udtName": "int4",
-          "dataType": "integer"
-        },
-        {
-          "columnName": "username",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "password_hash",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "full_name",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "email",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "phone",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "department",
-          "udtName": "text",
-          "dataType": "text"
-        },
         {
           "columnName": "role_key",
           "udtName": "text",
           "dataType": "text"
         },
         {
-          "columnName": "is_active",
-          "udtName": "bool",
-          "dataType": "boolean"
+          "columnName": "module_key",
+          "udtName": "text",
+          "dataType": "text"
         },
         {
-          "columnName": "created_at",
+          "columnName": "access_level",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_by",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
-      "serialColumns": [
-        "id"
-      ]
+      "serialColumns": []
+    },
+    {
+      "table": "system_settings",
+      "file": "system_settings.json.gz",
+      "rowCount": 1,
+      "compressedBytes": 206,
+      "uncompressedBytes": 203,
+      "columns": [
+        {
+          "columnName": "key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "value_json",
+          "udtName": "jsonb",
+          "dataType": "jsonb"
+        },
+        {
+          "columnName": "description",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_by",
+          "udtName": "text",
+          "dataType": "text"
+        }
+      ],
+      "serialColumns": []
     },
     {
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8973,
+      "compressedBytes": 8977,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -639,7 +647,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3339,
+      "compressedBytes": 3343,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -2608,8 +2616,8 @@
       "table": "audit_log",
       "file": "audit_log.json.gz",
       "rowCount": 11197,
-      "compressedBytes": 243067,
-      "uncompressedBytes": 7494808,
+      "compressedBytes": 247083,
+      "uncompressedBytes": 7976279,
       "columns": [
         {
           "columnName": "id",
@@ -2670,6 +2678,16 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "actor_user_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "actor_username",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": [
@@ -2973,21 +2991,6 @@
           "dataType": "text"
         },
         {
-          "columnName": "notes",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "created_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "updated_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        },
-        {
           "columnName": "source",
           "udtName": "text",
           "dataType": "text"
@@ -3001,6 +3004,21 @@
           "columnName": "book_table",
           "udtName": "text",
           "dataType": "text"
+        },
+        {
+          "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
         }
       ],
       "serialColumns": [
@@ -3302,61 +3320,6 @@
       "serialColumns": []
     },
     {
-      "table": "bi_api_tokens",
-      "file": "bi_api_tokens.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
-      "columns": [
-        {
-          "columnName": "id",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "name",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "token_prefix",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "token_hash",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "created_by",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "is_active",
-          "udtName": "bool",
-          "dataType": "boolean"
-        },
-        {
-          "columnName": "created_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "last_used_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "revoked_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        }
-      ],
-      "serialColumns": []
-    },
-    {
       "table": "book_chapters",
       "file": "book_chapters.json.gz",
       "rowCount": 16,
@@ -3592,63 +3555,6 @@
         }
       ],
       "serialColumns": []
-    },
-    {
-      "table": "rag_query_logs",
-      "file": "rag_query_logs.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
-      "columns": [
-        {
-          "columnName": "id",
-          "udtName": "int4",
-          "dataType": "integer"
-        },
-        {
-          "columnName": "query_text",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "chapter_filter",
-          "udtName": "int4",
-          "dataType": "integer"
-        },
-        {
-          "columnName": "retrieval_mode",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "top_score",
-          "udtName": "numeric",
-          "dataType": "numeric"
-        },
-        {
-          "columnName": "result_state",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "feedback",
-          "udtName": "text",
-          "dataType": "text"
-        },
-        {
-          "columnName": "created_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "updated_at",
-          "udtName": "timestamptz",
-          "dataType": "timestamp with time zone"
-        }
-      ],
-      "serialColumns": [
-        "id"
-      ]
     }
   ]
 }

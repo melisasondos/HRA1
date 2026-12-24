@@ -1049,6 +1049,8 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         action TEXT NOT NULL,
         field_name TEXT,
         actor_role TEXT NOT NULL,
+        actor_user_id INT,
+        actor_username TEXT,
         before_json JSONB,
         after_json JSONB,
         reason TEXT,
@@ -1059,6 +1061,8 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS field_name TEXT;
       ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS reason TEXT;
       ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS batch_id TEXT;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_user_id INT;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_username TEXT;
       CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity, entity_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_batch_id ON audit_log(batch_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);

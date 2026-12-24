@@ -68,6 +68,9 @@ export async function recordAuditLog(params: {
   entityId: string;
   action: string;
   actorRole: string;
+  actorUserId?: number | null;
+  actorUsername?: string | null;
+  batchId?: string | null;
   beforeJson?: Record<string, unknown> | null;
   afterJson?: Record<string, unknown> | null;
   origin?: 'human' | 'llm' | 'system';
@@ -85,8 +88,8 @@ export async function recordAuditLog(params: {
     created_at: string;
   }>(
     `
-    INSERT INTO audit_log (entity, entity_id, action, actor_role, before_json, after_json, origin)
-    VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)
+    INSERT INTO audit_log (entity, entity_id, action, actor_role, actor_user_id, actor_username, before_json, after_json, origin, batch_id)
+    VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10)
     RETURNING id, entity, entity_id, action, actor_role, before_json, after_json, origin, created_at;
     `,
     [
@@ -94,9 +97,12 @@ export async function recordAuditLog(params: {
       params.entityId,
       params.action,
       sanitizeActorRole(params.actorRole),
+      params.actorUserId ?? null,
+      params.actorUsername ?? null,
       params.beforeJson ? JSON.stringify(params.beforeJson) : null,
       params.afterJson ? JSON.stringify(params.afterJson) : null,
       params.origin || 'human',
+      params.batchId ?? null,
     ]
   );
   const r = rows[0];
