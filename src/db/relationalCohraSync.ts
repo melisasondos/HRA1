@@ -40,6 +40,14 @@ import {
   normalizeControlLevelCode,
   resolveResponsibleRole,
 } from '../services/correctiveActionRulesEngine.ts';
+import {
+  formatRiskRankFa,
+  loadJobFullSnapshotWithRunner,
+  recordJobChange,
+  recordJobSnapshotDiff,
+  type JobChangeActorContext,
+  type JobChangeEntryInput,
+} from '../server/jobChangeHistoryService.ts';
 
 export interface RiskLevelSeed {
   rank: 1 | 2 | 3 | 4 | 5;
@@ -1066,6 +1074,49 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity, entity_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_batch_id ON audit_log(batch_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);
+    `);
+
+    // 6e-2. Append-Only Job Profile Change History Table
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS job_change_history (
+        id SERIAL PRIMARY KEY,
+        job_id TEXT NOT NULL,
+        version_no INT NOT NULL DEFAULT 1,
+        batch_id TEXT,
+        event_type TEXT NOT NULL,
+        entity_type TEXT NOT NULL CHECK (entity_type IN ('job', 'activity', 'exposure', 'risk_result')),
+        entity_id TEXT,
+        field_name TEXT,
+        old_value TEXT,
+        new_value TEXT,
+        summary_fa TEXT NOT NULL,
+        reason TEXT,
+        source TEXT NOT NULL,
+        origin_job_id TEXT,
+        origin_job_title TEXT,
+        actor_user_id INT,
+        actor_username TEXT,
+        actor_role TEXT NOT NULL DEFAULT 'system',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_job_change_history_job_created ON job_change_history(job_id, created_at DESC, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_job_change_history_batch_id ON job_change_history(batch_id);
+      CREATE INDEX IF NOT EXISTS idx_job_change_history_origin_job ON job_change_history(origin_job_id);
+    `);
+
+    await executeSql(`
+      CREATE OR REPLACE FUNCTION prevent_job_change_history_mutation()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        RAISE EXCEPTION 'جدول job_change_history فقط‌افزودنی (append-only) است؛ ویرایش یا حذف سوابق مجاز نیست.';
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+    await executeSql(`
+      DROP TRIGGER IF EXISTS trg_job_change_history_no_update_delete ON job_change_history;
+      CREATE TRIGGER trg_job_change_history_no_update_delete
+      BEFORE UPDATE OR DELETE ON job_change_history
+      FOR EACH ROW EXECUTE FUNCTION prevent_job_change_history_mutation();
     `);
 
     // 6f. Phase C: AI & Rule-Based Action Suggestions Cache / Persistence
@@ -3268,10 +3319,15 @@ export async function syncSingleJobWithActivitiesToPostgres(
     complexName?: string;
     unitName?: string;
     unitCreated?: boolean;
+    historyContext?: JobChangeActorContext;
   } = {}
 ): Promise<void> {
   await ensureRelationalCohraSchema();
   await withDbTransaction(async (run) => {
+    const beforeSnapshot = options.historyContext
+      ? await loadJobFullSnapshotWithRunner(run, job.id)
+      : null;
+
     if (options.unitCreated) {
       await run(
         `
@@ -3284,6 +3340,11 @@ export async function syncSingleJobWithActivitiesToPostgres(
     }
     await ensureSingleJobInPostgres(run, job, options.complexName, options.unitName);
     await syncJobActivitiesWithRunner(run, job);
+
+    if (options.historyContext && beforeSnapshot) {
+      const afterSnapshot = await loadJobFullSnapshotWithRunner(run, job.id);
+      await recordJobSnapshotDiff(run, job.id, beforeSnapshot, afterSnapshot, options.historyContext);
+    }
   });
 }
 
@@ -3308,6 +3369,7 @@ export async function syncJobCohraWorksheetToRelational(
     idempotent?: boolean;
     complexName?: string;
     unitName?: string;
+    historyContext?: JobChangeActorContext;
   } = {}
 ): Promise<SaveAssessmentVersionResult> {
   if (!job.cohraWorksheet) {
@@ -3450,6 +3512,62 @@ export async function syncJobCohraWorksheetToRelational(
           isDemo,
         ]
       );
+    }
+
+    if (options.historyContext) {
+      const prevAssessmentRows = await run<{ id: number }>(
+        `
+        SELECT id FROM risk_assessments
+        WHERE job_id = $1 AND id <> $2
+        ORDER BY version DESC, id DESC
+        LIMIT 1;
+        `,
+        [job.id, assessmentId]
+      );
+      const prevRankByKey = new Map<string, number | null>();
+      if (prevAssessmentRows.length > 0) {
+        const prevFactors = await run<{ factor_key: string; initial_level_rank: number | null }>(
+          `SELECT factor_key, initial_level_rank FROM risk_factor_results WHERE assessment_id = $1;`,
+          [prevAssessmentRows[0].id]
+        );
+        for (const pf of prevFactors) {
+          prevRankByKey.set(
+            pf.factor_key,
+            pf.initial_level_rank === null ? null : Number(pf.initial_level_rank)
+          );
+        }
+      }
+
+      const riskEntries: JobChangeEntryInput[] = [];
+      for (const f of factors) {
+        const prevRank = prevRankByKey.has(f.factorKey) ? prevRankByKey.get(f.factorKey)! : null;
+        const nextRank =
+          f.initialLevelRank === null || f.initialLevelRank === undefined
+            ? null
+            : Number(f.initialLevelRank);
+        if (!prevRankByKey.has(f.factorKey) || prevRank !== nextRank) {
+          const prevLabel = prevRankByKey.has(f.factorKey) ? formatRiskRankFa(prevRank) : 'ثبت‌نشده';
+          const nextLabel = formatRiskRankFa(nextRank);
+          riskEntries.push({
+            eventType: 'risk_recalculated',
+            entityType: 'risk_result',
+            entityId: `${assessmentId}:${f.factorKey}`,
+            fieldName: 'initial_level_rank',
+            oldValue: prevLabel,
+            newValue: nextLabel,
+            summaryFa: `نتیجهٔ ریسک «${f.factorName}» از «${prevLabel}» به «${nextLabel}» بازمحاسبه شد.`,
+            reason: options.historyContext.reason || 'ثبت/بروزرسانی کاربرگ COHRA',
+            requireDiff: false,
+          });
+        }
+      }
+      if (riskEntries.length > 0) {
+        await recordJobChange(run, {
+          jobId: job.id,
+          entries: riskEntries,
+          ...options.historyContext,
+        });
+      }
     }
 
     return {
@@ -3849,8 +3967,40 @@ export async function runIdempotentCohraMigration(input: {
   };
 }
 
-export async function deleteExposureJobFromPostgres(jobId: string): Promise<void> {
+export async function deleteExposureJobFromPostgres(
+  jobId: string,
+  historyContext?: JobChangeActorContext
+): Promise<void> {
   await ensureRelationalCohraSchema();
-  await executeSql(`DELETE FROM exposure_jobs WHERE id = $1;`, [jobId]);
+  await withDbTransaction(async (run) => {
+    const [existing] = await run<{ id: string; title: string; unit_id: string }>(
+      `SELECT id, title, unit_id FROM exposure_jobs WHERE id = $1 LIMIT 1;`,
+      [jobId]
+    );
+    await run(`DELETE FROM exposure_jobs WHERE id = $1;`, [jobId]);
+    if (existing) {
+      await recordJobChange(run, {
+        jobId: existing.id,
+        entries: [
+          {
+            eventType: 'job_deleted',
+            entityType: 'job',
+            entityId: existing.id,
+            fieldName: 'title',
+            oldValue: existing.title,
+            newValue: null,
+            summaryFa: `شغل «${existing.title}» حذف شد.`,
+            requireDiff: false,
+          },
+        ],
+        source: historyContext?.source || 'manual',
+        actorUserId: historyContext?.actorUserId ?? null,
+        actorUsername: historyContext?.actorUsername ?? null,
+        actorRole: historyContext?.actorRole || 'system',
+        reason: historyContext?.reason || 'حذف دستی شغل',
+        batchId: historyContext?.batchId ?? null,
+      });
+    }
+  });
 }
 

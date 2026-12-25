@@ -21,6 +21,13 @@ import {
   normalizeSubstanceIdentity,
 } from '../services/oelAuditReportService.ts';
 import { invalidateHomeSummaryCache } from './homeSummaryService.ts';
+import {
+  formatRiskRankFa,
+  recordJobChange,
+  type JobChangeActorContext,
+  type JobChangeEntryInput,
+  type JobChangeSource,
+} from './jobChangeHistoryService.ts';
 import type { ActivityExposureItem, FiveHazardCategory } from '../types.ts';
 
 export const OEL_PHASE4_BATCH_IDS = {
@@ -467,7 +474,14 @@ function buildSelectorTracker() {
 async function recalculateTargetedFactorResults(
   run: SqlRunner,
   exposuresByJob: Map<string, DbExposureRow[]>,
-  tracker: ReturnType<typeof buildSelectorTracker>
+  tracker: ReturnType<typeof buildSelectorTracker>,
+  historyMeta?: {
+    batchId: string;
+    source: JobChangeSource;
+    reason: string;
+    actor?: JobChangeActorContext;
+    extraByJob?: Map<string, JobChangeEntryInput[]>;
+  }
 ): Promise<{
   recalculatedCount: number;
   manualPreservedCount: number;
@@ -587,6 +601,49 @@ async function recalculateTargetedFactorResults(
 
     recalculatedCount += 1;
     afterRankList.push({ initial_level_rank: calculated.initialLevelRank });
+
+    if (historyMeta) {
+      const oldRank = rfr.initial_level_rank === null ? null : Number(rfr.initial_level_rank);
+      const newRank = calculated.initialLevelRank === null ? null : Number(calculated.initialLevelRank);
+      const oldScore = rfr.initial_score === null ? null : Number(rfr.initial_score);
+      const newScore = calculated.initialScore === null ? null : Number(calculated.initialScore);
+      const oldOel = rfr.oel === null ? null : Number(rfr.oel);
+      const newOel = calculated.oel === null ? null : Number(calculated.oel);
+      if (oldRank !== newRank || oldScore !== newScore || oldOel !== newOel || (rfr.unit_of_measure ?? null) !== effectiveUnit) {
+        const targetMap = historyMeta.extraByJob ?? new Map<string, JobChangeEntryInput[]>();
+        historyMeta.extraByJob = targetMap;
+        const list = targetMap.get(rfr.job_id) || [];
+        list.push({
+          eventType: 'risk_recalculated',
+          entityType: 'risk_result',
+          entityId: String(rfr.id),
+          fieldName: oldRank !== newRank ? 'initial_level_rank' : 'oel',
+          oldValue: oldRank !== newRank ? formatRiskRankFa(oldRank) : (rfr.unit_of_measure ?? oldScore),
+          newValue: oldRank !== newRank ? formatRiskRankFa(newRank) : (effectiveUnit ?? newScore),
+          summaryFa:
+            oldRank !== newRank
+              ? `بازمحاسبه ریسک «${rfr.factor_name}» پس از اصلاح OEL: ${formatRiskRankFa(oldRank)} → ${formatRiskRankFa(newRank)}`
+              : `به‌روزرسانی محاسبه ریسک «${rfr.factor_name}» پس از اصلاح OEL/واحد`,
+          requireDiff: false,
+        });
+        targetMap.set(rfr.job_id, list);
+      }
+    }
+  }
+
+  if (historyMeta?.extraByJob) {
+    for (const [jobId, entries] of historyMeta.extraByJob.entries()) {
+      await recordJobChange(run, {
+        jobId,
+        actorUserId: historyMeta.actor?.actorUserId ?? null,
+        actorUsername: historyMeta.actor?.actorUsername ?? null,
+        actorRole: historyMeta.actor?.actorRole || 'expert',
+        source: historyMeta.source,
+        batchId: historyMeta.batchId,
+        reason: historyMeta.reason,
+        entries,
+      });
+    }
   }
 
   return {
@@ -877,9 +934,11 @@ function buildSuspiciousReportData(exposures: ReadonlyArray<DbExposureRow>): {
  */
 export async function applyOelPhase4ExpertDecisions(options?: {
   writeReportFiles?: boolean;
+  historyContext?: JobChangeActorContext;
 }): Promise<OelPhase4ExecutionReport> {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
+  const historyActor = options?.historyContext;
 
   const shouldWriteFiles = options?.writeReportFiles ?? true;
   const reportsDir = path.join(DATA_DIR, 'reports');
@@ -990,6 +1049,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       let auditCount = 0;
       const substanceCounts = new Map<string, number>();
 
+      const histByJob = new Map<string, JobChangeEntryInput[]>();
       for (const row of currentById.values()) {
         if (row.category !== 'physical' && row.category !== 'chemical') continue;
         const ident = normalizeSubstanceIdentity({
@@ -1023,6 +1083,18 @@ export async function applyOelPhase4ExpertDecisions(options?: {
           afterJson,
         });
 
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: 'exposure_updated',
+          entityType: 'exposure',
+          entityId: row.id,
+          fieldName: 'unit_of_measure',
+          oldValue: beforeJson.unit_of_measure ?? null,
+          newValue: proposedUnit,
+          summaryFa: `اصلاح واحد اندازه‌گیری «${row.agent_name}»: ${String(beforeJson.unit_of_measure ?? '—')} → ${proposedUnit}`,
+        });
+        histByJob.set(row.job_id, jHist);
+
         tracker.addExposureRow(row);
         modified += 1;
         auditCount += 1;
@@ -1031,7 +1103,13 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       }
 
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group1InferredUnits,
+        source: 'oel_fix',
+        reason: 'اصلاح OEL (گروه الف — واحد استنتاج‌شده)',
+        actor: historyActor,
+        extraByJob: histByJob,
+      });
 
       groups.push({
         groupKey: '1',
@@ -1065,6 +1143,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
         existingActKeys.add(`${r.job_id}::${r.activity_id}::${r.category}::${r.normalized_agent_name}`);
       }
 
+      const histByJob = new Map<string, JobChangeEntryInput[]>();
       for (const item of emfReclassificationList) {
         const row = currentById.get(item.exposureId);
         if (!row) continue;
@@ -1120,6 +1199,18 @@ export async function applyOelPhase4ExpertDecisions(options?: {
           afterJson,
         });
 
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: 'exposure_updated',
+          entityType: 'exposure',
+          entityId: row.id,
+          fieldName: 'agent_name',
+          oldValue: String(beforeJson.agent_name ?? ''),
+          newValue: targetAgentName,
+          summaryFa: `انتقال مواجهه از «${String(beforeJson.agent_name ?? '')}» به «${targetAgentName}» (اصلاح واحد °C)`,
+        });
+        histByJob.set(row.job_id, jHist);
+
         tracker.addExposureRow(row); // Also track phy_wbgt factor!
         group2HandledIds.add(row.id);
         modified += 1;
@@ -1128,7 +1219,13 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       }
 
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group2aEmfToWbgt,
+        source: 'oel_fix',
+        reason: 'اصلاح OEL (انتقال EMF با واحد °C به استرس حرارتی)',
+        actor: historyActor,
+        extraByJob: histByJob,
+      });
 
       groups.push({
         groupKey: '2a',
@@ -1166,6 +1263,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       });
 
       const affectedJobIds = new Set<string>();
+      const histByJob = new Map<string, JobChangeEntryInput[]>();
       for (const row of targetRows) {
         const beforeJson = snapshotExposureForAudit(row);
         const catMatch = matchAgentToCatalog('chemical', row.agent_name, []);
@@ -1199,6 +1297,18 @@ export async function applyOelPhase4ExpertDecisions(options?: {
           beforeJson,
           afterJson,
         });
+
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: 'exposure_updated',
+          entityType: 'exposure',
+          entityId: row.id,
+          fieldName: 'category',
+          oldValue: 'فیزیکی',
+          newValue: 'شیمیایی',
+          summaryFa: `انتقال گروه مواجهه «${row.agent_name}» از فیزیکی به شیمیایی`,
+        });
+        histByJob.set(row.job_id, jHist);
 
         affectedJobIds.add(row.job_id);
         tracker.addExposureRow(row);
@@ -1266,7 +1376,13 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       }
 
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group2bBenzeneStyreneCategory,
+        source: 'oel_fix',
+        reason: 'اصلاح OEL (انتقال بنزن و استایرن به دسته شیمیایی)',
+        actor: historyActor,
+        extraByJob: histByJob,
+      });
 
       groups.push({
         groupKey: '2b',
@@ -1305,6 +1421,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
         );
       });
 
+      const histByJob = new Map<string, JobChangeEntryInput[]>();
       for (const row of typoRows) {
         const beforeJson = snapshotExposureForAudit(row);
         row.exposure_amount = '30 °C';
@@ -1334,6 +1451,18 @@ export async function applyOelPhase4ExpertDecisions(options?: {
           afterJson,
         });
 
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: 'exposure_updated',
+          entityType: 'exposure',
+          entityId: row.id,
+          fieldName: 'exposure_amount',
+          oldValue: beforeJson.exposure_amount ?? null,
+          newValue: '30 °C',
+          summaryFa: `اصلاح غلط تایپی مقدار مواجهه «${row.agent_name}»: ${String(beforeJson.exposure_amount ?? '—')} → 30 °C`,
+        });
+        histByJob.set(row.job_id, jHist);
+
         tracker.addExposureRow(row);
         group2HandledIds.add(row.id);
         modified += 1;
@@ -1342,7 +1471,13 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       }
 
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group2cWbgt30lxTypo,
+        source: 'oel_fix',
+        reason: 'اصلاح غلط تایپی 30lx به 30 °C',
+        actor: historyActor,
+        extraByJob: histByJob,
+      });
 
       groups.push({
         groupKey: '2c',
@@ -1370,6 +1505,21 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       let h2so4PpmReplacedCount = 0;
       let dustPpmReplacedCount = 0;
       let emfUtConvertedCount = 0;
+
+      const group3HistByJob = new Map<string, JobChangeEntryInput[]>();
+      const pushGroup3Hist = (row: DbExposureRow, oldUnit: unknown, newUnit: string, noteFa: string) => {
+        const jHist = group3HistByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: 'exposure_updated',
+          entityType: 'exposure',
+          entityId: row.id,
+          fieldName: 'unit_of_measure',
+          oldValue: oldUnit,
+          newValue: newUnit,
+          summaryFa: noteFa,
+        });
+        group3HistByJob.set(row.job_id, jHist);
+      };
 
       for (const row of currentById.values()) {
         if (row.category !== 'physical' && row.category !== 'chemical') continue;
@@ -1434,6 +1584,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
             afterJson,
           });
 
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, 'ppm', `اصلاح واحد «${row.agent_name}»: ${String(beforeJson.unit_of_measure ?? '—')} → ppm`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -1486,6 +1637,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
             afterJson,
           });
 
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, 'mg/m³', `اصلاح واحد «${row.agent_name}»: ${String(beforeJson.unit_of_measure ?? '—')} → mg/m³`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -1521,6 +1673,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
             afterJson,
           });
 
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, '°C', `اصلاح واحد «${row.agent_name}»: ${String(beforeJson.unit_of_measure ?? '—')} → °C`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -1583,6 +1736,7 @@ export async function applyOelPhase4ExpertDecisions(options?: {
             afterJson,
           });
 
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, 'mT', convertedFromUt ? `تبدیل واحد «${row.agent_name}» از µT به mT` : `اصلاح واحد «${row.agent_name}»: ${String(beforeJson.unit_of_measure ?? '—')} → mT`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -1592,7 +1746,13 @@ export async function applyOelPhase4ExpertDecisions(options?: {
       }
 
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group3ExpertUnits,
+        source: 'oel_fix',
+        reason: 'اصلاح OEL (گروه ب — واحدهای مصوب کارشناس)',
+        actor: historyActor,
+        extraByJob: group3HistByJob,
+      });
 
       const details = Array.from(subCounts.entries())
         .sort((a, b) => b[1] - a[1])
@@ -1683,9 +1843,13 @@ export async function applyOelPhase4ExpertDecisions(options?: {
  * restoring exposure_activity_exposures (and any reclassified risk_factor_results metadata)
  * to before_json and selectively recalculating affected risk_factor_results.
  */
-export async function rollbackOelBatchById(batchId: string): Promise<OelPhase4RollbackReport> {
+export async function rollbackOelBatchById(
+  batchId: string,
+  options?: { historyContext?: JobChangeActorContext }
+): Promise<OelPhase4RollbackReport> {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
+  const historyActor = options?.historyContext;
 
   const cleanBatchId = batchId.trim();
   if (!cleanBatchId) {
@@ -1743,6 +1907,7 @@ export async function rollbackOelBatchById(batchId: string): Promise<OelPhase4Ro
     }
 
     const tracker = buildSelectorTracker();
+    const rollbackHistByJob = new Map<string, JobChangeEntryInput[]>();
     let rolledBackExposureRows = 0;
     let rolledBackFactorRows = 0;
 
@@ -1807,6 +1972,19 @@ export async function rollbackOelBatchById(batchId: string): Promise<OelPhase4Ro
           ]
         );
 
+        const jHist = rollbackHistByJob.get(String(b.job_id)) || [];
+        jHist.push({
+          eventType: 'exposure_updated',
+          entityType: 'exposure',
+          entityId: entry.entity_id,
+          fieldName: 'unit_of_measure',
+          oldValue: entry.after_json?.unit_of_measure ?? null,
+          newValue: prevUnit,
+          summaryFa: `بازگردانی مواجهه «${prevAgentName}» در پی rollback بسته ${cleanBatchId}`,
+          requireDiff: false,
+        });
+        rollbackHistByJob.set(String(b.job_id), jHist);
+
         tracker.addExposureRow({
           job_id: String(b.job_id),
           category: prevCategory,
@@ -1831,6 +2009,18 @@ export async function rollbackOelBatchById(batchId: string): Promise<OelPhase4Ro
           `,
           [factorId, prevCategory, prevFactorKey, prevFactorName]
         );
+        const jHist = rollbackHistByJob.get(String(b.job_id)) || [];
+        jHist.push({
+          eventType: 'risk_recalculated',
+          entityType: 'risk_result',
+          entityId: String(factorId),
+          fieldName: 'category',
+          oldValue: entry.after_json?.category ?? null,
+          newValue: prevCategory,
+          summaryFa: `بازگردانی دسته‌بندی ردیف ریسک «${prevFactorName}» در پی rollback`,
+          requireDiff: false,
+        });
+        rollbackHistByJob.set(String(b.job_id), jHist);
         tracker.addExplicitFactorId(String(b.job_id), factorId);
         rolledBackFactorRows += 1;
       }
@@ -1838,7 +2028,13 @@ export async function rollbackOelBatchById(batchId: string): Promise<OelPhase4Ro
 
     const updatedExposures = await loadAllExposures(run);
     const exposuresByJob = buildExposuresByJobMap(updatedExposures);
-    const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker);
+    const recalc = await recalculateTargetedFactorResults(run, exposuresByJob, tracker, {
+      batchId: `rollback:${cleanBatchId}`,
+      source: 'rollback',
+      reason: `بازگردانی بسته OEL (${cleanBatchId})`,
+      actor: historyActor,
+      extraByJob: rollbackHistByJob,
+    });
 
     await insertAuditRecord(run, {
       entity: 'oel_phase4_batch',

@@ -4,6 +4,11 @@ import { executeSql, withDbTransaction, type SqlParam, type SqlRow } from '../db
 import { ensureRelationalCohraSchema } from '../db/relationalCohraSync.ts';
 import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../db/postgresLocal.ts';
 import { syncPostgresHierarchySnapshotToLocalJson } from './orgDeduplicationService.ts';
+import {
+  recordJobChange,
+  type JobChangeActorContext,
+  type JobChangeEntryInput,
+} from './jobChangeHistoryService.ts';
 
 export const QUEUE_APPROVE_BATCH_ID = 'org-dedup-queue-approve-a';
 export const QUEUE_REJECT_BATCH_ID = 'org-dedup-queue-reject-b';
@@ -134,8 +139,10 @@ export async function getQueueAndJobSummarySnapshot(): Promise<QueueSummarySnaps
 
 export async function runQueueExpertApproveA(options?: {
   syncLocalDb?: boolean;
+  historyContext?: JobChangeActorContext;
 }): Promise<QueueApproveAReport> {
   const syncLocalDb = options?.syncLocalDb !== false;
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -484,6 +491,77 @@ export async function runQueueExpertApproveA(options?: {
           reason,
         });
 
+        // Record immutable job_change_history for both source and target jobs inside same transaction
+        const histActorBase: JobChangeActorContext = {
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || 'expert',
+          source: historyCtx?.source || 'review_queue',
+          batchId,
+          reason,
+        };
+        await recordJobChange(run, {
+          ...histActorBase,
+          jobId: srcJob.id,
+          entries: [
+            {
+              eventType: 'job_merged',
+              entityType: 'job',
+              entityId: srcJob.id,
+              fieldName: 'merged_into_job_id',
+              oldValue: srcJob.merged_into_job_id ?? 'فعال',
+              newValue: `${tgtJob.title} (${tgtJob.id})`,
+              summaryFa: `ادغام شغل «${srcJob.title}» در شغل رسمی «${tgtJob.title}» و غیرفعال‌سازی نسخه مبدأ`,
+              requireDiff: false,
+            },
+          ],
+        });
+        const tgtEntries: JobChangeEntryInput[] = [
+          {
+            eventType: 'job_merged',
+            entityType: 'job',
+            entityId: tgtJob.id,
+            fieldName: 'merged_from_job_id',
+            oldValue: null,
+            newValue: `${srcJob.title} (${srcJob.id})`,
+            originJobId: srcJob.id,
+            originJobTitle: srcJob.title,
+            summaryFa: `ادغام شغل «${srcJob.title}» در این شغل (${movedActivityIds.length} فعالیت، ${movedExposureIds.length} مواجهه)`,
+            requireDiff: false,
+          },
+        ];
+        if (incomingHc > 0) {
+          tgtEntries.push({
+            eventType: 'job_headcount_changed',
+            entityType: 'job',
+            entityId: tgtJob.id,
+            fieldName: 'profile_headcount',
+            oldValue: prevTargetProfHc,
+            newValue: nextProfHc,
+            originJobId: srcJob.id,
+            originJobTitle: srcJob.title,
+            summaryFa: `به‌روزرسانی تعداد نفرات شناسنامه پس از ادغام «${srcJob.title}»: ${prevTargetProfHc ?? '—'} → ${nextProfHc}`,
+          });
+          if (shouldBackfillOfficialWc) {
+            tgtEntries.push({
+              eventType: 'job_headcount_changed',
+              entityType: 'job',
+              entityId: tgtJob.id,
+              fieldName: 'worker_count',
+              oldValue: prevTargetWc,
+              newValue: nextProfHc,
+              originJobId: srcJob.id,
+              originJobTitle: srcJob.title,
+              summaryFa: `تکمیل تعداد نفرات کل از شناسنامه پس از ادغام: ${prevTargetWc} → ${nextProfHc}`,
+            });
+          }
+        }
+        await recordJobChange(run, {
+          ...histActorBase,
+          jobId: tgtJob.id,
+          entries: tgtEntries,
+        });
+
         const curCnt = targetMergeCounts.get(tgtJob.id) || { title: tgtJob.title, count: 0 };
         curCnt.count += 1;
         targetMergeCounts.set(tgtJob.id, curCnt);
@@ -561,8 +639,10 @@ export async function runQueueExpertApproveA(options?: {
 
 export async function runQueueExpertRejectB(options?: {
   syncLocalDb?: boolean;
+  historyContext?: JobChangeActorContext;
 }): Promise<QueueRejectBReport> {
   const syncLocalDb = options?.syncLocalDb !== false;
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -694,6 +774,26 @@ export async function runQueueExpertRejectB(options?: {
           },
           reason,
         });
+        await recordJobChange(run, {
+          jobId: job.id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || 'expert',
+          source: historyCtx?.source || 'review_queue',
+          batchId,
+          reason,
+          entries: [
+            {
+              eventType: 'job_status_changed',
+              entityType: 'job',
+              entityId: job.id,
+              fieldName: 'is_official',
+              oldValue: job.is_official,
+              newValue: false,
+              summaryFa: `رد پیشنهاد ادغام و ثبت وضعیت «غیررسمی» برای شغل «${job.title}»`,
+            },
+          ],
+        });
         updatedJobsToNonOfficial += 1;
       }
 
@@ -755,12 +855,13 @@ export async function runQueueExpertRejectB(options?: {
 
 export async function rollbackQueueExpertBatch(
   batchId: string,
-  options?: { syncLocalDb?: boolean }
+  options?: { syncLocalDb?: boolean; historyContext?: JobChangeActorContext }
 ): Promise<{ batchId: string; revertedRows: number }> {
   if (batchId !== QUEUE_APPROVE_BATCH_ID && batchId !== QUEUE_REJECT_BATCH_ID) {
     throw new Error(`شناسه‌ی دسته نامعتبر است: ${batchId}`);
   }
   const syncLocalDb = options?.syncLocalDb !== false;
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -791,36 +892,92 @@ export async function rollbackQueueExpertBatch(
           ]
         );
       } else if (e.entity === 'exposure_jobs' && e.action === 'merge_job_deactivate_queue_a') {
+        const prevActive = Boolean(e.before_json?.is_active ?? true);
+        const prevMergedInto = (e.before_json?.merged_into_job_id as string | null) ?? null;
         await run(
           `UPDATE exposure_jobs SET is_active = $2, merged_into_job_id = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
-          [
-            e.entity_id,
-            Boolean(e.before_json?.is_active ?? true),
-            (e.before_json?.merged_into_job_id as string | null) ?? null,
-          ]
+          [e.entity_id, prevActive, prevMergedInto]
         );
+        await recordJobChange(run, {
+          jobId: e.entity_id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || 'expert',
+          source: 'rollback',
+          batchId: `rollback:${batchId}`,
+          reason: `بازگردانی بسته ${batchId}`,
+          entries: [
+            {
+              eventType: 'job_status_changed',
+              entityType: 'job',
+              entityId: e.entity_id,
+              fieldName: 'merged_into_job_id',
+              oldValue: e.after_json?.merged_into_job_id ?? null,
+              newValue: prevMergedInto ?? 'لغو ادغام (فعال)',
+              summaryFa: 'بازگردانی وضعیت ادغام شغل در پی rollback صف بازبینی',
+              requireDiff: false,
+            },
+          ],
+        });
       } else if (e.entity === 'exposure_jobs' && e.action === 'update_profile_headcount_queue_a') {
+        const prevWc = Number(e.before_json?.worker_count ?? 1);
+        const prevProfHc =
+          e.before_json?.profile_headcount === null || e.before_json?.profile_headcount === undefined
+            ? null
+            : Number(e.before_json?.profile_headcount);
+        const prevSource = (e.before_json?.headcount_source as string | null) ?? null;
         await run(
           `UPDATE exposure_jobs SET worker_count = $2, profile_headcount = $3, headcount_source = $4, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
-          [
-            e.entity_id,
-            Number(e.before_json?.worker_count ?? 1),
-            e.before_json?.profile_headcount === null || e.before_json?.profile_headcount === undefined
-              ? null
-              : Number(e.before_json?.profile_headcount),
-            (e.before_json?.headcount_source as string | null) ?? null,
-          ]
+          [e.entity_id, prevWc, prevProfHc, prevSource]
         );
+        await recordJobChange(run, {
+          jobId: e.entity_id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || 'expert',
+          source: 'rollback',
+          batchId: `rollback:${batchId}`,
+          reason: `بازگردانی بسته ${batchId}`,
+          entries: [
+            {
+              eventType: 'job_headcount_changed',
+              entityType: 'job',
+              entityId: e.entity_id,
+              fieldName: 'profile_headcount',
+              oldValue: e.after_json?.profile_headcount ?? null,
+              newValue: prevProfHc,
+              summaryFa: `بازگردانی تعداد نفرات شناسنامه: ${e.after_json?.profile_headcount ?? '—'} → ${prevProfHc ?? '—'}`,
+            },
+          ],
+        });
       } else if (e.entity === 'exposure_jobs' && e.action === 'mark_non_official_queue_b') {
+        const prevActive = Boolean(e.before_json?.is_active ?? true);
+        const prevOfficial = Boolean(e.before_json?.is_official ?? false);
+        const prevSource = (e.before_json?.source as string | null) ?? null;
         await run(
           `UPDATE exposure_jobs SET is_active = $2, is_official = $3, source = $4, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
-          [
-            e.entity_id,
-            Boolean(e.before_json?.is_active ?? true),
-            Boolean(e.before_json?.is_official ?? false),
-            (e.before_json?.source as string | null) ?? null,
-          ]
+          [e.entity_id, prevActive, prevOfficial, prevSource]
         );
+        await recordJobChange(run, {
+          jobId: e.entity_id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || 'expert',
+          source: 'rollback',
+          batchId: `rollback:${batchId}`,
+          reason: `بازگردانی بسته ${batchId}`,
+          entries: [
+            {
+              eventType: 'job_status_changed',
+              entityType: 'job',
+              entityId: e.entity_id,
+              fieldName: 'is_official',
+              oldValue: e.after_json?.is_official ?? false,
+              newValue: prevOfficial,
+              summaryFa: 'بازگردانی وضعیت رسمی/غیررسمی شغل در پی rollback',
+            },
+          ],
+        });
       } else if (e.entity === 'risk_assessments' && e.action === 'move_assessment_queue_a') {
         const prevJobId = String(e.before_json?.job_id ?? '');
         const prevVer = Number(e.before_json?.version ?? 1);

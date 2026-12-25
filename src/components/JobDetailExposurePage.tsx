@@ -13,7 +13,8 @@ import {
   Search,
   Loader2,
   ClipboardList,
-  ShieldAlert
+  ShieldAlert,
+  History
 } from 'lucide-react';
 import {
   ActivityExposureItem,
@@ -33,6 +34,7 @@ import {
 } from '../db/cohraExposureCatalog';
 import { saveJobActivitiesAndCohra } from '../services/jobExposureService';
 import { EditableJobCohraWorksheet } from './EditableJobCohraWorksheet';
+import { JobChangeHistoryModal } from './JobChangeHistoryModal';
 
 interface JobDetailExposurePageProps {
   complex: ExposureComplexItem;
@@ -76,6 +78,7 @@ export const JobDetailExposurePage: React.FC<JobDetailExposurePageProps> = ({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [unsavedLeaveConfirm, setUnsavedLeaveConfirm] = useState(false);
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
   // Activity Modal
   const [activityModal, setActivityModal] = useState<{
@@ -466,6 +469,15 @@ export const JobDetailExposurePage: React.FC<JobDetailExposurePageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setHistoryModalOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition cursor-pointer whitespace-nowrap"
+            >
+              <History className="w-3.5 h-3.5 text-[#06556c]" />
+              <span>مشاهده سوابق</span>
+            </button>
+
             <button
               type="button"
               onClick={handleRequestBack}
@@ -1456,6 +1468,15 @@ export const JobDetailExposurePage: React.FC<JobDetailExposurePageProps> = ({
           </div>
         </div>
       )}
+
+      <JobChangeHistoryModal
+        open={historyModalOpen}
+        jobId={job.id}
+        jobTitleFallback={job.title}
+        complexNameFallback={complex.name}
+        unitNameFallback={unit.name}
+        onClose={() => setHistoryModalOpen(false)}
+      />
     </div>
   );
 };

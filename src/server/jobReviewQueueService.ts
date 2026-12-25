@@ -8,6 +8,7 @@ import {
   type JobQueueReasonLabel,
 } from '../services/jobReviewQueueClassifier.ts';
 import { syncPostgresHierarchySnapshotToLocalJson } from './orgDeduplicationService.ts';
+import { recordJobChange } from './jobChangeHistoryService.ts';
 
 export interface JobReviewQueueApiItem {
   id: number;
@@ -391,13 +392,78 @@ export async function bulkApproveJobReviewQueueByReason(params: {
 
         // Record profile headcount on target job without overwriting official worker_count
         const incomingHc = Number(row.profile_headcount ?? 0);
+        const prevProfHc = targetJob.profile_headcount === null ? null : Number(targetJob.profile_headcount);
+        const updatedProfHc = incomingHc > 0 ? (prevProfHc ?? 0) + incomingHc : prevProfHc;
         if (incomingHc > 0) {
-          const updatedProfHc = (Number(targetJob.profile_headcount ?? 0) || 0) + incomingHc;
           await run(
             `UPDATE exposure_jobs SET profile_headcount = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
             [targetJob.id, updatedProfHc]
           );
         }
+
+        // Append-only job_change_history for source job
+        await recordJobChange(run, {
+          jobId: profileJob.id,
+          source: 'review_queue',
+          batchId,
+          actorUserId,
+          actorUsername,
+          actorRole: actorRole || 'expert',
+          reason: mergeReason,
+          entries: [
+            {
+              eventType: 'job_merged',
+              entityType: 'job',
+              entityId: profileJob.id,
+              fieldName: 'merged_into_job_id',
+              oldValue: null,
+              newValue: `${targetJob.id} (${targetJob.title})`,
+              summaryFa: `شغل «${profileJob.title}» در شغل رسمی «${targetJob.title}» (${targetJob.id}) ادغام و غیرفعال شد.`,
+              originJobId: profileJob.id,
+              originJobTitle: profileJob.title,
+              requireDiff: false,
+            },
+          ],
+        });
+
+        // Append-only job_change_history for target job (linking merged source + headcount)
+        const targetEntries: Parameters<typeof recordJobChange>[1]['entries'] = [
+          {
+            eventType: 'job_merged',
+            entityType: 'job',
+            entityId: targetJob.id,
+            fieldName: 'merged_from_job_id',
+            oldValue: null,
+            newValue: `${profileJob.id} (${profileJob.title})`,
+            summaryFa: `ادغام شغل «${profileJob.title}» (واحد مبدأ: ${row.unit_name || profileJob.unit_id}) در این شغل — ${movedActs.length} فعالیت و ${srcAssessments.length} ارزیابی منتقل شد.`,
+            originJobId: profileJob.id,
+            originJobTitle: profileJob.title,
+            requireDiff: false,
+          },
+        ];
+        if (incomingHc > 0 && updatedProfHc !== prevProfHc) {
+          targetEntries.push({
+            eventType: 'job_headcount_changed',
+            entityType: 'job',
+            entityId: targetJob.id,
+            fieldName: 'profile_headcount',
+            oldValue: prevProfHc,
+            newValue: updatedProfHc,
+            summaryFa: `تعداد نفرات شناسنامه از «${prevProfHc ?? 'خالی'}» به «${updatedProfHc}» به‌روزرسانی شد (منبع: ادغام از «${profileJob.title}»).`,
+            originJobId: profileJob.id,
+            originJobTitle: profileJob.title,
+          });
+        }
+        await recordJobChange(run, {
+          jobId: targetJob.id,
+          source: 'review_queue',
+          batchId,
+          actorUserId,
+          actorUsername,
+          actorRole: actorRole || 'expert',
+          reason: mergeReason,
+          entries: targetEntries,
+        });
 
         mergedJobsCount += 1;
       }

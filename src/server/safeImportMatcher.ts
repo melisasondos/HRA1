@@ -1,5 +1,10 @@
 import { withDbTransaction, type SqlRow } from '../db/index.ts';
 import { ensureRelationalCohraSchema } from '../db/relationalCohraSync.ts';
+import {
+  buildJobFieldDiffEntries,
+  loadJobFullSnapshotWithRunner,
+  recordJobChange,
+} from './jobChangeHistoryService.ts';
 import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../db/postgresLocal.ts';
 import {
   computeStringSimilarity,
@@ -321,6 +326,7 @@ export async function safeImportExposureRows(
         const matchedJob = uniqueMatches[0];
         // Safe update of non-destructive fields only (preserve official worker_count)
         if (row.roleType || row.workType || row.existingControls || row.exposureNotes) {
+          const beforeSnap = await loadJobFullSnapshotWithRunner(run, matchedJob.id);
           await run(
             `
             UPDATE exposure_jobs
@@ -339,6 +345,22 @@ export async function safeImportExposureRows(
               String(row.exposureNotes || '').trim(),
             ]
           );
+          const afterSnap = await loadJobFullSnapshotWithRunner(run, matchedJob.id);
+          if (beforeSnap.job && afterSnap.job) {
+            const diffEntries = buildJobFieldDiffEntries(beforeSnap.job, afterSnap.job);
+            if (diffEntries.length > 0) {
+              await recordJobChange(run, {
+                jobId: matchedJob.id,
+                entries: diffEntries,
+                source: 'excel_import',
+                batchId,
+                actorUserId,
+                actorUsername,
+                actorRole,
+                reason: `درون‌ریزی امن از فایل اکسل (ردیف ${i + 1}: «${rawJob}»)`,
+              });
+            }
+          }
           await run(
             `
             INSERT INTO audit_log (entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id)

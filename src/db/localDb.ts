@@ -2422,7 +2422,7 @@ class LocalDatabaseManager {
    */
   public async recordJobCohraRelationalVersion(
     job: ExposureJobItem,
-    options: { idempotent?: boolean } = {}
+    options: { idempotent?: boolean; historyContext?: import('../server/jobChangeHistoryService.ts').JobChangeActorContext } = {}
   ): Promise<SaveAssessmentVersionResult> {
     await initLocalPostgresDatabase();
     const db = this.getDb();
@@ -2432,6 +2432,7 @@ class LocalDatabaseManager {
       idempotent: Boolean(options.idempotent),
       complexName,
       unitName,
+      historyContext: options.historyContext,
     });
   }
 

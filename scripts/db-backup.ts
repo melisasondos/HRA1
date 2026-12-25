@@ -57,6 +57,7 @@ export const FULL_BACKUP_TABLE_ORDER: readonly string[] = [
   'action_risk_link',
   'residual_risk',
   'audit_log',
+  'job_change_history',
   'control_level_reduction_defaults',
   'control_action_agent',
   'control_action_alias',

@@ -10,10 +10,19 @@ import {
 } from '../types';
 import { apiFetch } from './authService';
 
+export interface JobHistorySummaryEntry {
+  currentVersion: number;
+  lastChangedAt: string;
+  lastEventType: string;
+  totalEvents: number;
+  hasRealChanges: boolean;
+}
+
 export interface ExposureHierarchyPayload {
   complexes: ExposureComplexItem[];
   units: ExposureUnitItem[];
   jobs: ExposureJobItem[];
+  jobHistorySummaries?: Record<string, JobHistorySummaryEntry>;
 }
 
 export async function fetchExposureHierarchy(): Promise<ExposureHierarchyPayload> {
@@ -399,3 +408,87 @@ export function buildHsePdfReportCsv(report: HsePdfCommitReport): string {
   const lines = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(','));
   return '\uFEFF' + lines.join('\r\n');
 }
+
+export interface JobHistoryItem {
+  id: number;
+  jobId: string;
+  versionNo: number;
+  batchId: string | null;
+  eventType: string;
+  eventTypeLabelFa: string;
+  entityType: string;
+  entityTypeLabelFa: string;
+  entityId: string | null;
+  fieldName: string | null;
+  fieldLabelFa: string | null;
+  oldValue: string | null;
+  newValue: string | null;
+  summaryFa: string;
+  reason: string | null;
+  source: string;
+  sourceLabelFa: string;
+  originJobId: string | null;
+  originJobTitle: string | null;
+  isFromMergedSourceJob: boolean;
+  actorUserId: number | null;
+  actorUsername: string | null;
+  actorRole: string;
+  createdAt: string;
+}
+
+export interface JobHistoryResponse {
+  success: boolean;
+  job: {
+    id: string;
+    title: string;
+    complexId: string;
+    complexName: string;
+    unitId: string;
+    unitName: string;
+    isActive: boolean;
+    mergedIntoJobId: string | null;
+    currentVersion: number;
+  };
+  mergedSourceJobs: Array<{ id: string; title: string }>;
+  totalCount: number;
+  items: JobHistoryItem[];
+  facets: {
+    eventTypes: Array<{ value: string; label: string }>;
+    entityTypes: Array<{ value: string; label: string }>;
+    actors: string[];
+    sources: Array<{ value: string; label: string }>;
+  };
+}
+
+export interface JobHistoryFilters {
+  eventType?: string;
+  entityType?: string;
+  actor?: string;
+  source?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  search?: string;
+}
+
+export async function fetchJobChangeHistory(
+  jobId: string,
+  filters: JobHistoryFilters = {}
+): Promise<JobHistoryResponse> {
+  const params = new URLSearchParams();
+  if (filters.eventType) params.set('eventType', filters.eventType);
+  if (filters.entityType) params.set('entityType', filters.entityType);
+  if (filters.actor) params.set('actor', filters.actor);
+  if (filters.source) params.set('source', filters.source);
+  if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
+  if (filters.dateTo) params.set('dateTo', filters.dateTo);
+  if (filters.search) params.set('search', filters.search);
+  const qs = params.toString();
+  const url = `/api/exposure-management/jobs/${encodeURIComponent(jobId)}/history${qs ? `?${qs}` : ''}`;
+  const res = await apiFetch(url);
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json.error || 'خطا در دریافت سوابق تغییرات شناسنامه شغل');
+  }
+  return json as JobHistoryResponse;
+}
+

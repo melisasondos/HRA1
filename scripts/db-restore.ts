@@ -14,6 +14,7 @@ import {
 } from '../src/db/index.ts';
 import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../src/db/postgresLocal.ts';
 import { ensureBookRagSchema } from '../src/services/bookIngestor.ts';
+import { ensureRelationalCohraSchema } from '../src/db/relationalCohraSync.ts';
 import type { DatabaseBackupArchive } from './db-backup.ts';
 import type { SeedColumnMeta } from './db-export-seed.ts';
 
@@ -75,6 +76,7 @@ export async function restoreDatabaseFromBackupArchive(inputFilePath?: string): 
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureBookRagSchema();
+  await ensureRelationalCohraSchema();
 
   let totalRowsRestored = 0;
 
@@ -102,6 +104,11 @@ export async function restoreDatabaseFromBackupArchive(inputFilePath?: string): 
       const maxBatchByParams = Math.max(1, Math.floor(2000 / entry.columns.length));
       const batchSize = Math.min(120, maxBatchByParams);
 
+      const deferSupersededBy =
+        entry.table === 'risk_factor_results' &&
+        entry.columns.some((c) => c.columnName === 'superseded_by');
+      const deferredSupersededLinks: Array<{ id: number; supersededBy: number }> = [];
+
       for (let i = 0; i < entry.rows.length; i += batchSize) {
         const chunk = entry.rows.slice(i, i + batchSize);
         const params: SqlParam[] = [];
@@ -110,7 +117,20 @@ export async function restoreDatabaseFromBackupArchive(inputFilePath?: string): 
         for (const row of chunk) {
           const placeholders: string[] = [];
           for (const col of entry.columns) {
-            params.push(serializeParamValue(row[col.columnName], col));
+            if (
+              deferSupersededBy &&
+              col.columnName === 'superseded_by' &&
+              row.superseded_by !== null &&
+              row.superseded_by !== undefined
+            ) {
+              deferredSupersededLinks.push({
+                id: Number(row.id),
+                supersededBy: Number(row.superseded_by),
+              });
+              params.push(null);
+            } else {
+              params.push(serializeParamValue(row[col.columnName], col));
+            }
             placeholders.push(`$${params.length}${formatParamCast(col)}`);
           }
           valueTuples.push(`(${placeholders.join(', ')})`);
@@ -120,6 +140,26 @@ export async function restoreDatabaseFromBackupArchive(inputFilePath?: string): 
           `INSERT INTO public."${entry.table}" (${colNamesSql}) VALUES ${valueTuples.join(', ')};`,
           params
         );
+      }
+
+      if (deferSupersededBy && deferredSupersededLinks.length > 0) {
+        const updBatch = 200;
+        for (let i = 0; i < deferredSupersededLinks.length; i += updBatch) {
+          const slice = deferredSupersededLinks.slice(i, i + updBatch);
+          const params: SqlParam[] = [];
+          const tuples: string[] = [];
+          for (const link of slice) {
+            params.push(link.id, link.supersededBy);
+            tuples.push(`($${params.length - 1}::int, $${params.length}::int)`);
+          }
+          await run(
+            `UPDATE public.risk_factor_results AS rfr
+             SET superseded_by = v.superseded_by
+             FROM (VALUES ${tuples.join(', ')}) AS v(id, superseded_by)
+             WHERE rfr.id = v.id;`,
+            params
+          );
+        }
       }
 
       for (const serialCol of entry.serialColumns || []) {

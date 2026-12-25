@@ -13,6 +13,7 @@ import {
   executeSql,
   isExternalPostgresConfigured,
 } from '../src/db/index.ts';
+import { sanitizeJobChangeHistoryRowsForSeed } from '../src/server/jobChangeHistoryService.ts';
 
 export const SEED_DIR = path.join(DATA_DIR, 'seed');
 
@@ -53,6 +54,7 @@ export const SEED_TABLE_ALLOWLIST: readonly string[] = [
   'action_risk_link',
   'residual_risk',
   'audit_log',
+  'job_change_history',
   'control_level_reduction_defaults',
   'control_action_agent',
   'control_action_alias',
@@ -311,6 +313,9 @@ export async function exportDatabaseToCompressedSeed(
       // Strip auth/security audit events and personal actor identifiers ONLY in distributable seed output
       if (table === 'audit_log') {
         cleanRows = sanitizeAuditLogRowsForSeed(cleanRows);
+      }
+      if (table === 'job_change_history') {
+        cleanRows = sanitizeJobChangeHistoryRowsForSeed(cleanRows);
       }
 
       const jsonText = JSON.stringify(cleanRows);

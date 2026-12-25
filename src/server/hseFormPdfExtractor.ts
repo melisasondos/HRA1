@@ -33,6 +33,10 @@ import {
   createInitialJobWorksheet,
   FIVE_CATEGORIES_ORDER,
 } from '../db/cohraExposureCatalog.ts';
+import {
+  buildJobHistoryBatchId,
+  type JobChangeActorContext,
+} from './jobChangeHistoryService.ts';
 
 const MAX_FILES_PER_BATCH = 30;
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -560,6 +564,7 @@ export interface CommitHsePdfBatchInput {
   newUnitName?: string;
   splitByDash?: boolean;
   items: HsePdfPreviewJobItem[];
+  historyContext?: JobChangeActorContext;
 }
 
 export async function commitSingleHsePdfJob(params: {
@@ -569,8 +574,9 @@ export async function commitSingleHsePdfJob(params: {
   splitByDash: boolean;
   item: HsePdfPreviewJobItem;
   aliases?: LoadedOrgAliases;
+  historyContext?: JobChangeActorContext;
 }): Promise<ReturnType<typeof applyPreviewJobToJobRecord>> {
-  const { complexId, complexName, targetUnit, splitByDash, item, aliases } = params;
+  const { complexId, complexName, targetUnit, splitByDash, item, aliases, historyContext } = params;
 
   const latestHierarchy = localDb.getExposureHierarchy();
   const companyNames = latestHierarchy.complexes.map((c) => c.name);
@@ -621,10 +627,17 @@ export async function commitSingleHsePdfJob(params: {
     applied.job.cohraWorksheet = createInitialJobWorksheet(applied.job);
   }
 
+  const effectiveHistoryCtx: JobChangeActorContext = {
+    source: 'pdf_import',
+    reason: `ایمپورت شناسنامه PDF از فایل «${item.fileName || item.jobTitle}»`,
+    ...historyContext,
+  };
+
   await syncSingleJobWithActivitiesToPostgres(applied.job, {
     complexName,
     unitName: targetUnit.name,
     unitCreated: false,
+    historyContext: effectiveHistoryCtx,
   });
 
   if (applied.job.cohraWorksheet) {
@@ -632,6 +645,7 @@ export async function commitSingleHsePdfJob(params: {
       idempotent: true,
       complexName,
       unitName: targetUnit.name,
+      historyContext: effectiveHistoryCtx,
     });
   }
 
@@ -746,6 +760,14 @@ export async function commitHsePdfBatch(
   const failedJobs: Array<{ fileName: string; jobTitle: string; error: string }> = [];
   const itemReports: HsePdfCommitItemReport[] = [];
 
+  const batchHistoryCtx: JobChangeActorContext = {
+    source: 'pdf_import',
+    batchId: input.historyContext?.batchId || buildJobHistoryBatchId('pdf-import'),
+    actorUserId: input.historyContext?.actorUserId ?? null,
+    actorUsername: input.historyContext?.actorUsername ?? null,
+    actorRole: input.historyContext?.actorRole || 'expert',
+  };
+
   for (const item of items) {
     if (item.skip || item.status === 'error') {
       jobsSkipped += 1;
@@ -773,6 +795,7 @@ export async function commitHsePdfBatch(
         splitByDash: Boolean(splitByDash),
         item,
         aliases,
+        historyContext: batchHistoryCtx,
       });
 
       if (applied.itemReport.action === 'created') {

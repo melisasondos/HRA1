@@ -15,7 +15,8 @@ import {
   ShieldAlert,
   Loader2,
   FileUp,
-  ListChecks
+  ListChecks,
+  History
 } from 'lucide-react';
 import {
   ComplexThemeColor,
@@ -37,11 +38,13 @@ import {
   deleteExposureJob,
   importExposureExcelRows,
   fetchJobReviewQueue,
-  ExcelImportRow
+  ExcelImportRow,
+  JobHistorySummaryEntry
 } from '../services/jobExposureService';
 import { JobDetailExposurePage } from './JobDetailExposurePage';
 import { HsePdfImportModal } from './HsePdfImportModal';
 import { JobReviewQueueModal } from './JobReviewQueueModal';
+import { JobChangeHistoryModal, formatJalaliDate } from './JobChangeHistoryModal';
 import { apiFetch } from '../services/authService';
 
 interface JobExposureManagementHubProps {
@@ -247,6 +250,13 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
   const [pdfImportOpen, setPdfImportOpen] = useState(false);
   const [reviewQueueOpen, setReviewQueueOpen] = useState(false);
   const [pendingQueueCount, setPendingQueueCount] = useState<number | null>(null);
+  const [jobHistorySummaries, setJobHistorySummaries] = useState<Record<string, JobHistorySummaryEntry>>({});
+  const [historyModalJob, setHistoryModalJob] = useState<{
+    id: string;
+    title: string;
+    complexName?: string;
+    unitName?: string;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -263,6 +273,7 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
         setComplexes(hierarchy.complexes);
         setUnits(hierarchy.units);
         setJobs(hierarchy.jobs);
+        setJobHistorySummaries(hierarchy.jobHistorySummaries || {});
         if (queueRes) setPendingQueueCount(queueRes.totalPending);
 
         if (Array.isArray(agentsRes) && agentsRes.length > 0) {
@@ -504,6 +515,11 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
         setJobs(prev => [...prev, created]);
         showToast('success', `شغل «${created.title}» با موفقیت ثبت شد.`);
       }
+      fetchExposureHierarchy()
+        .then(h => {
+          if (h.jobHistorySummaries) setJobHistorySummaries(h.jobHistorySummaries);
+        })
+        .catch(() => {});
       setJobModal(prev => ({ ...prev, open: false }));
     } catch (err: any) {
       showToast('error', err.message || 'خطا در ثبت اطلاعات شغل');
@@ -627,6 +643,15 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
       setComplexes(res.complexes);
       setUnits(res.units);
       setJobs(res.jobs);
+      if (res.jobHistorySummaries) {
+        setJobHistorySummaries(res.jobHistorySummaries);
+      } else {
+        fetchExposureHierarchy()
+          .then(h => {
+            if (h.jobHistorySummaries) setJobHistorySummaries(h.jobHistorySummaries);
+          })
+          .catch(() => {});
+      }
       if (res.complexes.length > 0 && !res.complexes.some(c => c.id === selectedComplexId)) {
         const c0 = res.complexes[0];
         setSelectedComplexId(c0.id);
@@ -693,6 +718,11 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
         job={activeDetailJob}
         onJobUpdated={updatedJob => {
           setJobs(prev => prev.map(j => (j.id === updatedJob.id ? updatedJob : j)));
+          fetchExposureHierarchy()
+            .then(h => {
+              if (h.jobHistorySummaries) setJobHistorySummaries(h.jobHistorySummaries);
+            })
+            .catch(() => {});
         }}
         onBackToJobsList={() => setActiveDetailJobId(null)}
       />
@@ -1100,6 +1130,7 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
                 filteredJobs.map(job => {
                   const activityCount = job.activities?.length || 0;
                   const agentCount = job.exposureAgents?.length || 0;
+                  const histSummary = jobHistorySummaries[job.id];
                   return (
                     <div
                       key={job.id}
@@ -1108,8 +1139,18 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
                       className={`rounded-xl px-4 py-3 border transition cursor-pointer flex items-center justify-between gap-3 ${activeTheme.jobCard}`}
                     >
                       <div className="min-w-0 space-y-1.5">
-                        <div className="text-sm font-black text-slate-900 leading-snug">
-                          {job.title}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-black text-slate-900 leading-snug">
+                            {job.title}
+                          </span>
+                          {histSummary?.hasRealChanges && (
+                            <span
+                              title={`آخرین تغییر: ${formatJalaliDate(histSummary.lastChangedAt)}`}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-[10px] font-bold text-sky-800 tabular-nums"
+                            >
+                              تغییر یافته · {formatJalaliDate(histSummary.lastChangedAt)}
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -1169,6 +1210,23 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
                             نفر
                           </div>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHistoryModalJob({
+                              id: job.id,
+                              title: job.title,
+                              complexName: activeComplex?.name,
+                              unitName: activeUnit?.name,
+                            })
+                          }
+                          title="مشاهده سوابق تغییرات شناسنامه شغل"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#06556c] text-slate-700 hover:text-[#06556c] text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                        >
+                          <History className="w-3 h-3" />
+                          <span>مشاهده سوابق</span>
+                        </button>
 
                         <button
                           type="button"
@@ -1786,6 +1844,7 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
             setComplexes(refreshed.complexes);
             setUnits(refreshed.units);
             setJobs(refreshed.jobs);
+            setJobHistorySummaries(refreshed.jobHistorySummaries || {});
             setSelectedComplexId(report.complexId);
             setSelectedUnitId(report.unitId);
             showToast(
@@ -1808,8 +1867,18 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
           setComplexes(refreshed.complexes);
           setUnits(refreshed.units);
           setJobs(refreshed.jobs);
+          setJobHistorySummaries(refreshed.jobHistorySummaries || {});
           if (q) setPendingQueueCount(q.totalPending);
         }}
+      />
+
+      <JobChangeHistoryModal
+        open={Boolean(historyModalJob)}
+        jobId={historyModalJob?.id || null}
+        jobTitleFallback={historyModalJob?.title}
+        complexNameFallback={historyModalJob?.complexName}
+        unitNameFallback={historyModalJob?.unitName}
+        onClose={() => setHistoryModalJob(null)}
       />
     </div>
   );

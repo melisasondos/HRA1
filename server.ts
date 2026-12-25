@@ -100,6 +100,16 @@ import {
   revokeBiApiToken,
 } from './src/server/biTokenService.ts';
 import {
+  buildJobHistoryBatchId,
+  getJobHistorySummaries,
+  queryJobChangeHistory,
+  type JobChangeActorContext,
+} from './src/server/jobChangeHistoryService.ts';
+import {
+  deleteExposureJobFromPostgres,
+  syncSingleJobWithActivitiesToPostgres,
+} from './src/db/relationalCohraSync.ts';
+import {
   getRiskMapData,
   getRiskRowDetail,
   getTopPriorityRiskRows,
@@ -2513,12 +2523,13 @@ async function startServer() {
       { module: 'org_structure', minLevel: 1 },
       { module: 'jobs', minLevel: 1 },
     ]),
-    (req: AuthenticatedRequest, res: Response) => {
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
         const scope = resolveEffectiveComplexScope(req.authContext!).allowedComplexIds;
         const hierarchy = localDb.getExposureHierarchy();
+        const historySummaries = await getJobHistorySummaries(scope).catch(() => ({}));
         if (scope === null) {
-          res.json(hierarchy);
+          res.json({ ...hierarchy, jobHistorySummaries: historySummaries });
           return;
         }
         const allowedSet = new Set(scope);
@@ -2527,6 +2538,7 @@ async function startServer() {
           complexes: hierarchy.complexes.filter((c) => allowedSet.has(c.id)),
           units: hierarchy.units.filter((u) => allowedSet.has(u.complexId)),
           jobs: hierarchy.jobs.filter((j) => allowedSet.has(j.complexId)),
+          jobHistorySummaries: historySummaries,
         });
       } catch (err: unknown) {
         handleScopedError(res, err, 'خطا در دریافت داده‌های مدیریت مواجهه مشاغل');
@@ -2630,9 +2642,37 @@ async function startServer() {
         if (req.body?.complexId) {
           assertRecordInComplexScope(req.authContext!, String(req.body.complexId));
         }
+        const historyContext: JobChangeActorContext = {
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey || 'expert',
+          source: 'manual',
+          batchId: buildJobHistoryBatchId('manual-create'),
+          reason:
+            typeof req.body?.changeReason === 'string' && req.body.changeReason.trim()
+              ? req.body.changeReason.trim()
+              : 'ایجاد دستی شغل جدید',
+        };
         const created = localDb.createExposureJob(req.body);
+        const hierarchy = localDb.getExposureHierarchy();
+        const complexName = hierarchy.complexes.find((c) => c.id === created.complexId)?.name;
+        const unitName = hierarchy.units.find((u) => u.id === created.unitId)?.name;
+        try {
+          await syncSingleJobWithActivitiesToPostgres(created, {
+            complexName,
+            unitName,
+            historyContext,
+          });
+        } catch (syncErr) {
+          try {
+            localDb.deleteExposureJob(created.id);
+          } catch {
+            // ignore cleanup failure
+          }
+          throw syncErr;
+        }
         const relationalVersion = created.cohraWorksheet
-          ? await localDb.recordJobCohraRelationalVersion(created)
+          ? await localDb.recordJobCohraRelationalVersion(created, { historyContext })
           : undefined;
         invalidateHomeSummaryCache();
         res.status(201).json({ success: true, job: created, relationalVersion });
@@ -2649,15 +2689,47 @@ async function startServer() {
       try {
         const jobComplexId = getExposureJobComplexId(req.params.id);
         if (jobComplexId) assertRecordInComplexScope(req.authContext!, jobComplexId);
+        const beforeHierarchy = localDb.getExposureHierarchy();
+        const prevJob = beforeHierarchy.jobs.find((j) => j.id === req.params.id);
+        const prevSnapshot = prevJob ? JSON.parse(JSON.stringify(prevJob)) : null;
+
+        const historyContext: JobChangeActorContext = {
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey || 'expert',
+          source: 'manual',
+          batchId: buildJobHistoryBatchId('manual-edit'),
+          reason:
+            typeof req.body?.changeReason === 'string' && req.body.changeReason.trim()
+              ? req.body.changeReason.trim()
+              : 'ویرایش دستی شناسنامه شغل',
+        };
+
         const updated = localDb.updateExposureJob(req.params.id, req.body);
+        const afterHierarchy = localDb.getExposureHierarchy();
+        const complexName = afterHierarchy.complexes.find((c) => c.id === updated.complexId)?.name;
+        const unitName = afterHierarchy.units.find((u) => u.id === updated.unitId)?.name;
+        try {
+          await syncSingleJobWithActivitiesToPostgres(updated, {
+            complexName,
+            unitName,
+            historyContext,
+          });
+        } catch (syncErr) {
+          if (prevSnapshot) {
+            localDb.commitExposureJobInMemoryOnly(prevSnapshot);
+            localDb.saveJsonOnlySync();
+          }
+          throw syncErr;
+        }
         const hasExplicitWorksheet =
           req.body?.cohraWorksheet !== undefined && Boolean(updated.cohraWorksheet);
         const hasActivitiesUpdate =
           req.body?.activities !== undefined && Boolean(updated.cohraWorksheet);
         const relationalVersion = hasExplicitWorksheet
-          ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: false })
+          ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: false, historyContext })
           : hasActivitiesUpdate
-            ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: true })
+            ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: true, historyContext })
             : undefined;
         invalidateHomeSummaryCache();
         res.json({ success: true, job: updated, relationalVersion });
@@ -2674,13 +2746,79 @@ async function startServer() {
       try {
         const jobComplexId = getExposureJobComplexId(req.params.id);
         if (jobComplexId) assertRecordInComplexScope(req.authContext!, jobComplexId);
+        const historyContext: JobChangeActorContext = {
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey || 'expert',
+          source: 'manual',
+          batchId: buildJobHistoryBatchId('manual-delete'),
+          reason:
+            typeof req.body?.changeReason === 'string' && req.body.changeReason.trim()
+              ? req.body.changeReason.trim()
+              : 'حذف دستی شغل',
+        };
+        await deleteExposureJobFromPostgres(req.params.id, historyContext);
         localDb.deleteExposureJob(req.params.id);
-        const { deleteExposureJobFromPostgres } = await import('./src/db/relationalCohraSync.ts');
-        await deleteExposureJobFromPostgres(req.params.id);
         invalidateHomeSummaryCache();
         res.json({ success: true });
       } catch (err: unknown) {
         handleScopedError(res, err, 'خطا در حذف شغل');
+      }
+    }
+  );
+
+  // Read-only append-only job change history endpoint (NO POST/PUT/PATCH/DELETE endpoints exist)
+  app.get(
+    '/api/exposure-management/jobs/:id/history',
+    requireModuleAccess('jobs', 1, 'نقش شما مجوز مشاهده سوابق تغییرات شناسنامه شغل را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const jobId = String(req.params.id || '').trim();
+        if (!jobId) {
+          res.status(400).json({ error: 'شناسه شغل نامعتبر است.' });
+          return;
+        }
+        const [dbJob] = await executeSql<{
+          id: string;
+          complex_id: string;
+          title: string;
+        }>(
+          `SELECT id, complex_id, title FROM exposure_jobs WHERE id = $1 LIMIT 1;`,
+          [jobId]
+        );
+        const localComplexId = getExposureJobComplexId(jobId);
+        const complexId = dbJob?.complex_id || localComplexId;
+        if (!complexId) {
+          // Check if history still exists for a deleted job
+          const [deletedHist] = await executeSql<{ cnt: number }>(
+            `SELECT COUNT(*)::int AS cnt FROM job_change_history WHERE job_id = $1;`,
+            [jobId]
+          );
+          if (Number(deletedHist?.cnt ?? 0) === 0) {
+            res.status(404).json({ error: 'شغل مورد نظر یافت نشد.' });
+            return;
+          }
+          // Deleted jobs without active complex require global scope
+          if (resolveEffectiveComplexScope(req.authContext!).allowedComplexIds !== null) {
+            res.status(403).json({ error: 'دسترسی به سوابق شغل حذف‌شده خارج از مجتمع شما مجاز نیست.' });
+            return;
+          }
+        } else {
+          assertRecordInComplexScope(req.authContext!, complexId);
+        }
+
+        const result = await queryJobChangeHistory(jobId, {
+          eventType: typeof req.query.eventType === 'string' ? req.query.eventType : undefined,
+          entityType: typeof req.query.entityType === 'string' ? req.query.entityType : undefined,
+          actor: typeof req.query.actor === 'string' ? req.query.actor : undefined,
+          source: typeof req.query.source === 'string' ? req.query.source : undefined,
+          dateFrom: typeof req.query.dateFrom === 'string' ? req.query.dateFrom : undefined,
+          dateTo: typeof req.query.dateTo === 'string' ? req.query.dateTo : undefined,
+          search: typeof req.query.search === 'string' ? req.query.search : undefined,
+        });
+        res.json({ success: true, ...result });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت سوابق تغییرات شناسنامه شغل');
       }
     }
   );
@@ -2892,6 +3030,13 @@ async function startServer() {
           newUnitName,
           splitByDash,
           items,
+          historyContext: {
+            actorUserId: req.authContext?.userId ?? null,
+            actorUsername: req.authContext?.username ?? null,
+            actorRole: req.authContext?.roleKey || 'expert',
+            source: 'pdf_import',
+            batchId: buildJobHistoryBatchId('pdf-import'),
+          },
         });
         invalidateHomeSummaryCache();
         res.json({ success: true, report });

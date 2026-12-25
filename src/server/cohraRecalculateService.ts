@@ -21,6 +21,13 @@ import {
   matchAgentToCatalog,
 } from '../services/hseFormPdfImportService.ts';
 import { invalidateHomeSummaryCache } from './homeSummaryService.ts';
+import {
+  buildJobHistoryBatchId,
+  formatRiskRankFa,
+  recordJobChange,
+  type JobChangeActorContext,
+  type JobChangeEntryInput,
+} from './jobChangeHistoryService.ts';
 import type {
   ActivityExposureItem,
   CohraWorksheetRowValues,
@@ -168,9 +175,13 @@ interface DbFactorResultRow {
   is_demo: boolean;
 }
 
-export async function recalculateAllCohraRisksAndCollectDiagnostics(): Promise<CohraRecalculateDiagnostics> {
+export async function recalculateAllCohraRisksAndCollectDiagnostics(options?: {
+  historyContext?: JobChangeActorContext;
+}): Promise<CohraRecalculateDiagnostics> {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
+  const historyCtx = options?.historyContext;
+  const recalcBatchId = historyCtx?.batchId || buildJobHistoryBatchId('recalc');
 
   let exposuresTotal = 0;
   let exposuresCatalogKeyUpdated = 0;
@@ -212,6 +223,13 @@ export async function recalculateAllCohraRisksAndCollectDiagnostics(): Promise<C
 
   // 2. Transactional relational recalculation (preserving all existing risk_factor_results.id and manual rows)
   await withDbTransaction(async (run) => {
+    const historyByJob = new Map<string, JobChangeEntryInput[]>();
+    const pushJobHist = (jobId: string, entry: JobChangeEntryInput) => {
+      const list = historyByJob.get(jobId) || [];
+      list.push(entry);
+      historyByJob.set(jobId, list);
+    };
+
     const dbExposures = await run<DbExposureRow>(`
       SELECT
         id, job_id, activity_id, category, catalog_key, agent_name, normalized_agent_name,
@@ -231,10 +249,20 @@ export async function recalculateAllCohraRisksAndCollectDiagnostics(): Promise<C
       const matched = matchAgentToCatalog(row.category, row.agent_name, []);
       const nextCatalogKey = matched.catalogKey ?? null;
       if ((row.catalog_key ?? null) !== nextCatalogKey) {
+        const oldCatalogKey = row.catalog_key ?? null;
         await run(
           `UPDATE exposure_activity_exposures SET catalog_key = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2;`,
           [nextCatalogKey, row.id]
         );
+        pushJobHist(row.job_id, {
+          eventType: 'exposure_updated',
+          entityType: 'exposure',
+          entityId: row.id,
+          fieldName: 'catalog_key',
+          oldValue: oldCatalogKey,
+          newValue: nextCatalogKey,
+          summaryFa: `به‌روزرسانی کد کاتالوگ مواجهه «${row.agent_name}»: ${oldCatalogKey ?? '—'} → ${nextCatalogKey ?? '—'}`,
+        });
         exposuresCatalogKeyUpdated += 1;
         row.catalog_key = nextCatalogKey;
       }
@@ -443,6 +471,23 @@ export async function recalculateAllCohraRisksAndCollectDiagnostics(): Promise<C
           ]
         );
         factorRowsUpdated += 1;
+        const oldRank = rfr.initial_level_rank === null ? null : Number(rfr.initial_level_rank);
+        const newRank = calculated.initialLevelRank === null ? null : Number(calculated.initialLevelRank);
+        const rankChanged = oldRank !== newRank;
+        const oldScore = rfr.initial_score === null ? null : Number(rfr.initial_score);
+        const newScore = calculated.initialScore === null ? null : Number(calculated.initialScore);
+        pushJobHist(rfr.job_id, {
+          eventType: 'risk_recalculated',
+          entityType: 'risk_result',
+          entityId: String(rfr.id),
+          fieldName: rankChanged ? 'initial_level_rank' : 'initial_score',
+          oldValue: rankChanged ? formatRiskRankFa(oldRank) : oldScore,
+          newValue: rankChanged ? formatRiskRankFa(newRank) : newScore,
+          summaryFa: rankChanged
+            ? `بازمحاسبه ریسک عامل «${rfr.factor_name}»: ${formatRiskRankFa(oldRank)} → ${formatRiskRankFa(newRank)}`
+            : `بازمحاسبه مقادیر ریسک عامل «${rfr.factor_name}» (امتیاز: ${oldScore ?? '—'} → ${newScore ?? '—'})`,
+          requireDiff: false,
+        });
       }
       if (calculated.levelSource === 'measured') factorRowsMeasured += 1;
       else factorRowsCatalogDefault += 1;
@@ -532,6 +577,19 @@ export async function recalculateAllCohraRisksAndCollectDiagnostics(): Promise<C
           }
         }
       }
+    }
+
+    for (const [jobId, entries] of historyByJob.entries()) {
+      await recordJobChange(run, {
+        jobId,
+        actorUserId: historyCtx?.actorUserId ?? null,
+        actorUsername: historyCtx?.actorUsername ?? null,
+        actorRole: historyCtx?.actorRole || 'system',
+        source: historyCtx?.source || 'recalculate',
+        batchId: recalcBatchId,
+        reason: historyCtx?.reason || 'بازمحاسبه ریسک‌های COHRA',
+        entries,
+      });
     }
   });
 

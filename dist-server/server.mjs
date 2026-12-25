@@ -1039,12 +1039,12 @@ var require_debug = __commonJS({
     exports.formatters = {};
     var prevTime;
     function selectColor(namespace) {
-      var hash2 = 0, i2;
+      var hash = 0, i2;
       for (i2 in namespace) {
-        hash2 = (hash2 << 5) - hash2 + namespace.charCodeAt(i2);
-        hash2 |= 0;
+        hash = (hash << 5) - hash + namespace.charCodeAt(i2);
+        hash |= 0;
       }
-      return exports.colors[Math.abs(hash2) % exports.colors.length];
+      return exports.colors[Math.abs(hash) % exports.colors.length];
     }
     function createDebug(namespace) {
       function debug() {
@@ -1299,8 +1299,8 @@ var require_node = __commonJS({
           }
           break;
         case "FILE":
-          var fs14 = __require("fs");
-          stream2 = new fs14.SyncWriteStream(fd2, { autoClose: false });
+          var fs15 = __require("fs");
+          stream2 = new fs15.SyncWriteStream(fd2, { autoClose: false });
           stream2._type = "fs";
           break;
         case "PIPE":
@@ -14102,11 +14102,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path13) {
-      if (!path13 || typeof path13 !== "string") {
+    function lookup(path14) {
+      if (!path14 || typeof path14 !== "string") {
         return false;
       }
-      var extension3 = extname("x." + path13).toLowerCase().substr(1);
+      var extension3 = extname("x." + path14).toLowerCase().substr(1);
       if (!extension3) {
         return false;
       }
@@ -17890,7 +17890,7 @@ var require_path_to_regexp = __commonJS({
   "node_modules/path-to-regexp/index.js"(exports, module2) {
     module2.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
-    function pathToRegexp(path13, keys, options) {
+    function pathToRegexp(path14, keys, options) {
       options = options || {};
       keys = keys || [];
       var strict = options.strict;
@@ -17904,8 +17904,8 @@ var require_path_to_regexp = __commonJS({
       var pos = 0;
       var backtrack = "";
       var m7;
-      if (path13 instanceof RegExp) {
-        while (m7 = MATCHING_GROUP_REGEXP.exec(path13.source)) {
+      if (path14 instanceof RegExp) {
+        while (m7 = MATCHING_GROUP_REGEXP.exec(path14.source)) {
           if (m7[0][0] === "\\") continue;
           keys.push({
             name: m7[1] || name2++,
@@ -17913,18 +17913,18 @@ var require_path_to_regexp = __commonJS({
             offset: m7.index
           });
         }
-        return path13;
+        return path14;
       }
-      if (Array.isArray(path13)) {
-        path13 = path13.map(function(value) {
+      if (Array.isArray(path14)) {
+        path14 = path14.map(function(value) {
           return pathToRegexp(value, keys, options).source;
         });
-        return new RegExp(path13.join("|"), flags2);
+        return new RegExp(path14.join("|"), flags2);
       }
-      if (typeof path13 !== "string") {
+      if (typeof path14 !== "string") {
         throw new TypeError("path must be a string, array of strings, or regular expression");
       }
-      path13 = path13.replace(
+      path14 = path14.replace(
         /\\.|(\/)?(\.)?:(\w+)(\(.*?\))?(\*)?(\?)?|[.*]|\/\(/g,
         function(match, slash, format, key, capture, star, optional, offset) {
           if (match[0] === "\\") {
@@ -17941,7 +17941,7 @@ var require_path_to_regexp = __commonJS({
           if (slash || format) {
             backtrack = "";
           } else {
-            backtrack += path13.slice(pos, offset);
+            backtrack += path14.slice(pos, offset);
           }
           pos = offset + match.length;
           if (match === "*") {
@@ -17971,7 +17971,7 @@ var require_path_to_regexp = __commonJS({
           return result;
         }
       );
-      while (m7 = MATCHING_GROUP_REGEXP.exec(path13)) {
+      while (m7 = MATCHING_GROUP_REGEXP.exec(path14)) {
         if (m7[0][0] === "\\") continue;
         if (keysOffset + i2 === keys.length || keys[keysOffset + i2].offset > m7.index) {
           keys.splice(keysOffset + i2, 0, {
@@ -17983,13 +17983,13 @@ var require_path_to_regexp = __commonJS({
         }
         i2++;
       }
-      path13 += strict ? "" : path13[path13.length - 1] === "/" ? "?" : "/?";
+      path14 += strict ? "" : path14[path14.length - 1] === "/" ? "?" : "/?";
       if (end) {
-        path13 += "$";
-      } else if (path13[path13.length - 1] !== "/") {
-        path13 += lookahead ? "(?=/|$)" : "(?:/|$)";
+        path14 += "$";
+      } else if (path14[path14.length - 1] !== "/") {
+        path14 += lookahead ? "(?=/|$)" : "(?:/|$)";
       }
-      return new RegExp("^" + path13, flags2);
+      return new RegExp("^" + path14, flags2);
     }
   }
 });
@@ -18002,19 +18002,19 @@ var require_layer = __commonJS({
     var debug = require_src()("express:router:layer");
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     module2.exports = Layer;
-    function Layer(path13, options, fn2) {
+    function Layer(path14, options, fn2) {
       if (!(this instanceof Layer)) {
-        return new Layer(path13, options, fn2);
+        return new Layer(path14, options, fn2);
       }
-      debug("new %o", path13);
+      debug("new %o", path14);
       var opts = options || {};
       this.handle = fn2;
       this.name = fn2.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.regexp = pathRegexp(path13, this.keys = [], opts);
-      this.regexp.fast_star = path13 === "*";
-      this.regexp.fast_slash = path13 === "/" && opts.end === false;
+      this.regexp = pathRegexp(path14, this.keys = [], opts);
+      this.regexp.fast_star = path14 === "*";
+      this.regexp.fast_slash = path14 === "/" && opts.end === false;
     }
     Layer.prototype.handle_error = function handle_error(error, req, res, next) {
       var fn2 = this.handle;
@@ -18038,20 +18038,20 @@ var require_layer = __commonJS({
         next(err2);
       }
     };
-    Layer.prototype.match = function match(path13) {
+    Layer.prototype.match = function match(path14) {
       var match2;
-      if (path13 != null) {
+      if (path14 != null) {
         if (this.regexp.fast_slash) {
           this.params = {};
           this.path = "";
           return true;
         }
         if (this.regexp.fast_star) {
-          this.params = { "0": decode_param(path13) };
-          this.path = path13;
+          this.params = { "0": decode_param(path14) };
+          this.path = path14;
           return true;
         }
-        match2 = this.regexp.exec(path13);
+        match2 = this.regexp.exec(path14);
       }
       if (!match2) {
         this.params = void 0;
@@ -18144,10 +18144,10 @@ var require_route = __commonJS({
     var slice = Array.prototype.slice;
     var toString = Object.prototype.toString;
     module2.exports = Route;
-    function Route(path13) {
-      this.path = path13;
+    function Route(path14) {
+      this.path = path14;
       this.stack = [];
-      debug("new %o", path13);
+      debug("new %o", path14);
       this.methods = {};
     }
     Route.prototype._handles_method = function _handles_method(method) {
@@ -18359,8 +18359,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err2);
         }
-        var path13 = getPathname(req);
-        if (path13 == null) {
+        var path14 = getPathname(req);
+        if (path14 == null) {
           return done(layerError);
         }
         var layer;
@@ -18368,7 +18368,7 @@ var require_router = __commonJS({
         var route;
         while (match !== true && idx < stack.length) {
           layer = stack[idx++];
-          match = matchLayer(layer, path13);
+          match = matchLayer(layer, path14);
           route = layer.route;
           if (typeof match !== "boolean") {
             layerError = layerError || match;
@@ -18406,18 +18406,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handle_request(req, res, next);
           } else {
-            trim_prefix(layer, layerError, layerPath, path13);
+            trim_prefix(layer, layerError, layerPath, path14);
           }
           sync = 0;
         });
       }
-      function trim_prefix(layer, layerError, layerPath, path13) {
+      function trim_prefix(layer, layerError, layerPath, path14) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path13.slice(0, layerPath.length)) {
+          if (layerPath !== path14.slice(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          var c4 = path13[layerPath.length];
+          var c4 = path14[layerPath.length];
           if (c4 && c4 !== "/" && c4 !== ".") return next(layerError);
           debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
@@ -18495,7 +18495,7 @@ var require_router = __commonJS({
     };
     proto.use = function use(fn2) {
       var offset = 0;
-      var path13 = "/";
+      var path14 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -18503,7 +18503,7 @@ var require_router = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path13 = fn2;
+          path14 = fn2;
         }
       }
       var callbacks = flatten(slice.call(arguments, offset));
@@ -18515,8 +18515,8 @@ var require_router = __commonJS({
         if (typeof fn2 !== "function") {
           throw new TypeError("Router.use() requires a middleware function but got a " + gettype(fn2));
         }
-        debug("use %o %s", path13, fn2.name || "<anonymous>");
-        var layer = new Layer(path13, {
+        debug("use %o %s", path14, fn2.name || "<anonymous>");
+        var layer = new Layer(path14, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -18526,9 +18526,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    proto.route = function route(path13) {
-      var route2 = new Route(path13);
-      var layer = new Layer(path13, {
+    proto.route = function route(path14) {
+      var route2 = new Route(path14);
+      var layer = new Layer(path14, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -18538,8 +18538,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      proto[method] = function(path13) {
-        var route = this.route(path13);
+      proto[method] = function(path14) {
+        var route = this.route(path14);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -18575,9 +18575,9 @@ var require_router = __commonJS({
       }
       return toString.call(obj).replace(objectRegExp, "$1");
     }
-    function matchLayer(layer, path13) {
+    function matchLayer(layer, path14) {
       try {
-        return layer.match(path13);
+        return layer.match(path14);
       } catch (err2) {
         return err2;
       }
@@ -18695,13 +18695,13 @@ var require_view = __commonJS({
   "node_modules/express/lib/view.js"(exports, module2) {
     "use strict";
     var debug = require_src()("express:view");
-    var path13 = __require("path");
-    var fs14 = __require("fs");
-    var dirname = path13.dirname;
-    var basename = path13.basename;
-    var extname = path13.extname;
-    var join2 = path13.join;
-    var resolve2 = path13.resolve;
+    var path14 = __require("path");
+    var fs15 = __require("fs");
+    var dirname = path14.dirname;
+    var basename = path14.basename;
+    var extname = path14.extname;
+    var join2 = path14.join;
+    var resolve2 = path14.resolve;
     module2.exports = View2;
     function View2(name2, options) {
       var opts = options || {};
@@ -18730,17 +18730,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View2.prototype.lookup = function lookup(name2) {
-      var path14;
+      var path15;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name2);
-      for (var i2 = 0; i2 < roots.length && !path14; i2++) {
+      for (var i2 = 0; i2 < roots.length && !path15; i2++) {
         var root = roots[i2];
         var loc = resolve2(root, name2);
         var dir = dirname(loc);
         var file = basename(loc);
-        path14 = this.resolve(dir, file);
+        path15 = this.resolve(dir, file);
       }
-      return path14;
+      return path15;
     };
     View2.prototype.render = function render(options, callback) {
       debug('render "%s"', this.path);
@@ -18748,21 +18748,21 @@ var require_view = __commonJS({
     };
     View2.prototype.resolve = function resolve3(dir, file) {
       var ext = this.ext;
-      var path14 = join2(dir, file);
-      var stat = tryStat(path14);
+      var path15 = join2(dir, file);
+      var stat = tryStat(path15);
       if (stat && stat.isFile()) {
-        return path14;
+        return path15;
       }
-      path14 = join2(dir, basename(file, ext), "index" + ext);
-      stat = tryStat(path14);
+      path15 = join2(dir, basename(file, ext), "index" + ext);
+      stat = tryStat(path15);
       if (stat && stat.isFile()) {
-        return path14;
+        return path15;
       }
     };
-    function tryStat(path14) {
-      debug('stat "%s"', path14);
+    function tryStat(path15) {
+      debug('stat "%s"', path15);
       try {
-        return fs14.statSync(path14);
+        return fs15.statSync(path15);
       } catch (e) {
         return void 0;
       }
@@ -18996,16 +18996,16 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports, module2) {
     "use strict";
     module2.exports = etag;
-    var crypto8 = __require("crypto");
+    var crypto11 = __require("crypto");
     var Stats = __require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash2 = crypto8.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash = crypto11.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
-      return '"' + len.toString(16) + "-" + hash2 + '"';
+      return '"' + len.toString(16) + "-" + hash + '"';
     }
     function etag(entity, options) {
       if (entity == null) {
@@ -19116,8 +19116,8 @@ var require_types = __commonJS({
 // node_modules/mime/mime.js
 var require_mime = __commonJS({
   "node_modules/mime/mime.js"(exports, module2) {
-    var path13 = __require("path");
-    var fs14 = __require("fs");
+    var path14 = __require("path");
+    var fs15 = __require("fs");
     function Mime() {
       this.types = /* @__PURE__ */ Object.create(null);
       this.extensions = /* @__PURE__ */ Object.create(null);
@@ -19138,7 +19138,7 @@ var require_mime = __commonJS({
     };
     Mime.prototype.load = function(file) {
       this._loading = file;
-      var map = {}, content = fs14.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
+      var map = {}, content = fs15.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
       lines.forEach(function(line2) {
         var fields = line2.replace(/\s*#.*|^\s*|\s*$/g, "").split(/\s+/);
         map[fields.shift()] = fields;
@@ -19146,8 +19146,8 @@ var require_mime = __commonJS({
       this.define(map);
       this._loading = null;
     };
-    Mime.prototype.lookup = function(path14, fallback) {
-      var ext = path14.replace(/^.*[\.\/\\]/, "").toLowerCase();
+    Mime.prototype.lookup = function(path15, fallback) {
+      var ext = path15.replace(/^.*[\.\/\\]/, "").toLowerCase();
       return this.types[ext] || fallback || this.default_type;
     };
     Mime.prototype.extension = function(mimeType) {
@@ -19376,33 +19376,33 @@ var require_send = __commonJS({
     var escapeHtml = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
-    var fs14 = __require("fs");
+    var fs15 = __require("fs");
     var mime = require_mime();
     var ms = require_ms2();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path13 = __require("path");
+    var path14 = __require("path");
     var statuses = require_statuses();
     var Stream = __require("stream");
     var util = __require("util");
-    var extname = path13.extname;
-    var join2 = path13.join;
-    var normalize = path13.normalize;
-    var resolve2 = path13.resolve;
-    var sep = path13.sep;
+    var extname = path14.extname;
+    var join2 = path14.join;
+    var normalize = path14.normalize;
+    var resolve2 = path14.resolve;
+    var sep = path14.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module2.exports = send;
     module2.exports.mime = mime;
-    function send(req, path14, options) {
-      return new SendStream(req, path14, options);
+    function send(req, path15, options) {
+      return new SendStream(req, path15, options);
     }
-    function SendStream(req, path14, options) {
+    function SendStream(req, path15, options) {
       Stream.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path14;
+      this.path = path15;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -19448,8 +19448,8 @@ var require_send = __commonJS({
       this._index = index3;
       return this;
     }, "send.index: pass index as option");
-    SendStream.prototype.root = function root(path14) {
-      this._root = resolve2(String(path14));
+    SendStream.prototype.root = function root(path15) {
+      this._root = resolve2(String(path15));
       debug("root %s", this._root);
       return this;
     };
@@ -19562,10 +19562,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path14) {
+    SendStream.prototype.redirect = function redirect(path15) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path14);
+        this.emit("directory", res, path15);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -19585,42 +19585,42 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path14 = decode(this.path);
-      if (path14 === -1) {
+      var path15 = decode(this.path);
+      if (path15 === -1) {
         this.error(400);
         return res;
       }
-      if (~path14.indexOf("\0")) {
+      if (~path15.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path14) {
-          path14 = normalize("." + sep + path14);
+        if (path15) {
+          path15 = normalize("." + sep + path15);
         }
-        if (UP_PATH_REGEXP.test(path14)) {
-          debug('malicious path "%s"', path14);
+        if (UP_PATH_REGEXP.test(path15)) {
+          debug('malicious path "%s"', path15);
           this.error(403);
           return res;
         }
-        parts = path14.split(sep);
-        path14 = normalize(join2(root, path14));
+        parts = path15.split(sep);
+        path15 = normalize(join2(root, path15));
       } else {
-        if (UP_PATH_REGEXP.test(path14)) {
-          debug('malicious path "%s"', path14);
+        if (UP_PATH_REGEXP.test(path15)) {
+          debug('malicious path "%s"', path15);
           this.error(403);
           return res;
         }
-        parts = normalize(path14).split(sep);
-        path14 = resolve2(path14);
+        parts = normalize(path15).split(sep);
+        path15 = resolve2(path15);
       }
       if (containsDotFile(parts)) {
         var access = this._dotfiles;
         if (access === void 0) {
           access = parts[parts.length - 1][0] === "." ? this._hidden ? "allow" : "ignore" : "allow";
         }
-        debug('%s dotfile "%s"', access, path14);
+        debug('%s dotfile "%s"', access, path15);
         switch (access) {
           case "allow":
             break;
@@ -19634,13 +19634,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path14);
+        this.sendIndex(path15);
         return res;
       }
-      this.sendFile(path14);
+      this.sendFile(path15);
       return res;
     };
-    SendStream.prototype.send = function send2(path14, stat) {
+    SendStream.prototype.send = function send2(path15, stat) {
       var len = stat.size;
       var options = this.options;
       var opts = {};
@@ -19652,9 +19652,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path14);
-      this.setHeader(path14, stat);
-      this.type(path14);
+      debug('pipe "%s"', path15);
+      this.setHeader(path15, stat);
+      this.type(path15);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -19703,28 +19703,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path14, opts);
+      this.stream(path15, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path14) {
+    SendStream.prototype.sendFile = function sendFile(path15) {
       var i2 = 0;
       var self = this;
-      debug('stat "%s"', path14);
-      fs14.stat(path14, function onstat(err2, stat) {
-        if (err2 && err2.code === "ENOENT" && !extname(path14) && path14[path14.length - 1] !== sep) {
+      debug('stat "%s"', path15);
+      fs15.stat(path15, function onstat(err2, stat) {
+        if (err2 && err2.code === "ENOENT" && !extname(path15) && path15[path15.length - 1] !== sep) {
           return next(err2);
         }
         if (err2) return self.onStatError(err2);
-        if (stat.isDirectory()) return self.redirect(path14);
-        self.emit("file", path14, stat);
-        self.send(path14, stat);
+        if (stat.isDirectory()) return self.redirect(path15);
+        self.emit("file", path15, stat);
+        self.send(path15, stat);
       });
       function next(err2) {
         if (self._extensions.length <= i2) {
           return err2 ? self.onStatError(err2) : self.error(404);
         }
-        var p6 = path14 + "." + self._extensions[i2++];
+        var p6 = path15 + "." + self._extensions[i2++];
         debug('stat "%s"', p6);
-        fs14.stat(p6, function(err3, stat) {
+        fs15.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19732,7 +19732,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path14) {
+    SendStream.prototype.sendIndex = function sendIndex(path15) {
       var i2 = -1;
       var self = this;
       function next(err2) {
@@ -19740,9 +19740,9 @@ var require_send = __commonJS({
           if (err2) return self.onStatError(err2);
           return self.error(404);
         }
-        var p6 = join2(path14, self._index[i2]);
+        var p6 = join2(path15, self._index[i2]);
         debug('stat "%s"', p6);
-        fs14.stat(p6, function(err3, stat) {
+        fs15.stat(p6, function(err3, stat) {
           if (err3) return next(err3);
           if (stat.isDirectory()) return next();
           self.emit("file", p6, stat);
@@ -19751,10 +19751,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path14, options) {
+    SendStream.prototype.stream = function stream(path15, options) {
       var self = this;
       var res = this.res;
-      var stream2 = fs14.createReadStream(path14, options);
+      var stream2 = fs15.createReadStream(path15, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -19769,10 +19769,10 @@ var require_send = __commonJS({
         self.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path14) {
+    SendStream.prototype.type = function type(path15) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var type2 = mime.lookup(path14);
+      var type2 = mime.lookup(path15);
       if (!type2) {
         debug("no content-type");
         return;
@@ -19781,9 +19781,9 @@ var require_send = __commonJS({
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2 + (charset ? "; charset=" + charset : ""));
     };
-    SendStream.prototype.setHeader = function setHeader(path14, stat) {
+    SendStream.prototype.setHeader = function setHeader(path15, stat) {
       var res = this.res;
-      this.emit("headers", res, path14, stat);
+      this.emit("headers", res, path15, stat);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -19842,9 +19842,9 @@ var require_send = __commonJS({
       }
       return err2 instanceof Error ? createError(status, err2, { expose: false }) : createError(status, err2);
     }
-    function decode(path14) {
+    function decode(path15) {
       try {
-        return decodeURIComponent(path14);
+        return decodeURIComponent(path15);
       } catch (err2) {
         return -1;
       }
@@ -20769,10 +20769,10 @@ var require_utils2 = __commonJS({
     var querystring = __require("querystring");
     exports.etag = createETagGenerator({ weak: false });
     exports.wetag = createETagGenerator({ weak: true });
-    exports.isAbsolute = function(path13) {
-      if ("/" === path13[0]) return true;
-      if (":" === path13[1] && ("\\" === path13[2] || "/" === path13[2])) return true;
-      if ("\\\\" === path13.substring(0, 2)) return true;
+    exports.isAbsolute = function(path14) {
+      if ("/" === path14[0]) return true;
+      if (":" === path14[1] && ("\\" === path14[2] || "/" === path14[2])) return true;
+      if ("\\\\" === path14.substring(0, 2)) return true;
     };
     exports.flatten = deprecate.function(
       flatten,
@@ -20984,7 +20984,7 @@ var require_application = __commonJS({
     };
     app.use = function use(fn2) {
       var offset = 0;
-      var path13 = "/";
+      var path14 = "/";
       if (typeof fn2 !== "function") {
         var arg2 = fn2;
         while (Array.isArray(arg2) && arg2.length !== 0) {
@@ -20992,7 +20992,7 @@ var require_application = __commonJS({
         }
         if (typeof arg2 !== "function") {
           offset = 1;
-          path13 = fn2;
+          path14 = fn2;
         }
       }
       var fns = flatten(slice.call(arguments, offset));
@@ -21003,12 +21003,12 @@ var require_application = __commonJS({
       var router = this._router;
       fns.forEach(function(fn3) {
         if (!fn3 || !fn3.handle || !fn3.set) {
-          return router.use(path13, fn3);
+          return router.use(path14, fn3);
         }
-        debug(".use app under %s", path13);
-        fn3.mountpath = path13;
+        debug(".use app under %s", path14);
+        fn3.mountpath = path14;
         fn3.parent = this;
-        router.use(path13, function mounted_app(req, res, next) {
+        router.use(path14, function mounted_app(req, res, next) {
           var orig = req.app;
           fn3.handle(req, res, function(err2) {
             setPrototypeOf(req, orig.request);
@@ -21020,9 +21020,9 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app.route = function route(path13) {
+    app.route = function route(path14) {
       this.lazyrouter();
-      return this._router.route(path13);
+      return this._router.route(path14);
     };
     app.engine = function engine(ext, fn2) {
       if (typeof fn2 !== "function") {
@@ -21073,7 +21073,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app.path = function path13() {
+    app.path = function path14() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app.enabled = function enabled(setting) {
@@ -21089,19 +21089,19 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app[method] = function(path13) {
+      app[method] = function(path14) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path13);
+          return this.set(path14);
         }
         this.lazyrouter();
-        var route = this._router.route(path13);
+        var route = this._router.route(path14);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app.all = function all(path13) {
+    app.all = function all(path14) {
       this.lazyrouter();
-      var route = this._router.route(path13);
+      var route = this._router.route(path14);
       var args2 = slice.call(arguments, 1);
       for (var i2 = 0; i2 < methods.length; i2++) {
         route[methods[i2]].apply(route, args2);
@@ -21860,7 +21860,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path13() {
+    defineGetter(req, "path", function path14() {
       return parse(this).pathname;
     });
     defineGetter(req, "hostname", function hostname() {
@@ -21912,11 +21912,11 @@ var require_request = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports) {
-    var crypto8 = __require("crypto");
+    var crypto11 = __require("crypto");
     exports.sign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto8.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto11.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports.unsign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Signed cookie string must be provided.");
@@ -21925,7 +21925,7 @@ var require_cookie_signature = __commonJS({
       return sha1(mac) == sha1(val) ? str : false;
     };
     function sha1(str) {
-      return crypto8.createHash("sha1").update(str).digest("hex");
+      return crypto11.createHash("sha1").update(str).digest("hex");
     }
   }
 });
@@ -22182,7 +22182,7 @@ var require_response = __commonJS({
     var http2 = __require("http");
     var isAbsolute = require_utils2().isAbsolute;
     var onFinished = require_on_finished();
-    var path13 = __require("path");
+    var path14 = __require("path");
     var statuses = require_statuses();
     var merge = require_utils_merge();
     var sign = require_cookie_signature().sign;
@@ -22191,9 +22191,9 @@ var require_response = __commonJS({
     var setCharset = require_utils2().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path13.extname;
+    var extname = path14.extname;
     var mime = send.mime;
-    var resolve2 = path13.resolve;
+    var resolve2 = path14.resolve;
     var vary = require_vary();
     var res = Object.create(http2.ServerResponse.prototype);
     module2.exports = res;
@@ -22370,26 +22370,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body2);
     };
-    res.sendFile = function sendFile(path14, options, callback) {
+    res.sendFile = function sendFile(path15, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path14) {
+      if (!path15) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path14 !== "string") {
+      if (typeof path15 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !isAbsolute(path14)) {
+      if (!opts.root && !isAbsolute(path15)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path14);
+      var pathname = encodeURI(path15);
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
@@ -22399,7 +22399,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.sendfile = function(path14, options, callback) {
+    res.sendfile = function(path15, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
@@ -22409,7 +22409,7 @@ var require_response = __commonJS({
         done = options;
         opts = {};
       }
-      var file = send(req, path14, opts);
+      var file = send(req, path15, opts);
       sendfile(res2, file, opts, function(err2) {
         if (done) return done(err2);
         if (err2 && err2.code === "EISDIR") return next();
@@ -22422,7 +22422,7 @@ var require_response = __commonJS({
       res.sendfile,
       "res.sendfile: Use res.sendFile instead"
     );
-    res.download = function download(path14, filename, options, callback) {
+    res.download = function download(path15, filename, options, callback) {
       var done = callback;
       var name2 = filename;
       var opts = options || null;
@@ -22439,7 +22439,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name2 || path14)
+        "Content-Disposition": contentDisposition(name2 || path15)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -22452,7 +22452,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve2(path14) : path14;
+      var fullPath = !opts.root ? resolve2(path15) : path15;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -22753,11 +22753,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path13 = parseUrl(req).pathname;
-        if (path13 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path13 = "";
+        var path14 = parseUrl(req).pathname;
+        if (path14 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path14 = "";
         }
-        var stream = send(req, path13, opts);
+        var stream = send(req, path14, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -22896,10 +22896,10 @@ var require_express2 = __commonJS({
 // node_modules/dotenv/lib/main.js
 var require_main = __commonJS({
   "node_modules/dotenv/lib/main.js"(exports, module2) {
-    var fs14 = __require("fs");
-    var path13 = __require("path");
+    var fs15 = __require("fs");
+    var path14 = __require("path");
     var os4 = __require("os");
-    var crypto8 = __require("crypto");
+    var crypto11 = __require("crypto");
     var TIPS = [
       "\u25C8 encrypted .env [www.dotenvx.com]",
       "\u25C8 secrets for agents [www.dotenvx.com]",
@@ -23028,7 +23028,7 @@ var require_main = __commonJS({
       if (options && options.path && options.path.length > 0) {
         if (Array.isArray(options.path)) {
           for (const filepath of options.path) {
-            if (fs14.existsSync(filepath)) {
+            if (fs15.existsSync(filepath)) {
               possibleVaultPath = filepath.endsWith(".vault") ? filepath : `${filepath}.vault`;
             }
           }
@@ -23036,15 +23036,15 @@ var require_main = __commonJS({
           possibleVaultPath = options.path.endsWith(".vault") ? options.path : `${options.path}.vault`;
         }
       } else {
-        possibleVaultPath = path13.resolve(process.cwd(), ".env.vault");
+        possibleVaultPath = path14.resolve(process.cwd(), ".env.vault");
       }
-      if (fs14.existsSync(possibleVaultPath)) {
+      if (fs15.existsSync(possibleVaultPath)) {
         return possibleVaultPath;
       }
       return null;
     }
     function _resolveHome(envPath) {
-      return envPath[0] === "~" ? path13.join(os4.homedir(), envPath.slice(1)) : envPath;
+      return envPath[0] === "~" ? path14.join(os4.homedir(), envPath.slice(1)) : envPath;
     }
     function _configVault(options) {
       const debug = parseBoolean(process.env.DOTENV_CONFIG_DEBUG || options && options.debug);
@@ -23061,7 +23061,7 @@ var require_main = __commonJS({
       return { parsed };
     }
     function configDotenv(options) {
-      const dotenvPath = path13.resolve(process.cwd(), ".env");
+      const dotenvPath = path14.resolve(process.cwd(), ".env");
       let encoding = "utf8";
       let processEnv = process.env;
       if (options && options.processEnv != null) {
@@ -23089,13 +23089,13 @@ var require_main = __commonJS({
       }
       let lastError;
       const parsedAll = {};
-      for (const path14 of optionPaths) {
+      for (const path15 of optionPaths) {
         try {
-          const parsed = DotenvModule.parse(fs14.readFileSync(path14, { encoding }));
+          const parsed = DotenvModule.parse(fs15.readFileSync(path15, { encoding }));
           DotenvModule.populate(parsedAll, parsed, options);
         } catch (e) {
           if (debug) {
-            _debug(`failed to load ${path14} ${e.message}`);
+            _debug(`failed to load ${path15} ${e.message}`);
           }
           lastError = e;
         }
@@ -23108,7 +23108,7 @@ var require_main = __commonJS({
         const shortPaths = [];
         for (const filePath of optionPaths) {
           try {
-            const relative = path13.relative(process.cwd(), filePath);
+            const relative = path14.relative(process.cwd(), filePath);
             shortPaths.push(relative);
           } catch (e) {
             if (debug) {
@@ -23143,7 +23143,7 @@ var require_main = __commonJS({
       const authTag = ciphertext.subarray(-16);
       ciphertext = ciphertext.subarray(12, -16);
       try {
-        const aesgcm = crypto8.createDecipheriv("aes-256-gcm", key, nonce);
+        const aesgcm = crypto11.createDecipheriv("aes-256-gcm", key, nonce);
         aesgcm.setAuthTag(authTag);
         return `${aesgcm.update(ciphertext)}${aesgcm.final()}`;
       } catch (error) {
@@ -24380,29 +24380,29 @@ var require_utils3 = __commonJS({
 // node_modules/pg/lib/crypto/utils.js
 var require_utils4 = __commonJS({
   "node_modules/pg/lib/crypto/utils.js"(exports, module2) {
-    var nodeCrypto2 = __require("crypto");
+    var nodeCrypto = __require("crypto");
     module2.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes2,
+      randomBytes,
       deriveKey,
       sha256: sha2562,
       hashByName,
       hmacSha256,
       md5
     };
-    var webCrypto = nodeCrypto2.webcrypto || globalThis.crypto;
+    var webCrypto = nodeCrypto.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes2(length) {
+    function randomBytes(length) {
       return webCrypto.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string) {
       try {
-        return nodeCrypto2.createHash("md5").update(string, "utf-8").digest("hex");
+        return nodeCrypto.createHash("md5").update(string, "utf-8").digest("hex");
       } catch (e) {
         const data = typeof string === "string" ? textEncoder.encode(string) : string;
-        const hash2 = await subtleCrypto.digest("MD5", data);
-        return Array.from(new Uint8Array(hash2)).map((b4) => b4.toString(16).padStart(2, "0")).join("");
+        const hash = await subtleCrypto.digest("MD5", data);
+        return Array.from(new Uint8Array(hash)).map((b4) => b4.toString(16).padStart(2, "0")).join("");
       }
     }
     async function postgresMd5PasswordHash(user, password, salt) {
@@ -24545,7 +24545,7 @@ var require_cert_signatures = __commonJS({
 var require_sasl = __commonJS({
   "node_modules/pg/lib/crypto/sasl.js"(exports, module2) {
     "use strict";
-    var crypto8 = require_utils4();
+    var crypto11 = require_utils4();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
     function saslprep(password) {
       const nonAsciiSpace = /[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]/g;
@@ -24563,7 +24563,7 @@ var require_sasl = __commonJS({
       if (mechanism === "SCRAM-SHA-256-PLUS" && typeof stream.getPeerCertificate !== "function") {
         throw new Error("SASL: Mechanism SCRAM-SHA-256-PLUS requires a certificate");
       }
-      const clientNonce = crypto8.randomBytes(18).toString("base64");
+      const clientNonce = crypto11.randomBytes(18).toString("base64");
       const gs2Header = mechanism === "SCRAM-SHA-256-PLUS" ? "p=tls-server-end-point" : stream ? "y" : "n";
       return {
         mechanism,
@@ -24605,20 +24605,20 @@ var require_sasl = __commonJS({
         const peerCert = stream.getPeerCertificate().raw;
         let hashName = signatureAlgorithmHashFromCertificate(peerCert);
         if (hashName === "MD5" || hashName === "SHA-1") hashName = "SHA-256";
-        const certHash = await crypto8.hashByName(hashName, peerCert);
+        const certHash = await crypto11.hashByName(hashName, peerCert);
         const bindingData = Buffer.concat([Buffer.from("p=tls-server-end-point,,"), Buffer.from(certHash)]);
         channelBinding = bindingData.toString("base64");
       }
       const clientFinalMessageWithoutProof = "c=" + channelBinding + ",r=" + sv.nonce;
       const authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof;
       const saltBytes = Buffer.from(sv.salt, "base64");
-      const saltedPassword = await crypto8.deriveKey(saslprep(password), saltBytes, sv.iteration);
-      const clientKey = await crypto8.hmacSha256(saltedPassword, "Client Key");
-      const storedKey = await crypto8.sha256(clientKey);
-      const clientSignature = await crypto8.hmacSha256(storedKey, authMessage);
+      const saltedPassword = await crypto11.deriveKey(saslprep(password), saltBytes, sv.iteration);
+      const clientKey = await crypto11.hmacSha256(saltedPassword, "Client Key");
+      const storedKey = await crypto11.sha256(clientKey);
+      const clientSignature = await crypto11.hmacSha256(storedKey, authMessage);
       const clientProof = xorBuffers(Buffer.from(clientKey), Buffer.from(clientSignature)).toString("base64");
-      const serverKey = await crypto8.hmacSha256(saltedPassword, "Server Key");
-      const serverSignatureBytes = await crypto8.hmacSha256(serverKey, authMessage);
+      const serverKey = await crypto11.hmacSha256(saltedPassword, "Server Key");
+      const serverSignatureBytes = await crypto11.hmacSha256(serverKey, authMessage);
       session.message = "SASLResponse";
       session.serverSignature = Buffer.from(serverSignatureBytes).toString("base64");
       session.response = clientFinalMessageWithoutProof + ",p=" + clientProof;
@@ -24821,15 +24821,15 @@ var require_pg_connection_string = __commonJS({
       if (config.sslnegotiation === "direct" && config.ssl === void 0) {
         config.ssl = true;
       }
-      const fs14 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
+      const fs15 = config.sslcert || config.sslkey || config.sslrootcert ? __require("fs") : null;
       if (config.sslcert) {
-        config.ssl.cert = fs14.readFileSync(config.sslcert).toString();
+        config.ssl.cert = fs15.readFileSync(config.sslcert).toString();
       }
       if (config.sslkey) {
-        config.ssl.key = fs14.readFileSync(config.sslkey).toString();
+        config.ssl.key = fs15.readFileSync(config.sslkey).toString();
       }
       if (config.sslrootcert) {
-        config.ssl.ca = fs14.readFileSync(config.sslrootcert).toString();
+        config.ssl.ca = fs15.readFileSync(config.sslrootcert).toString();
       }
       if (options.useLibpqCompat && config.uselibpqcompat) {
         throw new Error("Both useLibpqCompat and uselibpqcompat are set. Please use only one of them.");
@@ -26657,7 +26657,7 @@ var require_split2 = __commonJS({
 var require_helper = __commonJS({
   "node_modules/pgpass/lib/helper.js"(exports, module2) {
     "use strict";
-    var path13 = __require("path");
+    var path14 = __require("path");
     var Stream = __require("stream").Stream;
     var split = require_split2();
     var util = __require("util");
@@ -26696,7 +26696,7 @@ var require_helper = __commonJS({
     };
     module2.exports.getFileName = function(rawEnv) {
       var env = rawEnv || process.env;
-      var file = env.PGPASSFILE || (isWin ? path13.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path13.join(env.HOME || "./", ".pgpass"));
+      var file = env.PGPASSFILE || (isWin ? path14.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path14.join(env.HOME || "./", ".pgpass"));
       return file;
     };
     module2.exports.usePgPass = function(stats, fname) {
@@ -26828,16 +26828,16 @@ var require_helper = __commonJS({
 var require_lib3 = __commonJS({
   "node_modules/pgpass/lib/index.js"(exports, module2) {
     "use strict";
-    var path13 = __require("path");
-    var fs14 = __require("fs");
+    var path14 = __require("path");
+    var fs15 = __require("fs");
     var helper = require_helper();
     module2.exports = function(connInfo, cb) {
       var file = helper.getFileName();
-      fs14.stat(file, function(err2, stat) {
+      fs15.stat(file, function(err2, stat) {
         if (err2 || !helper.usePgPass(stat, file)) {
           return cb(void 0);
         }
-        var st3 = fs14.createReadStream(file);
+        var st3 = fs15.createReadStream(file);
         helper.getPassword(connInfo, st3, cb);
       });
     };
@@ -26857,7 +26857,7 @@ var require_client = __commonJS({
     var Query2 = require_query2();
     var defaults2 = require_defaults();
     var Connection2 = require_connection();
-    var crypto8 = require_utils4();
+    var crypto11 = require_utils4();
     var activeQueryDeprecationNotice = nodeUtils.deprecate(
       () => {
       },
@@ -27112,7 +27112,7 @@ var require_client = __commonJS({
       _handleAuthMD5Password(msg) {
         this._getPassword(async () => {
           try {
-            const hashedPassword = await crypto8.postgresMd5PasswordHash(this.user, this.password, msg.salt);
+            const hashedPassword = await crypto11.postgresMd5PasswordHash(this.user, this.password, msg.salt);
             this.connection.password(hashedPassword);
           } catch (e) {
             this.emit("error", e);
@@ -30061,7 +30061,7 @@ var init_selection_proxy = __esm({
 function mapResultRow(columns, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns.reduce(
-    (result2, { path: path13, field }, columnIndex) => {
+    (result2, { path: path14, field }, columnIndex) => {
       let decoder;
       if (is(field, Column)) {
         decoder = field;
@@ -30073,8 +30073,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         decoder = field.sql.decoder;
       }
       let node = result2;
-      for (const [pathChunkIndex, pathChunk] of path13.entries()) {
-        if (pathChunkIndex < path13.length - 1) {
+      for (const [pathChunkIndex, pathChunk] of path14.entries()) {
+        if (pathChunkIndex < path14.length - 1) {
           if (!(pathChunk in node)) {
             node[pathChunk] = {};
           }
@@ -30082,8 +30082,8 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
         } else {
           const rawValue = row[columnIndex];
           const value = node[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path13.length === 2) {
-            const objectName = path13[0];
+          if (joinsNotNullableMap && is(field, Column) && path14.length === 2) {
+            const objectName = path14[0];
             if (!(objectName in nullifyMap)) {
               nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
             } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
@@ -36259,7 +36259,7 @@ var init_cache = __esm({
         return "all";
       }
       static [entityKind] = "NoopCache";
-      async get(_key2) {
+      async get(_key) {
         return void 0;
       }
       async put(_hashedQuery, _response, _tables, _config) {
@@ -50713,28 +50713,752 @@ var init_correctiveActionRulesEngine = __esm({
   }
 });
 
-// src/db/relationalCohraSync.ts
-var relationalCohraSync_exports = {};
-__export(relationalCohraSync_exports, {
-  RISK_LEVEL_REFERENCE: () => RISK_LEVEL_REFERENCE,
-  computeAssessmentSourceHash: () => computeAssessmentSourceHash,
-  deleteExposureJobFromPostgres: () => deleteExposureJobFromPostgres,
-  deriveChemicalHazardGroup: () => deriveChemicalHazardGroup,
-  ensureRelationalCohraSchema: () => ensureRelationalCohraSchema,
-  extractNormalizedFactorsForJob: () => extractNormalizedFactorsForJob,
-  mapActionStatusToNormalized: () => mapActionStatusToNormalized,
-  mapRiskLevelToRank: () => mapRiskLevelToRank,
-  parseNumericMetric: () => parseNumericMetric,
-  resetRelationalSchemaReadyForTest: () => resetRelationalSchemaReadyForTest,
-  runIdempotentCohraMigration: () => runIdempotentCohraMigration,
-  syncCorrectiveActionsToPostgres: () => syncCorrectiveActionsToPostgres,
-  syncExposureJobCohraWorksheetsBatchToPostgres: () => syncExposureJobCohraWorksheetsBatchToPostgres,
-  syncJobActivitiesWithRunner: () => syncJobActivitiesWithRunner,
-  syncJobCohraWorksheetToRelational: () => syncJobCohraWorksheetToRelational,
-  syncSingleJobWithActivitiesToPostgres: () => syncSingleJobWithActivitiesToPostgres,
-  upsertExposureHierarchyToPostgres: () => upsertExposureHierarchyToPostgres
+// src/server/jobChangeHistoryService.ts
+import crypto3 from "crypto";
+function formatRiskRankFa(rank) {
+  if (rank === null || rank === void 0 || Number.isNaN(Number(rank))) {
+    return "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0646\u0634\u062F\u0647";
+  }
+  return RISK_RANK_LABELS_FA[Number(rank)] || `\u0633\u0637\u062D ${rank}`;
+}
+function buildJobHistoryBatchId(prefix = "job-change") {
+  const rand = crypto3.randomBytes(3).toString("hex");
+  return `${prefix}-${Date.now()}-${rand}`;
+}
+function serializeHistoryValue(val) {
+  if (val === void 0 || val === null) return null;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (trimmed === "") return null;
+    return trimmed.length > 600 ? `${trimmed.slice(0, 597)}...` : trimmed;
+  }
+  if (typeof val === "number") {
+    if (Number.isNaN(val)) return null;
+    return String(val);
+  }
+  if (typeof val === "boolean") {
+    return val ? "true" : "false";
+  }
+  if (val instanceof Date) {
+    return val.toISOString();
+  }
+  const s5 = JSON.stringify(val);
+  return s5.length > 600 ? `${s5.slice(0, 597)}...` : s5;
+}
+function valuesAreEquivalent(oldVal, newVal) {
+  const a3 = serializeHistoryValue(oldVal);
+  const b4 = serializeHistoryValue(newVal);
+  if (a3 === b4) return true;
+  if (a3 === null || b4 === null) return false;
+  if (/^-?\d+(\.\d+)?$/.test(a3) && /^-?\d+(\.\d+)?$/.test(b4)) {
+    return Number(a3) === Number(b4);
+  }
+  return false;
+}
+function formatReadableValue(fieldName, val) {
+  if (val === null || val === "") return "\u062E\u0627\u0644\u06CC";
+  if (fieldName === "is_active") return val === "true" ? "\u0641\u0639\u0627\u0644" : "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
+  if (fieldName === "is_official") return val === "true" ? "\u0631\u0633\u0645\u06CC" : "\u062E\u0627\u0631\u062C \u0627\u0632 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC (\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0627\u06CC)";
+  if (fieldName === "needs_review" || fieldName === "is_custom_agent") {
+    return val === "true" ? "\u0628\u0644\u0647" : "\u062E\u06CC\u0631";
+  }
+  return val;
+}
+async function recordJobChange(run2, input) {
+  const jobId = String(input.jobId || "").trim();
+  if (!jobId) {
+    throw new Error("jobId \u0628\u0631\u0627\u06CC \u062B\u0628\u062A \u0633\u0627\u0628\u0642\u0647\u0654 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0634\u063A\u0644 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const effectiveEntries = input.entries.filter((entry) => {
+    if (entry.requireDiff === false) return true;
+    return !valuesAreEquivalent(entry.oldValue, entry.newValue);
+  });
+  if (effectiveEntries.length === 0) {
+    return { jobId, versionNo: null, batchId: null, insertedCount: 0 };
+  }
+  let versionNo = input.explicitVersionNo;
+  if (typeof versionNo !== "number" || !Number.isInteger(versionNo) || versionNo < 1) {
+    const [verRow] = await run2(
+      `SELECT (COALESCE(MAX(version_no), 0) + 1)::int AS next_ver FROM job_change_history WHERE job_id = $1;`,
+      [jobId]
+    );
+    versionNo = Number(verRow?.next_ver ?? 1);
+  }
+  const batchId = input.batchId || buildJobHistoryBatchId("job-chg");
+  const source = input.source || "manual";
+  const actorUserId = typeof input.actorUserId === "number" && Number.isInteger(input.actorUserId) ? input.actorUserId : null;
+  const actorUsername = input.actorUsername ? String(input.actorUsername).slice(0, 120) : null;
+  const actorRole = String(input.actorRole || "system").slice(0, 120);
+  const createdAtParam = input.createdAt instanceof Date ? input.createdAt.toISOString() : typeof input.createdAt === "string" && input.createdAt.trim() ? input.createdAt.trim() : null;
+  for (const entry of effectiveEntries) {
+    const oldText = serializeHistoryValue(entry.oldValue);
+    const newText = serializeHistoryValue(entry.newValue);
+    const reasonText = entry.reason ?? input.reason ?? null ? String(entry.reason ?? input.reason).slice(0, 1e3) : null;
+    await run2(
+      `
+      INSERT INTO job_change_history (
+        job_id, version_no, batch_id, event_type, entity_type, entity_id,
+        field_name, old_value, new_value, summary_fa, reason, source,
+        origin_job_id, origin_job_title,
+        actor_user_id, actor_username, actor_role, created_at
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, $11, $12,
+        $13, $14,
+        $15, $16, $17, COALESCE($18::timestamptz, CURRENT_TIMESTAMP)
+      );
+      `,
+      [
+        jobId,
+        versionNo,
+        batchId,
+        entry.eventType,
+        entry.entityType,
+        entry.entityId ? String(entry.entityId) : null,
+        entry.fieldName ? String(entry.fieldName) : null,
+        oldText,
+        newText,
+        String(entry.summaryFa || JOB_CHANGE_EVENT_LABELS_FA[entry.eventType] || entry.eventType).slice(0, 1e3),
+        reasonText,
+        source,
+        entry.originJobId ? String(entry.originJobId) : null,
+        entry.originJobTitle ? String(entry.originJobTitle) : null,
+        actorUserId,
+        actorUsername,
+        actorRole,
+        createdAtParam
+      ]
+    );
+  }
+  return {
+    jobId,
+    versionNo,
+    batchId,
+    insertedCount: effectiveEntries.length
+  };
+}
+async function loadJobFullSnapshotWithRunner(run2, jobId) {
+  const [job] = await run2(
+    `
+    SELECT
+      id, complex_id, unit_id, title, role_type, work_type, worker_count,
+      official_workers, contractor_workers, subcontractor_workers,
+      profile_headcount, headcount_source, daily_work_hours, seg_group,
+      exposure_duration_hours, existing_controls, exposure_notes,
+      is_active, is_official, merged_into_job_id, source
+    FROM exposure_jobs
+    WHERE id = $1
+    LIMIT 1;
+    `,
+    [jobId]
+  );
+  if (!job) {
+    return { job: null, activities: [], exposures: [] };
+  }
+  const activities = await run2(
+    `
+    SELECT
+      id, job_id, title, task_type, frequency, duration_minutes,
+      description, source_tag, source_unit_name
+    FROM exposure_job_activities
+    WHERE job_id = $1
+    ORDER BY id ASC;
+    `,
+    [jobId]
+  );
+  const exposures = await run2(
+    `
+    SELECT
+      id, job_id, activity_id, category::text AS category, catalog_key,
+      agent_name, unit_of_measure, unit_source, source_or_details,
+      consequence, exposure_duration_text, exposure_duration_hours,
+      exposure_amount, oel_limit, evaluation_text,
+      existing_controls, required_controls, needs_review, is_custom_agent
+    FROM exposure_activity_exposures
+    WHERE job_id = $1
+    ORDER BY activity_id ASC, id ASC;
+    `,
+    [jobId]
+  );
+  return { job, activities, exposures };
+}
+function buildJobFieldDiffEntries(before, after) {
+  const entries = [];
+  const fields = [
+    { key: "title", eventType: "job_title_changed" },
+    { key: "worker_count", eventType: "job_headcount_changed" },
+    { key: "official_workers", eventType: "job_headcount_changed" },
+    { key: "contractor_workers", eventType: "job_headcount_changed" },
+    { key: "subcontractor_workers", eventType: "job_headcount_changed" },
+    { key: "profile_headcount", eventType: "job_headcount_changed" },
+    { key: "headcount_source", eventType: "job_headcount_changed" },
+    { key: "is_active", eventType: "job_status_changed" },
+    { key: "is_official", eventType: "job_status_changed" },
+    { key: "merged_into_job_id", eventType: "job_merged" },
+    { key: "complex_id", eventType: "job_updated" },
+    { key: "unit_id", eventType: "job_updated" },
+    { key: "role_type", eventType: "job_updated" },
+    { key: "work_type", eventType: "job_updated" },
+    { key: "daily_work_hours", eventType: "job_updated" },
+    { key: "seg_group", eventType: "job_updated" },
+    { key: "exposure_duration_hours", eventType: "job_updated" },
+    { key: "existing_controls", eventType: "job_updated" },
+    { key: "exposure_notes", eventType: "job_updated" },
+    { key: "source", eventType: "job_updated" }
+  ];
+  const hcSourceAfter = serializeHistoryValue(after.headcount_source);
+  for (const { key, eventType } of fields) {
+    const oldVal = before[key];
+    const newVal = after[key];
+    if (valuesAreEquivalent(oldVal, newVal)) continue;
+    const fieldName = String(key);
+    const label = JOB_FIELD_LABELS_FA[fieldName] || fieldName;
+    const oldFmt = formatReadableValue(fieldName, serializeHistoryValue(oldVal));
+    const newFmt = formatReadableValue(fieldName, serializeHistoryValue(newVal));
+    let summaryFa = `${label} \u0627\u0632 \xAB${oldFmt}\xBB \u0628\u0647 \xAB${newFmt}\xBB \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F.`;
+    if (eventType === "job_title_changed") {
+      summaryFa = `\u0639\u0646\u0648\u0627\u0646 \u0634\u063A\u0644 \u0627\u0632 \xAB${oldFmt}\xBB \u0628\u0647 \xAB${newFmt}\xBB \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F.`;
+    } else if (eventType === "job_headcount_changed") {
+      const sourceNote = fieldName !== "headcount_source" && hcSourceAfter ? ` (\u0645\u0646\u0628\u0639: ${hcSourceAfter})` : "";
+      summaryFa = `${label} \u0627\u0632 \xAB${oldFmt}\xBB \u0628\u0647 \xAB${newFmt}\xBB \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F${sourceNote}.`;
+    } else if (eventType === "job_status_changed") {
+      summaryFa = `${label} \u0627\u0632 \xAB${oldFmt}\xBB \u0628\u0647 \xAB${newFmt}\xBB \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F.`;
+    } else if (fieldName === "merged_into_job_id" && newVal) {
+      summaryFa = `\u0634\u063A\u0644 \u062F\u0631 \u0634\u063A\u0644 \xAB${newFmt}\xBB \u0627\u062F\u063A\u0627\u0645 \u0634\u062F.`;
+    }
+    entries.push({
+      eventType,
+      entityType: "job",
+      entityId: after.id,
+      fieldName,
+      oldValue: oldVal,
+      newValue: newVal,
+      summaryFa
+    });
+  }
+  return entries;
+}
+function buildActivitiesAndExposuresDiffEntries(beforeActivities, afterActivities, beforeExposures, afterExposures) {
+  const entries = [];
+  const beforeActMap = new Map(beforeActivities.map((a3) => [a3.id, a3]));
+  const afterActMap = new Map(afterActivities.map((a3) => [a3.id, a3]));
+  const actFields = [
+    "title",
+    "task_type",
+    "frequency",
+    "duration_minutes",
+    "description",
+    "source_tag",
+    "source_unit_name"
+  ];
+  for (const act of afterActivities) {
+    const prev = beforeActMap.get(act.id);
+    if (!prev) {
+      entries.push({
+        eventType: "activity_added",
+        entityType: "activity",
+        entityId: act.id,
+        fieldName: "title",
+        oldValue: null,
+        newValue: act.title,
+        summaryFa: `\u0641\u0639\u0627\u0644\u06CC\u062A \xAB${act.title}\xBB (${act.task_type || "\u0631\u0648\u062A\u06CC\u0646"}\u060C ${act.frequency || "\u0631\u0648\u0632\u0627\u0646\u0647"}) \u0627\u0636\u0627\u0641\u0647 \u0634\u062F.`,
+        requireDiff: false
+      });
+    } else {
+      for (const f5 of actFields) {
+        if (valuesAreEquivalent(prev[f5], act[f5])) continue;
+        const fieldName = String(f5);
+        const label = ACTIVITY_FIELD_LABELS_FA[fieldName] || fieldName;
+        const oldFmt = formatReadableValue(fieldName, serializeHistoryValue(prev[f5]));
+        const newFmt = formatReadableValue(fieldName, serializeHistoryValue(act[f5]));
+        entries.push({
+          eventType: "activity_updated",
+          entityType: "activity",
+          entityId: act.id,
+          fieldName,
+          oldValue: prev[f5],
+          newValue: act[f5],
+          summaryFa: `\u062F\u0631 \u0641\u0639\u0627\u0644\u06CC\u062A \xAB${act.title}\xBB\u060C ${label} \u0627\u0632 \xAB${oldFmt}\xBB \u0628\u0647 \xAB${newFmt}\xBB \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u062F.`
+        });
+      }
+    }
+  }
+  for (const prev of beforeActivities) {
+    if (!afterActMap.has(prev.id)) {
+      entries.push({
+        eventType: "activity_deleted",
+        entityType: "activity",
+        entityId: prev.id,
+        fieldName: "title",
+        oldValue: prev.title,
+        newValue: null,
+        summaryFa: `\u0641\u0639\u0627\u0644\u06CC\u062A \xAB${prev.title}\xBB \u062D\u0630\u0641 \u0634\u062F.`,
+        requireDiff: false
+      });
+    }
+  }
+  const beforeExpMap = new Map(beforeExposures.map((e) => [e.id, e]));
+  const afterExpMap = new Map(afterExposures.map((e) => [e.id, e]));
+  const expFields = [
+    "category",
+    "agent_name",
+    "unit_of_measure",
+    "exposure_amount",
+    "oel_limit",
+    "exposure_duration_text",
+    "exposure_duration_hours",
+    "source_or_details",
+    "consequence",
+    "evaluation_text",
+    "existing_controls",
+    "required_controls",
+    "needs_review",
+    "is_custom_agent",
+    "catalog_key",
+    "unit_source"
+  ];
+  const getActTitle = (actId) => afterActMap.get(actId)?.title || beforeActMap.get(actId)?.title || actId;
+  for (const exp of afterExposures) {
+    const prev = beforeExpMap.get(exp.id);
+    const actTitle = getActTitle(exp.activity_id);
+    if (!prev) {
+      const valInfo = exp.exposure_amount ? ` \u2014 \u0645\u0642\u062F\u0627\u0631: ${exp.exposure_amount}${exp.unit_of_measure ? ` ${exp.unit_of_measure}` : ""}` : "";
+      const oelInfo = exp.oel_limit ? `\u060C OEL: ${exp.oel_limit}` : "";
+      entries.push({
+        eventType: "exposure_added",
+        entityType: "exposure",
+        entityId: exp.id,
+        fieldName: "agent_name",
+        oldValue: null,
+        newValue: `${exp.agent_name}${valInfo}${oelInfo}`,
+        summaryFa: `\u0645\u0648\u0627\u062C\u0647\u0647 \xAB${exp.agent_name}\xBB \u0628\u0647 \u0641\u0639\u0627\u0644\u06CC\u062A \xAB${actTitle}\xBB \u0627\u0636\u0627\u0641\u0647 \u0634\u062F${valInfo}${oelInfo}.`,
+        requireDiff: false
+      });
+    } else {
+      for (const f5 of expFields) {
+        if (valuesAreEquivalent(prev[f5], exp[f5])) continue;
+        const fieldName = String(f5);
+        const label = EXPOSURE_FIELD_LABELS_FA[fieldName] || fieldName;
+        const oldFmt = formatReadableValue(fieldName, serializeHistoryValue(prev[f5]));
+        const newFmt = formatReadableValue(fieldName, serializeHistoryValue(exp[f5]));
+        entries.push({
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: exp.id,
+          fieldName,
+          oldValue: prev[f5],
+          newValue: exp[f5],
+          summaryFa: `\u062F\u0631 \u0645\u0648\u0627\u062C\u0647\u0647 \xAB${exp.agent_name}\xBB (\u0641\u0639\u0627\u0644\u06CC\u062A \xAB${actTitle}\xBB)\u060C ${label} \u0627\u0632 \xAB${oldFmt}\xBB \u0628\u0647 \xAB${newFmt}\xBB \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F.`
+        });
+      }
+    }
+  }
+  for (const prev of beforeExposures) {
+    if (!afterExpMap.has(prev.id)) {
+      const actTitle = getActTitle(prev.activity_id);
+      entries.push({
+        eventType: "exposure_deleted",
+        entityType: "exposure",
+        entityId: prev.id,
+        fieldName: "agent_name",
+        oldValue: prev.agent_name,
+        newValue: null,
+        summaryFa: `\u0645\u0648\u0627\u062C\u0647\u0647 \xAB${prev.agent_name}\xBB \u0627\u0632 \u0641\u0639\u0627\u0644\u06CC\u062A \xAB${actTitle}\xBB \u062D\u0630\u0641 \u0634\u062F.`,
+        requireDiff: false
+      });
+    }
+  }
+  return entries;
+}
+async function recordJobSnapshotDiff(run2, jobId, before, after, meta) {
+  const entries = [];
+  if (!before.job && after.job) {
+    entries.push({
+      eventType: "job_created",
+      entityType: "job",
+      entityId: after.job.id,
+      fieldName: "title",
+      oldValue: null,
+      newValue: after.job.title,
+      summaryFa: `\u0634\u063A\u0644 \xAB${after.job.title}\xBB (${Number(after.job.worker_count ?? 1)} \u0646\u0641\u0631) \u0633\u0627\u062E\u062A\u0647 \u0634\u062F.`,
+      requireDiff: false
+    });
+  } else if (before.job && after.job) {
+    entries.push(...buildJobFieldDiffEntries(before.job, after.job));
+  }
+  entries.push(
+    ...buildActivitiesAndExposuresDiffEntries(
+      before.activities,
+      after.activities,
+      before.exposures,
+      after.exposures
+    )
+  );
+  if (entries.length === 0) {
+    return { jobId, versionNo: null, batchId: null, insertedCount: 0 };
+  }
+  return recordJobChange(run2, {
+    jobId,
+    entries,
+    ...meta
+  });
+}
+async function queryJobChangeHistory(jobId, filters = {}) {
+  const [jobMeta] = await executeSql(
+    `
+    SELECT
+      j.id, j.title, j.complex_id, c.name AS complex_name,
+      j.unit_id, u.name AS unit_name, j.is_active, j.merged_into_job_id
+    FROM exposure_jobs j
+    LEFT JOIN exposure_complexes c ON c.id = j.complex_id
+    LEFT JOIN exposure_units u ON u.id = j.unit_id
+    WHERE j.id = $1
+    LIMIT 1;
+    `,
+    [jobId]
+  );
+  if (!jobMeta) {
+    throw new Error("JOB_NOT_FOUND");
+  }
+  const mergedRows = await executeSql(
+    `
+    WITH RECURSIVE merged_tree AS (
+      SELECT id, title, unit_id, 1 AS depth
+      FROM exposure_jobs
+      WHERE merged_into_job_id = $1
+      UNION ALL
+      SELECT j.id, j.title, j.unit_id, mt.depth + 1
+      FROM exposure_jobs j
+      INNER JOIN merged_tree mt ON j.merged_into_job_id = mt.id
+      WHERE mt.depth < 10
+    )
+    SELECT mt.id, mt.title, u.name AS unit_name
+    FROM merged_tree mt
+    LEFT JOIN exposure_units u ON u.id = mt.unit_id
+    ORDER BY mt.id ASC;
+    `,
+    [jobId]
+  );
+  const mergedSourceMap = /* @__PURE__ */ new Map();
+  for (const mr of mergedRows) {
+    mergedSourceMap.set(String(mr.id), {
+      id: String(mr.id),
+      title: String(mr.title),
+      unitName: String(mr.unit_name || "")
+    });
+  }
+  const allJobIds = [jobId, ...Array.from(mergedSourceMap.keys())];
+  const rawAllRows = await executeSql(
+    `
+    SELECT
+      id, job_id, version_no, batch_id, event_type, entity_type, entity_id,
+      field_name, old_value, new_value, summary_fa, reason, source,
+      origin_job_id, origin_job_title,
+      actor_user_id, actor_username, actor_role, created_at
+    FROM job_change_history
+    WHERE job_id = ANY($1::text[])
+    ORDER BY
+      CASE WHEN job_id = $2 THEN 0 ELSE 1 END ASC,
+      created_at DESC,
+      version_no DESC,
+      id DESC;
+    `,
+    [allJobIds, jobId]
+  );
+  let currentVersion = 0;
+  for (const r2 of rawAllRows) {
+    if (r2.job_id === jobId && Number(r2.version_no) > currentVersion) {
+      currentVersion = Number(r2.version_no);
+    }
+  }
+  const resolveFieldLabel = (entityType, fieldName) => {
+    if (!fieldName) return null;
+    if (entityType === "job") return JOB_FIELD_LABELS_FA[fieldName] || fieldName;
+    if (entityType === "activity") return ACTIVITY_FIELD_LABELS_FA[fieldName] || fieldName;
+    if (entityType === "exposure") return EXPOSURE_FIELD_LABELS_FA[fieldName] || fieldName;
+    return fieldName;
+  };
+  const mappedAll = rawAllRows.map((r2) => {
+    const isFromSource = r2.job_id !== jobId;
+    const mergedSrcMeta = isFromSource ? mergedSourceMap.get(r2.job_id) : void 0;
+    const originJobId = r2.origin_job_id || (isFromSource ? r2.job_id : null);
+    const originJobTitle = r2.origin_job_title || (mergedSrcMeta ? mergedSrcMeta.title : isFromSource ? r2.job_id : null);
+    const createdAtIso = r2.created_at instanceof Date ? r2.created_at.toISOString() : String(r2.created_at);
+    return {
+      id: Number(r2.id),
+      jobId: String(r2.job_id),
+      versionNo: Number(r2.version_no),
+      batchId: r2.batch_id ? String(r2.batch_id) : null,
+      eventType: String(r2.event_type),
+      eventTypeLabelFa: JOB_CHANGE_EVENT_LABELS_FA[r2.event_type] || String(r2.event_type),
+      entityType: String(r2.entity_type),
+      entityTypeLabelFa: JOB_CHANGE_ENTITY_LABELS_FA[r2.entity_type] || String(r2.entity_type),
+      entityId: r2.entity_id ? String(r2.entity_id) : null,
+      fieldName: r2.field_name ? String(r2.field_name) : null,
+      fieldLabelFa: resolveFieldLabel(String(r2.entity_type), r2.field_name ? String(r2.field_name) : null),
+      oldValue: r2.old_value === null ? null : String(r2.old_value),
+      newValue: r2.new_value === null ? null : String(r2.new_value),
+      summaryFa: String(r2.summary_fa),
+      reason: r2.reason ? String(r2.reason) : null,
+      source: String(r2.source),
+      sourceLabelFa: JOB_CHANGE_SOURCE_LABELS_FA[r2.source] || String(r2.source),
+      originJobId,
+      originJobTitle,
+      isFromMergedSourceJob: Boolean(isFromSource || r2.origin_job_id),
+      actorUserId: r2.actor_user_id === null ? null : Number(r2.actor_user_id),
+      actorUsername: r2.actor_username ? String(r2.actor_username) : null,
+      actorRole: String(r2.actor_role || "system"),
+      createdAt: createdAtIso
+    };
+  }).sort((a3, b4) => {
+    const ta = new Date(a3.createdAt).getTime();
+    const tb = new Date(b4.createdAt).getTime();
+    if (tb !== ta) return tb - ta;
+    if (a3.jobId === jobId && b4.jobId !== jobId) return -1;
+    if (b4.jobId === jobId && a3.jobId !== jobId) return 1;
+    if (b4.versionNo !== a3.versionNo) return b4.versionNo - a3.versionNo;
+    return b4.id - a3.id;
+  });
+  const eventTypesSet = /* @__PURE__ */ new Set();
+  const entityTypesSet = /* @__PURE__ */ new Set();
+  const actorsSet = /* @__PURE__ */ new Set();
+  const sourcesSet = /* @__PURE__ */ new Set();
+  for (const item of mappedAll) {
+    eventTypesSet.add(item.eventType);
+    entityTypesSet.add(item.entityType);
+    actorsSet.add(item.actorUsername || item.actorRole);
+    sourcesSet.add(item.source);
+  }
+  const dateFromMs = filters.dateFrom ? new Date(filters.dateFrom).getTime() : null;
+  const dateToMs = filters.dateTo ? new Date(
+    filters.dateTo.length === 10 ? `${filters.dateTo}T23:59:59.999Z` : filters.dateTo
+  ).getTime() : null;
+  const searchNorm = (filters.search || "").trim().toLowerCase();
+  const actorNorm = (filters.actor || "").trim().toLowerCase();
+  const filtered = mappedAll.filter((item) => {
+    if (filters.eventType && item.eventType !== filters.eventType) return false;
+    if (filters.entityType && item.entityType !== filters.entityType) return false;
+    if (filters.source && item.source !== filters.source) return false;
+    if (actorNorm) {
+      const actorStr = `${item.actorUsername || ""} ${item.actorRole || ""}`.toLowerCase();
+      if (!actorStr.includes(actorNorm)) return false;
+    }
+    if (dateFromMs !== null && !Number.isNaN(dateFromMs)) {
+      if (new Date(item.createdAt).getTime() < dateFromMs) return false;
+    }
+    if (dateToMs !== null && !Number.isNaN(dateToMs)) {
+      if (new Date(item.createdAt).getTime() > dateToMs) return false;
+    }
+    if (searchNorm) {
+      const hay = [
+        item.summaryFa,
+        item.reason || "",
+        item.oldValue || "",
+        item.newValue || "",
+        item.fieldLabelFa || "",
+        item.originJobTitle || "",
+        item.batchId || "",
+        item.actorUsername || "",
+        item.actorRole || ""
+      ].join(" ").toLowerCase();
+      if (!hay.includes(searchNorm)) return false;
+    }
+    return true;
+  });
+  return {
+    job: {
+      id: jobMeta.id,
+      title: jobMeta.title,
+      complexId: jobMeta.complex_id,
+      complexName: jobMeta.complex_name || jobMeta.complex_id,
+      unitId: jobMeta.unit_id,
+      unitName: jobMeta.unit_name || jobMeta.unit_id,
+      isActive: Boolean(jobMeta.is_active),
+      mergedIntoJobId: jobMeta.merged_into_job_id,
+      currentVersion
+    },
+    mergedSourceJobs: Array.from(mergedSourceMap.values()),
+    totalCount: filtered.length,
+    items: filtered,
+    facets: {
+      eventTypes: Array.from(eventTypesSet).map((v5) => ({
+        value: v5,
+        label: JOB_CHANGE_EVENT_LABELS_FA[v5] || v5
+      })),
+      entityTypes: Array.from(entityTypesSet).map((v5) => ({
+        value: v5,
+        label: JOB_CHANGE_ENTITY_LABELS_FA[v5] || v5
+      })),
+      actors: Array.from(actorsSet).filter(Boolean).sort(),
+      sources: Array.from(sourcesSet).map((v5) => ({
+        value: v5,
+        label: JOB_CHANGE_SOURCE_LABELS_FA[v5] || v5
+      }))
+    }
+  };
+}
+async function getJobHistorySummaries(allowedComplexIds = null) {
+  const rows = await executeSql(
+    allowedComplexIds === null ? `
+        WITH stats AS (
+          SELECT
+            h.job_id,
+            MAX(h.version_no)::int AS current_version,
+            COUNT(*)::int AS total_events,
+            SUM(CASE WHEN h.event_type <> 'baseline_snapshot' AND h.source <> 'initial_migration' THEN 1 ELSE 0 END)::int AS real_events,
+            MAX(h.created_at) AS last_changed_at
+          FROM job_change_history h
+          GROUP BY h.job_id
+        ),
+        latest AS (
+          SELECT DISTINCT ON (h.job_id) h.job_id, h.event_type
+          FROM job_change_history h
+          ORDER BY h.job_id, h.created_at DESC, h.id DESC
+        )
+        SELECT s.job_id, s.current_version, s.total_events, s.real_events, s.last_changed_at, l.event_type AS last_event_type
+        FROM stats s
+        INNER JOIN latest l ON l.job_id = s.job_id;
+      ` : `
+        WITH stats AS (
+          SELECT
+            h.job_id,
+            MAX(h.version_no)::int AS current_version,
+            COUNT(*)::int AS total_events,
+            SUM(CASE WHEN h.event_type <> 'baseline_snapshot' AND h.source <> 'initial_migration' THEN 1 ELSE 0 END)::int AS real_events,
+            MAX(h.created_at) AS last_changed_at
+          FROM job_change_history h
+          INNER JOIN exposure_jobs j ON j.id = h.job_id
+          WHERE j.complex_id = ANY($1::text[])
+          GROUP BY h.job_id
+        ),
+        latest AS (
+          SELECT DISTINCT ON (h.job_id) h.job_id, h.event_type
+          FROM job_change_history h
+          INNER JOIN exposure_jobs j ON j.id = h.job_id
+          WHERE j.complex_id = ANY($1::text[])
+          ORDER BY h.job_id, h.created_at DESC, h.id DESC
+        )
+        SELECT s.job_id, s.current_version, s.total_events, s.real_events, s.last_changed_at, l.event_type AS last_event_type
+        FROM stats s
+        INNER JOIN latest l ON l.job_id = s.job_id;
+      `,
+    allowedComplexIds === null ? [] : [allowedComplexIds]
+  );
+  const out2 = {};
+  for (const r2 of rows) {
+    out2[String(r2.job_id)] = {
+      currentVersion: Number(r2.current_version || 1),
+      totalEvents: Number(r2.total_events || 0),
+      hasRealChanges: Number(r2.real_events || 0) > 0,
+      lastChangedAt: r2.last_changed_at instanceof Date ? r2.last_changed_at.toISOString() : String(r2.last_changed_at),
+      lastEventType: String(r2.last_event_type || "")
+    };
+  }
+  return out2;
+}
+var JOB_CHANGE_EVENT_LABELS_FA, JOB_CHANGE_SOURCE_LABELS_FA, JOB_CHANGE_ENTITY_LABELS_FA, RISK_RANK_LABELS_FA, JOB_FIELD_LABELS_FA, ACTIVITY_FIELD_LABELS_FA, EXPOSURE_FIELD_LABELS_FA;
+var init_jobChangeHistoryService = __esm({
+  "src/server/jobChangeHistoryService.ts"() {
+    init_db2();
+    JOB_CHANGE_EVENT_LABELS_FA = {
+      baseline_snapshot: "\u0648\u0636\u0639\u06CC\u062A \u0627\u0648\u0644\u06CC\u0647 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647",
+      job_created: "\u0634\u063A\u0644 \u0633\u0627\u062E\u062A\u0647 \u0634\u062F",
+      job_title_changed: "\u0639\u0646\u0648\u0627\u0646 \u0634\u063A\u0644 \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F",
+      job_headcount_changed: "\u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F",
+      job_status_changed: "\u0648\u0636\u0639\u06CC\u062A \u0634\u063A\u0644 \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F",
+      job_updated: "\u0645\u0634\u062E\u0635\u0627\u062A \u0634\u063A\u0644 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u062F",
+      job_merged: "\u0627\u062F\u063A\u0627\u0645 \u0634\u063A\u0644",
+      job_deleted: "\u0634\u063A\u0644 \u062D\u0630\u0641 \u0634\u062F",
+      activity_added: "\u0641\u0639\u0627\u0644\u06CC\u062A \u0627\u0636\u0627\u0641\u0647 \u0634\u062F",
+      activity_updated: "\u0641\u0639\u0627\u0644\u06CC\u062A \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u062F",
+      activity_deleted: "\u0641\u0639\u0627\u0644\u06CC\u062A \u062D\u0630\u0641 \u0634\u062F",
+      exposure_added: "\u0645\u0648\u0627\u062C\u0647\u0647 \u0627\u0636\u0627\u0641\u0647 \u0634\u062F",
+      exposure_updated: "\u0645\u0648\u0627\u062C\u0647\u0647 \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0631\u062F",
+      exposure_deleted: "\u0645\u0648\u0627\u062C\u0647\u0647 \u062D\u0630\u0641 \u0634\u062F",
+      risk_recalculated: "\u0628\u0627\u0632\u0645\u062D\u0627\u0633\u0628\u0647 \u0631\u06CC\u0633\u06A9",
+      risk_superseded: "\u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u06CC \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9"
+    };
+    JOB_CHANGE_SOURCE_LABELS_FA = {
+      manual: "\u062F\u0633\u062A\u06CC",
+      excel_import: "\u0627\u06CC\u0645\u067E\u0648\u0631\u062A \u0641\u0627\u06CC\u0644",
+      pdf_import: "\u0627\u06CC\u0645\u067E\u0648\u0631\u062A PDF",
+      review_queue: "\u0635\u0641 \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC",
+      job_merge: "\u0627\u062F\u063A\u0627\u0645 \u0634\u063A\u0644",
+      oel_fix: "\u0627\u0635\u0644\u0627\u062D OEL",
+      rollback: "\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC",
+      initial_migration: "\u0645\u0647\u0627\u062C\u0631\u062A \u0627\u0648\u0644\u06CC\u0647",
+      recalculate: "\u0628\u0627\u0632\u0645\u062D\u0627\u0633\u0628\u0647",
+      risk_dedup: "\u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u06CC \u0631\u06CC\u0633\u06A9",
+      system: "\u0633\u06CC\u0633\u062A\u0645"
+    };
+    JOB_CHANGE_ENTITY_LABELS_FA = {
+      job: "\u0634\u063A\u0644",
+      activity: "\u0641\u0639\u0627\u0644\u06CC\u062A",
+      exposure: "\u0645\u0648\u0627\u062C\u0647\u0647",
+      risk_result: "\u0646\u062A\u06CC\u062C\u0647 \u0631\u06CC\u0633\u06A9"
+    };
+    RISK_RANK_LABELS_FA = {
+      1: "\u0642\u0627\u0628\u0644 \u0642\u0628\u0648\u0644",
+      2: "\u06A9\u0645\u200C\u0627\u0647\u0645\u06CC\u062A",
+      3: "\u0627\u0647\u0645\u06CC\u062A \u0645\u062A\u0648\u0633\u0637",
+      4: "\u0645\u0647\u0645",
+      5: "\u0628\u0633\u06CC\u0627\u0631 \u0645\u0647\u0645"
+    };
+    JOB_FIELD_LABELS_FA = {
+      title: "\u0639\u0646\u0648\u0627\u0646 \u0634\u063A\u0644",
+      complex_id: "\u0645\u062C\u062A\u0645\u0639",
+      unit_id: "\u0648\u0627\u062D\u062F",
+      role_type: "\u0646\u0648\u0639 \u0646\u0642\u0634",
+      work_type: "\u0646\u0648\u0639 \u06A9\u0627\u0631 / \u0634\u06CC\u0641\u062A",
+      worker_count: "\u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u06A9\u0644 / \u0631\u0633\u0645\u06CC",
+      official_workers: "\u0646\u0641\u0631\u0627\u062A \u0631\u0633\u0645\u06CC",
+      contractor_workers: "\u0646\u0641\u0631\u0627\u062A \u0642\u0631\u0627\u0631\u062F\u0627\u062F\u06CC",
+      subcontractor_workers: "\u0646\u0641\u0631\u0627\u062A \u067E\u06CC\u0645\u0627\u0646\u06A9\u0627\u0631\u06CC",
+      profile_headcount: "\u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647",
+      headcount_source: "\u0645\u0646\u0628\u0639 \u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A",
+      daily_work_hours: "\u0633\u0627\u0639\u062A \u06A9\u0627\u0631 \u0631\u0648\u0632\u0627\u0646\u0647",
+      seg_group: "\u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 (SEG)",
+      exposure_duration_hours: "\u0645\u062F\u062A \u0645\u0648\u0627\u062C\u0647\u0647",
+      existing_controls: "\u06A9\u0646\u062A\u0631\u0644\u200C\u0647\u0627\u06CC \u0645\u0648\u062C\u0648\u062F",
+      exposure_notes: "\u06CC\u0627\u062F\u062F\u0627\u0634\u062A \u0645\u0648\u0627\u062C\u0647\u0647",
+      is_active: "\u0648\u0636\u0639\u06CC\u062A \u0641\u0639\u0627\u0644",
+      is_official: "\u0648\u0636\u0639\u06CC\u062A \u0631\u0633\u0645\u06CC",
+      merged_into_job_id: "\u0627\u062F\u063A\u0627\u0645\u200C\u0634\u062F\u0647 \u062F\u0631 \u0634\u063A\u0644",
+      source: "\u0645\u0646\u0628\u0639 \u0634\u063A\u0644"
+    };
+    ACTIVITY_FIELD_LABELS_FA = {
+      title: "\u0639\u0646\u0648\u0627\u0646 \u0641\u0639\u0627\u0644\u06CC\u062A",
+      task_type: "\u0646\u0648\u0639 \u0648\u0638\u06CC\u0641\u0647",
+      frequency: "\u062A\u0646\u0627\u0648\u0628 \u0627\u0646\u062C\u0627\u0645",
+      duration_minutes: "\u0645\u062F\u062A (\u062F\u0642\u06CC\u0642\u0647)",
+      description: "\u062A\u0648\u0636\u06CC\u062D\u0627\u062A \u0641\u0639\u0627\u0644\u06CC\u062A",
+      source_tag: "\u0628\u0631\u0686\u0633\u0628 \u0645\u0646\u0628\u0639",
+      source_unit_name: "\u0646\u0627\u0645 \u0648\u0627\u062D\u062F \u0645\u0628\u062F\u0623"
+    };
+    EXPOSURE_FIELD_LABELS_FA = {
+      category: "\u06AF\u0631\u0648\u0647 \u0639\u0627\u0645\u0644",
+      agent_name: "\u0646\u0627\u0645 \u0639\u0627\u0645\u0644",
+      catalog_key: "\u06A9\u062F \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF",
+      unit_of_measure: "\u0648\u0627\u062D\u062F \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC",
+      unit_source: "\u0645\u0646\u0628\u0639 \u0648\u0627\u062D\u062F",
+      source_or_details: "\u0645\u0646\u0628\u0639 / \u062C\u0632\u0626\u06CC\u0627\u062A",
+      consequence: "\u067E\u06CC\u0627\u0645\u062F \u0633\u0644\u0627\u0645\u062A\u06CC",
+      exposure_duration_text: "\u0645\u062F\u062A \u0645\u0648\u0627\u062C\u0647\u0647 (\u0645\u062A\u0646)",
+      exposure_duration_hours: "\u0645\u062F\u062A \u0645\u0648\u0627\u062C\u0647\u0647 (\u0633\u0627\u0639\u062A)",
+      exposure_amount: "\u0645\u0642\u062F\u0627\u0631 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC",
+      oel_limit: "\u062D\u062F \u0645\u062C\u0627\u0632 (OEL)",
+      evaluation_text: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC",
+      existing_controls: "\u06A9\u0646\u062A\u0631\u0644\u200C\u0647\u0627\u06CC \u0645\u0648\u062C\u0648\u062F",
+      required_controls: "\u06A9\u0646\u062A\u0631\u0644\u200C\u0647\u0627\u06CC \u0645\u0648\u0631\u062F\u0646\u06CC\u0627\u0632",
+      needs_review: "\u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC",
+      is_custom_agent: "\u0639\u0627\u0645\u0644 \u0633\u0641\u0627\u0631\u0634\u06CC"
+    };
+  }
 });
-import crypto2 from "crypto";
+
+// src/db/relationalCohraSync.ts
+import crypto4 from "crypto";
 import fs3 from "fs";
 import path2 from "path";
 function mapRiskLevelToRank(rawLevel, fallbackScore) {
@@ -50777,38 +51501,6 @@ function deriveChemicalHazardGroup(hr2, hazardCode) {
   if (hr2 === 2) return "Group B";
   if (hr2 === 1) return "Group A";
   return null;
-}
-function parseNumericMetric(raw) {
-  if (raw === null || raw === void 0) return null;
-  if (typeof raw === "number") {
-    return Number.isFinite(raw) ? raw : null;
-  }
-  const normalized = normalizeDigitsToAscii2(raw).trim();
-  if (!normalized) return null;
-  if (normalized.includes("%") || normalized.includes("\u066A")) return null;
-  const match = normalized.match(/-?\d+(?:\.\d+)?/);
-  if (!match) return null;
-  const num = Number(match[0]);
-  return Number.isFinite(num) ? num : null;
-}
-function mapActionStatusToNormalized(rawStatus, dueDateIso) {
-  const clean = (rawStatus || "").trim().toLowerCase();
-  if (clean === "done" || clean.includes("\u062A\u06A9\u0645\u06CC\u0644") || clean.includes("\u062E\u0627\u062A\u0645\u0647")) {
-    return "done";
-  }
-  if (clean === "in_progress" || clean.includes("\u062F\u0631 \u062D\u0627\u0644 \u0627\u062C\u0631\u0627")) {
-    return "in_progress";
-  }
-  if (clean === "overdue" || clean.includes("\u062A\u0627\u062E\u06CC\u0631") || clean.includes("\u0639\u0642\u0628")) {
-    return "overdue";
-  }
-  if (dueDateIso) {
-    const todayIso = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-    if (dueDateIso < todayIso) {
-      return "overdue";
-    }
-  }
-  return "open";
 }
 function inferAssessmentStatus(worksheet) {
   if (worksheet.status === "draft" || worksheet.status === "reviewed" || worksheet.status === "approved") {
@@ -50981,7 +51673,7 @@ function computeAssessmentSourceHash(job, worksheet, factors) {
     trainingCourses: (worksheet.trainingCourses || []).map((t3) => t3.trim()).filter(Boolean),
     factors
   };
-  return crypto2.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return crypto4.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 async function seedDimDateIfNeeded() {
   const countRows = await executeSql(
@@ -51507,6 +52199,8 @@ async function ensureRelationalCohraSchema() {
         action TEXT NOT NULL,
         field_name TEXT,
         actor_role TEXT NOT NULL,
+        actor_user_id INT,
+        actor_username TEXT,
         before_json JSONB,
         after_json JSONB,
         reason TEXT,
@@ -51517,9 +52211,51 @@ async function ensureRelationalCohraSchema() {
       ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS field_name TEXT;
       ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS reason TEXT;
       ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS batch_id TEXT;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_user_id INT;
+      ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_username TEXT;
       CREATE INDEX IF NOT EXISTS idx_audit_log_entity ON audit_log(entity, entity_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_batch_id ON audit_log(batch_id);
       CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);
+    `);
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS job_change_history (
+        id SERIAL PRIMARY KEY,
+        job_id TEXT NOT NULL,
+        version_no INT NOT NULL DEFAULT 1,
+        batch_id TEXT,
+        event_type TEXT NOT NULL,
+        entity_type TEXT NOT NULL CHECK (entity_type IN ('job', 'activity', 'exposure', 'risk_result')),
+        entity_id TEXT,
+        field_name TEXT,
+        old_value TEXT,
+        new_value TEXT,
+        summary_fa TEXT NOT NULL,
+        reason TEXT,
+        source TEXT NOT NULL,
+        origin_job_id TEXT,
+        origin_job_title TEXT,
+        actor_user_id INT,
+        actor_username TEXT,
+        actor_role TEXT NOT NULL DEFAULT 'system',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_job_change_history_job_created ON job_change_history(job_id, created_at DESC, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_job_change_history_batch_id ON job_change_history(batch_id);
+      CREATE INDEX IF NOT EXISTS idx_job_change_history_origin_job ON job_change_history(origin_job_id);
+    `);
+    await executeSql(`
+      CREATE OR REPLACE FUNCTION prevent_job_change_history_mutation()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        RAISE EXCEPTION '\u062C\u062F\u0648\u0644 job_change_history \u0641\u0642\u0637\u200C\u0627\u0641\u0632\u0648\u062F\u0646\u06CC (append-only) \u0627\u0633\u062A\u061B \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06CC\u0627 \u062D\u0630\u0641 \u0633\u0648\u0627\u0628\u0642 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A.';
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+    await executeSql(`
+      DROP TRIGGER IF EXISTS trg_job_change_history_no_update_delete ON job_change_history;
+      CREATE TRIGGER trg_job_change_history_no_update_delete
+      BEFORE UPDATE OR DELETE ON job_change_history
+      FOR EACH ROW EXECUTE FUNCTION prevent_job_change_history_mutation();
     `);
     await executeSql(`
       CREATE TABLE IF NOT EXISTS action_suggestion (
@@ -53513,6 +54249,7 @@ async function syncJobActivitiesWithRunner(run2, job, options = {}) {
 async function syncSingleJobWithActivitiesToPostgres(job, options = {}) {
   await ensureRelationalCohraSchema();
   await withDbTransaction(async (run2) => {
+    const beforeSnapshot = options.historyContext ? await loadJobFullSnapshotWithRunner(run2, job.id) : null;
     if (options.unitCreated) {
       await run2(
         `
@@ -53525,6 +54262,10 @@ async function syncSingleJobWithActivitiesToPostgres(job, options = {}) {
     }
     await ensureSingleJobInPostgres(run2, job, options.complexName, options.unitName);
     await syncJobActivitiesWithRunner(run2, job);
+    if (options.historyContext && beforeSnapshot) {
+      const afterSnapshot = await loadJobFullSnapshotWithRunner(run2, job.id);
+      await recordJobSnapshotDiff(run2, job.id, beforeSnapshot, afterSnapshot, options.historyContext);
+    }
   });
 }
 async function syncJobCohraWorksheetToRelational(job, options = {}) {
@@ -53658,6 +54399,57 @@ async function syncJobCohraWorksheetToRelational(job, options = {}) {
           isDemo
         ]
       );
+    }
+    if (options.historyContext) {
+      const prevAssessmentRows = await run2(
+        `
+        SELECT id FROM risk_assessments
+        WHERE job_id = $1 AND id <> $2
+        ORDER BY version DESC, id DESC
+        LIMIT 1;
+        `,
+        [job.id, assessmentId]
+      );
+      const prevRankByKey = /* @__PURE__ */ new Map();
+      if (prevAssessmentRows.length > 0) {
+        const prevFactors = await run2(
+          `SELECT factor_key, initial_level_rank FROM risk_factor_results WHERE assessment_id = $1;`,
+          [prevAssessmentRows[0].id]
+        );
+        for (const pf of prevFactors) {
+          prevRankByKey.set(
+            pf.factor_key,
+            pf.initial_level_rank === null ? null : Number(pf.initial_level_rank)
+          );
+        }
+      }
+      const riskEntries = [];
+      for (const f5 of factors) {
+        const prevRank = prevRankByKey.has(f5.factorKey) ? prevRankByKey.get(f5.factorKey) : null;
+        const nextRank = f5.initialLevelRank === null || f5.initialLevelRank === void 0 ? null : Number(f5.initialLevelRank);
+        if (!prevRankByKey.has(f5.factorKey) || prevRank !== nextRank) {
+          const prevLabel = prevRankByKey.has(f5.factorKey) ? formatRiskRankFa(prevRank) : "\u062B\u0628\u062A\u200C\u0646\u0634\u062F\u0647";
+          const nextLabel = formatRiskRankFa(nextRank);
+          riskEntries.push({
+            eventType: "risk_recalculated",
+            entityType: "risk_result",
+            entityId: `${assessmentId}:${f5.factorKey}`,
+            fieldName: "initial_level_rank",
+            oldValue: prevLabel,
+            newValue: nextLabel,
+            summaryFa: `\u0646\u062A\u06CC\u062C\u0647\u0654 \u0631\u06CC\u0633\u06A9 \xAB${f5.factorName}\xBB \u0627\u0632 \xAB${prevLabel}\xBB \u0628\u0647 \xAB${nextLabel}\xBB \u0628\u0627\u0632\u0645\u062D\u0627\u0633\u0628\u0647 \u0634\u062F.`,
+            reason: options.historyContext.reason || "\u062B\u0628\u062A/\u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u06A9\u0627\u0631\u0628\u0631\u06AF COHRA",
+            requireDiff: false
+          });
+        }
+      }
+      if (riskEntries.length > 0) {
+        await recordJobChange(run2, {
+          jobId: job.id,
+          entries: riskEntries,
+          ...options.historyContext
+        });
+      }
     }
     return {
       jobId: job.id,
@@ -53890,44 +54682,38 @@ async function syncExposureJobCohraWorksheetsBatchToPostgres(input) {
     migratedFactorRows
   };
 }
-async function runIdempotentCohraMigration(input) {
+async function deleteExposureJobFromPostgres(jobId, historyContext) {
   await ensureRelationalCohraSchema();
-  await upsertExposureHierarchyToPostgres({
-    complexes: input.complexes,
-    units: input.units,
-    jobs: input.jobs
+  await withDbTransaction(async (run2) => {
+    const [existing] = await run2(
+      `SELECT id, title, unit_id FROM exposure_jobs WHERE id = $1 LIMIT 1;`,
+      [jobId]
+    );
+    await run2(`DELETE FROM exposure_jobs WHERE id = $1;`, [jobId]);
+    if (existing) {
+      await recordJobChange(run2, {
+        jobId: existing.id,
+        entries: [
+          {
+            eventType: "job_deleted",
+            entityType: "job",
+            entityId: existing.id,
+            fieldName: "title",
+            oldValue: existing.title,
+            newValue: null,
+            summaryFa: `\u0634\u063A\u0644 \xAB${existing.title}\xBB \u062D\u0630\u0641 \u0634\u062F.`,
+            requireDiff: false
+          }
+        ],
+        source: historyContext?.source || "manual",
+        actorUserId: historyContext?.actorUserId ?? null,
+        actorUsername: historyContext?.actorUsername ?? null,
+        actorRole: historyContext?.actorRole || "system",
+        reason: historyContext?.reason || "\u062D\u0630\u0641 \u062F\u0633\u062A\u06CC \u0634\u063A\u0644",
+        batchId: historyContext?.batchId ?? null
+      });
+    }
   });
-  const batchSummary = await syncExposureJobCohraWorksheetsBatchToPostgres({
-    complexes: input.complexes,
-    units: input.units,
-    jobs: input.jobs
-  });
-  const syncedCorrectiveActions = await syncCorrectiveActionsToPostgres(input.correctiveActions);
-  const statsRows = await executeSql(`
-    SELECT
-      (SELECT COUNT(DISTINCT job_id) FROM risk_assessments) AS distinct_jobs,
-      (SELECT COUNT(*) FROM risk_assessments) AS total_assessments,
-      (SELECT COUNT(*) FROM risk_factor_results) AS total_factors;
-  `);
-  const dbDistinctJobsWithAssessments = Number(statsRows[0]?.distinct_jobs ?? 0);
-  const dbTotalAssessments = Number(statsRows[0]?.total_assessments ?? 0);
-  const dbTotalFactorResults = Number(statsRows[0]?.total_factors ?? 0);
-  return {
-    totalJobs: input.jobs.length,
-    worksheetsFound: batchSummary.worksheetsFound,
-    migratedNewVersions: batchSummary.migratedNewVersions,
-    skippedAlreadyMigrated: batchSummary.skippedAlreadyMigrated,
-    migratedFactorRows: batchSummary.migratedFactorRows,
-    syncedCorrectiveActions,
-    dbDistinctJobsWithAssessments,
-    dbTotalAssessments,
-    dbTotalFactorResults,
-    countsMatch: dbDistinctJobsWithAssessments >= batchSummary.worksheetsFound
-  };
-}
-async function deleteExposureJobFromPostgres(jobId) {
-  await ensureRelationalCohraSchema();
-  await executeSql(`DELETE FROM exposure_jobs WHERE id = $1;`, [jobId]);
 }
 var RISK_LEVEL_REFERENCE, relationalSchemaReadyPromise;
 var init_relationalCohraSync = __esm({
@@ -53937,6 +54723,7 @@ var init_relationalCohraSync = __esm({
     init_db2();
     init_jalaliDate();
     init_correctiveActionRulesEngine();
+    init_jobChangeHistoryService();
     RISK_LEVEL_REFERENCE = [
       {
         rank: 5,
@@ -54025,7 +54812,7 @@ var init_persianNormalize = __esm({
 });
 
 // src/services/bookIngestor.ts
-import crypto3 from "crypto";
+import crypto5 from "crypto";
 import fs4 from "fs";
 import path3 from "path";
 function isLatinBibliographicReference(text2) {
@@ -54038,7 +54825,7 @@ function estimateTokenCount(text2) {
   return Math.max(Math.ceil(clean.length / 3.2), Math.ceil(words * 1.45));
 }
 function sha256(input) {
-  return crypto3.createHash("sha256").update(input, "utf8").digest("hex");
+  return crypto5.createHash("sha256").update(input, "utf8").digest("hex");
 }
 function formatSectionPath(sp) {
   if (!sp) return { sectionPath: null, sectionPaths: [] };
@@ -57005,7 +57792,61 @@ function initLocalPostgresDatabase() {
         department TEXT,
         role_key TEXT NOT NULL,
         is_active BOOLEAN DEFAULT TRUE,
-        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+        must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+        failed_login_attempts INT NOT NULL DEFAULT 0,
+        locked_until TIMESTAMPTZ,
+        last_login_at TIMESTAMPTZ,
+        password_changed_at TIMESTAMPTZ,
+        all_complexes BOOLEAN NOT NULL DEFAULT FALSE,
+        is_dev_account BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_by TEXT
+      );
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INT NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS all_complexes BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS is_dev_account BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_by TEXT;
+
+      CREATE TABLE IF NOT EXISTS role_module_permissions (
+        role_key TEXT NOT NULL REFERENCES roles(key) ON DELETE CASCADE,
+        module_key TEXT NOT NULL,
+        access_level INT NOT NULL CHECK (access_level BETWEEN 0 AND 4),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_by TEXT,
+        PRIMARY KEY (role_key, module_key)
+      );
+
+      CREATE TABLE IF NOT EXISTS user_complex_scopes (
+        user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        complex_id TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, complex_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS user_sessions (
+        id TEXT PRIMARY KEY,
+        token_hash TEXT NOT NULL UNIQUE,
+        user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_activity_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at TIMESTAMPTZ NOT NULL,
+        revoked_at TIMESTAMPTZ,
+        revoked_reason TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS system_settings (
+        key TEXT PRIMARY KEY,
+        value_json JSONB NOT NULL,
+        description TEXT,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_by TEXT
       );
 
       CREATE TABLE IF NOT EXISTS harmful_agents (
@@ -57248,6 +58089,7 @@ async function executeSyncJsonToLocalPostgres(jsonData) {
         console.log(
           `[PostgreSQL Auto-Seed] Restored ${report.totalRowsRestored} rows across ${report.tablesRestored} tables in ${report.durationMs} ms.`
         );
+        return;
       }
     }
     for (const org of jsonData.organizations || []) {
@@ -59801,7 +60643,7 @@ var require_websocket = __commonJS({
     var http2 = __require("http");
     var net3 = __require("net");
     var tls = __require("tls");
-    var { randomBytes: randomBytes2, createHash } = __require("crypto");
+    var { randomBytes, createHash } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -60352,7 +61194,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key = randomBytes2(16).toString("base64");
+      const key = randomBytes(16).toString("base64");
       const request = isSecure ? https.request : http2.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -61442,1736 +62284,205 @@ var import_dotenv = __toESM(require_main(), 1);
 import http from "http";
 import net2 from "net";
 import os3 from "os";
-import path12 from "path";
-import fs13 from "fs";
+import path13 from "path";
+import fs14 from "fs";
 import { fileURLToPath as fileURLToPath3 } from "url";
 
 // src/db/localDb.ts
 import fs7 from "fs";
 import path6 from "path";
 
-// node_modules/bcryptjs/index.js
-import nodeCrypto from "crypto";
-var randomFallback = null;
-function randomBytes(len) {
-  try {
-    return crypto.getRandomValues(new Uint8Array(len));
-  } catch {
+// src/server/passwordPolicy.ts
+import crypto2 from "crypto";
+var SCRYPT_N = 16384;
+var SCRYPT_R = 8;
+var SCRYPT_P = 1;
+var SCRYPT_KEYLEN = 64;
+var SCRYPT_SALT_BYTES = 16;
+var COMMON_WEAK_PASSWORDS = /* @__PURE__ */ new Set([
+  "1234567890",
+  "0987654321",
+  "123456789a",
+  "123456789ab",
+  "1234567890a",
+  "password123",
+  "password1234",
+  "password@123",
+  "passw0rd123",
+  "qwerty1234",
+  "qwerty12345",
+  "qwertyuiop1",
+  "admin12345",
+  "admin123456",
+  "admin@12345",
+  "administrator",
+  "welcome123",
+  "welcome1234",
+  "letmein123",
+  "iloveyou12",
+  "petrohra123",
+  "petrohra1234",
+  "petrochem12",
+  "petrochem123",
+  "bipc123456",
+  "bipc1234567",
+  "bipc12345678",
+  "mahshahr123",
+  "khuzestan1",
+  "iran123456",
+  "iran1234567",
+  "test123456",
+  "user123456",
+  "default123",
+  "changeme12",
+  "changeme123",
+  "abc1234567",
+  "abcd123456",
+  "a1b2c3d4e5",
+  "1q2w3e4r5t",
+  "1qaz2wsx3e",
+  "zaq12wsxcde3",
+  "p@ssw0rd12",
+  "salam12345",
+  "ramz123456",
+  "1403140414",
+  "1404140514",
+  "1399140014",
+  "2024202520",
+  "2025202620"
+]);
+var DIGIT_REGEX = /[0-9۰-۹٠-٩]/;
+var LETTER_REGEX = /[a-zA-Z\u0600-\u06FF]/;
+function normalizeUsername(raw) {
+  return String(raw || "").trim().toLowerCase();
+}
+function validateUsername(raw) {
+  const normalized = normalizeUsername(raw);
+  if (normalized.length < 3 || normalized.length > 50) {
+    return {
+      valid: false,
+      normalized,
+      error: "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0628\u0627\u06CC\u062F \u0628\u06CC\u0646 \u06F3 \u062A\u0627 \u06F5\u06F0 \u0646\u0648\u06CC\u0633\u0647 \u0628\u0627\u0634\u062F."
+    };
   }
-  try {
-    return nodeCrypto.randomBytes(len);
-  } catch {
+  if (!/^[a-z0-9._-]+$/.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0641\u0642\u0637 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u0634\u0627\u0645\u0644 \u062D\u0631\u0648\u0641 \u0627\u0646\u06AF\u0644\u06CC\u0633\u06CC\u060C \u0639\u062F\u062F\u060C \u0646\u0642\u0637\u0647\u060C \u062E\u0637 \u062A\u06CC\u0631\u0647 \u0648 \u0632\u06CC\u0631\u062E\u0637 \u0628\u0627\u0634\u062F."
+    };
   }
-  if (!randomFallback) {
-    throw Error(
-      "Neither WebCryptoAPI nor a crypto module is available. Use bcrypt.setRandomFallback to set an alternative"
-    );
-  }
-  return randomFallback(len);
+  return { valid: true, normalized };
 }
-function setRandomFallback(random) {
-  randomFallback = random;
-}
-function genSaltSync(rounds, seed_length) {
-  rounds = rounds || GENSALT_DEFAULT_LOG2_ROUNDS;
-  if (typeof rounds !== "number")
-    throw Error(
-      "Illegal arguments: " + typeof rounds + ", " + typeof seed_length
-    );
-  if (rounds < 4) rounds = 4;
-  else if (rounds > 31) rounds = 31;
-  var salt = [];
-  salt.push("$2b$");
-  if (rounds < 10) salt.push("0");
-  salt.push(rounds.toString());
-  salt.push("$");
-  salt.push(base64_encode(randomBytes(BCRYPT_SALT_LEN), BCRYPT_SALT_LEN));
-  return salt.join("");
-}
-function genSalt(rounds, seed_length, callback) {
-  if (typeof seed_length === "function")
-    callback = seed_length, seed_length = void 0;
-  if (typeof rounds === "function") callback = rounds, rounds = void 0;
-  if (typeof rounds === "undefined") rounds = GENSALT_DEFAULT_LOG2_ROUNDS;
-  else if (typeof rounds !== "number")
-    throw Error("illegal arguments: " + typeof rounds);
-  function _async(callback2) {
-    nextTick(function() {
-      try {
-        callback2(null, genSaltSync(rounds));
-      } catch (err2) {
-        callback2(err2);
-      }
-    });
-  }
-  if (callback) {
-    if (typeof callback !== "function")
-      throw Error("Illegal callback: " + typeof callback);
-    _async(callback);
-  } else
-    return new Promise(function(resolve2, reject) {
-      _async(function(err2, res) {
-        if (err2) {
-          reject(err2);
-          return;
-        }
-        resolve2(res);
-      });
-    });
-}
-function hashSync(password, salt) {
-  if (typeof salt === "undefined") salt = GENSALT_DEFAULT_LOG2_ROUNDS;
-  if (typeof salt === "number") salt = genSaltSync(salt);
-  if (typeof password !== "string" || typeof salt !== "string")
-    throw Error("Illegal arguments: " + typeof password + ", " + typeof salt);
-  return _hash(password, salt);
-}
-function hash(password, salt, callback, progressCallback) {
-  function _async(callback2) {
-    if (typeof password === "string" && typeof salt === "number")
-      genSalt(salt, function(err2, salt2) {
-        _hash(password, salt2, callback2, progressCallback);
-      });
-    else if (typeof password === "string" && typeof salt === "string")
-      _hash(password, salt, callback2, progressCallback);
-    else
-      nextTick(
-        callback2.bind(
-          this,
-          Error("Illegal arguments: " + typeof password + ", " + typeof salt)
-        )
-      );
-  }
-  if (callback) {
-    if (typeof callback !== "function")
-      throw Error("Illegal callback: " + typeof callback);
-    _async(callback);
-  } else
-    return new Promise(function(resolve2, reject) {
-      _async(function(err2, res) {
-        if (err2) {
-          reject(err2);
-          return;
-        }
-        resolve2(res);
-      });
-    });
-}
-function safeStringCompare(known, unknown) {
-  var diff = known.length ^ unknown.length;
-  for (var i2 = 0; i2 < known.length; ++i2) {
-    diff |= known.charCodeAt(i2) ^ unknown.charCodeAt(i2);
-  }
-  return diff === 0;
-}
-function compareSync(password, hash2) {
-  if (typeof password !== "string" || typeof hash2 !== "string")
-    throw Error("Illegal arguments: " + typeof password + ", " + typeof hash2);
-  if (hash2.length !== 60) return false;
-  return safeStringCompare(
-    hashSync(password, hash2.substring(0, hash2.length - 31)),
-    hash2
-  );
-}
-function compare(password, hashValue, callback, progressCallback) {
-  function _async(callback2) {
-    if (typeof password !== "string" || typeof hashValue !== "string") {
-      nextTick(
-        callback2.bind(
-          this,
-          Error(
-            "Illegal arguments: " + typeof password + ", " + typeof hashValue
-          )
-        )
-      );
-      return;
-    }
-    if (hashValue.length !== 60) {
-      nextTick(callback2.bind(this, null, false));
-      return;
-    }
-    hash(
-      password,
-      hashValue.substring(0, 29),
-      function(err2, comp) {
-        if (err2) callback2(err2);
-        else callback2(null, safeStringCompare(comp, hashValue));
-      },
-      progressCallback
-    );
-  }
-  if (callback) {
-    if (typeof callback !== "function")
-      throw Error("Illegal callback: " + typeof callback);
-    _async(callback);
-  } else
-    return new Promise(function(resolve2, reject) {
-      _async(function(err2, res) {
-        if (err2) {
-          reject(err2);
-          return;
-        }
-        resolve2(res);
-      });
-    });
-}
-function getRounds(hash2) {
-  if (typeof hash2 !== "string")
-    throw Error("Illegal arguments: " + typeof hash2);
-  return parseInt(hash2.split("$")[2], 10);
-}
-function getSalt(hash2) {
-  if (typeof hash2 !== "string")
-    throw Error("Illegal arguments: " + typeof hash2);
-  if (hash2.length !== 60)
-    throw Error("Illegal hash length: " + hash2.length + " != 60");
-  return hash2.substring(0, 29);
-}
-function truncates(password) {
-  if (typeof password !== "string")
-    throw Error("Illegal arguments: " + typeof password);
-  return utf8Length(password) > 72;
-}
-var nextTick = typeof setImmediate === "function" ? setImmediate : typeof scheduler === "object" && typeof scheduler.postTask === "function" ? scheduler.postTask.bind(scheduler) : setTimeout;
-function utf8Length(string) {
-  var len = 0, c4 = 0;
-  for (var i2 = 0; i2 < string.length; ++i2) {
-    c4 = string.charCodeAt(i2);
-    if (c4 < 128) len += 1;
-    else if (c4 < 2048) len += 2;
-    else if ((c4 & 64512) === 55296 && (string.charCodeAt(i2 + 1) & 64512) === 56320) {
-      ++i2;
-      len += 4;
-    } else len += 3;
-  }
-  return len;
-}
-function utf8Array(string) {
-  var offset = 0, c1, c22;
-  var buffer = new Array(utf8Length(string));
-  for (var i2 = 0, k4 = string.length; i2 < k4; ++i2) {
-    c1 = string.charCodeAt(i2);
-    if (c1 < 128) {
-      buffer[offset++] = c1;
-    } else if (c1 < 2048) {
-      buffer[offset++] = c1 >> 6 | 192;
-      buffer[offset++] = c1 & 63 | 128;
-    } else if ((c1 & 64512) === 55296 && ((c22 = string.charCodeAt(i2 + 1)) & 64512) === 56320) {
-      c1 = 65536 + ((c1 & 1023) << 10) + (c22 & 1023);
-      ++i2;
-      buffer[offset++] = c1 >> 18 | 240;
-      buffer[offset++] = c1 >> 12 & 63 | 128;
-      buffer[offset++] = c1 >> 6 & 63 | 128;
-      buffer[offset++] = c1 & 63 | 128;
+function hasSequentialRun(str, minLen = 5) {
+  const lower = str.toLowerCase();
+  let inc = 1;
+  let dec = 1;
+  for (let i2 = 1; i2 < lower.length; i2++) {
+    const diff = lower.charCodeAt(i2) - lower.charCodeAt(i2 - 1);
+    if (diff === 1) {
+      inc += 1;
+      dec = 1;
+    } else if (diff === -1) {
+      dec += 1;
+      inc = 1;
     } else {
-      buffer[offset++] = c1 >> 12 | 224;
-      buffer[offset++] = c1 >> 6 & 63 | 128;
-      buffer[offset++] = c1 & 63 | 128;
+      inc = 1;
+      dec = 1;
     }
+    if (inc >= minLen || dec >= minLen) return true;
   }
-  return buffer;
+  return false;
 }
-var BASE64_CODE = "./ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".split("");
-var BASE64_INDEX = [
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  0,
-  1,
-  54,
-  55,
-  56,
-  57,
-  58,
-  59,
-  60,
-  61,
-  62,
-  63,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7,
-  8,
-  9,
-  10,
-  11,
-  12,
-  13,
-  14,
-  15,
-  16,
-  17,
-  18,
-  19,
-  20,
-  21,
-  22,
-  23,
-  24,
-  25,
-  26,
-  27,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1,
-  28,
-  29,
-  30,
-  31,
-  32,
-  33,
-  34,
-  35,
-  36,
-  37,
-  38,
-  39,
-  40,
-  41,
-  42,
-  43,
-  44,
-  45,
-  46,
-  47,
-  48,
-  49,
-  50,
-  51,
-  52,
-  53,
-  -1,
-  -1,
-  -1,
-  -1,
-  -1
-];
-function base64_encode(b4, len) {
-  var off = 0, rs = [], c1, c22;
-  if (len <= 0 || len > b4.length) throw Error("Illegal len: " + len);
-  while (off < len) {
-    c1 = b4[off++] & 255;
-    rs.push(BASE64_CODE[c1 >> 2 & 63]);
-    c1 = (c1 & 3) << 4;
-    if (off >= len) {
-      rs.push(BASE64_CODE[c1 & 63]);
-      break;
-    }
-    c22 = b4[off++] & 255;
-    c1 |= c22 >> 4 & 15;
-    rs.push(BASE64_CODE[c1 & 63]);
-    c1 = (c22 & 15) << 2;
-    if (off >= len) {
-      rs.push(BASE64_CODE[c1 & 63]);
-      break;
-    }
-    c22 = b4[off++] & 255;
-    c1 |= c22 >> 6 & 3;
-    rs.push(BASE64_CODE[c1 & 63]);
-    rs.push(BASE64_CODE[c22 & 63]);
+function validatePasswordPolicy(password, username) {
+  const errors = [];
+  const raw = String(password ?? "");
+  const trimmedLower = raw.trim().toLowerCase();
+  if (raw.length < 10) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F1\u06F0 \u0646\u0648\u06CC\u0633\u0647 \u0628\u0627\u0634\u062F.");
   }
-  return rs.join("");
-}
-function base64_decode(s5, len) {
-  var off = 0, slen = s5.length, olen = 0, rs = [], c1, c22, c32, c4, o5, code;
-  if (len <= 0) throw Error("Illegal len: " + len);
-  while (off < slen - 1 && olen < len) {
-    code = s5.charCodeAt(off++);
-    c1 = code < BASE64_INDEX.length ? BASE64_INDEX[code] : -1;
-    code = s5.charCodeAt(off++);
-    c22 = code < BASE64_INDEX.length ? BASE64_INDEX[code] : -1;
-    if (c1 == -1 || c22 == -1) break;
-    o5 = c1 << 2 >>> 0;
-    o5 |= (c22 & 48) >> 4;
-    rs.push(String.fromCharCode(o5));
-    if (++olen >= len || off >= slen) break;
-    code = s5.charCodeAt(off++);
-    c32 = code < BASE64_INDEX.length ? BASE64_INDEX[code] : -1;
-    if (c32 == -1) break;
-    o5 = (c22 & 15) << 4 >>> 0;
-    o5 |= (c32 & 60) >> 2;
-    rs.push(String.fromCharCode(o5));
-    if (++olen >= len || off >= slen) break;
-    code = s5.charCodeAt(off++);
-    c4 = code < BASE64_INDEX.length ? BASE64_INDEX[code] : -1;
-    o5 = (c32 & 3) << 6 >>> 0;
-    o5 |= c4;
-    rs.push(String.fromCharCode(o5));
-    ++olen;
+  if (raw.length > 128) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0646\u0628\u0627\u06CC\u062F \u0628\u06CC\u0634 \u0627\u0632 \u06F1\u06F2\u06F8 \u0646\u0648\u06CC\u0633\u0647 \u0628\u0627\u0634\u062F.");
   }
-  var res = [];
-  for (off = 0; off < olen; off++) res.push(rs[off].charCodeAt(0));
-  return res;
-}
-var BCRYPT_SALT_LEN = 16;
-var GENSALT_DEFAULT_LOG2_ROUNDS = 10;
-var BLOWFISH_NUM_ROUNDS = 16;
-var MAX_EXECUTION_TIME = 100;
-var P_ORIG = [
-  608135816,
-  2242054355,
-  320440878,
-  57701188,
-  2752067618,
-  698298832,
-  137296536,
-  3964562569,
-  1160258022,
-  953160567,
-  3193202383,
-  887688300,
-  3232508343,
-  3380367581,
-  1065670069,
-  3041331479,
-  2450970073,
-  2306472731
-];
-var S_ORIG = [
-  3509652390,
-  2564797868,
-  805139163,
-  3491422135,
-  3101798381,
-  1780907670,
-  3128725573,
-  4046225305,
-  614570311,
-  3012652279,
-  134345442,
-  2240740374,
-  1667834072,
-  1901547113,
-  2757295779,
-  4103290238,
-  227898511,
-  1921955416,
-  1904987480,
-  2182433518,
-  2069144605,
-  3260701109,
-  2620446009,
-  720527379,
-  3318853667,
-  677414384,
-  3393288472,
-  3101374703,
-  2390351024,
-  1614419982,
-  1822297739,
-  2954791486,
-  3608508353,
-  3174124327,
-  2024746970,
-  1432378464,
-  3864339955,
-  2857741204,
-  1464375394,
-  1676153920,
-  1439316330,
-  715854006,
-  3033291828,
-  289532110,
-  2706671279,
-  2087905683,
-  3018724369,
-  1668267050,
-  732546397,
-  1947742710,
-  3462151702,
-  2609353502,
-  2950085171,
-  1814351708,
-  2050118529,
-  680887927,
-  999245976,
-  1800124847,
-  3300911131,
-  1713906067,
-  1641548236,
-  4213287313,
-  1216130144,
-  1575780402,
-  4018429277,
-  3917837745,
-  3693486850,
-  3949271944,
-  596196993,
-  3549867205,
-  258830323,
-  2213823033,
-  772490370,
-  2760122372,
-  1774776394,
-  2652871518,
-  566650946,
-  4142492826,
-  1728879713,
-  2882767088,
-  1783734482,
-  3629395816,
-  2517608232,
-  2874225571,
-  1861159788,
-  326777828,
-  3124490320,
-  2130389656,
-  2716951837,
-  967770486,
-  1724537150,
-  2185432712,
-  2364442137,
-  1164943284,
-  2105845187,
-  998989502,
-  3765401048,
-  2244026483,
-  1075463327,
-  1455516326,
-  1322494562,
-  910128902,
-  469688178,
-  1117454909,
-  936433444,
-  3490320968,
-  3675253459,
-  1240580251,
-  122909385,
-  2157517691,
-  634681816,
-  4142456567,
-  3825094682,
-  3061402683,
-  2540495037,
-  79693498,
-  3249098678,
-  1084186820,
-  1583128258,
-  426386531,
-  1761308591,
-  1047286709,
-  322548459,
-  995290223,
-  1845252383,
-  2603652396,
-  3431023940,
-  2942221577,
-  3202600964,
-  3727903485,
-  1712269319,
-  422464435,
-  3234572375,
-  1170764815,
-  3523960633,
-  3117677531,
-  1434042557,
-  442511882,
-  3600875718,
-  1076654713,
-  1738483198,
-  4213154764,
-  2393238008,
-  3677496056,
-  1014306527,
-  4251020053,
-  793779912,
-  2902807211,
-  842905082,
-  4246964064,
-  1395751752,
-  1040244610,
-  2656851899,
-  3396308128,
-  445077038,
-  3742853595,
-  3577915638,
-  679411651,
-  2892444358,
-  2354009459,
-  1767581616,
-  3150600392,
-  3791627101,
-  3102740896,
-  284835224,
-  4246832056,
-  1258075500,
-  768725851,
-  2589189241,
-  3069724005,
-  3532540348,
-  1274779536,
-  3789419226,
-  2764799539,
-  1660621633,
-  3471099624,
-  4011903706,
-  913787905,
-  3497959166,
-  737222580,
-  2514213453,
-  2928710040,
-  3937242737,
-  1804850592,
-  3499020752,
-  2949064160,
-  2386320175,
-  2390070455,
-  2415321851,
-  4061277028,
-  2290661394,
-  2416832540,
-  1336762016,
-  1754252060,
-  3520065937,
-  3014181293,
-  791618072,
-  3188594551,
-  3933548030,
-  2332172193,
-  3852520463,
-  3043980520,
-  413987798,
-  3465142937,
-  3030929376,
-  4245938359,
-  2093235073,
-  3534596313,
-  375366246,
-  2157278981,
-  2479649556,
-  555357303,
-  3870105701,
-  2008414854,
-  3344188149,
-  4221384143,
-  3956125452,
-  2067696032,
-  3594591187,
-  2921233993,
-  2428461,
-  544322398,
-  577241275,
-  1471733935,
-  610547355,
-  4027169054,
-  1432588573,
-  1507829418,
-  2025931657,
-  3646575487,
-  545086370,
-  48609733,
-  2200306550,
-  1653985193,
-  298326376,
-  1316178497,
-  3007786442,
-  2064951626,
-  458293330,
-  2589141269,
-  3591329599,
-  3164325604,
-  727753846,
-  2179363840,
-  146436021,
-  1461446943,
-  4069977195,
-  705550613,
-  3059967265,
-  3887724982,
-  4281599278,
-  3313849956,
-  1404054877,
-  2845806497,
-  146425753,
-  1854211946,
-  1266315497,
-  3048417604,
-  3681880366,
-  3289982499,
-  290971e4,
-  1235738493,
-  2632868024,
-  2414719590,
-  3970600049,
-  1771706367,
-  1449415276,
-  3266420449,
-  422970021,
-  1963543593,
-  2690192192,
-  3826793022,
-  1062508698,
-  1531092325,
-  1804592342,
-  2583117782,
-  2714934279,
-  4024971509,
-  1294809318,
-  4028980673,
-  1289560198,
-  2221992742,
-  1669523910,
-  35572830,
-  157838143,
-  1052438473,
-  1016535060,
-  1802137761,
-  1753167236,
-  1386275462,
-  3080475397,
-  2857371447,
-  1040679964,
-  2145300060,
-  2390574316,
-  1461121720,
-  2956646967,
-  4031777805,
-  4028374788,
-  33600511,
-  2920084762,
-  1018524850,
-  629373528,
-  3691585981,
-  3515945977,
-  2091462646,
-  2486323059,
-  586499841,
-  988145025,
-  935516892,
-  3367335476,
-  2599673255,
-  2839830854,
-  265290510,
-  3972581182,
-  2759138881,
-  3795373465,
-  1005194799,
-  847297441,
-  406762289,
-  1314163512,
-  1332590856,
-  1866599683,
-  4127851711,
-  750260880,
-  613907577,
-  1450815602,
-  3165620655,
-  3734664991,
-  3650291728,
-  3012275730,
-  3704569646,
-  1427272223,
-  778793252,
-  1343938022,
-  2676280711,
-  2052605720,
-  1946737175,
-  3164576444,
-  3914038668,
-  3967478842,
-  3682934266,
-  1661551462,
-  3294938066,
-  4011595847,
-  840292616,
-  3712170807,
-  616741398,
-  312560963,
-  711312465,
-  1351876610,
-  322626781,
-  1910503582,
-  271666773,
-  2175563734,
-  1594956187,
-  70604529,
-  3617834859,
-  1007753275,
-  1495573769,
-  4069517037,
-  2549218298,
-  2663038764,
-  504708206,
-  2263041392,
-  3941167025,
-  2249088522,
-  1514023603,
-  1998579484,
-  1312622330,
-  694541497,
-  2582060303,
-  2151582166,
-  1382467621,
-  776784248,
-  2618340202,
-  3323268794,
-  2497899128,
-  2784771155,
-  503983604,
-  4076293799,
-  907881277,
-  423175695,
-  432175456,
-  1378068232,
-  4145222326,
-  3954048622,
-  3938656102,
-  3820766613,
-  2793130115,
-  2977904593,
-  26017576,
-  3274890735,
-  3194772133,
-  1700274565,
-  1756076034,
-  4006520079,
-  3677328699,
-  720338349,
-  1533947780,
-  354530856,
-  688349552,
-  3973924725,
-  1637815568,
-  332179504,
-  3949051286,
-  53804574,
-  2852348879,
-  3044236432,
-  1282449977,
-  3583942155,
-  3416972820,
-  4006381244,
-  1617046695,
-  2628476075,
-  3002303598,
-  1686838959,
-  431878346,
-  2686675385,
-  1700445008,
-  1080580658,
-  1009431731,
-  832498133,
-  3223435511,
-  2605976345,
-  2271191193,
-  2516031870,
-  1648197032,
-  4164389018,
-  2548247927,
-  300782431,
-  375919233,
-  238389289,
-  3353747414,
-  2531188641,
-  2019080857,
-  1475708069,
-  455242339,
-  2609103871,
-  448939670,
-  3451063019,
-  1395535956,
-  2413381860,
-  1841049896,
-  1491858159,
-  885456874,
-  4264095073,
-  4001119347,
-  1565136089,
-  3898914787,
-  1108368660,
-  540939232,
-  1173283510,
-  2745871338,
-  3681308437,
-  4207628240,
-  3343053890,
-  4016749493,
-  1699691293,
-  1103962373,
-  3625875870,
-  2256883143,
-  3830138730,
-  1031889488,
-  3479347698,
-  1535977030,
-  4236805024,
-  3251091107,
-  2132092099,
-  1774941330,
-  1199868427,
-  1452454533,
-  157007616,
-  2904115357,
-  342012276,
-  595725824,
-  1480756522,
-  206960106,
-  497939518,
-  591360097,
-  863170706,
-  2375253569,
-  3596610801,
-  1814182875,
-  2094937945,
-  3421402208,
-  1082520231,
-  3463918190,
-  2785509508,
-  435703966,
-  3908032597,
-  1641649973,
-  2842273706,
-  3305899714,
-  1510255612,
-  2148256476,
-  2655287854,
-  3276092548,
-  4258621189,
-  236887753,
-  3681803219,
-  274041037,
-  1734335097,
-  3815195456,
-  3317970021,
-  1899903192,
-  1026095262,
-  4050517792,
-  356393447,
-  2410691914,
-  3873677099,
-  3682840055,
-  3913112168,
-  2491498743,
-  4132185628,
-  2489919796,
-  1091903735,
-  1979897079,
-  3170134830,
-  3567386728,
-  3557303409,
-  857797738,
-  1136121015,
-  1342202287,
-  507115054,
-  2535736646,
-  337727348,
-  3213592640,
-  1301675037,
-  2528481711,
-  1895095763,
-  1721773893,
-  3216771564,
-  62756741,
-  2142006736,
-  835421444,
-  2531993523,
-  1442658625,
-  3659876326,
-  2882144922,
-  676362277,
-  1392781812,
-  170690266,
-  3921047035,
-  1759253602,
-  3611846912,
-  1745797284,
-  664899054,
-  1329594018,
-  3901205900,
-  3045908486,
-  2062866102,
-  2865634940,
-  3543621612,
-  3464012697,
-  1080764994,
-  553557557,
-  3656615353,
-  3996768171,
-  991055499,
-  499776247,
-  1265440854,
-  648242737,
-  3940784050,
-  980351604,
-  3713745714,
-  1749149687,
-  3396870395,
-  4211799374,
-  3640570775,
-  1161844396,
-  3125318951,
-  1431517754,
-  545492359,
-  4268468663,
-  3499529547,
-  1437099964,
-  2702547544,
-  3433638243,
-  2581715763,
-  2787789398,
-  1060185593,
-  1593081372,
-  2418618748,
-  4260947970,
-  69676912,
-  2159744348,
-  86519011,
-  2512459080,
-  3838209314,
-  1220612927,
-  3339683548,
-  133810670,
-  1090789135,
-  1078426020,
-  1569222167,
-  845107691,
-  3583754449,
-  4072456591,
-  1091646820,
-  628848692,
-  1613405280,
-  3757631651,
-  526609435,
-  236106946,
-  48312990,
-  2942717905,
-  3402727701,
-  1797494240,
-  859738849,
-  992217954,
-  4005476642,
-  2243076622,
-  3870952857,
-  3732016268,
-  765654824,
-  3490871365,
-  2511836413,
-  1685915746,
-  3888969200,
-  1414112111,
-  2273134842,
-  3281911079,
-  4080962846,
-  172450625,
-  2569994100,
-  980381355,
-  4109958455,
-  2819808352,
-  2716589560,
-  2568741196,
-  3681446669,
-  3329971472,
-  1835478071,
-  660984891,
-  3704678404,
-  4045999559,
-  3422617507,
-  3040415634,
-  1762651403,
-  1719377915,
-  3470491036,
-  2693910283,
-  3642056355,
-  3138596744,
-  1364962596,
-  2073328063,
-  1983633131,
-  926494387,
-  3423689081,
-  2150032023,
-  4096667949,
-  1749200295,
-  3328846651,
-  309677260,
-  2016342300,
-  1779581495,
-  3079819751,
-  111262694,
-  1274766160,
-  443224088,
-  298511866,
-  1025883608,
-  3806446537,
-  1145181785,
-  168956806,
-  3641502830,
-  3584813610,
-  1689216846,
-  3666258015,
-  3200248200,
-  1692713982,
-  2646376535,
-  4042768518,
-  1618508792,
-  1610833997,
-  3523052358,
-  4130873264,
-  2001055236,
-  3610705100,
-  2202168115,
-  4028541809,
-  2961195399,
-  1006657119,
-  2006996926,
-  3186142756,
-  1430667929,
-  3210227297,
-  1314452623,
-  4074634658,
-  4101304120,
-  2273951170,
-  1399257539,
-  3367210612,
-  3027628629,
-  1190975929,
-  2062231137,
-  2333990788,
-  2221543033,
-  2438960610,
-  1181637006,
-  548689776,
-  2362791313,
-  3372408396,
-  3104550113,
-  3145860560,
-  296247880,
-  1970579870,
-  3078560182,
-  3769228297,
-  1714227617,
-  3291629107,
-  3898220290,
-  166772364,
-  1251581989,
-  493813264,
-  448347421,
-  195405023,
-  2709975567,
-  677966185,
-  3703036547,
-  1463355134,
-  2715995803,
-  1338867538,
-  1343315457,
-  2802222074,
-  2684532164,
-  233230375,
-  2599980071,
-  2000651841,
-  3277868038,
-  1638401717,
-  4028070440,
-  3237316320,
-  6314154,
-  819756386,
-  300326615,
-  590932579,
-  1405279636,
-  3267499572,
-  3150704214,
-  2428286686,
-  3959192993,
-  3461946742,
-  1862657033,
-  1266418056,
-  963775037,
-  2089974820,
-  2263052895,
-  1917689273,
-  448879540,
-  3550394620,
-  3981727096,
-  150775221,
-  3627908307,
-  1303187396,
-  508620638,
-  2975983352,
-  2726630617,
-  1817252668,
-  1876281319,
-  1457606340,
-  908771278,
-  3720792119,
-  3617206836,
-  2455994898,
-  1729034894,
-  1080033504,
-  976866871,
-  3556439503,
-  2881648439,
-  1522871579,
-  1555064734,
-  1336096578,
-  3548522304,
-  2579274686,
-  3574697629,
-  3205460757,
-  3593280638,
-  3338716283,
-  3079412587,
-  564236357,
-  2993598910,
-  1781952180,
-  1464380207,
-  3163844217,
-  3332601554,
-  1699332808,
-  1393555694,
-  1183702653,
-  3581086237,
-  1288719814,
-  691649499,
-  2847557200,
-  2895455976,
-  3193889540,
-  2717570544,
-  1781354906,
-  1676643554,
-  2592534050,
-  3230253752,
-  1126444790,
-  2770207658,
-  2633158820,
-  2210423226,
-  2615765581,
-  2414155088,
-  3127139286,
-  673620729,
-  2805611233,
-  1269405062,
-  4015350505,
-  3341807571,
-  4149409754,
-  1057255273,
-  2012875353,
-  2162469141,
-  2276492801,
-  2601117357,
-  993977747,
-  3918593370,
-  2654263191,
-  753973209,
-  36408145,
-  2530585658,
-  25011837,
-  3520020182,
-  2088578344,
-  530523599,
-  2918365339,
-  1524020338,
-  1518925132,
-  3760827505,
-  3759777254,
-  1202760957,
-  3985898139,
-  3906192525,
-  674977740,
-  4174734889,
-  2031300136,
-  2019492241,
-  3983892565,
-  4153806404,
-  3822280332,
-  352677332,
-  2297720250,
-  60907813,
-  90501309,
-  3286998549,
-  1016092578,
-  2535922412,
-  2839152426,
-  457141659,
-  509813237,
-  4120667899,
-  652014361,
-  1966332200,
-  2975202805,
-  55981186,
-  2327461051,
-  676427537,
-  3255491064,
-  2882294119,
-  3433927263,
-  1307055953,
-  942726286,
-  933058658,
-  2468411793,
-  3933900994,
-  4215176142,
-  1361170020,
-  2001714738,
-  2830558078,
-  3274259782,
-  1222529897,
-  1679025792,
-  2729314320,
-  3714953764,
-  1770335741,
-  151462246,
-  3013232138,
-  1682292957,
-  1483529935,
-  471910574,
-  1539241949,
-  458788160,
-  3436315007,
-  1807016891,
-  3718408830,
-  978976581,
-  1043663428,
-  3165965781,
-  1927990952,
-  4200891579,
-  2372276910,
-  3208408903,
-  3533431907,
-  1412390302,
-  2931980059,
-  4132332400,
-  1947078029,
-  3881505623,
-  4168226417,
-  2941484381,
-  1077988104,
-  1320477388,
-  886195818,
-  18198404,
-  3786409e3,
-  2509781533,
-  112762804,
-  3463356488,
-  1866414978,
-  891333506,
-  18488651,
-  661792760,
-  1628790961,
-  3885187036,
-  3141171499,
-  876946877,
-  2693282273,
-  1372485963,
-  791857591,
-  2686433993,
-  3759982718,
-  3167212022,
-  3472953795,
-  2716379847,
-  445679433,
-  3561995674,
-  3504004811,
-  3574258232,
-  54117162,
-  3331405415,
-  2381918588,
-  3769707343,
-  4154350007,
-  1140177722,
-  4074052095,
-  668550556,
-  3214352940,
-  367459370,
-  261225585,
-  2610173221,
-  4209349473,
-  3468074219,
-  3265815641,
-  314222801,
-  3066103646,
-  3808782860,
-  282218597,
-  3406013506,
-  3773591054,
-  379116347,
-  1285071038,
-  846784868,
-  2669647154,
-  3771962079,
-  3550491691,
-  2305946142,
-  453669953,
-  1268987020,
-  3317592352,
-  3279303384,
-  3744833421,
-  2610507566,
-  3859509063,
-  266596637,
-  3847019092,
-  517658769,
-  3462560207,
-  3443424879,
-  370717030,
-  4247526661,
-  2224018117,
-  4143653529,
-  4112773975,
-  2788324899,
-  2477274417,
-  1456262402,
-  2901442914,
-  1517677493,
-  1846949527,
-  2295493580,
-  3734397586,
-  2176403920,
-  1280348187,
-  1908823572,
-  3871786941,
-  846861322,
-  1172426758,
-  3287448474,
-  3383383037,
-  1655181056,
-  3139813346,
-  901632758,
-  1897031941,
-  2986607138,
-  3066810236,
-  3447102507,
-  1393639104,
-  373351379,
-  950779232,
-  625454576,
-  3124240540,
-  4148612726,
-  2007998917,
-  544563296,
-  2244738638,
-  2330496472,
-  2058025392,
-  1291430526,
-  424198748,
-  50039436,
-  29584100,
-  3605783033,
-  2429876329,
-  2791104160,
-  1057563949,
-  3255363231,
-  3075367218,
-  3463963227,
-  1469046755,
-  985887462
-];
-var C_ORIG = [
-  1332899944,
-  1700884034,
-  1701343084,
-  1684370003,
-  1668446532,
-  1869963892
-];
-function _encipher(lr, off, P6, S5) {
-  var n3, l2 = lr[off], r2 = lr[off + 1];
-  l2 ^= P6[0];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[1];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[2];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[3];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[4];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[5];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[6];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[7];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[8];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[9];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[10];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[11];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[12];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[13];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[14];
-  n3 = S5[l2 >>> 24];
-  n3 += S5[256 | l2 >> 16 & 255];
-  n3 ^= S5[512 | l2 >> 8 & 255];
-  n3 += S5[768 | l2 & 255];
-  r2 ^= n3 ^ P6[15];
-  n3 = S5[r2 >>> 24];
-  n3 += S5[256 | r2 >> 16 & 255];
-  n3 ^= S5[512 | r2 >> 8 & 255];
-  n3 += S5[768 | r2 & 255];
-  l2 ^= n3 ^ P6[16];
-  lr[off] = r2 ^ P6[BLOWFISH_NUM_ROUNDS + 1];
-  lr[off + 1] = l2;
-  return lr;
-}
-function _streamtoword(data, offp) {
-  for (var i2 = 0, word = 0; i2 < 4; ++i2)
-    word = word << 8 | data[offp] & 255, offp = (offp + 1) % data.length;
-  return { key: word, offp };
-}
-function _key(key, P6, S5) {
-  var offset = 0, lr = [0, 0], plen = P6.length, slen = S5.length, sw;
-  for (var i2 = 0; i2 < plen; i2++)
-    sw = _streamtoword(key, offset), offset = sw.offp, P6[i2] = P6[i2] ^ sw.key;
-  for (i2 = 0; i2 < plen; i2 += 2)
-    lr = _encipher(lr, 0, P6, S5), P6[i2] = lr[0], P6[i2 + 1] = lr[1];
-  for (i2 = 0; i2 < slen; i2 += 2)
-    lr = _encipher(lr, 0, P6, S5), S5[i2] = lr[0], S5[i2 + 1] = lr[1];
-}
-function _ekskey(data, key, P6, S5) {
-  var offp = 0, lr = [0, 0], plen = P6.length, slen = S5.length, sw;
-  for (var i2 = 0; i2 < plen; i2++)
-    sw = _streamtoword(key, offp), offp = sw.offp, P6[i2] = P6[i2] ^ sw.key;
-  offp = 0;
-  for (i2 = 0; i2 < plen; i2 += 2)
-    sw = _streamtoword(data, offp), offp = sw.offp, lr[0] ^= sw.key, sw = _streamtoword(data, offp), offp = sw.offp, lr[1] ^= sw.key, lr = _encipher(lr, 0, P6, S5), P6[i2] = lr[0], P6[i2 + 1] = lr[1];
-  for (i2 = 0; i2 < slen; i2 += 2)
-    sw = _streamtoword(data, offp), offp = sw.offp, lr[0] ^= sw.key, sw = _streamtoword(data, offp), offp = sw.offp, lr[1] ^= sw.key, lr = _encipher(lr, 0, P6, S5), S5[i2] = lr[0], S5[i2 + 1] = lr[1];
-}
-function _crypt(b4, salt, rounds, callback, progressCallback) {
-  var cdata = C_ORIG.slice(), clen = cdata.length, err2;
-  if (rounds < 4 || rounds > 31) {
-    err2 = Error("Illegal number of rounds (4-31): " + rounds);
-    if (callback) {
-      nextTick(callback.bind(this, err2));
-      return;
-    } else throw err2;
+  if (!LETTER_REGEX.test(raw)) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u062D\u0631\u0641 \u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F.");
   }
-  if (salt.length !== BCRYPT_SALT_LEN) {
-    err2 = Error(
-      "Illegal salt length: " + salt.length + " != " + BCRYPT_SALT_LEN
-    );
-    if (callback) {
-      nextTick(callback.bind(this, err2));
-      return;
-    } else throw err2;
+  if (!DIGIT_REGEX.test(raw)) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u0639\u062F\u062F \u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F.");
   }
-  rounds = 1 << rounds >>> 0;
-  var P6, S5, i2 = 0, j3;
-  if (typeof Int32Array === "function") {
-    P6 = new Int32Array(P_ORIG);
-    S5 = new Int32Array(S_ORIG);
-  } else {
-    P6 = P_ORIG.slice();
-    S5 = S_ORIG.slice();
+  const normalizedUser = normalizeUsername(username || "");
+  if (normalizedUser && trimmedLower === normalizedUser) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0646\u0628\u0627\u06CC\u062F \u0628\u0627 \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u06CC\u06A9\u0633\u0627\u0646 \u0628\u0627\u0634\u062F.");
+  } else if (normalizedUser.length >= 4 && trimmedLower.includes(normalizedUser)) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0646\u0628\u0627\u06CC\u062F \u0634\u0627\u0645\u0644 \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0628\u0627\u0634\u062F.");
   }
-  _ekskey(salt, b4, P6, S5);
-  function next() {
-    if (progressCallback) progressCallback(i2 / rounds);
-    if (i2 < rounds) {
-      var start2 = Date.now();
-      for (; i2 < rounds; ) {
-        i2 = i2 + 1;
-        _key(b4, P6, S5);
-        _key(salt, P6, S5);
-        if (Date.now() - start2 > MAX_EXECUTION_TIME) break;
-      }
-    } else {
-      for (i2 = 0; i2 < 64; i2++)
-        for (j3 = 0; j3 < clen >> 1; j3++) _encipher(cdata, j3 << 1, P6, S5);
-      var ret = [];
-      for (i2 = 0; i2 < clen; i2++)
-        ret.push((cdata[i2] >> 24 & 255) >>> 0), ret.push((cdata[i2] >> 16 & 255) >>> 0), ret.push((cdata[i2] >> 8 & 255) >>> 0), ret.push((cdata[i2] & 255) >>> 0);
-      if (callback) {
-        callback(null, ret);
-        return;
-      } else return ret;
-    }
-    if (callback) nextTick(next);
+  if (COMMON_WEAK_PASSWORDS.has(trimmedLower)) {
+    errors.push("\u0627\u06CC\u0646 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0645\u0632\u0647\u0627\u06CC \u0631\u0627\u06CC\u062C \u0648 \u0646\u0627\u0627\u0645\u0646 \u0627\u0633\u062A\u061B \u0631\u0645\u0632 \u062F\u06CC\u06AF\u0631\u06CC \u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F.");
   }
-  if (typeof callback !== "undefined") {
-    next();
-  } else {
-    var res;
-    while (true) if (typeof (res = next()) !== "undefined") return res || [];
+  if (raw.length >= 10 && new Set(raw).size <= 2) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0633\u0627\u062F\u0647 \u0648 \u062A\u06A9\u0631\u0627\u0631\u06CC \u0627\u0633\u062A.");
+  }
+  if (raw.length >= 10 && hasSequentialRun(raw, 6)) {
+    errors.push("\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0646\u0628\u0627\u06CC\u062F \u0634\u0627\u0645\u0644 \u062F\u0646\u0628\u0627\u0644\u0647\u0654 \u0637\u0648\u0644\u0627\u0646\u06CC \u062D\u0631\u0648\u0641 \u06CC\u0627 \u0627\u0639\u062F\u0627\u062F \u067E\u0634\u062A\u200C\u0633\u0631\u0647\u0645 \u0628\u0627\u0634\u062F.");
+  }
+  return { valid: errors.length === 0, errors };
+}
+function scryptAsync(password, salt, keylen, options) {
+  return new Promise((resolve2, reject) => {
+    crypto2.scrypt(password, salt, keylen, options, (err2, derivedKey) => {
+      if (err2) reject(err2);
+      else resolve2(derivedKey);
+    });
+  });
+}
+async function hashPasswordScrypt(password) {
+  const salt = crypto2.randomBytes(SCRYPT_SALT_BYTES);
+  const derived = await scryptAsync(password, salt, SCRYPT_KEYLEN, {
+    N: SCRYPT_N,
+    r: SCRYPT_R,
+    p: SCRYPT_P,
+    maxmem: 64 * 1024 * 1024
+  });
+  return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString("hex")}$${derived.toString("hex")}`;
+}
+async function verifyPasswordScrypt(password, storedHash) {
+  if (!password || !storedHash || typeof storedHash !== "string") {
+    return false;
+  }
+  const parts = storedHash.split("$");
+  if (parts.length !== 6 || parts[0] !== "scrypt") {
+    return false;
+  }
+  const N4 = Number(parts[1]);
+  const r2 = Number(parts[2]);
+  const p6 = Number(parts[3]);
+  const saltHex = parts[4];
+  const expectedHex = parts[5];
+  if (!Number.isInteger(N4) || !Number.isInteger(r2) || !Number.isInteger(p6) || N4 < 1024 || r2 < 1 || p6 < 1 || !saltHex || !expectedHex) {
+    return false;
+  }
+  try {
+    const salt = Buffer.from(saltHex, "hex");
+    const expected = Buffer.from(expectedHex, "hex");
+    if (salt.length === 0 || expected.length === 0) return false;
+    const derived = await scryptAsync(password, salt, expected.length, {
+      N: N4,
+      r: r2,
+      p: p6,
+      maxmem: 64 * 1024 * 1024
+    });
+    if (derived.length !== expected.length) return false;
+    return crypto2.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
   }
 }
-function _hash(password, salt, callback, progressCallback) {
-  var err2;
-  if (typeof password !== "string" || typeof salt !== "string") {
-    err2 = Error("Invalid string / salt: Not a string");
-    if (callback) {
-      nextTick(callback.bind(this, err2));
-      return;
-    } else throw err2;
-  }
-  var minor, offset;
-  if (salt.charAt(0) !== "$" || salt.charAt(1) !== "2") {
-    err2 = Error("Invalid salt version: " + salt.substring(0, 2));
-    if (callback) {
-      nextTick(callback.bind(this, err2));
-      return;
-    } else throw err2;
-  }
-  if (salt.charAt(2) === "$") minor = String.fromCharCode(0), offset = 3;
-  else {
-    minor = salt.charAt(2);
-    if (minor !== "a" && minor !== "b" && minor !== "y" || salt.charAt(3) !== "$") {
-      err2 = Error("Invalid salt revision: " + salt.substring(2, 4));
-      if (callback) {
-        nextTick(callback.bind(this, err2));
-        return;
-      } else throw err2;
-    }
-    offset = 4;
-  }
-  if (salt.charAt(offset + 2) > "$") {
-    err2 = Error("Missing salt rounds");
-    if (callback) {
-      nextTick(callback.bind(this, err2));
-      return;
-    } else throw err2;
-  }
-  var r1 = parseInt(salt.substring(offset, offset + 1), 10) * 10, r2 = parseInt(salt.substring(offset + 1, offset + 2), 10), rounds = r1 + r2, real_salt = salt.substring(offset + 3, offset + 25);
-  password += minor >= "a" ? "\0" : "";
-  var passwordb = utf8Array(password), saltb = base64_decode(real_salt, BCRYPT_SALT_LEN);
-  function finish(bytes) {
-    var res = [];
-    res.push("$2");
-    if (minor >= "a") res.push(minor);
-    res.push("$");
-    if (rounds < 10) res.push("0");
-    res.push(rounds.toString());
-    res.push("$");
-    res.push(base64_encode(saltb, saltb.length));
-    res.push(base64_encode(bytes, C_ORIG.length * 4 - 1));
-    return res.join("");
-  }
-  if (typeof callback == "undefined")
-    return finish(_crypt(passwordb, saltb, rounds));
-  else {
-    _crypt(
-      passwordb,
-      saltb,
-      rounds,
-      function(err3, bytes) {
-        if (err3) callback(err3, null);
-        else callback(null, finish(bytes));
-      },
-      progressCallback
-    );
-  }
+function generateOpaqueSessionToken() {
+  return crypto2.randomBytes(32).toString("base64url");
 }
-function encodeBase64(bytes, length) {
-  return base64_encode(bytes, length);
+function hashSessionToken(rawToken) {
+  return crypto2.createHash("sha256").update(String(rawToken), "utf8").digest("hex");
 }
-function decodeBase64(string, length) {
-  return base64_decode(string, length);
-}
-var bcryptjs_default = {
-  setRandomFallback,
-  genSaltSync,
-  genSalt,
-  hashSync,
-  hash,
-  compareSync,
-  compare,
-  getRounds,
-  getSalt,
-  truncates,
-  encodeBase64,
-  decodeBase64
-};
 
 // src/services/ergonomicRiskCalculators.ts
 function parseNioshFmCsv(csvText) {
@@ -66142,26 +65453,9 @@ var LocalDatabaseManager = class {
             );
           }
         }
-        if (this.inMemoryDb.users) {
-          const hasAdmin = this.inMemoryDb.users.some((u3) => u3.username === "admin");
-          if (!hasAdmin) {
-            console.log("[Local Hard Drive DB] Seeding default admin user...");
-            const salt = await bcryptjs_default.genSalt(10);
-            const hash2 = await bcryptjs_default.hash("admin", salt);
-            this.inMemoryDb.users.push({
-              id: 1,
-              username: "admin",
-              passwordHash: hash2,
-              fullName: "\u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0633\u0627\u0645\u0627\u0646\u0647 (Admin)",
-              email: "admin@bipc.ir",
-              phone: "\u06F0\u06F6\u06F1-\u06F5\u06F2\u06F3\u06F4\u06F4\u06F0\u06F0\u06F1",
-              department: "\u0645\u062F\u06CC\u0631\u06CC\u062A \u0627\u0631\u0634\u062F HSE \u0648 \u0641\u0646\u0627\u0648\u0631\u06CC \u0627\u0637\u0644\u0627\u0639\u0627\u062A",
-              roleKey: "admin",
-              isActive: true,
-              createdAt: (/* @__PURE__ */ new Date()).toISOString()
-            });
-            changed = true;
-          }
+        if (Array.isArray(this.inMemoryDb.users) && this.inMemoryDb.users.length > 0) {
+          this.inMemoryDb.users = [];
+          changed = true;
         }
         const adminRole = this.inMemoryDb.roles?.find((r2) => r2.key === "admin");
         if (adminRole && (!adminRole.allowedTabs.includes("harmful-agents") || !adminRole.allowedTabs.includes("jha-analysis") || !adminRole.allowedTabs.includes("job-exposure-management"))) {
@@ -66214,9 +65508,6 @@ var LocalDatabaseManager = class {
     }
   }
   async buildInitialData() {
-    const salt = await bcryptjs_default.genSalt(10);
-    const adminHash = await bcryptjs_default.hash("admin", salt);
-    const hygienistHash = await bcryptjs_default.hash("123456", salt);
     return {
       version: "3.0.0",
       lastUpdated: (/* @__PURE__ */ new Date()).toISOString(),
@@ -66228,32 +65519,7 @@ var LocalDatabaseManager = class {
       segs: DEFAULT_SEGS,
       workflowCases: DEFAULT_WORKFLOW_CASES,
       roles: DEFAULT_ROLES,
-      users: [
-        {
-          id: 1,
-          username: "admin",
-          passwordHash: adminHash,
-          fullName: "\u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0633\u0627\u0645\u0627\u0646\u0647 (Admin)",
-          email: "admin@bipc.ir",
-          phone: "\u06F0\u06F6\u06F1-\u06F5\u06F2\u06F3\u06F4\u06F4\u06F0\u06F0\u06F1",
-          department: "\u0645\u062F\u06CC\u0631\u06CC\u062A \u0627\u0631\u0634\u062F HSE \u0648 \u0641\u0646\u0627\u0648\u0631\u06CC \u0627\u0637\u0644\u0627\u0639\u0627\u062A",
-          roleKey: "admin",
-          isActive: true,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString()
-        },
-        {
-          id: 2,
-          username: "hygienist",
-          passwordHash: hygienistHash,
-          fullName: "\u0645\u0647\u0646\u062F\u0633 \u062D\u0633\u06CC\u0646\u06CC (\u0627\u0631\u0632\u06CC\u0627\u0628 \u0628\u0647\u062F\u0627\u0634\u062A)",
-          email: "hygienist@bipc.ir",
-          phone: "\u06F0\u06F9\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9",
-          department: "\u0627\u062F\u0627\u0631\u0647 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC",
-          roleKey: "occupational_hygienist",
-          isActive: true,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString()
-        }
-      ],
+      users: [],
       correctiveActions: [],
       assessments: [],
       workers: [],
@@ -66835,13 +66101,16 @@ var LocalDatabaseManager = class {
     if (db2.users.some((u3) => u3.username === cleanUsername)) {
       throw new Error(`\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC "${cleanUsername}" \u062A\u06A9\u0631\u0627\u0631\u06CC \u0627\u0633\u062A.`);
     }
-    const salt = await bcryptjs_default.genSalt(10);
-    const hash2 = await bcryptjs_default.hash(data.password, salt);
+    const pwdCheck = validatePasswordPolicy(data.password, cleanUsername);
+    if (!pwdCheck.valid) {
+      throw new Error(pwdCheck.errors.join(" "));
+    }
+    const hash = await hashPasswordScrypt(data.password);
     const newId = db2.users.length > 0 ? Math.max(...db2.users.map((u3) => u3.id)) + 1 : 1;
     const newUser = {
       id: newId,
       username: cleanUsername,
-      passwordHash: hash2,
+      passwordHash: hash,
       fullName: data.fullName.trim(),
       email: data.email?.trim() || "",
       phone: data.phone?.trim() || "",
@@ -66869,8 +66138,11 @@ var LocalDatabaseManager = class {
     if (data.roleKey !== void 0) user.roleKey = data.roleKey;
     if (data.isActive !== void 0) user.isActive = data.isActive;
     if (data.password && data.password.trim().length > 0) {
-      const salt = await bcryptjs_default.genSalt(10);
-      user.passwordHash = await bcryptjs_default.hash(data.password.trim(), salt);
+      const pwdCheck = validatePasswordPolicy(data.password.trim(), user.username);
+      if (!pwdCheck.valid) {
+        throw new Error(pwdCheck.errors.join(" "));
+      }
+      user.passwordHash = await hashPasswordScrypt(data.password.trim());
     }
     this.saveSync();
     const { passwordHash, ...safeUser } = user;
@@ -66879,24 +66151,18 @@ var LocalDatabaseManager = class {
       roleTitle: db2.roles.find((r2) => r2.key === safeUser.roleKey)?.title || safeUser.roleKey
     };
   }
-  deleteUser(id) {
-    const db2 = this.getDb();
-    const user = db2.users.find((u3) => u3.id === id);
-    if (!user) throw new Error("\u06A9\u0627\u0631\u0628\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
-    if (user.username === "admin") throw new Error("\u06A9\u0627\u0631\u0628\u0631 \u0627\u0635\u0644\u06CC \u0627\u062F\u0645\u06CC\u0646 \u0633\u06CC\u0633\u062A\u0645 \u0642\u0627\u0628\u0644 \u062D\u0630\u0641 \u0646\u0645\u06CC\u200C\u0628\u0627\u0634\u062F.");
-    db2.users = db2.users.filter((u3) => u3.id !== id);
-    this.saveSync();
-    return { success: true };
+  deleteUser(_id) {
+    throw new Error("\u062D\u0630\u0641 \u0641\u06CC\u0632\u06CC\u06A9\u06CC \u06A9\u0627\u0631\u0628\u0631 \u063A\u06CC\u0631\u0645\u062C\u0627\u0632 \u0627\u0633\u062A\u061B \u0627\u0632 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u062D\u0633\u0627\u0628 \u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u06A9\u0646\u06CC\u062F.");
   }
   async authenticateUser(username, pass) {
     const db2 = this.getDb();
     const cleanUser = username.trim().toLowerCase();
     const user = db2.users.find((u3) => u3.username === cleanUser);
     if (!user || !user.isActive) return null;
-    const isMatch = await bcryptjs_default.compare(pass, user.passwordHash);
+    const isMatch = await verifyPasswordScrypt(pass, user.passwordHash);
     if (!isMatch) return null;
     const role = db2.roles.find((r2) => r2.key === user.roleKey);
-    const isAdmin = user.username === "admin" || user.roleKey === "admin";
+    const isAdmin = user.roleKey === "admin";
     return {
       id: user.id,
       username: user.username,
@@ -66914,10 +66180,13 @@ var LocalDatabaseManager = class {
     const db2 = this.getDb();
     const user = db2.users.find((u3) => u3.id === id);
     if (!user) throw new Error("\u06A9\u0627\u0631\u0628\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
-    const match = await bcryptjs_default.compare(currentPass, user.passwordHash);
+    const match = await verifyPasswordScrypt(currentPass, user.passwordHash);
     if (!match) throw new Error("\u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0641\u0639\u0644\u06CC \u0646\u0627\u062F\u0631\u0633\u062A \u0627\u0633\u062A.");
-    const salt = await bcryptjs_default.genSalt(10);
-    user.passwordHash = await bcryptjs_default.hash(newPass, salt);
+    const pwdCheck = validatePasswordPolicy(newPass, user.username);
+    if (!pwdCheck.valid) {
+      throw new Error(pwdCheck.errors.join(" "));
+    }
+    user.passwordHash = await hashPasswordScrypt(newPass);
     this.saveSync();
     return { success: true };
   }
@@ -67303,7 +66572,8 @@ var LocalDatabaseManager = class {
     return syncJobCohraWorksheetToRelational(job, {
       idempotent: Boolean(options.idempotent),
       complexName,
-      unitName
+      unitName,
+      historyContext: options.historyContext
     });
   }
   deleteExposureJob(id) {
@@ -68475,15 +67745,1840 @@ function setupLiveApiWebSocket(httpServer) {
   });
 }
 
-// src/server/authMiddleware.ts
-import crypto5 from "crypto";
+// src/auth/rbacCatalog.ts
+var MODULE_DEFINITIONS = [
+  { order: 1, key: "org_structure", titleFa: "\u0633\u0627\u062E\u062A\u0627\u0631 \u0633\u0627\u0632\u0645\u0627\u0646\u06CC", descriptionFa: "\u0634\u0631\u06A9\u062A\u200C\u0647\u0627\u060C \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627 \u0648 \u0648\u0627\u062D\u062F\u0647\u0627" },
+  { order: 2, key: "jobs", titleFa: "\u0645\u0634\u0627\u063A\u0644", descriptionFa: "\u0641\u0647\u0631\u0633\u062A \u0645\u0634\u0627\u063A\u0644 \u0631\u0633\u0645\u06CC \u0648 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0627\u06CC" },
+  { order: 3, key: "activities", titleFa: "\u0641\u0639\u0627\u0644\u06CC\u062A\u200C\u0647\u0627", descriptionFa: "\u0641\u0639\u0627\u0644\u06CC\u062A\u200C\u0647\u0627\u060C \u0648\u0638\u0627\u06CC\u0641 \u0648 \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0645\u0648\u0627\u062C\u0647\u0647" },
+  { order: 4, key: "risks", titleFa: "\u0631\u06CC\u0633\u06A9\u200C\u0647\u0627", descriptionFa: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0631\u06CC\u0633\u06A9\u060C COHRA\u060C JHA \u0648 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC" },
+  { order: 5, key: "oel_reference", titleFa: "\u0645\u0631\u062C\u0639 OEL", descriptionFa: "\u062D\u062F\u0648\u062F \u0645\u062C\u0627\u0632 \u0645\u0648\u0627\u062C\u0647\u0647 \u0634\u063A\u0644\u06CC \u0648 \u062C\u062F\u0627\u0648\u0644 \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634" },
+  { order: 6, key: "review_queues", titleFa: "\u0635\u0641\u200C\u0647\u0627\u06CC \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC", descriptionFa: "\u062A\u0637\u0628\u06CC\u0642 \u0648\u0627\u062D\u062F\u0647\u0627\u060C \u0645\u0634\u0627\u063A\u0644 \u0648 \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627\u06CC \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC" },
+  { order: 7, key: "bulk_import", titleFa: "\u0648\u0631\u0648\u062F \u062F\u0627\u062F\u0647\u0654 \u0627\u0646\u0628\u0648\u0647", descriptionFa: "\u0648\u0631\u0648\u062F \u0641\u0627\u06CC\u0644\u200C\u0647\u0627\u06CC \u0627\u06A9\u0633\u0644 \u0648 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC PDF" },
+  { order: 8, key: "reports", titleFa: "\u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627", descriptionFa: "\u062F\u0627\u0634\u0628\u0648\u0631\u062F \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC\u060C \u0646\u0645\u0648\u062F\u0627\u0631\u0647\u0627\u060C \u0686\u0627\u067E \u0648 \u062E\u0644\u0627\u0635\u0647\u0654 \u0631\u0633\u0645\u06CC" },
+  { order: 9, key: "backup_restore", titleFa: "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u0648 \u0628\u0627\u0632\u06CC\u0627\u0628\u06CC", descriptionFa: "\u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u200C\u06AF\u06CC\u0631\u06CC\u060C \u0628\u0627\u0632\u06CC\u0627\u0628\u06CC\u060C \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u062F\u0633\u062A\u0647\u200C\u0627\u06CC \u0648 \u062A\u0648\u06A9\u0646 BI" },
+  { order: 10, key: "user_management", titleFa: "\u0645\u062F\u06CC\u0631\u06CC\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646", descriptionFa: "\u06A9\u0627\u0631\u0628\u0631\u0627\u0646\u060C \u0646\u0642\u0634\u200C\u0647\u0627\u060C \u0645\u0627\u062A\u0631\u06CC\u0633 \u0645\u062C\u0648\u0632 \u0648 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0646\u0634\u0633\u062A" },
+  { order: 11, key: "audit_log", titleFa: "audit_log", descriptionFa: "\u062A\u0627\u0631\u06CC\u062E\u0686\u0647\u0654 \u0645\u0645\u06CC\u0632\u06CC \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0648 \u0631\u0648\u06CC\u062F\u0627\u062F\u0647\u0627\u06CC \u0627\u0645\u0646\u06CC\u062A\u06CC" }
+];
+var MODULE_KEYS = MODULE_DEFINITIONS.map((m7) => m7.key);
+var ACCESS_LEVELS = [
+  { level: 0, key: "none", labelFa: "\u0628\u062F\u0648\u0646 \u062F\u0633\u062A\u0631\u0633\u06CC", shortLabelFa: "\u0646\u062F\u0627\u0631\u062F", colorClass: "bg-slate-100 text-slate-500 border-slate-200" },
+  { level: 1, key: "view", labelFa: "\u0645\u0634\u0627\u0647\u062F\u0647", shortLabelFa: "\u0645\u0634\u0627\u0647\u062F\u0647", colorClass: "bg-sky-50 text-sky-700 border-sky-200" },
+  { level: 2, key: "edit", labelFa: "\u0648\u06CC\u0631\u0627\u06CC\u0634", shortLabelFa: "\u0648\u06CC\u0631\u0627\u06CC\u0634", colorClass: "bg-amber-50 text-amber-800 border-amber-200" },
+  { level: 3, key: "approve", labelFa: "\u062A\u0623\u06CC\u06CC\u062F", shortLabelFa: "\u062A\u0623\u06CC\u06CC\u062F", colorClass: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { level: 4, key: "manage", labelFa: "\u0645\u062F\u06CC\u0631\u06CC\u062A", shortLabelFa: "\u0645\u062F\u06CC\u0631\u06CC\u062A", colorClass: "bg-indigo-50 text-indigo-700 border-indigo-200" }
+];
+var SYSTEM_ROLE_DEFINITIONS = [
+  {
+    id: 1,
+    key: "admin",
+    title: "\u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0633\u06CC\u0633\u062A\u0645",
+    description: "\u062F\u0633\u062A\u0631\u0633\u06CC \u06A9\u0627\u0645\u0644 \u0628\u0647 \u062A\u0645\u0627\u0645 \u0645\u0627\u0698\u0648\u0644\u200C\u0647\u0627\u060C \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u060C \u06A9\u0627\u0631\u0628\u0631\u0627\u0646\u060C \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u0648 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0627\u0645\u0646\u06CC\u062A\u06CC",
+    defaultAllComplexes: true,
+    isSystem: true
+  },
+  {
+    id: 2,
+    key: "hse_manager",
+    title: "\u0631\u0626\u06CC\u0633 \u0627\u0645\u0648\u0631 HSE",
+    description: "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0633\u0627\u062E\u062A\u0627\u0631 \u0648 \u0645\u0634\u0627\u063A\u0644\u060C \u062A\u0623\u06CC\u06CC\u062F \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627 \u0648 \u0645\u0631\u062C\u0639 OEL \u0648 \u0635\u0641\u200C\u0647\u0627\u06CC \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC\u060C \u0645\u0634\u0627\u0647\u062F\u0647\u0654 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627 \u0648 \u0645\u0645\u06CC\u0632\u06CC",
+    defaultAllComplexes: true,
+    isSystem: true
+  },
+  {
+    id: 3,
+    key: "occupational_hygienist",
+    title: "\u0627\u0631\u0632\u06CC\u0627\u0628 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC",
+    description: "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0633\u0627\u062E\u062A\u0627\u0631\u060C \u0645\u0634\u0627\u063A\u0644\u060C \u0641\u0639\u0627\u0644\u06CC\u062A\u200C\u0647\u0627\u060C \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627\u060C \u0645\u0631\u062C\u0639 OEL\u060C \u0635\u0641\u200C\u0647\u0627\u06CC \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC \u0648 \u0648\u0631\u0648\u062F \u062F\u0627\u062F\u0647\u0654 \u0627\u0646\u0628\u0648\u0647",
+    defaultAllComplexes: false,
+    isSystem: true
+  },
+  {
+    id: 4,
+    key: "occupational_physician",
+    title: "\u067E\u0632\u0634\u06A9 \u0645\u0639\u062A\u0645\u062F \u0637\u0628 \u06A9\u0627\u0631",
+    description: "\u0645\u0634\u0627\u0647\u062F\u0647\u0654 \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u067E\u0627\u06CC\u0647 \u0648 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u060C \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0628\u062E\u0634 \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627 \u0648 \u067E\u0631\u0648\u0646\u062F\u0647 \u0633\u0644\u0627\u0645\u062A \u0634\u0627\u063A\u0644\u06CC\u0646",
+    defaultAllComplexes: false,
+    isSystem: true
+  },
+  {
+    id: 5,
+    key: "unit_supervisor",
+    title: "\u0633\u0631\u067E\u0631\u0633\u062A \u0648\u0627\u062D\u062F \u0639\u0645\u0644\u06CC\u0627\u062A\u06CC",
+    description: "\u0645\u0634\u0627\u0647\u062F\u0647\u0654 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u0627\u062E\u062A\u0635\u0627\u0635\u200C\u062F\u0627\u062F\u0647\u200C\u0634\u062F\u0647 \u062F\u0631 \u0628\u062E\u0634\u200C\u0647\u0627\u06CC \u067E\u0627\u06CC\u0647\u060C \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627 \u0648 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627",
+    defaultAllComplexes: false,
+    isSystem: true
+  },
+  {
+    id: 6,
+    key: "auditor",
+    title: "\u0645\u0645\u06CC\u0632 \u0648 \u0628\u0627\u0632\u0631\u0633 \u0627\u06CC\u0645\u0646\u06CC",
+    description: "\u062F\u0633\u062A\u0631\u0633\u06CC \u0641\u0642\u0637\u200C\u062E\u0648\u0627\u0646\u062F\u0646\u06CC \u0628\u0647 \u0633\u0627\u062E\u062A\u0627\u0631\u060C \u0645\u0634\u0627\u063A\u0644\u060C \u0641\u0639\u0627\u0644\u06CC\u062A\u200C\u0647\u0627\u060C \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627\u060C \u0635\u0641\u200C\u0647\u0627\u060C \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627 \u0648 \u0645\u0645\u06CC\u0632\u06CC",
+    defaultAllComplexes: false,
+    isSystem: true
+  }
+];
+var INITIAL_ROLE_MATRIX = {
+  admin: {
+    org_structure: 4,
+    jobs: 4,
+    activities: 4,
+    risks: 4,
+    oel_reference: 4,
+    review_queues: 4,
+    bulk_import: 4,
+    reports: 4,
+    backup_restore: 4,
+    user_management: 4,
+    audit_log: 4
+  },
+  hse_manager: {
+    org_structure: 2,
+    jobs: 2,
+    activities: 2,
+    risks: 3,
+    oel_reference: 3,
+    review_queues: 3,
+    bulk_import: 2,
+    reports: 1,
+    backup_restore: 0,
+    user_management: 0,
+    audit_log: 1
+  },
+  occupational_hygienist: {
+    org_structure: 2,
+    jobs: 2,
+    activities: 2,
+    risks: 2,
+    oel_reference: 2,
+    review_queues: 2,
+    bulk_import: 2,
+    reports: 1,
+    backup_restore: 0,
+    user_management: 0,
+    audit_log: 0
+  },
+  occupational_physician: {
+    org_structure: 1,
+    jobs: 1,
+    activities: 1,
+    risks: 2,
+    oel_reference: 1,
+    review_queues: 1,
+    bulk_import: 0,
+    reports: 1,
+    backup_restore: 0,
+    user_management: 0,
+    audit_log: 0
+  },
+  unit_supervisor: {
+    org_structure: 1,
+    jobs: 1,
+    activities: 1,
+    risks: 1,
+    oel_reference: 1,
+    review_queues: 0,
+    bulk_import: 0,
+    reports: 1,
+    backup_restore: 0,
+    user_management: 0,
+    audit_log: 0
+  },
+  auditor: {
+    org_structure: 1,
+    jobs: 1,
+    activities: 1,
+    risks: 1,
+    oel_reference: 1,
+    review_queues: 1,
+    bulk_import: 0,
+    reports: 1,
+    backup_restore: 0,
+    user_management: 0,
+    audit_log: 1
+  }
+};
+var TAB_ACCESS_REQUIREMENTS = {
+  dashboard: { module: "reports", minLevel: 1 },
+  "hra-flowchart": { module: "org_structure", minLevel: 1 },
+  "corrective-actions": { module: "risks", minLevel: 1 },
+  "petrochem-cohra": { module: "risks", minLevel: 1 },
+  ergonomics: { module: "risks", minLevel: 1 },
+  chemical: { module: "risks", minLevel: 1 },
+  physical: { module: "risks", minLevel: 1 },
+  "occupational-health": { module: "risks", minLevel: 1 },
+  "ai-modules": { module: "risks", minLevel: 1 },
+  encyclopedia: { module: "oel_reference", minLevel: 1 },
+  psychosocial: { module: "risks", minLevel: 1 },
+  biological: { module: "risks", minLevel: 1 },
+  comprehensive: { module: "risks", minLevel: 1 },
+  analytics: { module: "reports", minLevel: 1 },
+  "user-management": { module: "user_management", minLevel: 1, alwaysAllowSelfProfile: true },
+  "rag-assistant": { module: "oel_reference", minLevel: 1 },
+  "harmful-agents": { module: "oel_reference", minLevel: 1 },
+  "jha-analysis": { module: "risks", minLevel: 1 },
+  "job-exposure-management": { module: "jobs", minLevel: 1 }
+};
+function createEmptyMatrix() {
+  return {
+    org_structure: 0,
+    jobs: 0,
+    activities: 0,
+    risks: 0,
+    oel_reference: 0,
+    review_queues: 0,
+    bulk_import: 0,
+    reports: 0,
+    backup_restore: 0,
+    user_management: 0,
+    audit_log: 0
+  };
+}
+function computeAllowedTabsFromMatrix(matrix) {
+  const allowed = [];
+  for (const [tabId, req] of Object.entries(TAB_ACCESS_REQUIREMENTS)) {
+    const level = Number(matrix[req.module] ?? 0);
+    if (level >= req.minLevel || req.alwaysAllowSelfProfile) {
+      if (tabId === "user-management") {
+        const hasAdminTabs = Number(matrix.user_management ?? 0) >= 1 || Number(matrix.audit_log ?? 0) >= 1 || Number(matrix.backup_restore ?? 0) >= 1;
+        if (hasAdminTabs) {
+          allowed.push(tabId);
+        }
+        continue;
+      }
+      allowed.push(tabId);
+    }
+  }
+  return allowed;
+}
+function getAccessLevelLabelFa(level) {
+  const found = ACCESS_LEVELS.find((l2) => l2.level === level);
+  return found ? found.labelFa : "\u0628\u062F\u0648\u0646 \u062F\u0633\u062A\u0631\u0633\u06CC";
+}
+function getModuleTitleFa(key) {
+  const found = MODULE_DEFINITIONS.find((m7) => m7.key === key);
+  return found ? found.titleFa : key;
+}
+
+// src/server/authService.ts
+import crypto7 from "crypto";
+init_db2();
+
+// src/server/auditLogService.ts
+init_db2();
+import crypto6 from "crypto";
+var SENSITIVE_KEY_REGEX = /password|passwd|pwd|passwordhash|password_hash|token|tokenhash|token_hash|secret|authorization|cookie|credential|session/i;
+function redactSensitiveValue(value, depth = 0) {
+  if (depth > 5) return "[TRUNCATED]";
+  if (value === null || value === void 0) return value;
+  if (typeof value === "string") {
+    if (value.startsWith("scrypt$") || value.startsWith("$2b$") || value.startsWith("$2a$") || value.startsWith("pbi_")) {
+      return "[REDACTED]";
+    }
+    return value.length > 500 ? `${value.slice(0, 500)}...` : value;
+  }
+  if (typeof value === "number" || typeof value === "boolean") return value;
+  if (Array.isArray(value)) {
+    return value.slice(0, 30).map((item) => redactSensitiveValue(item, depth + 1));
+  }
+  if (typeof value === "object") {
+    const out2 = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (SENSITIVE_KEY_REGEX.test(key)) {
+        out2[key] = "[REDACTED]";
+      } else {
+        out2[key] = redactSensitiveValue(val, depth + 1);
+      }
+    }
+    return out2;
+  }
+  return String(value);
+}
+function buildAuditBatchId(prefix = "op") {
+  const rand = crypto6.randomBytes(4).toString("hex");
+  return `${prefix}-${Date.now()}-${rand}`;
+}
+async function recordAuditEvent(input) {
+  const actorUserId = typeof input.actor?.userId === "number" && Number.isInteger(input.actor.userId) ? input.actor.userId : null;
+  const actorUsername = input.actor?.username ? String(input.actor.username).slice(0, 120) : null;
+  const actorRole = String(input.actor?.roleKey || input.actorRole || "system").slice(0, 120);
+  const safeBefore = input.beforeJson === void 0 || input.beforeJson === null ? null : JSON.stringify(redactSensitiveValue(input.beforeJson));
+  const safeAfter = input.afterJson === void 0 || input.afterJson === null ? null : JSON.stringify(redactSensitiveValue(input.afterJson));
+  try {
+    await executeSql(
+      `
+      INSERT INTO audit_log (
+        entity,
+        entity_id,
+        action,
+        field_name,
+        actor_role,
+        actor_user_id,
+        actor_username,
+        before_json,
+        after_json,
+        reason,
+        origin,
+        batch_id
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11, $12);
+      `,
+      [
+        String(input.entity || "system").slice(0, 120),
+        String(input.entityId || "-").slice(0, 200),
+        String(input.action || "unknown").slice(0, 120),
+        input.fieldName ? String(input.fieldName).slice(0, 120) : null,
+        actorRole,
+        actorUserId,
+        actorUsername,
+        safeBefore,
+        safeAfter,
+        input.reason ? String(input.reason).slice(0, 500) : null,
+        input.origin || "human",
+        input.batchId ? String(input.batchId).slice(0, 120) : null
+      ]
+    );
+  } catch (err2) {
+    console.warn("[AuditLog Warning] Failed to record audit event:", err2 instanceof Error ? err2.message : err2);
+  }
+}
+async function queryAuditLogs(filters = {}) {
+  const where = [];
+  const params = [];
+  if (filters.actorUsername && filters.actorUsername.trim()) {
+    params.push(`%${filters.actorUsername.trim().toLowerCase()}%`);
+    where.push(`LOWER(COALESCE(actor_username, actor_role, '')) LIKE $${params.length}`);
+  }
+  if (filters.actorRole && filters.actorRole.trim()) {
+    params.push(filters.actorRole.trim());
+    where.push(`actor_role = $${params.length}`);
+  }
+  if (filters.action && filters.action.trim()) {
+    params.push(`%${filters.action.trim().toLowerCase()}%`);
+    where.push(`LOWER(action) LIKE $${params.length}`);
+  }
+  if (filters.entity && filters.entity.trim()) {
+    params.push(filters.entity.trim());
+    where.push(`entity = $${params.length}`);
+  }
+  if (filters.entityId && filters.entityId.trim()) {
+    params.push(filters.entityId.trim());
+    where.push(`entity_id = $${params.length}`);
+  }
+  if (filters.dateFrom && filters.dateFrom.trim()) {
+    params.push(filters.dateFrom.trim());
+    where.push(`created_at >= $${params.length}::timestamptz`);
+  }
+  if (filters.dateTo && filters.dateTo.trim()) {
+    params.push(filters.dateTo.trim());
+    where.push(`created_at <= $${params.length}::timestamptz`);
+  }
+  if (filters.search && filters.search.trim()) {
+    params.push(`%${filters.search.trim().toLowerCase()}%`);
+    const idx = params.length;
+    where.push(
+      `(LOWER(entity) LIKE $${idx} OR LOWER(entity_id) LIKE $${idx} OR LOWER(action) LIKE $${idx} OR LOWER(COALESCE(actor_username, '')) LIKE $${idx} OR LOWER(COALESCE(reason, '')) LIKE $${idx})`
+    );
+  }
+  const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+  const limit = Math.max(1, Math.min(500, Number(filters.limit || 100)));
+  const offset = Math.max(0, Number(filters.offset || 0));
+  const countRows = await executeSql(
+    `SELECT COUNT(*)::int AS cnt FROM audit_log ${whereSql};`,
+    params
+  );
+  const total = Number(countRows[0]?.cnt ?? 0);
+  params.push(limit);
+  const limitIdx = params.length;
+  params.push(offset);
+  const offsetIdx = params.length;
+  const rows = await executeSql(
+    `
+    SELECT
+      id, entity, entity_id, action, field_name,
+      actor_role, actor_user_id, actor_username,
+      before_json, after_json, reason, origin, batch_id, created_at
+    FROM audit_log
+    ${whereSql}
+    ORDER BY id DESC
+    LIMIT $${limitIdx} OFFSET $${offsetIdx};
+    `,
+    params
+  );
+  return {
+    total,
+    limit,
+    offset,
+    logs: rows.map((r2) => ({
+      id: r2.id,
+      entity: r2.entity,
+      entityId: r2.entity_id,
+      action: r2.action,
+      fieldName: r2.field_name,
+      actorRole: r2.actor_role,
+      actorUserId: r2.actor_user_id,
+      actorUsername: r2.actor_username,
+      beforeJson: r2.before_json ? redactSensitiveValue(r2.before_json) : null,
+      afterJson: r2.after_json ? redactSensitiveValue(r2.after_json) : null,
+      reason: r2.reason,
+      origin: r2.origin,
+      batchId: r2.batch_id,
+      createdAt: r2.created_at instanceof Date ? r2.created_at.toISOString() : String(r2.created_at)
+    }))
+  };
+}
+function inferEntityFromApiPath(reqPath) {
+  const clean = reqPath.replace(/^\/api\//, "").split("?")[0];
+  const segments = clean.split("/").filter(Boolean);
+  const entity = segments.slice(0, 2).join("/") || "api";
+  const idCandidate = segments.find((s5, i2) => i2 >= 1 && /^[A-Za-z0-9_.:-]{2,}$/.test(s5) && !["import", "rollback", "revoke", "activate", "deactivate", "reset-password", "bulk-approve", "preview", "commit", "extract-single", "resolve-target", "suggestions", "rank", "transition", "residual-risk", "ai-recommend", "ask", "ask-stream", "feedback", "settings", "permissions"].includes(s5)) || "-";
+  return { entity, entityId: idCandidate };
+}
+var SKIP_AUTO_MUTATION_PATHS = /* @__PURE__ */ new Set([
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/change-password",
+  "/api/auth/bootstrap-admin",
+  "/api/rag/ask",
+  "/api/rag/ask-stream",
+  "/api/ai/analyze"
+]);
+function centralMutationAuditMiddleware(req, res, next) {
+  const method = req.method.toUpperCase();
+  if (method !== "POST" && method !== "PUT" && method !== "PATCH" && method !== "DELETE") {
+    next();
+    return;
+  }
+  const fullPath = `${req.baseUrl || ""}${req.path || ""}`.split("?")[0];
+  if (SKIP_AUTO_MUTATION_PATHS.has(fullPath)) {
+    next();
+    return;
+  }
+  if (fullPath.startsWith("/api/users") || fullPath.startsWith("/api/roles") || fullPath.startsWith("/api/admin/bi-tokens") || fullPath === "/api/system/settings") {
+    next();
+    return;
+  }
+  const batchId = buildAuditBatchId("http");
+  res.on("finish", () => {
+    if (res.statusCode < 200 || res.statusCode >= 300) return;
+    const authReq = req;
+    const authCtx = authReq.authContext;
+    const { entity, entityId } = inferEntityFromApiPath(fullPath);
+    const bodyKeys = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? Object.keys(req.body).filter((k4) => !SENSITIVE_KEY_REGEX.test(k4)).slice(0, 20) : [];
+    void recordAuditEvent({
+      entity,
+      entityId: String(req.params?.id || req.params?.key || req.params?.tableType || entityId || "-"),
+      action: `${method.toLowerCase()}:${fullPath}`,
+      actor: {
+        userId: authCtx?.userId ?? null,
+        username: authCtx?.username ?? null,
+        roleKey: authCtx?.roleKey ?? "anonymous"
+      },
+      afterJson: {
+        method,
+        path: fullPath,
+        statusCode: res.statusCode,
+        changedFields: bodyKeys
+      },
+      origin: "human",
+      batchId
+    });
+  });
+  next();
+}
+
+// src/server/userSchemaAndMigration.ts
+import fs8 from "fs";
+import path7 from "path";
+init_db2();
+var STAGE2_MIGRATION_BATCH_ID = "user-mgmt-stage2-20261224-064250";
+var DEFAULT_SESSION_IDLE_TIMEOUT_MINUTES = 30;
+function isDevDefaultAdminFlagEnabled() {
+  return String(process.env.PETROHRA_DEV_DEFAULT_ADMIN || "").trim().toLowerCase() === "true";
+}
+function assertDevDefaultAdminSafeForEnvironment() {
+  if (process.env.NODE_ENV === "production" && isDevDefaultAdminFlagEnabled()) {
+    const err2 = new Error(
+      "\u062E\u0637\u0627\u06CC \u0627\u0645\u0646\u06CC\u062A\u06CC \u0631\u0627\u0647\u200C\u0627\u0646\u062F\u0627\u0632\u06CC: \u0645\u062A\u063A\u06CC\u0631 \u0645\u062D\u06CC\u0637\u06CC PETROHRA_DEV_DEFAULT_ADMIN=true \u062F\u0631 \u0645\u062D\u06CC\u0637 production \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A. \u067E\u06CC\u0634 \u0627\u0632 \u0627\u0633\u062A\u0642\u0631\u0627\u0631 \u0648\u0627\u0642\u0639\u06CC \u0622\u0646 \u0631\u0627 \u062E\u0627\u0645\u0648\u0634 \u06A9\u0646\u06CC\u062F."
+    );
+    console.error(`[FATAL SECURITY CHECK] ${err2.message}`);
+    throw err2;
+  }
+}
+async function ensureUserManagementSchema() {
+  await executeSql(`
+    CREATE TABLE IF NOT EXISTS roles (
+      id SERIAL PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      description TEXT,
+      allowed_tabs JSONB NOT NULL DEFAULT '[]'::jsonb,
+      permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
+      is_system BOOLEAN DEFAULT FALSE,
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      full_name TEXT NOT NULL,
+      email TEXT,
+      phone TEXT,
+      department TEXT,
+      role_key TEXT NOT NULL,
+      is_active BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INT NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS all_complexes BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_dev_account BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_by TEXT;
+
+    CREATE TABLE IF NOT EXISTS role_module_permissions (
+      role_key TEXT NOT NULL REFERENCES roles(key) ON DELETE CASCADE,
+      module_key TEXT NOT NULL,
+      access_level INT NOT NULL CHECK (access_level BETWEEN 0 AND 4),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_by TEXT,
+      PRIMARY KEY (role_key, module_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS user_complex_scopes (
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      complex_id TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (user_id, complex_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_complex_scopes_user ON user_complex_scopes(user_id);
+
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      id TEXT PRIMARY KEY,
+      token_hash TEXT NOT NULL UNIQUE,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      last_activity_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      expires_at TIMESTAMPTZ NOT NULL,
+      revoked_at TIMESTAMPTZ,
+      revoked_reason TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_token_hash ON user_sessions(token_hash);
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+
+    CREATE TABLE IF NOT EXISTS system_settings (
+      key TEXT PRIMARY KEY,
+      value_json JSONB NOT NULL,
+      description TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_by TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_log (
+      id SERIAL PRIMARY KEY,
+      entity TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      action TEXT NOT NULL,
+      field_name TEXT,
+      actor_role TEXT NOT NULL,
+      before_json JSONB,
+      after_json JSONB,
+      reason TEXT,
+      origin TEXT NOT NULL DEFAULT 'human',
+      batch_id TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS field_name TEXT;
+    ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS reason TEXT;
+    ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS batch_id TEXT;
+    ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_user_id INT;
+    ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_username TEXT;
+    CREATE INDEX IF NOT EXISTS idx_audit_log_actor_user_id ON audit_log(actor_user_id);
+    CREATE INDEX IF NOT EXISTS idx_audit_log_actor_username ON audit_log(actor_username);
+    CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action);
+  `);
+  await executeSql(
+    `
+    INSERT INTO system_settings (key, value_json, description, updated_by)
+    VALUES ('session_idle_timeout_minutes', $1::jsonb, '\u0645\u0647\u0644\u062A \u0628\u06CC\u200C\u0641\u0639\u0627\u0644\u06CC\u062A\u06CC \u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0628\u0647 \u062F\u0642\u06CC\u0642\u0647', 'system')
+    ON CONFLICT (key) DO NOTHING;
+    `,
+    [JSON.stringify(DEFAULT_SESSION_IDLE_TIMEOUT_MINUTES)]
+  );
+  let seededRoles = 0;
+  for (const roleDef of SYSTEM_ROLE_DEFINITIONS) {
+    const matrix = INITIAL_ROLE_MATRIX[roleDef.key];
+    const allowedTabs = computeAllowedTabsFromMatrix(matrix);
+    const res = await executeSql(
+      `
+      INSERT INTO roles (key, title, description, allowed_tabs, permissions, is_system)
+      VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6)
+      ON CONFLICT (key) DO NOTHING
+      RETURNING key;
+      `,
+      [
+        roleDef.key,
+        roleDef.title,
+        roleDef.description,
+        JSON.stringify(allowedTabs),
+        JSON.stringify([]),
+        roleDef.isSystem
+      ]
+    );
+    if (res.length > 0) seededRoles += 1;
+  }
+  let seededPermissions = 0;
+  for (const roleDef of SYSTEM_ROLE_DEFINITIONS) {
+    const roleMatrix = INITIAL_ROLE_MATRIX[roleDef.key];
+    for (const moduleKey of MODULE_KEYS) {
+      const level = roleMatrix[moduleKey];
+      const res = await executeSql(
+        `
+        INSERT INTO role_module_permissions (role_key, module_key, access_level, updated_by)
+        VALUES ($1, $2, $3, 'system')
+        ON CONFLICT (role_key, module_key) DO NOTHING
+        RETURNING role_key;
+        `,
+        [roleDef.key, moduleKey, level]
+      );
+      if (res.length > 0) seededPermissions += 1;
+    }
+  }
+  const purgedLegacyJsonUsers = await purgeLegacyJsonDefaultAccounts();
+  assertDevDefaultAdminSafeForEnvironment();
+  const bootstrappedDevAdmin = await bootstrapDevDefaultAdminIfNeeded();
+  return {
+    seededRoles,
+    seededPermissions,
+    purgedLegacyJsonUsers,
+    bootstrappedDevAdmin
+  };
+}
+async function purgeLegacyJsonDefaultAccounts() {
+  const jsonPath = path7.join(DATA_DIR, "petro_hra_database.json");
+  if (!fs8.existsSync(jsonPath)) return 0;
+  try {
+    const raw = fs8.readFileSync(jsonPath, "utf-8");
+    const parsed = JSON.parse(raw);
+    const legacyUsers = Array.isArray(parsed.users) ? parsed.users : [];
+    if (legacyUsers.length === 0) return 0;
+    const removedCount = legacyUsers.length;
+    parsed.users = [];
+    parsed.lastUpdated = (/* @__PURE__ */ new Date()).toISOString();
+    const tmpPath = `${jsonPath}.tmp.${Date.now()}`;
+    fs8.writeFileSync(tmpPath, JSON.stringify(parsed, null, 2), "utf-8");
+    fs8.renameSync(tmpPath, jsonPath);
+    for (let i2 = 0; i2 < removedCount; i2++) {
+      await recordAuditEvent({
+        entity: "users",
+        entityId: `legacy-json-user-${i2 + 1}`,
+        action: "legacy_default_removed",
+        actorRole: "system",
+        reason: "\u062D\u0633\u0627\u0628 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0642\u062F\u06CC\u0645\u06CC \u062D\u0630\u0641 \u0634\u062F",
+        origin: "system",
+        batchId: STAGE2_MIGRATION_BATCH_ID
+      });
+    }
+    return removedCount;
+  } catch (err2) {
+    console.warn("[UserMigration] Could not sanitize legacy JSON users:", err2 instanceof Error ? err2.message : err2);
+    return 0;
+  }
+}
+async function bootstrapDevDefaultAdminIfNeeded() {
+  assertDevDefaultAdminSafeForEnvironment();
+  if (!isDevDefaultAdminFlagEnabled()) return false;
+  const activeAdmins = await executeSql(
+    `SELECT COUNT(*)::int AS cnt FROM users WHERE role_key = 'admin' AND is_active = TRUE;`
+  );
+  if (Number(activeAdmins[0]?.cnt ?? 0) > 0) return false;
+  const devUser = "admin";
+  const devPass = "admin";
+  const passwordHash = await hashPasswordScrypt(devPass);
+  const existing = await executeSql(
+    `SELECT id FROM users WHERE username = $1 LIMIT 1;`,
+    [devUser]
+  );
+  if (existing.length > 0) {
+    return false;
+  }
+  await executeSql(
+    `
+    INSERT INTO users (
+      username, password_hash, full_name, email, phone, department,
+      role_key, is_active, all_complexes, must_change_password,
+      is_dev_account, password_changed_at, updated_by
+    )
+    VALUES ($1, $2, $3, '', '', '\u0645\u062F\u06CC\u0631\u06CC\u062A \u0627\u0631\u0634\u062F \u0633\u06CC\u0633\u062A\u0645', 'admin', TRUE, TRUE, FALSE, TRUE, CURRENT_TIMESTAMP, 'dev-bootstrap');
+    `,
+    [devUser, passwordHash, "\u0645\u062F\u06CC\u0631 \u062A\u0648\u0633\u0639\u0647\u0654 \u0633\u0627\u0645\u0627\u0646\u0647"]
+  );
+  await recordAuditEvent({
+    entity: "users",
+    entityId: "dev-bootstrap",
+    action: "dev_admin_bootstrapped",
+    actorRole: "system",
+    reason: "\u062D\u0633\u0627\u0628 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u062A\u0648\u0633\u0639\u0647 (\u0641\u0642\u0637 \u062F\u0631 \u062D\u0627\u0644\u062A DEV)",
+    origin: "system",
+    batchId: STAGE2_MIGRATION_BATCH_ID
+  });
+  return true;
+}
+async function isDevDefaultAdminActive() {
+  if (!isDevDefaultAdminFlagEnabled()) return false;
+  const rows = await executeSql(
+    `SELECT COUNT(*)::int AS cnt FROM users WHERE is_dev_account = TRUE AND is_active = TRUE;`
+  );
+  return Number(rows[0]?.cnt ?? 0) > 0;
+}
+
+// src/server/authService.ts
+var LOCKOUT_MAX_ATTEMPTS = 5;
+var LOCKOUT_DURATION_MINUTES = 15;
+var LOGIN_RATE_WINDOW_MS = 60 * 1e3;
+var LOGIN_RATE_MAX_PER_WINDOW = 20;
+var AuthHttpError = class extends Error {
+  constructor(statusCode, code, message, extra) {
+    super(message);
+    this.name = "AuthHttpError";
+    this.statusCode = statusCode;
+    this.code = code;
+    this.extra = extra;
+  }
+};
+var ForbiddenScopeError = class extends Error {
+  constructor(message = "\u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u06CC\u062F.") {
+    super(message);
+    this.statusCode = 403;
+    this.code = "COMPLEX_SCOPE_FORBIDDEN";
+    this.name = "ForbiddenScopeError";
+  }
+};
+var loginRateMap = /* @__PURE__ */ new Map();
+function checkLoginRateLimit(clientKey) {
+  const now = Date.now();
+  const key = String(clientKey || "local").trim() || "local";
+  const prev = loginRateMap.get(key) || [];
+  const recent = prev.filter((ts) => now - ts < LOGIN_RATE_WINDOW_MS);
+  if (recent.length >= LOGIN_RATE_MAX_PER_WINDOW) {
+    const oldest = recent[0];
+    const retryAfterSec = Math.max(1, Math.ceil((LOGIN_RATE_WINDOW_MS - (now - oldest)) / 1e3));
+    loginRateMap.set(key, recent);
+    return { allowed: false, retryAfterSec };
+  }
+  recent.push(now);
+  loginRateMap.set(key, recent);
+  return { allowed: true, retryAfterSec: 0 };
+}
+function toIsoOrNull(v5) {
+  if (!v5) return null;
+  if (v5 instanceof Date) return v5.toISOString();
+  const d5 = new Date(v5);
+  return Number.isNaN(d5.getTime()) ? String(v5) : d5.toISOString();
+}
+async function getSessionIdleTimeoutMinutes() {
+  try {
+    const rows = await executeSql(
+      `SELECT value_json FROM system_settings WHERE key = 'session_idle_timeout_minutes' LIMIT 1;`
+    );
+    const raw = Number(rows[0]?.value_json);
+    if (Number.isFinite(raw) && raw >= 5 && raw <= 480) {
+      return Math.round(raw);
+    }
+  } catch {
+  }
+  return DEFAULT_SESSION_IDLE_TIMEOUT_MINUTES;
+}
+async function updateSessionIdleTimeoutMinutes(minutes, actor) {
+  const val = Math.round(Number(minutes));
+  if (!Number.isFinite(val) || val < 5 || val > 480) {
+    throw new AuthHttpError(400, "INVALID_TIMEOUT", "\u0645\u0647\u0644\u062A \u0628\u06CC\u200C\u0641\u0639\u0627\u0644\u06CC\u062A\u06CC \u0646\u0634\u0633\u062A \u0628\u0627\u06CC\u062F \u0628\u06CC\u0646 \u06F5 \u062A\u0627 \u06F4\u06F8\u06F0 \u062F\u0642\u06CC\u0642\u0647 \u0628\u0627\u0634\u062F.");
+  }
+  const before = await getSessionIdleTimeoutMinutes();
+  await executeSql(
+    `
+    INSERT INTO system_settings (key, value_json, description, updated_at, updated_by)
+    VALUES ('session_idle_timeout_minutes', $1::jsonb, '\u0645\u0647\u0644\u062A \u0628\u06CC\u200C\u0641\u0639\u0627\u0644\u06CC\u062A\u06CC \u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0628\u0647 \u062F\u0642\u06CC\u0642\u0647', CURRENT_TIMESTAMP, $2)
+    ON CONFLICT (key) DO UPDATE
+      SET value_json = EXCLUDED.value_json,
+          updated_at = CURRENT_TIMESTAMP,
+          updated_by = EXCLUDED.updated_by;
+    `,
+    [JSON.stringify(val), actor.username || actor.roleKey || "admin"]
+  );
+  await recordAuditEvent({
+    entity: "system_settings",
+    entityId: "session_idle_timeout_minutes",
+    action: "setting_updated",
+    fieldName: "value_json",
+    actor,
+    beforeJson: { session_idle_timeout_minutes: before },
+    afterJson: { session_idle_timeout_minutes: val },
+    origin: "human",
+    batchId: buildAuditBatchId("settings")
+  });
+  return val;
+}
+async function getRoleMatrixMap(roleKey) {
+  const matrix = createEmptyMatrix();
+  const rows = await executeSql(
+    `SELECT module_key, access_level FROM role_module_permissions WHERE role_key = $1;`,
+    [roleKey]
+  );
+  for (const row of rows) {
+    if (MODULE_KEYS.includes(row.module_key)) {
+      const lvl = Math.max(0, Math.min(4, Number(row.access_level)));
+      matrix[row.module_key] = lvl;
+    }
+  }
+  return matrix;
+}
+async function getUserComplexIds(userId) {
+  const rows = await executeSql(
+    `SELECT complex_id FROM user_complex_scopes WHERE user_id = $1 ORDER BY complex_id ASC;`,
+    [userId]
+  );
+  return rows.map((r2) => String(r2.complex_id));
+}
+async function buildAuthUserPayload(userRow) {
+  const modulePermissions = await getRoleMatrixMap(userRow.role_key);
+  const complexIds = userRow.all_complexes ? [] : await getUserComplexIds(userRow.id);
+  const isAdmin = userRow.role_key === "admin";
+  const allowedTabs = computeAllowedTabsFromMatrix(modulePermissions);
+  const devDefaultAdminActive = await isDevDefaultAdminActive();
+  const idleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+  return {
+    id: userRow.id,
+    username: userRow.username,
+    fullName: userRow.full_name,
+    email: userRow.email || "",
+    phone: userRow.phone || "",
+    department: userRow.department || "",
+    roleKey: userRow.role_key,
+    roleTitle: userRow.role_title || userRow.role_key,
+    allowedTabs,
+    permissions: [],
+    modulePermissions,
+    allComplexes: Boolean(userRow.all_complexes),
+    complexIds,
+    mustChangePassword: Boolean(userRow.must_change_password),
+    isDevAccount: Boolean(userRow.is_dev_account),
+    devDefaultAdminActive,
+    idleTimeoutMinutes,
+    lastLoginAt: toIsoOrNull(userRow.last_login_at),
+    isAdmin
+  };
+}
+async function countActiveAdmins() {
+  const rows = await executeSql(
+    `SELECT COUNT(*)::int AS cnt FROM users WHERE role_key = 'admin' AND is_active = TRUE;`
+  );
+  return Number(rows[0]?.cnt ?? 0);
+}
+async function getSetupStatus() {
+  const activeAdmins = await countActiveAdmins();
+  const devDefaultAdminActive = await isDevDefaultAdminActive();
+  const sessionIdleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+  return {
+    needsBootstrap: activeAdmins === 0,
+    devDefaultAdminActive,
+    devFlagEnabled: isDevDefaultAdminFlagEnabled(),
+    sessionIdleTimeoutMinutes
+  };
+}
+async function createUserSession(userId) {
+  const idleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+  const token = generateOpaqueSessionToken();
+  const tokenHash = hashSessionToken(token);
+  const sessionId = `SES-${crypto7.randomBytes(8).toString("hex").toUpperCase()}`;
+  const expiresAtDate = new Date(Date.now() + idleTimeoutMinutes * 60 * 1e3);
+  await executeSql(
+    `
+    INSERT INTO user_sessions (id, token_hash, user_id, last_activity_at, expires_at)
+    VALUES ($1, $2, $3, CURRENT_TIMESTAMP, $4::timestamptz);
+    `,
+    [sessionId, tokenHash, userId, expiresAtDate.toISOString()]
+  );
+  return {
+    token,
+    tokenHash,
+    sessionId,
+    expiresAt: expiresAtDate.toISOString(),
+    idleTimeoutMinutes
+  };
+}
+async function validateAndTouchSession(rawToken) {
+  if (!rawToken || typeof rawToken !== "string" || rawToken.length < 20) return null;
+  const tokenHash = hashSessionToken(rawToken);
+  const idleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+  const rows = await executeSql(
+    `
+    SELECT
+      s.id AS session_id,
+      s.token_hash,
+      s.user_id,
+      s.last_activity_at,
+      s.expires_at,
+      s.revoked_at,
+      u.username,
+      u.full_name,
+      u.email,
+      u.phone,
+      u.department,
+      u.role_key,
+      r.title AS role_title,
+      u.is_active,
+      u.all_complexes,
+      u.must_change_password,
+      u.is_dev_account
+    FROM user_sessions s
+    JOIN users u ON u.id = s.user_id
+    LEFT JOIN roles r ON r.key = u.role_key
+    WHERE s.token_hash = $1
+    LIMIT 1;
+    `,
+    [tokenHash]
+  );
+  if (rows.length === 0) return null;
+  const row = rows[0];
+  if (row.revoked_at) return null;
+  if (!row.is_active) {
+    await executeSql(
+      `UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP, revoked_reason = 'user_inactive' WHERE id = $1;`,
+      [row.session_id]
+    );
+    return null;
+  }
+  const nowMs = Date.now();
+  const expiresMs = new Date(row.expires_at).getTime();
+  const lastActivityMs = new Date(row.last_activity_at).getTime();
+  const idleLimitMs = idleTimeoutMinutes * 60 * 1e3;
+  if (Number.isNaN(expiresMs) || nowMs > expiresMs || Number.isNaN(lastActivityMs) || nowMs - lastActivityMs > idleLimitMs) {
+    await executeSql(
+      `UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP, revoked_reason = 'idle_timeout' WHERE id = $1;`,
+      [row.session_id]
+    );
+    return null;
+  }
+  const newExpiresIso = new Date(nowMs + idleLimitMs).toISOString();
+  await executeSql(
+    `UPDATE user_sessions SET last_activity_at = CURRENT_TIMESTAMP, expires_at = $2::timestamptz WHERE id = $1;`,
+    [row.session_id, newExpiresIso]
+  );
+  const modulePermissions = await getRoleMatrixMap(row.role_key);
+  const complexIds = row.all_complexes ? [] : await getUserComplexIds(row.user_id);
+  const isAdmin = row.role_key === "admin";
+  const allowedTabs = computeAllowedTabsFromMatrix(modulePermissions);
+  const devDefaultAdminActive = await isDevDefaultAdminActive();
+  return {
+    sessionId: row.session_id,
+    tokenHash: row.token_hash,
+    userId: row.user_id,
+    username: row.username,
+    fullName: row.full_name,
+    email: row.email || "",
+    phone: row.phone || "",
+    department: row.department || "",
+    roleKey: row.role_key,
+    roleTitle: row.role_title || row.role_key,
+    isAdmin,
+    allComplexes: Boolean(row.all_complexes),
+    complexIds,
+    mustChangePassword: Boolean(row.must_change_password),
+    isDevAccount: Boolean(row.is_dev_account),
+    modulePermissions,
+    allowedTabs,
+    sessionExpiresAt: newExpiresIso,
+    idleTimeoutMinutes,
+    devDefaultAdminActive
+  };
+}
+async function revokeSessionByToken(rawToken, reason = "logout") {
+  if (!rawToken) return false;
+  const tokenHash = hashSessionToken(rawToken);
+  const rows = await executeSql(
+    `
+    UPDATE user_sessions
+    SET revoked_at = COALESCE(revoked_at, CURRENT_TIMESTAMP),
+        revoked_reason = COALESCE(revoked_reason, $2)
+    WHERE token_hash = $1 AND revoked_at IS NULL
+    RETURNING id;
+    `,
+    [tokenHash, reason]
+  );
+  return rows.length > 0;
+}
+async function revokeAllUserSessions(userId, reason = "admin_action") {
+  await executeSql(
+    `
+    UPDATE user_sessions
+    SET revoked_at = COALESCE(revoked_at, CURRENT_TIMESTAMP),
+        revoked_reason = COALESCE(revoked_reason, $2)
+    WHERE user_id = $1 AND revoked_at IS NULL;
+    `,
+    [userId, reason]
+  );
+}
+async function revokeOtherUserSessions(userId, keepTokenHash, reason = "password_changed") {
+  await executeSql(
+    `
+    UPDATE user_sessions
+    SET revoked_at = COALESCE(revoked_at, CURRENT_TIMESTAMP),
+        revoked_reason = COALESCE(revoked_reason, $3)
+    WHERE user_id = $1 AND token_hash <> $2 AND revoked_at IS NULL;
+    `,
+    [userId, keepTokenHash, reason]
+  );
+}
+async function bootstrapInitialAdmin(input) {
+  const activeAdmins = await countActiveAdmins();
+  if (activeAdmins > 0) {
+    throw new AuthHttpError(
+      409,
+      "BOOTSTRAP_ALREADY_COMPLETED",
+      "\u0631\u0627\u0647\u200C\u0627\u0646\u062F\u0627\u0632\u06CC \u0627\u0648\u0644\u06CC\u0647 \u0642\u0628\u0644\u0627\u064B \u0627\u0646\u062C\u0627\u0645 \u0634\u062F\u0647 \u0627\u0633\u062A\u061B \u0645\u062F\u06CC\u0631 \u0641\u0639\u0627\u0644 \u062F\u0631 \u0633\u0627\u0645\u0627\u0646\u0647 \u0648\u062C\u0648\u062F \u062F\u0627\u0631\u062F."
+    );
+  }
+  const userCheck = validateUsername(input.username);
+  if (!userCheck.valid) {
+    throw new AuthHttpError(400, "INVALID_USERNAME", userCheck.error || "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  const fullName = String(input.fullName || "").trim();
+  if (fullName.length < 2) {
+    throw new AuthHttpError(400, "INVALID_FULL_NAME", "\u0646\u0627\u0645 \u0648 \u0646\u0627\u0645 \u062E\u0627\u0646\u0648\u0627\u062F\u06AF\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const pwdCheck = validatePasswordPolicy(input.password, userCheck.normalized);
+  if (!pwdCheck.valid) {
+    throw new AuthHttpError(400, "WEAK_PASSWORD", pwdCheck.errors.join(" "));
+  }
+  const exists2 = await executeSql(
+    `SELECT id FROM users WHERE username = $1 LIMIT 1;`,
+    [userCheck.normalized]
+  );
+  if (exists2.length > 0) {
+    throw new AuthHttpError(409, "USERNAME_EXISTS", "\u0627\u06CC\u0646 \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0642\u0628\u0644\u0627\u064B \u062B\u0628\u062A \u0634\u062F\u0647 \u0627\u0633\u062A.");
+  }
+  const passwordHash = await hashPasswordScrypt(input.password);
+  const inserted = await executeSql(
+    `
+    INSERT INTO users (
+      username, password_hash, full_name, email, phone, department,
+      role_key, is_active, all_complexes, must_change_password,
+      is_dev_account, password_changed_at, updated_by
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, 'admin', TRUE, TRUE, FALSE, FALSE, CURRENT_TIMESTAMP, 'bootstrap')
+    RETURNING
+      id, username, full_name, email, phone, department,
+      role_key, all_complexes, must_change_password, is_dev_account, last_login_at;
+    `,
+    [
+      userCheck.normalized,
+      passwordHash,
+      fullName,
+      String(input.email || "").trim(),
+      String(input.phone || "").trim(),
+      String(input.department || "\u0645\u062F\u06CC\u0631\u06CC\u062A \u0627\u0631\u0634\u062F \u0633\u06CC\u0633\u062A\u0645").trim()
+    ]
+  );
+  const userRow = inserted[0];
+  await recordAuditEvent({
+    entity: "users",
+    entityId: String(userRow.id),
+    action: "bootstrap_admin_created",
+    actor: { userId: userRow.id, username: userRow.username, roleKey: "admin" },
+    afterJson: { username: userRow.username, roleKey: "admin", allComplexes: true },
+    reason: "\u0627\u06CC\u062C\u0627\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0627\u0648\u0644\u06CC\u0647 \u062F\u0631 \u0631\u0627\u0647\u200C\u0627\u0646\u062F\u0627\u0632\u06CC \u0633\u0627\u0645\u0627\u0646\u0647",
+    origin: "human",
+    batchId: buildAuditBatchId("bootstrap")
+  });
+  const session = await createUserSession(userRow.id);
+  const userPayload = await buildAuthUserPayload({
+    ...userRow,
+    role_title: "\u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0633\u06CC\u0633\u062A\u0645"
+  });
+  return {
+    token: session.token,
+    expiresAt: session.expiresAt,
+    user: userPayload
+  };
+}
+async function authenticateWithLockout(input) {
+  const rate = checkLoginRateLimit(input.clientKey || "local");
+  if (!rate.allowed) {
+    throw new AuthHttpError(
+      429,
+      "RATE_LIMITED",
+      `\u062A\u0639\u062F\u0627\u062F \u062A\u0644\u0627\u0634\u200C\u0647\u0627\u06CC \u0648\u0631\u0648\u062F \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B ${rate.retryAfterSec} \u062B\u0627\u0646\u06CC\u0647 \u062F\u06CC\u06AF\u0631 \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.`,
+      { retryAfterSec: rate.retryAfterSec }
+    );
+  }
+  const genericInvalidMsg = "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u06CC\u0627 \u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0646\u0627\u062F\u0631\u0633\u062A \u0627\u0633\u062A.";
+  const cleanUser = normalizeUsername(input.username);
+  const rawPass = String(input.password ?? "");
+  if (!cleanUser || !rawPass) {
+    throw new AuthHttpError(400, "MISSING_CREDENTIALS", "\u0644\u0637\u0641\u0627\u064B \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0648 \u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u0646\u0645\u0627\u06CC\u06CC\u062F.");
+  }
+  const rows = await executeSql(
+    `
+    SELECT
+      u.id, u.username, u.password_hash, u.full_name, u.email, u.phone, u.department,
+      u.role_key, r.title AS role_title, u.is_active, u.all_complexes,
+      u.must_change_password, u.is_dev_account, u.failed_login_attempts,
+      u.locked_until, u.last_login_at
+    FROM users u
+    LEFT JOIN roles r ON r.key = u.role_key
+    WHERE u.username = $1
+    LIMIT 1;
+    `,
+    [cleanUser]
+  );
+  if (rows.length === 0) {
+    await recordAuditEvent({
+      entity: "auth",
+      entityId: cleanUser,
+      action: "login_failed",
+      actor: { username: cleanUser, roleKey: "anonymous" },
+      reason: "\u0648\u0631\u0648\u062F \u0646\u0627\u0645\u0648\u0641\u0642",
+      origin: "human"
+    });
+    throw new AuthHttpError(401, "INVALID_CREDENTIALS", genericInvalidMsg);
+  }
+  const user = rows[0];
+  if (!user.is_active) {
+    await recordAuditEvent({
+      entity: "auth",
+      entityId: String(user.id),
+      action: "login_failed_inactive",
+      actor: { userId: user.id, username: user.username, roleKey: user.role_key },
+      reason: "\u062A\u0644\u0627\u0634 \u0648\u0631\u0648\u062F \u0628\u0647 \u062D\u0633\u0627\u0628 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644",
+      origin: "human"
+    });
+    throw new AuthHttpError(401, "INVALID_CREDENTIALS", genericInvalidMsg);
+  }
+  if (user.is_dev_account && !isDevDefaultAdminFlagEnabled()) {
+    await recordAuditEvent({
+      entity: "auth",
+      entityId: String(user.id),
+      action: "login_blocked_dev_flag_off",
+      actor: { userId: user.id, username: user.username, roleKey: user.role_key },
+      reason: "\u062D\u0633\u0627\u0628 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u062A\u0648\u0633\u0639\u0647 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0627\u0633\u062A",
+      origin: "human"
+    });
+    throw new AuthHttpError(401, "INVALID_CREDENTIALS", genericInvalidMsg);
+  }
+  const nowMs = Date.now();
+  if (user.locked_until) {
+    const lockedUntilMs = new Date(user.locked_until).getTime();
+    if (!Number.isNaN(lockedUntilMs) && lockedUntilMs > nowMs) {
+      const remainingMinutes = Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 6e4));
+      await recordAuditEvent({
+        entity: "auth",
+        entityId: String(user.id),
+        action: "login_blocked_locked",
+        actor: { userId: user.id, username: user.username, roleKey: user.role_key },
+        reason: `\u062D\u0633\u0627\u0628 \u0628\u0647 \u0645\u062F\u062A ${remainingMinutes} \u062F\u0642\u06CC\u0642\u0647 \u0642\u0641\u0644 \u0627\u0633\u062A`,
+        origin: "human"
+      });
+      throw new AuthHttpError(
+        423,
+        "ACCOUNT_LOCKED",
+        `\u0628\u0647 \u062F\u0644\u06CC\u0644 \u062A\u0644\u0627\u0634\u200C\u0647\u0627\u06CC \u0646\u0627\u0645\u0648\u0641\u0642 \u0645\u062A\u0648\u0627\u0644\u06CC\u060C \u062F\u0633\u062A\u0631\u0633\u06CC \u0645\u0648\u0642\u062A\u0627\u064B \u0642\u0641\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B ${remainingMinutes} \u062F\u0642\u06CC\u0642\u0647 \u062F\u06CC\u06AF\u0631 \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.`,
+        { remainingMinutes, lockedUntil: new Date(lockedUntilMs).toISOString() }
+      );
+    }
+  }
+  const matched = await verifyPasswordScrypt(rawPass, user.password_hash);
+  if (!matched) {
+    const lockExpired = Boolean(user.locked_until) && new Date(user.locked_until).getTime() <= nowMs;
+    const nextAttempts = (lockExpired ? 0 : Number(user.failed_login_attempts || 0)) + 1;
+    if (nextAttempts >= LOCKOUT_MAX_ATTEMPTS) {
+      const lockUntilIso = new Date(nowMs + LOCKOUT_DURATION_MINUTES * 60 * 1e3).toISOString();
+      await executeSql(
+        `
+        UPDATE users
+        SET failed_login_attempts = $2,
+            locked_until = $3::timestamptz,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $1;
+        `,
+        [user.id, nextAttempts, lockUntilIso]
+      );
+      await recordAuditEvent({
+        entity: "auth",
+        entityId: String(user.id),
+        action: "account_locked",
+        actor: { userId: user.id, username: user.username, roleKey: user.role_key },
+        reason: `\u0642\u0641\u0644 \u0634\u062F\u0646 \u062D\u0633\u0627\u0628 \u0628\u0647 \u0645\u062F\u062A ${LOCKOUT_DURATION_MINUTES} \u062F\u0642\u06CC\u0642\u0647 \u067E\u0633 \u0627\u0632 ${LOCKOUT_MAX_ATTEMPTS} \u062A\u0644\u0627\u0634 \u0646\u0627\u0645\u0648\u0641\u0642`,
+        origin: "system"
+      });
+      throw new AuthHttpError(
+        423,
+        "ACCOUNT_LOCKED",
+        `\u0628\u0647 \u062F\u0644\u06CC\u0644 \u062A\u0644\u0627\u0634\u200C\u0647\u0627\u06CC \u0646\u0627\u0645\u0648\u0641\u0642 \u0645\u062A\u0648\u0627\u0644\u06CC\u060C \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0645\u062F\u062A ${LOCKOUT_DURATION_MINUTES} \u062F\u0642\u06CC\u0642\u0647 \u0642\u0641\u0644 \u0634\u062F.`,
+        { remainingMinutes: LOCKOUT_DURATION_MINUTES, lockedUntil: lockUntilIso }
+      );
+    }
+    await executeSql(
+      `
+      UPDATE users
+      SET failed_login_attempts = $2,
+          locked_until = NULL,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1;
+      `,
+      [user.id, nextAttempts]
+    );
+    await recordAuditEvent({
+      entity: "auth",
+      entityId: String(user.id),
+      action: "login_failed",
+      actor: { userId: user.id, username: user.username, roleKey: user.role_key },
+      reason: `\u0648\u0631\u0648\u062F \u0646\u0627\u0645\u0648\u0641\u0642 (${nextAttempts} \u0627\u0632 ${LOCKOUT_MAX_ATTEMPTS})`,
+      origin: "human"
+    });
+    throw new AuthHttpError(401, "INVALID_CREDENTIALS", genericInvalidMsg);
+  }
+  await executeSql(
+    `
+    UPDATE users
+    SET failed_login_attempts = 0,
+        locked_until = NULL,
+        last_login_at = CURRENT_TIMESTAMP,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = $1;
+    `,
+    [user.id]
+  );
+  const session = await createUserSession(user.id);
+  const userPayload = await buildAuthUserPayload({
+    ...user,
+    last_login_at: /* @__PURE__ */ new Date()
+  });
+  await recordAuditEvent({
+    entity: "auth",
+    entityId: String(user.id),
+    action: "login_success",
+    actor: { userId: user.id, username: user.username, roleKey: user.role_key },
+    afterJson: user.is_dev_account ? { devDefaultAdmin: true } : { sessionId: session.sessionId },
+    reason: user.is_dev_account ? "\u062D\u0633\u0627\u0628 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u062A\u0648\u0633\u0639\u0647" : "\u0648\u0631\u0648\u062F \u0645\u0648\u0641\u0642 \u0628\u0647 \u0633\u0627\u0645\u0627\u0646\u0647",
+    origin: "human"
+  });
+  return {
+    token: session.token,
+    expiresAt: session.expiresAt,
+    user: userPayload
+  };
+}
+async function listUsersSafe() {
+  const rows = await executeSql(
+    `
+    SELECT
+      u.id, u.username, u.full_name, u.email, u.phone, u.department,
+      u.role_key, r.title AS role_title, u.is_active, u.all_complexes,
+      u.must_change_password, u.is_dev_account, u.failed_login_attempts,
+      u.locked_until, u.last_login_at, u.password_changed_at,
+      u.created_at, u.updated_at, u.updated_by
+    FROM users u
+    LEFT JOIN roles r ON r.key = u.role_key
+    ORDER BY u.is_active DESC, u.id ASC;
+    `
+  );
+  const scopes = await executeSql(
+    `SELECT user_id, complex_id FROM user_complex_scopes ORDER BY user_id ASC, complex_id ASC;`
+  );
+  const scopeMap = /* @__PURE__ */ new Map();
+  for (const s5 of scopes) {
+    const arr = scopeMap.get(s5.user_id) || [];
+    arr.push(s5.complex_id);
+    scopeMap.set(s5.user_id, arr);
+  }
+  const nowMs = Date.now();
+  return rows.map((u3) => {
+    const lockedUntilIso = toIsoOrNull(u3.locked_until);
+    const isLocked = Boolean(u3.locked_until && new Date(u3.locked_until).getTime() > nowMs);
+    return {
+      id: u3.id,
+      username: u3.username,
+      fullName: u3.full_name,
+      email: u3.email || "",
+      phone: u3.phone || "",
+      department: u3.department || "",
+      roleKey: u3.role_key,
+      roleTitle: u3.role_title || u3.role_key,
+      isActive: Boolean(u3.is_active),
+      allComplexes: Boolean(u3.all_complexes),
+      complexIds: u3.all_complexes ? [] : scopeMap.get(u3.id) || [],
+      mustChangePassword: Boolean(u3.must_change_password),
+      isDevAccount: Boolean(u3.is_dev_account),
+      failedLoginAttempts: Number(u3.failed_login_attempts || 0),
+      lockedUntil: lockedUntilIso,
+      isLocked,
+      lastLoginAt: toIsoOrNull(u3.last_login_at),
+      passwordChangedAt: toIsoOrNull(u3.password_changed_at),
+      createdAt: toIsoOrNull(u3.created_at) || (/* @__PURE__ */ new Date()).toISOString(),
+      updatedAt: toIsoOrNull(u3.updated_at),
+      updatedBy: u3.updated_by
+    };
+  });
+}
+async function listActiveComplexOptionsForUserScoping() {
+  const rows = await executeSql(
+    `
+    SELECT id, name
+    FROM exposure_complexes
+    WHERE is_active = TRUE AND merged_into_complex_id IS NULL
+    ORDER BY name ASC, id ASC;
+    `
+  );
+  return rows.map((row, idx) => ({
+    id: String(row.id),
+    code: String(row.id),
+    name: String(row.name),
+    sortOrder: idx + 1
+  }));
+}
+function deduplicateComplexIds(rawIds) {
+  return Array.from(
+    new Set(rawIds.map((c4) => String(c4 ?? "").trim()).filter(Boolean))
+  );
+}
+async function getComplexNameLookup(ids) {
+  const map = /* @__PURE__ */ new Map();
+  const uniqueIds = deduplicateComplexIds(ids);
+  if (uniqueIds.length === 0) return map;
+  const rows = await executeSql(
+    `SELECT id, name FROM exposure_complexes WHERE id = ANY($1::text[]);`,
+    [uniqueIds]
+  );
+  for (const r2 of rows) {
+    map.set(String(r2.id), String(r2.name));
+  }
+  return map;
+}
+async function validateAndDeduplicateActiveComplexIds(rawIds) {
+  const uniqueIds = deduplicateComplexIds(rawIds);
+  if (uniqueIds.length === 0) {
+    return { ids: [], names: [] };
+  }
+  const activeOptions = await listActiveComplexOptionsForUserScoping();
+  const activeMap = new Map(activeOptions.map((c4) => [c4.id, c4.name]));
+  const invalidIds = uniqueIds.filter((id) => !activeMap.has(id));
+  if (invalidIds.length > 0) {
+    throw new AuthHttpError(
+      400,
+      "INVALID_COMPLEX_ID",
+      `\u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0645\u0639\u062A\u0628\u0631\u060C \u0641\u0639\u0627\u0644 \u06CC\u0627 \u0627\u062F\u063A\u0627\u0645\u200C\u0646\u0634\u062F\u0647 \u0646\u06CC\u0633\u062A\u0646\u062F: ${invalidIds.join("\u060C ")}`
+    );
+  }
+  return {
+    ids: uniqueIds,
+    names: uniqueIds.map((id) => activeMap.get(id) || id)
+  };
+}
+async function replaceUserComplexScopes(userId, complexIds, allComplexes) {
+  await executeSql(`DELETE FROM user_complex_scopes WHERE user_id = $1;`, [userId]);
+  if (allComplexes) return;
+  const uniqueIds = deduplicateComplexIds(complexIds);
+  for (const cid of uniqueIds) {
+    await executeSql(
+      `INSERT INTO user_complex_scopes (user_id, complex_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;`,
+      [userId, cid]
+    );
+  }
+}
+async function createUserAccount(input, actor) {
+  const userCheck = validateUsername(input.username);
+  if (!userCheck.valid) {
+    throw new AuthHttpError(400, "INVALID_USERNAME", userCheck.error || "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  const fullName = String(input.fullName || "").trim();
+  if (fullName.length < 2) {
+    throw new AuthHttpError(400, "INVALID_FULL_NAME", "\u0646\u0627\u0645 \u0648 \u0646\u0627\u0645 \u062E\u0627\u0646\u0648\u0627\u062F\u06AF\u06CC \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const roleRows = await executeSql(
+    `SELECT key FROM roles WHERE key = $1 LIMIT 1;`,
+    [String(input.roleKey || "").trim()]
+  );
+  if (roleRows.length === 0) {
+    throw new AuthHttpError(400, "INVALID_ROLE", "\u0646\u0642\u0634 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+  }
+  const roleKey = roleRows[0].key;
+  const pwdCheck = validatePasswordPolicy(input.password, userCheck.normalized);
+  if (!pwdCheck.valid) {
+    throw new AuthHttpError(400, "WEAK_PASSWORD", pwdCheck.errors.join(" "));
+  }
+  const exists2 = await executeSql(
+    `SELECT id FROM users WHERE username = $1 LIMIT 1;`,
+    [userCheck.normalized]
+  );
+  if (exists2.length > 0) {
+    throw new AuthHttpError(409, "USERNAME_EXISTS", "\u0627\u06CC\u0646 \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0642\u0628\u0644\u0627\u064B \u062B\u0628\u062A \u0634\u062F\u0647 \u0627\u0633\u062A.");
+  }
+  const roleDef = SYSTEM_ROLE_DEFINITIONS.find((r2) => r2.key === roleKey);
+  const allComplexes = typeof input.allComplexes === "boolean" ? input.allComplexes : Boolean(roleDef?.defaultAllComplexes);
+  const rawComplexIds = Array.isArray(input.complexIds) ? input.complexIds : [];
+  const dedupedRawIds = deduplicateComplexIds(rawComplexIds);
+  if (!allComplexes && dedupedRawIds.length === 0) {
+    throw new AuthHttpError(
+      400,
+      "COMPLEX_SCOPE_REQUIRED",
+      "\u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631\u0627\u0646\u06CC \u06A9\u0647 \u062F\u0633\u062A\u0631\u0633\u06CC \xAB\u0647\u0645\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\xBB \u0646\u062F\u0627\u0631\u0646\u062F\u060C \u0627\u0646\u062A\u062E\u0627\u0628 \u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u0645\u062C\u062A\u0645\u0639 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A."
+    );
+  }
+  const validatedScope = allComplexes ? { ids: [], names: [] } : await validateAndDeduplicateActiveComplexIds(dedupedRawIds);
+  const passwordHash = await hashPasswordScrypt(input.password);
+  const inserted = await executeSql(
+    `
+    INSERT INTO users (
+      username, password_hash, full_name, email, phone, department,
+      role_key, is_active, all_complexes, must_change_password,
+      is_dev_account, password_changed_at, updated_by
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, $8, TRUE, FALSE, CURRENT_TIMESTAMP, $9)
+    RETURNING id;
+    `,
+    [
+      userCheck.normalized,
+      passwordHash,
+      fullName,
+      String(input.email || "").trim(),
+      String(input.phone || "").trim(),
+      String(input.department || "\u0639\u0645\u0644\u06CC\u0627\u062A").trim(),
+      roleKey,
+      allComplexes,
+      actor.username || actor.roleKey || "admin"
+    ]
+  );
+  const newUserId = inserted[0].id;
+  await replaceUserComplexScopes(newUserId, validatedScope.ids, allComplexes);
+  const scopeLabel = allComplexes ? "\u0647\u0645\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627" : validatedScope.names.join("\u060C ");
+  await recordAuditEvent({
+    entity: "users",
+    entityId: String(newUserId),
+    action: "user_created",
+    actor,
+    afterJson: {
+      username: userCheck.normalized,
+      fullName,
+      roleKey,
+      allComplexes,
+      complexIds: validatedScope.ids,
+      complexNames: validatedScope.names,
+      mustChangePassword: true
+    },
+    reason: `\u0627\u06CC\u062C\u0627\u062F \u06A9\u0627\u0631\u0628\u0631 \xAB${userCheck.normalized}\xBB \u0628\u0627 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u062A\u0645\u0639 [${scopeLabel}]`,
+    origin: "human",
+    batchId: buildAuditBatchId("user-create")
+  });
+  const allUsers = await listUsersSafe();
+  return allUsers.find((u3) => u3.id === newUserId);
+}
+async function updateUserAccount(targetId, updates, actor) {
+  const existingRows = await executeSql(
+    `
+    SELECT id, username, full_name, email, phone, department, role_key, is_active, all_complexes
+    FROM users WHERE id = $1 LIMIT 1;
+    `,
+    [targetId]
+  );
+  if (existingRows.length === 0) {
+    throw new AuthHttpError(404, "USER_NOT_FOUND", "\u06A9\u0627\u0631\u0628\u0631 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const existing = existingRows[0];
+  const oldComplexIds = existing.all_complexes ? [] : deduplicateComplexIds(await getUserComplexIds(targetId));
+  const isSelf = actor.userId === targetId;
+  const nextRoleKey = updates.roleKey !== void 0 ? String(updates.roleKey).trim() : existing.role_key;
+  const nextAllComplexes = typeof updates.allComplexes === "boolean" ? updates.allComplexes : Boolean(existing.all_complexes);
+  const rawNextComplexIds = updates.complexIds !== void 0 ? deduplicateComplexIds(updates.complexIds) : oldComplexIds;
+  const scopeChanged = nextAllComplexes !== Boolean(existing.all_complexes) || JSON.stringify([...oldComplexIds].sort()) !== JSON.stringify([...rawNextComplexIds].sort());
+  if (isSelf) {
+    if (nextRoleKey !== existing.role_key) {
+      throw new AuthHttpError(403, "SELF_ROLE_CHANGE_FORBIDDEN", "\u06A9\u0627\u0631\u0628\u0631 \u0645\u062C\u0627\u0632 \u0628\u0647 \u062A\u063A\u06CC\u06CC\u0631 \u0646\u0642\u0634 \u062E\u0648\u062F \u0646\u06CC\u0633\u062A.");
+    }
+    if (scopeChanged) {
+      throw new AuthHttpError(
+        403,
+        "SELF_SCOPE_CHANGE_FORBIDDEN",
+        "\u06A9\u0627\u0631\u0628\u0631 \u0645\u062C\u0627\u0632 \u0628\u0647 \u062A\u063A\u06CC\u06CC\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u062E\u0648\u062F \u0646\u06CC\u0633\u062A."
+      );
+    }
+  }
+  const roleExists = await executeSql(
+    `SELECT key FROM roles WHERE key = $1 LIMIT 1;`,
+    [nextRoleKey]
+  );
+  if (roleExists.length === 0) {
+    throw new AuthHttpError(400, "INVALID_ROLE", "\u0646\u0642\u0634 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+  }
+  if (existing.role_key === "admin" && existing.is_active && nextRoleKey !== "admin") {
+    const adminCount = await countActiveAdmins();
+    if (adminCount <= 1) {
+      throw new AuthHttpError(
+        409,
+        "LAST_ADMIN_PROTECTED",
+        "\u0627\u0645\u06A9\u0627\u0646 \u062A\u0646\u0632\u0644 \u0646\u0642\u0634 \u0622\u062E\u0631\u06CC\u0646 \u0645\u062F\u06CC\u0631 \u0641\u0639\u0627\u0644 \u0633\u0627\u0645\u0627\u0646\u0647 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F."
+      );
+    }
+  }
+  if (!nextAllComplexes && rawNextComplexIds.length === 0) {
+    throw new AuthHttpError(
+      400,
+      "COMPLEX_SCOPE_REQUIRED",
+      "\u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631\u0627\u0646\u06CC \u06A9\u0647 \u062F\u0633\u062A\u0631\u0633\u06CC \xAB\u0647\u0645\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\xBB \u0646\u062F\u0627\u0631\u0646\u062F\u060C \u0627\u0646\u062A\u062E\u0627\u0628 \u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9 \u0645\u062C\u062A\u0645\u0639 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A."
+    );
+  }
+  const validatedNextScope = nextAllComplexes ? { ids: [], names: [] } : await validateAndDeduplicateActiveComplexIds(rawNextComplexIds);
+  const oldNameMap = await getComplexNameLookup(oldComplexIds);
+  const oldComplexNames = oldComplexIds.map((id) => oldNameMap.get(id) || id);
+  const nextFullName = updates.fullName !== void 0 ? String(updates.fullName).trim() : existing.full_name;
+  const nextEmail = updates.email !== void 0 ? String(updates.email).trim() : existing.email || "";
+  const nextPhone = updates.phone !== void 0 ? String(updates.phone).trim() : existing.phone || "";
+  const nextDept = updates.department !== void 0 ? String(updates.department).trim() : existing.department || "";
+  await executeSql(
+    `
+    UPDATE users
+    SET full_name = $2,
+        email = $3,
+        phone = $4,
+        department = $5,
+        role_key = $6,
+        all_complexes = $7,
+        updated_at = CURRENT_TIMESTAMP,
+        updated_by = $8
+    WHERE id = $1;
+    `,
+    [
+      targetId,
+      nextFullName,
+      nextEmail,
+      nextPhone,
+      nextDept,
+      nextRoleKey,
+      nextAllComplexes,
+      actor.username || actor.roleKey || "admin"
+    ]
+  );
+  await replaceUserComplexScopes(targetId, validatedNextScope.ids, nextAllComplexes);
+  const oldScopeLabel = existing.all_complexes ? "\u0647\u0645\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627" : oldComplexNames.join("\u060C ") || "\u0628\u062F\u0648\u0646 \u0645\u062C\u062A\u0645\u0639";
+  const newScopeLabel = nextAllComplexes ? "\u0647\u0645\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627" : validatedNextScope.names.join("\u060C ") || "\u0628\u062F\u0648\u0646 \u0645\u062C\u062A\u0645\u0639";
+  const actorLabel = actor.username || actor.roleKey || "system";
+  const batchId = buildAuditBatchId("user-update");
+  const roleChanged = nextRoleKey !== existing.role_key;
+  const primaryAction = roleChanged ? "user_role_changed" : scopeChanged ? "user_scope_changed" : "user_updated";
+  await recordAuditEvent({
+    entity: "users",
+    entityId: String(targetId),
+    action: primaryAction,
+    actor,
+    beforeJson: {
+      username: existing.username,
+      fullName: existing.full_name,
+      roleKey: existing.role_key,
+      allComplexes: Boolean(existing.all_complexes),
+      complexIds: oldComplexIds,
+      complexNames: oldComplexNames
+    },
+    afterJson: {
+      username: existing.username,
+      fullName: nextFullName,
+      roleKey: nextRoleKey,
+      allComplexes: nextAllComplexes,
+      complexIds: validatedNextScope.ids,
+      complexNames: validatedNextScope.names
+    },
+    reason: scopeChanged ? `\u062A\u063A\u06CC\u06CC\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \xAB${existing.username}\xBB \u062A\u0648\u0633\u0637 \xAB${actorLabel}\xBB \u0627\u0632 [${oldScopeLabel}] \u0628\u0647 [${newScopeLabel}]` : null,
+    origin: "human",
+    batchId
+  });
+  if (roleChanged && scopeChanged) {
+    await recordAuditEvent({
+      entity: "users",
+      entityId: String(targetId),
+      action: "user_scope_changed",
+      actor,
+      beforeJson: {
+        username: existing.username,
+        allComplexes: Boolean(existing.all_complexes),
+        complexIds: oldComplexIds,
+        complexNames: oldComplexNames
+      },
+      afterJson: {
+        username: existing.username,
+        allComplexes: nextAllComplexes,
+        complexIds: validatedNextScope.ids,
+        complexNames: validatedNextScope.names
+      },
+      reason: `\u062A\u063A\u06CC\u06CC\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \xAB${existing.username}\xBB \u062A\u0648\u0633\u0637 \xAB${actorLabel}\xBB \u0627\u0632 [${oldScopeLabel}] \u0628\u0647 [${newScopeLabel}]`,
+      origin: "human",
+      batchId
+    });
+  }
+  const allUsers = await listUsersSafe();
+  return allUsers.find((u3) => u3.id === targetId);
+}
+async function setUserActiveStatus(targetId, isActive, actor) {
+  const rows = await executeSql(`SELECT id, username, role_key, is_active FROM users WHERE id = $1 LIMIT 1;`, [targetId]);
+  if (rows.length === 0) {
+    throw new AuthHttpError(404, "USER_NOT_FOUND", "\u06A9\u0627\u0631\u0628\u0631 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const target = rows[0];
+  if (!isActive) {
+    if (actor.userId === targetId) {
+      throw new AuthHttpError(403, "SELF_DEACTIVATE_FORBIDDEN", "\u06A9\u0627\u0631\u0628\u0631 \u0645\u062C\u0627\u0632 \u0628\u0647 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u06A9\u0631\u062F\u0646 \u062D\u0633\u0627\u0628 \u062E\u0648\u062F \u0646\u06CC\u0633\u062A.");
+    }
+    if (target.role_key === "admin" && target.is_active) {
+      const adminCount = await countActiveAdmins();
+      if (adminCount <= 1) {
+        throw new AuthHttpError(
+          409,
+          "LAST_ADMIN_PROTECTED",
+          "\u0627\u0645\u06A9\u0627\u0646 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0622\u062E\u0631\u06CC\u0646 \u0645\u062F\u06CC\u0631 \u0641\u0639\u0627\u0644 \u0633\u0627\u0645\u0627\u0646\u0647 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F."
+        );
+      }
+    }
+  }
+  await executeSql(
+    `
+    UPDATE users
+    SET is_active = $2,
+        updated_at = CURRENT_TIMESTAMP,
+        updated_by = $3,
+        failed_login_attempts = CASE WHEN $2 THEN 0 ELSE failed_login_attempts END,
+        locked_until = CASE WHEN $2 THEN NULL ELSE locked_until END
+    WHERE id = $1;
+    `,
+    [targetId, isActive, actor.username || actor.roleKey || "admin"]
+  );
+  if (!isActive) {
+    await revokeAllUserSessions(targetId, "user_deactivated");
+  }
+  await recordAuditEvent({
+    entity: "users",
+    entityId: String(targetId),
+    action: isActive ? "user_activated" : "user_deactivated",
+    actor,
+    beforeJson: { isActive: target.is_active },
+    afterJson: { isActive },
+    origin: "human",
+    batchId: buildAuditBatchId("user-status")
+  });
+  const allUsers = await listUsersSafe();
+  return allUsers.find((u3) => u3.id === targetId);
+}
+async function resetUserPasswordByAdmin(targetId, newPassword, actor) {
+  const rows = await executeSql(
+    `SELECT id, username FROM users WHERE id = $1 LIMIT 1;`,
+    [targetId]
+  );
+  if (rows.length === 0) {
+    throw new AuthHttpError(404, "USER_NOT_FOUND", "\u06A9\u0627\u0631\u0628\u0631 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const target = rows[0];
+  const pwdCheck = validatePasswordPolicy(newPassword, target.username);
+  if (!pwdCheck.valid) {
+    throw new AuthHttpError(400, "WEAK_PASSWORD", pwdCheck.errors.join(" "));
+  }
+  const passwordHash = await hashPasswordScrypt(newPassword);
+  await executeSql(
+    `
+    UPDATE users
+    SET password_hash = $2,
+        must_change_password = TRUE,
+        password_changed_at = CURRENT_TIMESTAMP,
+        failed_login_attempts = 0,
+        locked_until = NULL,
+        updated_at = CURRENT_TIMESTAMP,
+        updated_by = $3
+    WHERE id = $1;
+    `,
+    [targetId, passwordHash, actor.username || actor.roleKey || "admin"]
+  );
+  await revokeAllUserSessions(targetId, "admin_password_reset");
+  await recordAuditEvent({
+    entity: "users",
+    entityId: String(targetId),
+    action: "password_reset",
+    actor,
+    afterJson: { mustChangePassword: true, sessionsRevoked: true },
+    reason: "\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06CC \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u062A\u0648\u0633\u0637 \u0645\u062F\u06CC\u0631 \u0633\u0627\u0645\u0627\u0646\u0647",
+    origin: "human",
+    batchId: buildAuditBatchId("pwd-reset")
+  });
+}
+async function changeOwnPassword(input) {
+  const rows = await executeSql(
+    `SELECT id, username, role_key, password_hash FROM users WHERE id = $1 AND is_active = TRUE LIMIT 1;`,
+    [input.userId]
+  );
+  if (rows.length === 0) {
+    throw new AuthHttpError(404, "USER_NOT_FOUND", "\u06A9\u0627\u0631\u0628\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const user = rows[0];
+  const currentMatch = await verifyPasswordScrypt(input.currentPassword, user.password_hash);
+  if (!currentMatch) {
+    throw new AuthHttpError(400, "INVALID_CURRENT_PASSWORD", "\u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0641\u0639\u0644\u06CC \u0646\u0627\u062F\u0631\u0633\u062A \u0627\u0633\u062A.");
+  }
+  if (input.currentPassword === input.newPassword) {
+    throw new AuthHttpError(400, "PASSWORD_REUSED", "\u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u062C\u062F\u06CC\u062F \u0646\u0628\u0627\u06CC\u062F \u0628\u0627 \u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0641\u0639\u0644\u06CC \u06CC\u06A9\u0633\u0627\u0646 \u0628\u0627\u0634\u062F.");
+  }
+  const pwdCheck = validatePasswordPolicy(input.newPassword, user.username);
+  if (!pwdCheck.valid) {
+    throw new AuthHttpError(400, "WEAK_PASSWORD", pwdCheck.errors.join(" "));
+  }
+  const newHash = await hashPasswordScrypt(input.newPassword);
+  await executeSql(
+    `
+    UPDATE users
+    SET password_hash = $2,
+        must_change_password = FALSE,
+        password_changed_at = CURRENT_TIMESTAMP,
+        updated_at = CURRENT_TIMESTAMP,
+        updated_by = $3
+    WHERE id = $1;
+    `,
+    [user.id, newHash, user.username]
+  );
+  await revokeOtherUserSessions(user.id, input.currentTokenHash, "password_changed");
+  await recordAuditEvent({
+    entity: "users",
+    entityId: String(user.id),
+    action: "password_changed",
+    actor: { userId: user.id, username: user.username, roleKey: user.role_key },
+    afterJson: { mustChangePassword: false, otherSessionsRevoked: true },
+    origin: "human",
+    batchId: buildAuditBatchId("pwd-change")
+  });
+}
+async function listRolesWithMatrix() {
+  const roles2 = await executeSql(`SELECT id, key, title, description, is_system, created_at FROM roles ORDER BY id ASC;`);
+  const perms = await executeSql(`SELECT role_key, module_key, access_level FROM role_module_permissions;`);
+  const permMap = /* @__PURE__ */ new Map();
+  for (const r2 of roles2) {
+    permMap.set(r2.key, createEmptyMatrix());
+  }
+  for (const p6 of perms) {
+    const m7 = permMap.get(p6.role_key);
+    if (m7 && MODULE_KEYS.includes(p6.module_key)) {
+      m7[p6.module_key] = Math.max(0, Math.min(4, Number(p6.access_level)));
+    }
+  }
+  return roles2.map((r2) => {
+    const matrix = permMap.get(r2.key) || createEmptyMatrix();
+    return {
+      id: r2.id,
+      key: r2.key,
+      title: r2.title,
+      description: r2.description || "",
+      isSystem: Boolean(r2.is_system),
+      modulePermissions: matrix,
+      allowedTabs: computeAllowedTabsFromMatrix(matrix),
+      permissions: []
+    };
+  });
+}
+async function updateRoleMatrix(roleKey, updates, actor) {
+  const roleRows = await executeSql(
+    `SELECT key, title, description FROM roles WHERE key = $1 LIMIT 1;`,
+    [roleKey]
+  );
+  if (roleRows.length === 0) {
+    throw new AuthHttpError(404, "ROLE_NOT_FOUND", "\u0646\u0642\u0634 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const role = roleRows[0];
+  const beforeMatrix = await getRoleMatrixMap(roleKey);
+  const nextMatrix = { ...beforeMatrix };
+  if (updates.modulePermissions && typeof updates.modulePermissions === "object") {
+    for (const [k4, rawLvl] of Object.entries(updates.modulePermissions)) {
+      if (!MODULE_KEYS.includes(k4)) {
+        throw new AuthHttpError(400, "INVALID_MODULE_KEY", `\u06A9\u0644\u06CC\u062F \u0645\u0627\u0698\u0648\u0644 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A: ${k4}`);
+      }
+      const lvl = Number(rawLvl);
+      if (!Number.isInteger(lvl) || lvl < 0 || lvl > 4) {
+        throw new AuthHttpError(400, "INVALID_ACCESS_LEVEL", "\u0633\u0637\u062D \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0627\u06CC\u062F \u0639\u062F\u062F\u06CC \u0628\u06CC\u0646 \u06F0 \u062A\u0627 \u06F4 \u0628\u0627\u0634\u062F.");
+      }
+      nextMatrix[k4] = lvl;
+    }
+  }
+  if (roleKey === "admin") {
+    nextMatrix.user_management = 4;
+    if (nextMatrix.audit_log < 1) nextMatrix.audit_log = 1;
+  }
+  for (const mKey of MODULE_KEYS) {
+    await executeSql(
+      `
+      INSERT INTO role_module_permissions (role_key, module_key, access_level, updated_at, updated_by)
+      VALUES ($1, $2, $3, CURRENT_TIMESTAMP, $4)
+      ON CONFLICT (role_key, module_key) DO UPDATE
+        SET access_level = EXCLUDED.access_level,
+            updated_at = CURRENT_TIMESTAMP,
+            updated_by = EXCLUDED.updated_by;
+      `,
+      [roleKey, mKey, nextMatrix[mKey], actor.username || actor.roleKey || "admin"]
+    );
+  }
+  const nextTitle = updates.title !== void 0 && updates.title.trim() ? updates.title.trim() : role.title;
+  const nextDesc = updates.description !== void 0 ? updates.description.trim() : role.description || "";
+  const allowedTabs = computeAllowedTabsFromMatrix(nextMatrix);
+  await executeSql(
+    `UPDATE roles SET title = $2, description = $3, allowed_tabs = $4::jsonb WHERE key = $1;`,
+    [roleKey, nextTitle, nextDesc, JSON.stringify(allowedTabs)]
+  );
+  await recordAuditEvent({
+    entity: "role_module_permissions",
+    entityId: roleKey,
+    action: "permission_matrix_updated",
+    actor,
+    beforeJson: beforeMatrix,
+    afterJson: nextMatrix,
+    origin: "human",
+    batchId: buildAuditBatchId("matrix-update")
+  });
+  const allRoles = await listRolesWithMatrix();
+  return allRoles.find((r2) => r2.key === roleKey);
+}
+function resolveEffectiveComplexScope(authCtx, requestedComplexId) {
+  if (!authCtx) {
+    throw new ForbiddenScopeError("\u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  const cleanRequested = typeof requestedComplexId === "string" && requestedComplexId.trim() && requestedComplexId.trim() !== "all" ? requestedComplexId.trim() : null;
+  if (authCtx.allComplexes) {
+    return {
+      allComplexes: true,
+      allowedComplexIds: null,
+      effectiveComplexId: cleanRequested
+    };
+  }
+  const allowed = authCtx.complexIds || [];
+  if (cleanRequested && !allowed.includes(cleanRequested)) {
+    throw new ForbiddenScopeError("\u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u06CC\u0627 \u062A\u063A\u06CC\u06CC\u0631 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u06CC\u062F.");
+  }
+  return {
+    allComplexes: false,
+    allowedComplexIds: allowed,
+    effectiveComplexId: cleanRequested
+  };
+}
+function assertRecordInComplexScope(authCtx, recordComplexId) {
+  if (!authCtx) {
+    throw new ForbiddenScopeError("\u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  if (authCtx.allComplexes) return;
+  const cid = String(recordComplexId || "").trim();
+  if (!cid || !authCtx.complexIds.includes(cid)) {
+    throw new ForbiddenScopeError("\u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0631\u06A9\u0648\u0631\u062F \u0645\u062A\u0639\u0644\u0642 \u0628\u0647 \u0645\u062C\u062A\u0645\u0639 \u062F\u06CC\u06AF\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u06CC\u062F.");
+  }
+}
 
 // src/server/biTokenService.ts
 init_db2();
 init_postgresLocal();
-import crypto4 from "crypto";
+import crypto8 from "crypto";
 function hashStaticBiToken(rawToken) {
-  return crypto4.createHash("sha256").update(rawToken, "utf8").digest("hex");
+  return crypto8.createHash("sha256").update(rawToken, "utf8").digest("hex");
 }
 function toIsoStringOrNull(val) {
   if (!val) return null;
@@ -68526,11 +69621,11 @@ async function createBiApiToken(input) {
   if (!cleanName || cleanName.length < 2 || cleanName.length > 100) {
     throw new Error("\u0646\u0627\u0645 \u062A\u0648\u06A9\u0646 \u0628\u0627\u06CC\u062F \u0628\u06CC\u0646 \u06F2 \u062A\u0627 \u06F1\u06F0\u06F0 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F.");
   }
-  const randomPart = crypto4.randomBytes(32).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const randomPart = crypto8.randomBytes(32).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const plaintextToken = `pbi_${randomPart}`;
   const tokenPrefix = `${plaintextToken.slice(0, 12)}...`;
   const tokenHash = hashStaticBiToken(plaintextToken);
-  const id = `BI-TOK-${crypto4.randomBytes(6).toString("hex").toUpperCase()}`;
+  const id = `BI-TOK-${crypto8.randomBytes(6).toString("hex").toUpperCase()}`;
   const rows = await executeSql(
     `
     INSERT INTO bi_api_tokens (id, name, token_prefix, token_hash, created_by, is_active)
@@ -68603,7 +69698,7 @@ async function verifyBiApiToken(rawToken) {
   const expectedBuf = Buffer.from(row.token_hash, "utf8");
   const providedBuf = Buffer.from(candidateHash, "utf8");
   if (expectedBuf.length !== providedBuf.length) return null;
-  if (!crypto4.timingSafeEqual(expectedBuf, providedBuf)) return null;
+  if (!crypto8.timingSafeEqual(expectedBuf, providedBuf)) return null;
   await executeSql(
     `UPDATE bi_api_tokens SET last_used_at = CURRENT_TIMESTAMP WHERE id = $1;`,
     [row.id]
@@ -68617,212 +69712,217 @@ async function verifyBiApiToken(rawToken) {
 }
 
 // src/server/authMiddleware.ts
-var IN_MEMORY_SESSION_FALLBACK = crypto5.randomBytes(32).toString("hex");
-var TOKEN_TTL_MS = 24 * 60 * 60 * 1e3;
-var loggedMissingSecretWarning = false;
-function validateSessionSecretOnStartup() {
-  if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET?.trim()) {
-    if (!loggedMissingSecretWarning) {
-      loggedMissingSecretWarning = true;
-      console.warn(
-        "[Auth] SESSION_SECRET is not defined; using an ephemeral in-memory cryptographically random secret for this instance."
-      );
-    }
-  }
-}
-function getSessionSecret() {
-  const envSecret = process.env.SESSION_SECRET?.trim();
-  return envSecret && envSecret.length > 0 ? envSecret : IN_MEMORY_SESSION_FALLBACK;
-}
-function toBase64Url(input) {
-  return Buffer.from(input).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function fromBase64Url(input) {
-  const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((input.length + 3) % 4);
-  return Buffer.from(padded, "base64");
-}
-function signAuthSessionToken(user) {
-  const now = Date.now();
-  const payload = {
-    uid: user.id,
-    uname: user.username,
-    role: user.roleKey,
-    iat: now,
-    exp: now + TOKEN_TTL_MS
-  };
-  const encodedPayload = toBase64Url(JSON.stringify(payload));
-  const signature = crypto5.createHmac("sha256", getSessionSecret()).update(encodedPayload).digest();
-  return `${encodedPayload}.${toBase64Url(signature)}`;
-}
-function verifyAuthSessionToken(token) {
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const [encodedPayload, encodedSig] = parts;
-  if (!encodedPayload || !encodedSig) return null;
-  const expectedSig = crypto5.createHmac("sha256", getSessionSecret()).update(encodedPayload).digest();
-  const providedSig = fromBase64Url(encodedSig);
-  if (expectedSig.length !== providedSig.length) return null;
-  if (!crypto5.timingSafeEqual(expectedSig, providedSig)) return null;
-  try {
-    const parsed = JSON.parse(fromBase64Url(encodedPayload).toString("utf-8"));
-    if (typeof parsed.uid !== "number" || typeof parsed.uname !== "string" || typeof parsed.exp !== "number") {
-      return null;
-    }
-    if (Date.now() > parsed.exp) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
 function extractBearerToken(req) {
   const authHeader = req.headers.authorization;
   if (!authHeader || typeof authHeader !== "string") return null;
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   return match ? match[1].trim() : null;
 }
-function resolveAuthenticatedUser(req, res) {
-  const token = extractBearerToken(req);
-  if (!token) {
-    res.status(401).json({
-      error: "AUTH_REQUIRED",
-      message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634\u060C \u0627\u062D\u0631\u0627\u0632 \u0647\u0648\u06CC\u062A \u0645\u0639\u062A\u0628\u0631 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A."
-    });
-    return null;
-  }
-  const payload = verifyAuthSessionToken(token);
-  if (!payload) {
-    res.status(401).json({
-      error: "INVALID_OR_EXPIRED_SESSION",
-      message: "\u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0645\u0627 \u0645\u0646\u0642\u0636\u06CC \u06CC\u0627 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B \u0645\u062C\u062F\u062F\u0627\u064B \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F."
-    });
-    return null;
-  }
-  const db2 = localDb.getDb();
-  const user = db2.users.find((u3) => u3.id === payload.uid && u3.username === payload.uname);
-  if (!user || !user.isActive) {
-    res.status(401).json({
-      error: "USER_INACTIVE",
-      message: "\u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u06CC\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F."
-    });
-    return null;
-  }
-  const role = db2.roles.find((r2) => r2.key === user.roleKey);
-  const isAdmin = user.roleKey === "admin";
-  const allowedTabs = role?.allowedTabs || [];
-  req.authContext = {
-    userId: user.id,
-    username: user.username,
-    fullName: user.fullName,
-    roleKey: user.roleKey,
-    roleTitle: role?.title || user.roleKey,
-    isAdmin,
-    allowedTabs
-  };
-  return req.authContext;
-}
-function requireGlobalApiAuth(req, res, next) {
-  const normalizedPath = req.path.length > 1 ? req.path.replace(/\/+$/, "") : req.path;
-  if (req.method === "POST" && normalizedPath === "/auth/login" || req.method === "GET" && normalizedPath === "/system/db-status") {
+var PUBLIC_API_PATHS = /* @__PURE__ */ new Set([
+  "POST:/auth/login",
+  "GET:/auth/setup-status",
+  "POST:/auth/bootstrap-admin",
+  "GET:/system/db-status"
+]);
+var ALLOWED_WHEN_MUST_CHANGE_PASSWORD = /* @__PURE__ */ new Set([
+  "GET:/auth/me",
+  "POST:/auth/logout",
+  "POST:/auth/change-password",
+  "GET:/auth/setup-status",
+  "GET:/system/db-status"
+]);
+async function requireGlobalApiAuth(req, res, next) {
+  const cleanPath = req.path.split("?")[0];
+  const methodPathKey = `${req.method.toUpperCase()}:${cleanPath}`;
+  if (PUBLIC_API_PATHS.has(methodPathKey)) {
     next();
     return;
   }
-  if (normalizedPath === "/bi" || normalizedPath.startsWith("/bi/")) {
+  if (cleanPath === "/bi" || cleanPath.startsWith("/bi/")) {
     next();
     return;
   }
-  const ctx = resolveAuthenticatedUser(req, res);
-  if (!ctx) return;
-  next();
+  const rawToken = extractBearerToken(req);
+  if (!rawToken) {
+    res.status(401).json({
+      error: "UNAUTHORIZED",
+      message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0633\u0627\u0645\u0627\u0646\u0647 \u0634\u0648\u06CC\u062F."
+    });
+    return;
+  }
+  try {
+    const ctx = await validateAndTouchSession(rawToken);
+    if (!ctx) {
+      res.status(401).json({
+        error: "SESSION_EXPIRED",
+        message: "\u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0645\u0627 \u0645\u0646\u0642\u0636\u06CC \u06CC\u0627 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0634\u062F\u0647 \u0627\u0633\u062A\u061B \u0644\u0637\u0641\u0627\u064B \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F."
+      });
+      return;
+    }
+    req.authContext = ctx;
+    req.rawSessionToken = rawToken;
+    if (ctx.mustChangePassword && !ALLOWED_WHEN_MUST_CHANGE_PASSWORD.has(methodPathKey)) {
+      res.status(403).json({
+        error: "MUST_CHANGE_PASSWORD",
+        message: "\u067E\u06CC\u0634 \u0627\u0632 \u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632 \u0633\u0627\u0645\u0627\u0646\u0647\u060C \u0628\u0627\u06CC\u062F \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u062E\u0648\u062F \u0631\u0627 \u062A\u063A\u06CC\u06CC\u0631 \u062F\u0647\u06CC\u062F."
+      });
+      return;
+    }
+    next();
+  } catch (err2) {
+    console.error("[AuthMiddleware] Session validation error:", err2);
+    res.status(500).json({ error: "AUTH_ERROR", message: "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0631\u0633\u06CC \u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC." });
+  }
 }
-function requireTabAccess(allowedTabIds, forbiddenMessage = "\u0646\u0642\u0634 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u0646\u062C\u0627\u0645 \u0627\u06CC\u0646 \u0639\u0645\u0644\u06CC\u0627\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F.") {
-  const required = Array.isArray(allowedTabIds) ? allowedTabIds : [allowedTabIds];
+function requireModuleAccess(moduleKey, minLevel, customMessage) {
   return (req, res, next) => {
-    const ctx = req.authContext ?? resolveAuthenticatedUser(req, res);
-    if (!ctx) return;
+    const ctx = req.authContext;
+    if (!ctx) {
+      res.status(401).json({
+        error: "UNAUTHORIZED",
+        message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0633\u0627\u0645\u0627\u0646\u0647 \u0634\u0648\u06CC\u062F."
+      });
+      return;
+    }
     if (ctx.isAdmin) {
       next();
       return;
     }
-    const hasAccess = required.some((tabId) => ctx.allowedTabs.includes(tabId));
-    if (!hasAccess) {
+    const userLevel = Number(ctx.modulePermissions?.[moduleKey] ?? 0);
+    if (userLevel < minLevel) {
+      const moduleLabel = getModuleTitleFa(moduleKey);
+      const levelLabel = getAccessLevelLabelFa(minLevel);
       res.status(403).json({
-        error: "FORBIDDEN_ROLE_TAB",
-        requiredTabs: required,
-        message: forbiddenMessage
+        error: "FORBIDDEN_MODULE_ACCESS",
+        module: moduleKey,
+        requiredLevel: minLevel,
+        actualLevel: userLevel,
+        message: customMessage || `\u0646\u0642\u0634 \u0634\u0645\u0627 (${ctx.roleTitle}) \u062F\u0633\u062A\u0631\u0633\u06CC \xAB${levelLabel}\xBB \u062F\u0631 \u0645\u0627\u0698\u0648\u0644 \xAB${moduleLabel}\xBB \u0631\u0627 \u0646\u062F\u0627\u0631\u062F.`
       });
       return;
     }
     next();
   };
 }
+function requireAnyModuleAccess(requirements, customMessage) {
+  return (req, res, next) => {
+    const ctx = req.authContext;
+    if (!ctx) {
+      res.status(401).json({
+        error: "UNAUTHORIZED",
+        message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0633\u0627\u0645\u0627\u0646\u0647 \u0634\u0648\u06CC\u062F."
+      });
+      return;
+    }
+    if (ctx.isAdmin) {
+      next();
+      return;
+    }
+    const allowed = requirements.some(
+      (r2) => Number(ctx.modulePermissions?.[r2.module] ?? 0) >= r2.minLevel
+    );
+    if (!allowed) {
+      res.status(403).json({
+        error: "FORBIDDEN_MODULE_ACCESS",
+        message: customMessage || `\u0646\u0642\u0634 \u0634\u0645\u0627 (${ctx.roleTitle}) \u0645\u062C\u0648\u0632 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0639\u0645\u0644\u06CC\u0627\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F.`
+      });
+      return;
+    }
+    next();
+  };
+}
+function requireGlobalComplexScope(req, res, next) {
+  const ctx = req.authContext;
+  if (!ctx) {
+    res.status(401).json({
+      error: "UNAUTHORIZED",
+      message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0633\u0627\u0645\u0627\u0646\u0647 \u0634\u0648\u06CC\u062F."
+    });
+    return;
+  }
+  if (!ctx.allComplexes) {
+    res.status(403).json({
+      error: "FORBIDDEN_COMPLEX_SCOPE",
+      message: "\u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0635\u0631\u0641\u0627\u064B \u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0628\u0627 \u062F\u0627\u0645\u0646\u0647\u0654 \u0633\u0631\u0627\u0633\u0631\u06CC (\u0647\u0645\u0647\u0654 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627) \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."
+    });
+    return;
+  }
+  next();
+}
 function requireAnalyticsAccess(req, res, next) {
-  const ctx = req.authContext ?? resolveAuthenticatedUser(req, res);
-  if (!ctx) return;
-  const hasAnalyticsPermission = ctx.isAdmin || ctx.allowedTabs.includes("analytics");
-  if (!hasAnalyticsPermission) {
-    res.status(403).json({
-      error: "FORBIDDEN_ANALYTICS",
-      message: "\u0646\u0642\u0634 \u0633\u0627\u0632\u0645\u0627\u0646\u06CC \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0645\u0627\u0698\u0648\u0644 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."
+  return requireModuleAccess("reports", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F.")(
+    req,
+    res,
+    next
+  );
+}
+async function requireAuthenticatedDownload(req, res, next) {
+  const bearer = extractBearerToken(req);
+  if (!bearer) {
+    res.status(401).json({
+      error: "UNAUTHORIZED",
+      message: "\u0628\u0631\u0627\u06CC \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0633\u0627\u0645\u0627\u0646\u0647 \u0634\u0648\u06CC\u062F."
     });
     return;
   }
-  next();
-}
-function requireAdminAccess(req, res, next) {
-  const ctx = req.authContext ?? resolveAuthenticatedUser(req, res);
-  if (!ctx) return;
-  if (!ctx.isAdmin) {
-    res.status(403).json({
-      error: "FORBIDDEN_ADMIN_ONLY",
-      message: "\u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0633\u06CC\u0633\u062A\u0645 (Admin) \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."
+  const ctx = await validateAndTouchSession(bearer);
+  if (!ctx) {
+    res.status(401).json({
+      error: "SESSION_EXPIRED",
+      message: "\u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u06CC\u0627 \u0645\u0646\u0642\u0636\u06CC \u0627\u0633\u062A."
     });
     return;
   }
+  req.authContext = ctx;
+  req.rawSessionToken = bearer;
   next();
 }
-function extractStaticBiTokenFromHeaders(req) {
-  const biHeader = req.headers["x-bi-token"];
-  if (typeof biHeader === "string" && biHeader.trim()) {
-    return biHeader.trim();
-  }
+function extractBiHeaderToken(req) {
   const apiKeyHeader = req.headers["x-api-key"];
-  if (typeof apiKeyHeader === "string" && apiKeyHeader.trim()) {
+  if (typeof apiKeyHeader === "string" && apiKeyHeader.trim().length > 0) {
     return apiKeyHeader.trim();
   }
-  const bearer = extractBearerToken(req);
-  if (bearer) {
-    return bearer;
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === "string") {
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (match && match[1].trim().length > 0) {
+      return match[1].trim();
+    }
   }
   return null;
 }
 async function requireBiTokenAccess(req, res, next) {
   try {
-    const rawToken = extractStaticBiTokenFromHeaders(req);
+    const rawToken = extractBiHeaderToken(req);
     if (!rawToken) {
       res.status(401).json({
-        error: "MISSING_BI_TOKEN",
-        message: "\u0647\u062F\u0631 \u0627\u062D\u0631\u0627\u0632 \u0647\u0648\u06CC\u062A (X-BI-Token \u06CC\u0627 Authorization: Bearer) \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A."
+        error: "BI_TOKEN_REQUIRED",
+        message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0645\u0633\u06CC\u0631\u0647\u0627\u06CC Power BI \u0627\u0631\u0633\u0627\u0644 \u062A\u0648\u06A9\u0646 \u0645\u0639\u062A\u0628\u0631 \u062F\u0631 \u0647\u062F\u0631 X-API-Key \u06CC\u0627 Authorization: Bearer \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A."
       });
       return;
     }
-    const verified = await verifyBiApiToken(rawToken);
-    if (!verified) {
+    const tokenCtx = await verifyBiApiToken(rawToken);
+    if (!tokenCtx) {
       res.status(401).json({
-        error: "INVALID_OR_REVOKED_BI_TOKEN",
+        error: "BI_TOKEN_INVALID",
         message: "\u062A\u0648\u06A9\u0646 Power BI \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u06CC\u0627 \u0628\u0627\u0637\u0644 \u0634\u062F\u0647 \u0627\u0633\u062A."
       });
       return;
     }
-    req.biTokenContext = verified;
+    req.biTokenContext = tokenCtx;
     next();
   } catch (err2) {
-    console.error("[BI Auth Middleware Error]:", err2);
+    console.error("[AuthMiddleware] BI token verification error:", err2);
     res.status(500).json({
       error: "BI_AUTH_ERROR",
       message: "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0631\u0633\u06CC \u0627\u0639\u062A\u0628\u0627\u0631 \u062A\u0648\u06A9\u0646 Power BI."
     });
   }
 }
+
+// server.ts
+init_db2();
+init_postgresLocal();
 
 // src/server/analyticsService.ts
 init_db2();
@@ -68918,6 +70018,14 @@ function buildFactRiskWhere(filters, options = {}) {
     conditions.push(`${prefix}complex_id = $${idx++}`);
     params.push(filters.complexId);
   }
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      conditions.push("1 = 0");
+    } else {
+      conditions.push(`${prefix}complex_id = ANY($${idx++}::text[])`);
+      params.push(filters.allowedComplexIds);
+    }
+  }
   if (filters.unitId) {
     conditions.push(`${prefix}unit_id = $${idx++}`);
     params.push(filters.unitId);
@@ -68953,6 +70061,14 @@ function buildOrgWhere(filters, alias = "o") {
   if (filters.complexId) {
     conditions.push(`${prefix}complex_id = $${idx++}`);
     params.push(filters.complexId);
+  }
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      conditions.push("1 = 0");
+    } else {
+      conditions.push(`${prefix}complex_id = ANY($${idx++}::text[])`);
+      params.push(filters.allowedComplexIds);
+    }
   }
   if (filters.unitId) {
     conditions.push(`${prefix}unit_id = $${idx++}`);
@@ -69115,6 +70231,14 @@ async function getAnalyticsOverview(filters) {
   const actionConditions = [];
   const actionParams = [];
   let aIdx = 1;
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      actionConditions.push(`1 = 0`);
+    } else {
+      actionConditions.push(`complex_id = ANY($${aIdx++}::text[])`);
+      actionParams.push(filters.allowedComplexIds);
+    }
+  }
   if (filters.complexId) {
     actionConditions.push(`complex_id = $${aIdx++}`);
     actionParams.push(filters.complexId);
@@ -69331,7 +70455,8 @@ async function getAnalyticsOverview(filters) {
     unitId: filters.unitId,
     dateFrom: filters.dateFrom,
     dateTo: filters.dateTo,
-    riskRank: filters.riskRank
+    riskRank: filters.riskRank,
+    allowedComplexIds: filters.allowedComplexIds
   };
   const stressWhere = buildFactRiskWhere(stressFilters, {
     includeCategory: false,
@@ -69487,7 +70612,12 @@ async function getAnalyticsOverview(filters) {
     lastAssessmentDateJalali: r2.assessment_date_jalali || "-",
     monthsSinceAssessment: toNum(r2.months_since)
   }));
-  const riskByComplexAndLevel = complexRows.filter((c4) => !filters.complexId || c4.complex_id === filters.complexId).map((c4) => {
+  const riskByComplexAndLevel = complexRows.filter((c4) => {
+    if (Array.isArray(filters.allowedComplexIds) && !filters.allowedComplexIds.includes(c4.complex_id)) {
+      return false;
+    }
+    return !filters.complexId || c4.complex_id === filters.complexId;
+  }).map((c4) => {
     const rankCounts = complexRankMap.get(c4.complex_id) || {};
     const totalRisks = Object.values(rankCounts).reduce((s5, n3) => s5 + n3, 0);
     return {
@@ -69809,6 +70939,14 @@ async function getAnalyticsTrend(filters) {
     `c.is_active = TRUE`
   ];
   let sjIdx = 1;
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      sjConds.push(`1 = 0`);
+    } else {
+      sjConds.push(`c.id = ANY($${sjIdx++}::text[])`);
+      selectableJobsParams.push(filters.allowedComplexIds);
+    }
+  }
   if (filters.complexId) {
     sjConds.push(`c.id = $${sjIdx++}`);
     selectableJobsParams.push(filters.complexId);
@@ -69853,6 +70991,14 @@ async function getAnalyticsTrend(filters) {
     `c.is_active = TRUE`
   ];
   let tIdx = 1;
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      tConds.push(`1 = 0`);
+    } else {
+      tConds.push(`j.complex_id = ANY($${tIdx++}::text[])`);
+      trendParams.push(filters.allowedComplexIds);
+    }
+  }
   if (safeJobId) {
     tConds.push(`ra.job_id = $${tIdx++}`);
     trendParams.push(safeJobId);
@@ -69979,6 +71125,11 @@ async function getAnalyticsDrilldown(params) {
     if (compRows.length === 0) {
       throw new Error("\u0645\u062C\u062A\u0645\u0639 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
     }
+    if (Array.isArray(params.filters.allowedComplexIds) && !params.filters.allowedComplexIds.includes(compRows[0].complex_id)) {
+      const err2 = new Error("\u0634\u0645\u0627 \u0645\u062C\u0627\u0632 \u0628\u0647 \u0645\u0634\u0627\u0647\u062F\u0647 \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0646\u06CC\u0633\u062A\u06CC\u062F.");
+      err2.statusCode = 403;
+      throw err2;
+    }
     const sqlParams = [params.complexId];
     let pIdx = 2;
     const riskConds = [`fr.complex_id = $1`];
@@ -70097,6 +71248,11 @@ async function getAnalyticsDrilldown(params) {
     );
     if (unitMetaRows.length === 0) {
       throw new Error("\u0648\u0627\u062D\u062F \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+    }
+    if (Array.isArray(params.filters.allowedComplexIds) && !params.filters.allowedComplexIds.includes(unitMetaRows[0].complex_id)) {
+      const err2 = new Error("\u0634\u0645\u0627 \u0645\u062C\u0627\u0632 \u0628\u0647 \u0645\u0634\u0627\u0647\u062F\u0647 \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0646\u06CC\u0633\u062A\u06CC\u062F.");
+      err2.statusCode = 403;
+      throw err2;
     }
     const sqlParams = [params.unitId];
     let pIdx = 2;
@@ -70239,6 +71395,11 @@ async function getAnalyticsDrilldown(params) {
     throw new Error("\u0634\u063A\u0644 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
   }
   const jobMeta = jobOrgRows[0];
+  if (Array.isArray(params.filters.allowedComplexIds) && !params.filters.allowedComplexIds.includes(jobMeta.complex_id)) {
+    const err2 = new Error("\u0634\u0645\u0627 \u0645\u062C\u0627\u0632 \u0628\u0647 \u0645\u0634\u0627\u0647\u062F\u0647 \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0646\u06CC\u0633\u062A\u06CC\u062F.");
+    err2.statusCode = 403;
+    throw err2;
+  }
   const latestAssessmentRows = await executeSql(
     `
     SELECT version, assessment_date_jalali, status::text AS status, prepared_by, reviewed_by, approved_by
@@ -70466,7 +71627,7 @@ init_postgresLocal();
 init_relationalCohraSync();
 init_bookIngestor();
 init_correctiveActionRulesEngine();
-import crypto6 from "crypto";
+import crypto9 from "crypto";
 
 // src/services/mcdmEngine.ts
 var MCDM_CRITERIA_META = [
@@ -70896,6 +72057,14 @@ function buildAgentRiskWhereClause(filters, alias = "fr") {
     conds.push(`${p6}complex_id = $${idx++}`);
     params.push(filters.complexId);
   }
+  if (Array.isArray(filters.allowedComplexIds)) {
+    if (filters.allowedComplexIds.length === 0) {
+      conds.push("1 = 0");
+    } else {
+      conds.push(`${p6}complex_id = ANY($${idx++}::text[])`);
+      params.push(filters.allowedComplexIds);
+    }
+  }
   if (filters.unitId) {
     conds.push(`${p6}unit_id = $${idx++}`);
     params.push(filters.unitId);
@@ -70952,17 +72121,28 @@ function mapRiskRowItem(r2) {
     latestActionStatusCode: r2.latest_status_code ? normalizeActionStatusCode(r2.latest_status_code, null) : null
   };
 }
-async function getRiskMapData() {
+async function getRiskMapData(allowedComplexIds) {
   await ensureReady();
   const startedAt = performance.now();
+  const hasScope = Array.isArray(allowedComplexIds);
+  const scopeParams = hasScope && allowedComplexIds.length > 0 ? [allowedComplexIds] : [];
+  const complexScopeSql = hasScope ? allowedComplexIds.length === 0 ? `AND 1 = 0` : `AND id = ANY($1::text[])` : "";
+  const unitScopeSql = hasScope ? allowedComplexIds.length === 0 ? `AND 1 = 0` : `AND c.id = ANY($1::text[])` : "";
+  const factScopeSql = hasScope ? allowedComplexIds.length === 0 ? `WHERE 1 = 0` : `WHERE complex_id = ANY($1::text[])` : "";
+  const unmappedScopeSql = hasScope ? allowedComplexIds.length === 0 ? `AND 1 = 0` : `AND complex_id = ANY($1::text[])` : "";
   const [complexRows, unitStatsRows, catAggRows, unmappedRows] = await Promise.all([
-    executeSql(`
+    executeSql(
+      `
       SELECT id, name, theme_color
       FROM exposure_complexes
       WHERE is_active = TRUE
+        ${complexScopeSql}
       ORDER BY name ASC;
-    `),
-    executeSql(`
+    `,
+      scopeParams
+    ),
+    executeSql(
+      `
       SELECT
         u.id AS unit_id,
         u.name AS unit_name,
@@ -70976,24 +72156,35 @@ async function getRiskMapData() {
       LEFT JOIN vw_fact_risk fr ON fr.job_id = j.id
       WHERE u.is_active = TRUE
         AND c.is_active = TRUE
+        ${unitScopeSql}
       GROUP BY u.id, u.name, c.id, c.name
       ORDER BY c.name ASC, u.name ASC;
-    `),
-    executeSql(`
+    `,
+      scopeParams
+    ),
+    executeSql(
+      `
       SELECT
         unit_id,
         category,
         COUNT(*) FILTER (WHERE initial_level_rank >= 4)::int AS high_count,
         COUNT(*)::int AS total_count
       FROM vw_fact_risk
+      ${factScopeSql}
       GROUP BY unit_id, category;
-    `),
-    executeSql(`
+    `,
+      scopeParams
+    ),
+    executeSql(
+      `
       SELECT COUNT(*)::int AS cnt
       FROM vw_fact_risk
-      WHERE category IS NULL
-         OR category NOT IN ('physical', 'chemical', 'ergonomic', 'biological', 'psychosocial');
-    `)
+      WHERE (category IS NULL
+         OR category NOT IN ('physical', 'chemical', 'ergonomic', 'biological', 'psychosocial'))
+        ${unmappedScopeSql};
+    `,
+      scopeParams
+    )
   ]);
   const cellMap = /* @__PURE__ */ new Map();
   for (const r2 of catAggRows) {
@@ -71111,11 +72302,28 @@ async function getRiskMapData() {
     }
   };
 }
-async function getTopPriorityRiskRows(limit = 10, method = "simple") {
+async function getTopPriorityRiskRows(limit = 10, method = "simple", allowedComplexIds) {
   await ensureReady();
   const safeLimit = Math.min(25, Math.max(1, Number(limit) || 10));
   const activeMethod = method === "mcdm" ? "mcdm" : "simple";
   const orderSql = getTopPrioritySqlOrderClause("fr");
+  const topParams = [];
+  let scopeClause = "";
+  if (Array.isArray(allowedComplexIds)) {
+    if (allowedComplexIds.length === 0) {
+      return {
+        items: [],
+        sortCriteriaLabel: activeMethod === "mcdm" ? TOP_PRIORITY_MCDM_LABEL_FA : TOP_PRIORITY_SORT_LABEL_FA,
+        method: activeMethod
+      };
+    }
+    topParams.push(allowedComplexIds);
+    scopeClause = `AND fr.complex_id = ANY($${topParams.length}::text[])`;
+  }
+  const limitPlaceholder = activeMethod === "simple" ? `LIMIT $${topParams.length + 1}` : "LIMIT 1500";
+  if (activeMethod === "simple") {
+    topParams.push(safeLimit);
+  }
   const rows = await executeSql(
     `
     SELECT
@@ -71155,6 +72363,7 @@ async function getTopPriorityRiskRows(limit = 10, method = "simple") {
     ) act ON TRUE
     WHERE fr.initial_level_rank IS NOT NULL
       AND fr.level_source <> 'catalog_default'
+      ${scopeClause}
       AND NOT EXISTS (
         SELECT 1
         FROM vw_factor_action_links fal
@@ -71162,9 +72371,9 @@ async function getTopPriorityRiskRows(limit = 10, method = "simple") {
           AND fal.status_code IN ('approved', 'in_progress')
       )
     ORDER BY ${orderSql}
-    ${activeMethod === "simple" ? "LIMIT $1" : "LIMIT 1500"};
+    ${limitPlaceholder};
     `,
-    activeMethod === "simple" ? [safeLimit] : []
+    topParams
   );
   if (activeMethod === "simple") {
     return {
@@ -71551,8 +72760,8 @@ async function recordAuditLog(params) {
   await ensureReady2();
   const rows = await executeSql(
     `
-    INSERT INTO audit_log (entity, entity_id, action, actor_role, before_json, after_json, origin)
-    VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)
+    INSERT INTO audit_log (entity, entity_id, action, actor_role, actor_user_id, actor_username, before_json, after_json, origin, batch_id)
+    VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10)
     RETURNING id, entity, entity_id, action, actor_role, before_json, after_json, origin, created_at;
     `,
     [
@@ -71560,9 +72769,12 @@ async function recordAuditLog(params) {
       params.entityId,
       params.action,
       sanitizeActorRole(params.actorRole),
+      params.actorUserId ?? null,
+      params.actorUsername ?? null,
       params.beforeJson ? JSON.stringify(params.beforeJson) : null,
       params.afterJson ? JSON.stringify(params.afterJson) : null,
-      params.origin || "human"
+      params.origin || "human",
+      params.batchId ?? null
     ]
   );
   const r2 = rows[0];
@@ -71705,6 +72917,7 @@ async function hydrateActionItem(id) {
         rfr.factor_name, rfr.category::text AS category, rfr.initial_score, rfr.initial_level_rank,
         COALESCE(j.title, j2.title) AS job_title,
         COALESCE(u.name, u2.name) AS unit_name,
+        COALESCE(c.id, c2.id) AS complex_id,
         COALESCE(c.name, c2.name) AS complex_name
       FROM action_risk_link arl
       LEFT JOIN risk_factor_results rfr ON rfr.id = arl.factor_result_id
@@ -71745,6 +72958,7 @@ async function hydrateActionItem(id) {
     jobId: l2.job_id,
     jobTitle: l2.job_title,
     unitName: l2.unit_name,
+    complexId: l2.complex_id,
     complexName: l2.complex_name,
     factorName: l2.factor_name,
     category: l2.category,
@@ -71827,6 +73041,36 @@ async function listCorrectiveActionsWithDetails() {
     if (item) results.push(item);
   }
   return results;
+}
+async function getCorrectiveActionLinkedComplexIds(actionId) {
+  await ensureReady2();
+  const actionRows = await executeSql(
+    `SELECT id, factor_result_id, job_id FROM corrective_actions WHERE id = $1 LIMIT 1;`,
+    [actionId]
+  );
+  if (actionRows.length === 0) {
+    return { exists: false, complexIds: [] };
+  }
+  const linkedRows = await executeSql(
+    `
+    SELECT DISTINCT COALESCE(j.complex_id, j2.complex_id, j3.complex_id) AS complex_id
+    FROM corrective_actions ca
+    LEFT JOIN action_risk_link arl ON arl.action_id = ca.id
+    LEFT JOIN risk_factor_results rfr ON rfr.id = COALESCE(arl.factor_result_id, ca.factor_result_id)
+    LEFT JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+    LEFT JOIN exposure_jobs j ON j.id = ra.job_id
+    LEFT JOIN exposure_jobs j2 ON j2.id = arl.job_id
+    LEFT JOIN exposure_jobs j3 ON j3.id = ca.job_id
+    WHERE ca.id = $1;
+    `,
+    [actionId]
+  );
+  const complexIds = Array.from(
+    new Set(
+      linkedRows.map((r2) => r2.complex_id ? String(r2.complex_id).trim() : "").filter(Boolean)
+    )
+  );
+  return { exists: true, complexIds };
 }
 async function resolveValidFactorIdsAndJobs(factorIdsRaw, jobIdsRaw) {
   const cleanFactorIds = Array.from(
@@ -74114,8 +75358,8 @@ function buildAgentGroupTargetKey(params) {
       withoutActionOnly: Boolean(params.filters?.withoutActionOnly)
     }
   });
-  const hash2 = crypto6.createHash("sha1").update(payload).digest("hex").slice(0, 12);
-  return `agent:${params.category || "all"}:${hash2}`;
+  const hash = crypto9.createHash("sha1").update(payload).digest("hex").slice(0, 12);
+  return `agent:${params.category || "all"}:${hash}`;
 }
 async function loadCachedSuggestionsByTargetKey(targetKey, coverageCount) {
   const rows = await executeSql(
@@ -74700,7 +75944,7 @@ function classifyHighRiskOelGroup(row) {
 init_db2();
 init_postgresLocal();
 init_relationalCohraSync();
-import crypto7 from "node:crypto";
+import crypto10 from "node:crypto";
 var ARCHIVE_COMPLEX_SOURCE_LABEL = "\u0628\u0631\u06AF\u0647\u200C\u06CC \u062E\u0644\u0627\u0635\u0647 (\u0622\u0631\u0634\u06CC\u0648)";
 function toInt(value, fallback = 0) {
   const n3 = Number(value);
@@ -74875,10 +76119,13 @@ async function getOrgSummaryComplexReport(options) {
       archiveMedium: arch?.medium
     };
   });
-  const totals = computeOrgSummaryTotals(rows);
-  const archiveTotals = computeOrgSummaryTotals(archiveRows);
+  const allowedSet = Array.isArray(options?.allowedComplexIds) ? new Set(options.allowedComplexIds) : null;
+  const scopedRows = allowedSet ? rows.filter((r2) => Boolean(r2.matchedComplexId && allowedSet.has(r2.matchedComplexId))) : rows;
+  const scopedArchiveRows = allowedSet ? archiveRows.filter((r2) => Boolean(r2.matchedComplexId && allowedSet.has(r2.matchedComplexId))) : archiveRows;
+  const totals = computeOrgSummaryTotals(scopedRows);
+  const archiveTotals = computeOrgSummaryTotals(scopedArchiveRows);
   const filterId = options?.complexId ? String(options.complexId).trim() : "";
-  const filteredRows = filterId ? rows.filter((r2) => r2.matchedComplexId === filterId || String(r2.id) === filterId) : rows;
+  const filteredRows = filterId ? scopedRows.filter((r2) => r2.matchedComplexId === filterId || String(r2.id) === filterId) : scopedRows;
   const filteredTotals = computeOrgSummaryTotals(filteredRows);
   let lastUpdatedAt = null;
   for (const r2 of rows) {
@@ -74905,10 +76152,10 @@ async function getOrgSummaryComplexReport(options) {
   return {
     sourceTable: "org_summary_assessment",
     archiveSourceLabel: ARCHIVE_COMPLEX_SOURCE_LABEL,
-    rows,
+    rows: scopedRows,
     totals,
     filteredTotals,
-    archiveRows,
+    archiveRows: scopedArchiveRows,
     archiveTotals,
     lastUpdatedAt,
     lastEditedBy: latestActiveEdit?.actorRole || null,
@@ -74921,8 +76168,22 @@ async function getOrgSummaryAssessmentRows(options) {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
   const filterComplexId = options?.complexId ? String(options.complexId).trim() : "";
-  const whereClause = filterComplexId ? `WHERE matched_complex_id = $1` : "";
-  const params = filterComplexId ? [filterComplexId] : [];
+  const conds = [];
+  const params = [];
+  let pIdx = 1;
+  if (Array.isArray(options?.allowedComplexIds)) {
+    if (options.allowedComplexIds.length === 0) {
+      conds.push(`1 = 0`);
+    } else {
+      conds.push(`matched_complex_id = ANY($${pIdx++}::text[])`);
+      params.push(options.allowedComplexIds);
+    }
+  }
+  if (filterComplexId) {
+    conds.push(`matched_complex_id = $${pIdx++}`);
+    params.push(filterComplexId);
+  }
+  const whereClause = conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : "";
   const rawRows = await executeSql(
     `
       SELECT
@@ -75016,7 +76277,7 @@ async function updateOrgSummaryAssessmentRow(input) {
   if (!before) {
     throw new Error(`\u0631\u062F\u06CC\u0641 org_summary_assessment \u0628\u0627 \u0634\u0646\u0627\u0633\u0647 ${id} \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
   }
-  const batchId = `org-assessment-edit-${Date.now()}-${crypto7.randomBytes(3).toString("hex")}`;
+  const batchId = `org-assessment-edit-${Date.now()}-${crypto10.randomBytes(3).toString("hex")}`;
   const actorRole = String(input.actorRole || "admin").trim() || "admin";
   await executeSql("BEGIN;");
   let updatedRow;
@@ -75048,13 +76309,15 @@ async function updateOrgSummaryAssessmentRow(input) {
           entity_id,
           action,
           actor_role,
+          actor_user_id,
+          actor_username,
           before_json,
           after_json,
           reason,
           origin,
           batch_id
         )
-        VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8)
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10)
         RETURNING id;
       `,
       [
@@ -75062,6 +76325,8 @@ async function updateOrgSummaryAssessmentRow(input) {
         String(id),
         "update_org_summary_assessment",
         actorRole,
+        input.actorUserId ?? null,
+        input.actorUsername ?? null,
         JSON.stringify(before),
         JSON.stringify(updatedRow),
         reason,
@@ -75180,19 +76445,23 @@ async function rollbackOrgSummaryAssessmentBatch(input) {
               entity_id,
               action,
               actor_role,
+              actor_user_id,
+              actor_username,
               before_json,
               after_json,
               reason,
               origin,
               batch_id
             )
-            VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8);
+            VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10);
           `,
           [
             "org_summary_assessment",
             String(targetId),
             "rollback_org_summary_assessment",
             actorRole,
+            input.actorUserId ?? null,
+            input.actorUsername ?? null,
             JSON.stringify(log.after_json || null),
             JSON.stringify(restoredRes[0]),
             reason,
@@ -75258,7 +76527,7 @@ async function updateOrgSummaryComplexRow(input) {
   if (!before) {
     throw new Error(`\u0631\u062F\u06CC\u0641 \u0622\u0631\u0634\u06CC\u0648 \u0628\u0631\u0627\u06CC \u0634\u0646\u0627\u0633\u0647 ${id} \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
   }
-  const batchId = `org-summary-edit-${Date.now()}-${crypto7.randomBytes(3).toString("hex")}`;
+  const batchId = `org-summary-edit-${Date.now()}-${crypto10.randomBytes(3).toString("hex")}`;
   const actorRole = String(input.actorRole || "admin").trim() || "admin";
   await executeSql("BEGIN;");
   let updatedRow;
@@ -75287,13 +76556,15 @@ async function updateOrgSummaryComplexRow(input) {
           entity_id,
           action,
           actor_role,
+          actor_user_id,
+          actor_username,
           before_json,
           after_json,
           reason,
           origin,
           batch_id
         )
-        VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8)
+        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10)
         RETURNING id;
       `,
       [
@@ -75301,6 +76572,8 @@ async function updateOrgSummaryComplexRow(input) {
         String(id),
         "update_org_summary_complex",
         actorRole,
+        input.actorUserId ?? null,
+        input.actorUsername ?? null,
         JSON.stringify(before),
         JSON.stringify(updatedRow),
         reason,
@@ -75415,19 +76688,23 @@ async function rollbackOrgSummaryComplexBatch(input) {
               entity_id,
               action,
               actor_role,
+              actor_user_id,
+              actor_username,
               before_json,
               after_json,
               reason,
               origin,
               batch_id
             )
-            VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, 'human', $8);
+            VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9, 'human', $10);
           `,
           [
             "org_summary_complex",
             String(targetId),
             "rollback_org_summary_complex",
             actorRole,
+            input.actorUserId ?? null,
+            input.actorUsername ?? null,
             JSON.stringify(log.after_json || null),
             JSON.stringify(restoredRes[0]),
             reason,
@@ -75731,8 +77008,10 @@ async function getOelSuspectRows(options) {
     allReps.map((r2) => ({ factorName: r2.factor_name, oel: r2.oel }))
   );
   const filterComplexId = options?.complexId ? String(options.complexId).trim() : "";
+  const allowedSet = Array.isArray(options?.allowedComplexIds) ? new Set(options.allowedComplexIds) : null;
   const items = [];
   for (const r2 of allReps) {
+    if (allowedSet && !allowedSet.has(r2.complex_id)) continue;
     if (filterComplexId && r2.complex_id !== filterComplexId) continue;
     const cls = classifyOelSuspect(
       {
@@ -75775,7 +77054,9 @@ async function getOelSuspectRows(options) {
 }
 async function getHomeSummary(options) {
   const complexFilterId = options?.complexId ? String(options.complexId).trim() : "";
-  const cacheKey = complexFilterId || "__ALL__";
+  const allowedIds = Array.isArray(options?.allowedComplexIds) ? [...options.allowedComplexIds].sort() : null;
+  const scopeKey = allowedIds ? `SCOPE:${allowedIds.join(",") || "NONE"}` : "SCOPE:ALL";
+  const cacheKey = `${scopeKey}|${complexFilterId || "__ALL__"}`;
   const now = Date.now();
   const cached = cachedHomeSummaryByComplex.get(cacheKey);
   if (!options?.bypassCache && cached && cached.expiresAt > now) {
@@ -75784,9 +77065,34 @@ async function getHomeSummary(options) {
   await initLocalPostgresDatabase();
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
-  const complexSqlWhere = complexFilterId ? `AND fr.complex_id = $1` : "";
-  const complexSqlParams = complexFilterId ? [complexFilterId] : [];
-  const ejComplexWhere = complexFilterId ? `AND ej.complex_id = $1` : "";
+  const complexSqlConds = [];
+  const ejComplexConds = [];
+  const actComplexConds = [];
+  const complexSqlParams = [];
+  let pIdx = 1;
+  if (allowedIds) {
+    if (allowedIds.length === 0) {
+      complexSqlConds.push(`1 = 0`);
+      ejComplexConds.push(`1 = 0`);
+      actComplexConds.push(`1 = 0`);
+    } else {
+      complexSqlConds.push(`fr.complex_id = ANY($${pIdx}::text[])`);
+      ejComplexConds.push(`ej.complex_id = ANY($${pIdx}::text[])`);
+      actComplexConds.push(`complex_id = ANY($${pIdx}::text[])`);
+      complexSqlParams.push(allowedIds);
+      pIdx += 1;
+    }
+  }
+  if (complexFilterId) {
+    complexSqlConds.push(`fr.complex_id = $${pIdx}`);
+    ejComplexConds.push(`ej.complex_id = $${pIdx}`);
+    actComplexConds.push(`complex_id = $${pIdx}`);
+    complexSqlParams.push(complexFilterId);
+    pIdx += 1;
+  }
+  const complexSqlWhere = complexSqlConds.length > 0 ? `AND ${complexSqlConds.join(" AND ")}` : "";
+  const ejComplexWhere = ejComplexConds.length > 0 ? `AND ${ejComplexConds.join(" AND ")}` : "";
+  const actComplexWhere = actComplexConds.length > 0 ? `AND ${actComplexConds.join(" AND ")}` : "";
   const [
     companyRows,
     lastUpdatedRows,
@@ -75830,7 +77136,10 @@ async function getHomeSummary(options) {
       FROM risk_levels
       ORDER BY sort_order ASC, rank ASC;
     `),
-    getOrgSummaryComplexReport({ complexId: complexFilterId || null }),
+    getOrgSummaryComplexReport({
+      complexId: complexFilterId || null,
+      allowedComplexIds: allowedIds
+    }),
     executeSql(
       `
       SELECT
@@ -75887,11 +77196,13 @@ async function getHomeSummary(options) {
           SELECT COUNT(*)
           FROM vw_fact_actions
           WHERE status_code = 'in_progress'
+            ${actComplexWhere}
         ) AS in_progress_actions_count,
         (
           SELECT COUNT(*)
           FROM vw_fact_actions
           WHERE status_code IN ('proposed', 'approved')
+            ${actComplexWhere}
         ) AS pending_approval_actions_count;
     `,
       complexSqlParams
@@ -75920,15 +77231,20 @@ async function getHomeSummary(options) {
     `,
       complexSqlParams
     ),
-    executeSql(`
+    executeSql(
+      `
       SELECT
-        complex_id,
-        complex_name,
-        COUNT(*) FILTER (WHERE initial_level_rank IS NOT NULL AND level_source <> 'catalog_default') AS total_risks,
-        COUNT(*) FILTER (WHERE initial_level_rank >= 4 AND level_source <> 'catalog_default') AS attention_risks
-      FROM vw_fact_risk
-      GROUP BY complex_id, complex_name;
-    `),
+        fr.complex_id,
+        fr.complex_name,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank IS NOT NULL AND fr.level_source <> 'catalog_default') AS total_risks,
+        COUNT(*) FILTER (WHERE fr.initial_level_rank >= 4 AND fr.level_source <> 'catalog_default') AS attention_risks
+      FROM vw_fact_risk fr
+      WHERE 1 = 1
+        ${complexSqlWhere}
+      GROUP BY fr.complex_id, fr.complex_name;
+    `,
+      complexSqlParams
+    ),
     executeSql(`
       SELECT key, canonical_name
       FROM control_action_agent;
@@ -76036,7 +77352,12 @@ async function getHomeSummary(options) {
   const conflictMap = detectConflictingOelAgentKeys(
     allRepRows.map((r2) => ({ factorName: r2.factor_name, oel: r2.oel }))
   );
-  const filteredReps = complexFilterId ? allRepRows.filter((r2) => r2.complex_id === complexFilterId) : allRepRows;
+  const allowedSet = allowedIds ? new Set(allowedIds) : null;
+  const filteredReps = allRepRows.filter((r2) => {
+    if (allowedSet && !allowedSet.has(r2.complex_id)) return false;
+    if (complexFilterId && r2.complex_id !== complexFilterId) return false;
+    return true;
+  });
   const rankCounter = /* @__PURE__ */ new Map();
   const highRiskFactorCounter = /* @__PURE__ */ new Map();
   const assessedUnitIds = /* @__PURE__ */ new Set();
@@ -76264,6 +77585,10 @@ async function getHomeSummary(options) {
   });
   return summary;
 }
+
+// server.ts
+init_jobChangeHistoryService();
+init_relationalCohraSync();
 
 // src/server/biService.ts
 init_db2();
@@ -77442,12 +78767,15 @@ init_cohraExposureCatalog();
 init_relationalCohraSync();
 init_cohraExposureCalculator();
 init_hseFormPdfImportService();
+init_jobChangeHistoryService();
 function normalizeAgentKey(name2) {
   return String(name2 || "").replace(/[۰-۹]/g, (d5) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d5))).replace(/[٠-٩]/g, (d5) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d5))).replace(/[\u064a\u0649]/g, "\u06CC").replace(/\u0643/g, "\u06A9").replace(/\u200c/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
-async function recalculateAllCohraRisksAndCollectDiagnostics() {
+async function recalculateAllCohraRisksAndCollectDiagnostics(options) {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
+  const historyCtx = options?.historyContext;
+  const recalcBatchId = historyCtx?.batchId || buildJobHistoryBatchId("recalc");
   let exposuresTotal = 0;
   let exposuresCatalogKeyUpdated = 0;
   let factorRowsTotal = 0;
@@ -77483,6 +78811,12 @@ async function recalculateAllCohraRisksAndCollectDiagnostics() {
     }
   }
   await withDbTransaction(async (run2) => {
+    const historyByJob = /* @__PURE__ */ new Map();
+    const pushJobHist = (jobId, entry) => {
+      const list = historyByJob.get(jobId) || [];
+      list.push(entry);
+      historyByJob.set(jobId, list);
+    };
     const dbExposures = await run2(`
       SELECT
         id, job_id, activity_id, category, catalog_key, agent_name, normalized_agent_name,
@@ -77500,10 +78834,20 @@ async function recalculateAllCohraRisksAndCollectDiagnostics() {
       const matched = matchAgentToCatalog(row.category, row.agent_name, []);
       const nextCatalogKey = matched.catalogKey ?? null;
       if ((row.catalog_key ?? null) !== nextCatalogKey) {
+        const oldCatalogKey = row.catalog_key ?? null;
         await run2(
           `UPDATE exposure_activity_exposures SET catalog_key = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2;`,
           [nextCatalogKey, row.id]
         );
+        pushJobHist(row.job_id, {
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: row.id,
+          fieldName: "catalog_key",
+          oldValue: oldCatalogKey,
+          newValue: nextCatalogKey,
+          summaryFa: `\u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u06A9\u062F \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0645\u0648\u0627\u062C\u0647\u0647 \xAB${row.agent_name}\xBB: ${oldCatalogKey ?? "\u2014"} \u2192 ${nextCatalogKey ?? "\u2014"}`
+        });
         exposuresCatalogKeyUpdated += 1;
         row.catalog_key = nextCatalogKey;
       }
@@ -77667,6 +79011,21 @@ async function recalculateAllCohraRisksAndCollectDiagnostics() {
           ]
         );
         factorRowsUpdated += 1;
+        const oldRank = rfr.initial_level_rank === null ? null : Number(rfr.initial_level_rank);
+        const newRank = calculated.initialLevelRank === null ? null : Number(calculated.initialLevelRank);
+        const rankChanged = oldRank !== newRank;
+        const oldScore = rfr.initial_score === null ? null : Number(rfr.initial_score);
+        const newScore = calculated.initialScore === null ? null : Number(calculated.initialScore);
+        pushJobHist(rfr.job_id, {
+          eventType: "risk_recalculated",
+          entityType: "risk_result",
+          entityId: String(rfr.id),
+          fieldName: rankChanged ? "initial_level_rank" : "initial_score",
+          oldValue: rankChanged ? formatRiskRankFa(oldRank) : oldScore,
+          newValue: rankChanged ? formatRiskRankFa(newRank) : newScore,
+          summaryFa: rankChanged ? `\u0628\u0627\u0632\u0645\u062D\u0627\u0633\u0628\u0647 \u0631\u06CC\u0633\u06A9 \u0639\u0627\u0645\u0644 \xAB${rfr.factor_name}\xBB: ${formatRiskRankFa(oldRank)} \u2192 ${formatRiskRankFa(newRank)}` : `\u0628\u0627\u0632\u0645\u062D\u0627\u0633\u0628\u0647 \u0645\u0642\u0627\u062F\u06CC\u0631 \u0631\u06CC\u0633\u06A9 \u0639\u0627\u0645\u0644 \xAB${rfr.factor_name}\xBB (\u0627\u0645\u062A\u06CC\u0627\u0632: ${oldScore ?? "\u2014"} \u2192 ${newScore ?? "\u2014"})`,
+          requireDiff: false
+        });
       }
       if (calculated.levelSource === "measured") factorRowsMeasured += 1;
       else factorRowsCatalogDefault += 1;
@@ -77750,6 +79109,18 @@ async function recalculateAllCohraRisksAndCollectDiagnostics() {
           }
         }
       }
+    }
+    for (const [jobId, entries] of historyByJob.entries()) {
+      await recordJobChange(run2, {
+        jobId,
+        actorUserId: historyCtx?.actorUserId ?? null,
+        actorUsername: historyCtx?.actorUsername ?? null,
+        actorRole: historyCtx?.actorRole || "system",
+        source: historyCtx?.source || "recalculate",
+        batchId: recalcBatchId,
+        reason: historyCtx?.reason || "\u0628\u0627\u0632\u0645\u062D\u0627\u0633\u0628\u0647 \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627\u06CC COHRA",
+        entries
+      });
     }
   });
   try {
@@ -77985,10 +79356,10 @@ async function recalculateAllCohraRisksAndCollectDiagnostics() {
 init_db2();
 init_postgresLocal();
 init_relationalCohraSync();
-import fs8 from "fs";
-import path7 from "path";
+import fs9 from "fs";
+import path8 from "path";
 var ORG_SUMMARY_DEFAULT_SOURCE_LABEL = "\u0628\u0631\u06AF\u0647 \u062E\u0644\u0627\u0635\u0647 \u0641\u0627\u06CC\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627";
-var ORG_SUMMARY_DEFAULT_FILE_PATH = path7.join(
+var ORG_SUMMARY_DEFAULT_FILE_PATH = path8.join(
   APP_ROOT_DIR,
   "public/assets/aistudio/org-summary-import_a555e509.json"
 );
@@ -78257,10 +79628,10 @@ function matchOrgSummaryJob(row, catalog) {
 async function importOrgSummaryFromFile(options) {
   const filePath = options?.filePath || ORG_SUMMARY_DEFAULT_FILE_PATH;
   const sourceLabel = options?.sourceLabel || ORG_SUMMARY_DEFAULT_SOURCE_LABEL;
-  if (!fs8.existsSync(filePath)) {
+  if (!fs9.existsSync(filePath)) {
     throw new Error(`\u0641\u0627\u06CC\u0644 \u0648\u0631\u0648\u062F\u06CC \u062E\u0644\u0627\u0635\u0647 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F: ${filePath}`);
   }
-  const rawText = fs8.readFileSync(filePath, "utf8");
+  const rawText = fs9.readFileSync(filePath, "utf8");
   const payload = JSON.parse(rawText);
   if (!Array.isArray(payload.summary) || !Array.isArray(payload.jobs)) {
     throw new Error("\u0633\u0627\u062E\u062A\u0627\u0631 JSON \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A\u061B \u0622\u0631\u0627\u06CC\u0647\u200C\u0647\u0627\u06CC summary \u0648 jobs \u0627\u0644\u0632\u0627\u0645\u06CC \u0647\u0633\u062A\u0646\u062F.");
@@ -78894,8 +80265,8 @@ init_cohraExposureCatalog();
 init_relationalCohraSync();
 init_cohraExposureCalculator();
 init_hseFormPdfImportService();
-import fs9 from "fs";
-import path8 from "path";
+import fs10 from "fs";
+import path9 from "path";
 
 // src/services/oelAuditReportService.ts
 init_cohraExposureCalculator();
@@ -79673,6 +81044,7 @@ function buildOelAuditStage2And3Report(input) {
 }
 
 // src/server/oelPhase4BatchService.ts
+init_jobChangeHistoryService();
 var OEL_PHASE4_BATCH_IDS = {
   group1InferredUnits: "oel-phase4-group-a-inferred-units",
   group2aEmfToWbgt: "oel-phase4-reclass-emf-to-wbgt",
@@ -79913,7 +81285,7 @@ function buildSelectorTracker() {
     }
   };
 }
-async function recalculateTargetedFactorResults(run2, exposuresByJob, tracker) {
+async function recalculateTargetedFactorResults(run2, exposuresByJob, tracker, historyMeta) {
   const jobIds = tracker.getAllJobIds();
   if (jobIds.length === 0) {
     const empty = emptyLevelCounts();
@@ -80015,6 +81387,44 @@ async function recalculateTargetedFactorResults(run2, exposuresByJob, tracker) {
     );
     recalculatedCount += 1;
     afterRankList.push({ initial_level_rank: calculated.initialLevelRank });
+    if (historyMeta) {
+      const oldRank = rfr.initial_level_rank === null ? null : Number(rfr.initial_level_rank);
+      const newRank = calculated.initialLevelRank === null ? null : Number(calculated.initialLevelRank);
+      const oldScore = rfr.initial_score === null ? null : Number(rfr.initial_score);
+      const newScore = calculated.initialScore === null ? null : Number(calculated.initialScore);
+      const oldOel = rfr.oel === null ? null : Number(rfr.oel);
+      const newOel = calculated.oel === null ? null : Number(calculated.oel);
+      if (oldRank !== newRank || oldScore !== newScore || oldOel !== newOel || (rfr.unit_of_measure ?? null) !== effectiveUnit) {
+        const targetMap = historyMeta.extraByJob ?? /* @__PURE__ */ new Map();
+        historyMeta.extraByJob = targetMap;
+        const list = targetMap.get(rfr.job_id) || [];
+        list.push({
+          eventType: "risk_recalculated",
+          entityType: "risk_result",
+          entityId: String(rfr.id),
+          fieldName: oldRank !== newRank ? "initial_level_rank" : "oel",
+          oldValue: oldRank !== newRank ? formatRiskRankFa(oldRank) : rfr.unit_of_measure ?? oldScore,
+          newValue: oldRank !== newRank ? formatRiskRankFa(newRank) : effectiveUnit ?? newScore,
+          summaryFa: oldRank !== newRank ? `\u0628\u0627\u0632\u0645\u062D\u0627\u0633\u0628\u0647 \u0631\u06CC\u0633\u06A9 \xAB${rfr.factor_name}\xBB \u067E\u0633 \u0627\u0632 \u0627\u0635\u0644\u0627\u062D OEL: ${formatRiskRankFa(oldRank)} \u2192 ${formatRiskRankFa(newRank)}` : `\u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0645\u062D\u0627\u0633\u0628\u0647 \u0631\u06CC\u0633\u06A9 \xAB${rfr.factor_name}\xBB \u067E\u0633 \u0627\u0632 \u0627\u0635\u0644\u0627\u062D OEL/\u0648\u0627\u062D\u062F`,
+          requireDiff: false
+        });
+        targetMap.set(rfr.job_id, list);
+      }
+    }
+  }
+  if (historyMeta?.extraByJob) {
+    for (const [jobId, entries] of historyMeta.extraByJob.entries()) {
+      await recordJobChange(run2, {
+        jobId,
+        actorUserId: historyMeta.actor?.actorUserId ?? null,
+        actorUsername: historyMeta.actor?.actorUsername ?? null,
+        actorRole: historyMeta.actor?.actorRole || "expert",
+        source: historyMeta.source,
+        batchId: historyMeta.batchId,
+        reason: historyMeta.reason,
+        entries
+      });
+    }
   }
   return {
     recalculatedCount,
@@ -80264,10 +81674,11 @@ function buildSuspiciousReportData(exposures) {
 async function applyOelPhase4ExpertDecisions(options) {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
+  const historyActor = options?.historyContext;
   const shouldWriteFiles = options?.writeReportFiles ?? true;
-  const reportsDir = path8.join(DATA_DIR, "reports");
-  const emfCsvPath = path8.join(reportsDir, "phase4-oel-emf-reclassification-19rows.csv");
-  const suspiciousCsvPath = path8.join(reportsDir, "\u0645\u0642\u062F\u0627\u0631\u0647\u0627\u06CC \u0645\u0634\u06A9\u0648\u06A9 \u2014 \u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC.csv");
+  const reportsDir = path9.join(DATA_DIR, "reports");
+  const emfCsvPath = path9.join(reportsDir, "phase4-oel-emf-reclassification-19rows.csv");
+  const suspiciousCsvPath = path9.join(reportsDir, "\u0645\u0642\u062F\u0627\u0631\u0647\u0627\u06CC \u0645\u0634\u06A9\u0648\u06A9 \u2014 \u0645\u0646\u062A\u0638\u0631 \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC.csv");
   let reportResult;
   await withDbTransaction(async (run2) => {
     const initialExposures = await loadAllExposures(run2);
@@ -80349,6 +81760,7 @@ async function applyOelPhase4ExpertDecisions(options) {
       let modified = 0;
       let auditCount = 0;
       const substanceCounts = /* @__PURE__ */ new Map();
+      const histByJob = /* @__PURE__ */ new Map();
       for (const row of currentById.values()) {
         if (row.category !== "physical" && row.category !== "chemical") continue;
         const ident = normalizeSubstanceIdentity({
@@ -80379,6 +81791,17 @@ async function applyOelPhase4ExpertDecisions(options) {
           beforeJson,
           afterJson
         });
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: row.id,
+          fieldName: "unit_of_measure",
+          oldValue: beforeJson.unit_of_measure ?? null,
+          newValue: proposedUnit,
+          summaryFa: `\u0627\u0635\u0644\u0627\u062D \u0648\u0627\u062D\u062F \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \xAB${row.agent_name}\xBB: ${String(beforeJson.unit_of_measure ?? "\u2014")} \u2192 ${proposedUnit}`
+        });
+        histByJob.set(row.job_id, jHist);
         tracker.addExposureRow(row);
         modified += 1;
         auditCount += 1;
@@ -80386,7 +81809,13 @@ async function applyOelPhase4ExpertDecisions(options) {
         substanceCounts.set(ident.substanceName, (substanceCounts.get(ident.substanceName) ?? 0) + 1);
       }
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group1InferredUnits,
+        source: "oel_fix",
+        reason: "\u0627\u0635\u0644\u0627\u062D OEL (\u06AF\u0631\u0648\u0647 \u0627\u0644\u0641 \u2014 \u0648\u0627\u062D\u062F \u0627\u0633\u062A\u0646\u062A\u0627\u062C\u200C\u0634\u062F\u0647)",
+        actor: historyActor,
+        extraByJob: histByJob
+      });
       groups.push({
         groupKey: "1",
         titleFa: "\u06AF\u0631\u0648\u0647 \u0627\u0644\u0641 \u2014 \u0627\u0639\u0645\u0627\u0644 \u0648\u0627\u062D\u062F \u0627\u0633\u062A\u0646\u062A\u0627\u062C\u200C\u0634\u062F\u0647 \u0631\u0648\u06CC \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0647\u0645\u200C\u0631\u0623\u06CC",
@@ -80410,6 +81839,7 @@ async function applyOelPhase4ExpertDecisions(options) {
       for (const r2 of currentById.values()) {
         existingActKeys.add(`${r2.job_id}::${r2.activity_id}::${r2.category}::${r2.normalized_agent_name}`);
       }
+      const histByJob = /* @__PURE__ */ new Map();
       for (const item of emfReclassificationList) {
         const row = currentById.get(item.exposureId);
         if (!row) continue;
@@ -80458,6 +81888,17 @@ async function applyOelPhase4ExpertDecisions(options) {
           beforeJson,
           afterJson
         });
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: row.id,
+          fieldName: "agent_name",
+          oldValue: String(beforeJson.agent_name ?? ""),
+          newValue: targetAgentName,
+          summaryFa: `\u0627\u0646\u062A\u0642\u0627\u0644 \u0645\u0648\u0627\u062C\u0647\u0647 \u0627\u0632 \xAB${String(beforeJson.agent_name ?? "")}\xBB \u0628\u0647 \xAB${targetAgentName}\xBB (\u0627\u0635\u0644\u0627\u062D \u0648\u0627\u062D\u062F \xB0C)`
+        });
+        histByJob.set(row.job_id, jHist);
         tracker.addExposureRow(row);
         group2HandledIds.add(row.id);
         modified += 1;
@@ -80465,7 +81906,13 @@ async function applyOelPhase4ExpertDecisions(options) {
         totalAuditRowsWritten += 1;
       }
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group2aEmfToWbgt,
+        source: "oel_fix",
+        reason: "\u0627\u0635\u0644\u0627\u062D OEL (\u0627\u0646\u062A\u0642\u0627\u0644 EMF \u0628\u0627 \u0648\u0627\u062D\u062F \xB0C \u0628\u0647 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC)",
+        actor: historyActor,
+        extraByJob: histByJob
+      });
       groups.push({
         groupKey: "2a",
         titleFa: "\u06AF\u0631\u0648\u0647 \u06F2\u0627\u0644\u0641 \u2014 \u0627\u0646\u062A\u0642\u0627\u0644 \u06F1\u06F9 \u0631\u062F\u06CC\u0641 EMF \u062F\u0627\u0631\u0627\u06CC \u0648\u0627\u062D\u062F \xB0C \u0628\u0647 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC (WBGT)",
@@ -80496,6 +81943,7 @@ async function applyOelPhase4ExpertDecisions(options) {
         return ident.substanceName === "\u0628\u0646\u0632\u0646" || ident.substanceName === "\u0627\u0633\u062A\u0627\u06CC\u0631\u0646";
       });
       const affectedJobIds = /* @__PURE__ */ new Set();
+      const histByJob = /* @__PURE__ */ new Map();
       for (const row of targetRows) {
         const beforeJson = snapshotExposureForAudit(row);
         const catMatch = matchAgentToCatalog("chemical", row.agent_name, []);
@@ -80526,6 +81974,17 @@ async function applyOelPhase4ExpertDecisions(options) {
           beforeJson,
           afterJson
         });
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: row.id,
+          fieldName: "category",
+          oldValue: "\u0641\u06CC\u0632\u06CC\u06A9\u06CC",
+          newValue: "\u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC",
+          summaryFa: `\u0627\u0646\u062A\u0642\u0627\u0644 \u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \xAB${row.agent_name}\xBB \u0627\u0632 \u0641\u06CC\u0632\u06CC\u06A9\u06CC \u0628\u0647 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC`
+        });
+        histByJob.set(row.job_id, jHist);
         affectedJobIds.add(row.job_id);
         tracker.addExposureRow(row);
         modified += 1;
@@ -80586,7 +82045,13 @@ async function applyOelPhase4ExpertDecisions(options) {
         }
       }
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group2bBenzeneStyreneCategory,
+        source: "oel_fix",
+        reason: "\u0627\u0635\u0644\u0627\u062D OEL (\u0627\u0646\u062A\u0642\u0627\u0644 \u0628\u0646\u0632\u0646 \u0648 \u0627\u0633\u062A\u0627\u06CC\u0631\u0646 \u0628\u0647 \u062F\u0633\u062A\u0647 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC)",
+        actor: historyActor,
+        extraByJob: histByJob
+      });
       groups.push({
         groupKey: "2b",
         titleFa: "\u06AF\u0631\u0648\u0647 \u06F2\u0628 \u2014 \u0627\u0646\u062A\u0642\u0627\u0644 \u06F2 \u0631\u062F\u06CC\u0641 \u0628\u0646\u0632\u0646 \u0648 \u06F2 \u0631\u062F\u06CC\u0641 \u0627\u0633\u062A\u0627\u06CC\u0631\u0646 \u0627\u0632 \u062F\u0633\u062A\u0647 \u0641\u06CC\u0632\u06CC\u06A9\u06CC \u0628\u0647 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC",
@@ -80615,6 +82080,7 @@ async function applyOelPhase4ExpertDecisions(options) {
         });
         return r2.id === "EXP-JSON-MXBKB31U-1R8-7636" || ident.substanceName === "\u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC" && /30\s*(?:lx|lux)\b/i.test(r2.exposure_amount ?? "");
       });
+      const histByJob = /* @__PURE__ */ new Map();
       for (const row of typoRows) {
         const beforeJson = snapshotExposureForAudit(row);
         row.exposure_amount = "30 \xB0C";
@@ -80642,6 +82108,17 @@ async function applyOelPhase4ExpertDecisions(options) {
           beforeJson,
           afterJson
         });
+        const jHist = histByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: row.id,
+          fieldName: "exposure_amount",
+          oldValue: beforeJson.exposure_amount ?? null,
+          newValue: "30 \xB0C",
+          summaryFa: `\u0627\u0635\u0644\u0627\u062D \u063A\u0644\u0637 \u062A\u0627\u06CC\u067E\u06CC \u0645\u0642\u062F\u0627\u0631 \u0645\u0648\u0627\u062C\u0647\u0647 \xAB${row.agent_name}\xBB: ${String(beforeJson.exposure_amount ?? "\u2014")} \u2192 30 \xB0C`
+        });
+        histByJob.set(row.job_id, jHist);
         tracker.addExposureRow(row);
         group2HandledIds.add(row.id);
         modified += 1;
@@ -80649,7 +82126,13 @@ async function applyOelPhase4ExpertDecisions(options) {
         totalAuditRowsWritten += 1;
       }
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group2cWbgt30lxTypo,
+        source: "oel_fix",
+        reason: "\u0627\u0635\u0644\u0627\u062D \u063A\u0644\u0637 \u062A\u0627\u06CC\u067E\u06CC 30lx \u0628\u0647 30 \xB0C",
+        actor: historyActor,
+        extraByJob: histByJob
+      });
       groups.push({
         groupKey: "2c",
         titleFa: "\u06AF\u0631\u0648\u0647 \u06F2\u062C \u2014 \u0627\u0635\u0644\u0627\u062D \u063A\u0644\u0637 \u062A\u0627\u06CC\u067E\u06CC \xAB30lx\xBB \u062F\u0631 \u0627\u0633\u062A\u0631\u0633 \u062D\u0631\u0627\u0631\u062A\u06CC \u0628\u0647 \xAB30 \xB0C\xBB",
@@ -80672,6 +82155,20 @@ async function applyOelPhase4ExpertDecisions(options) {
       let h2so4PpmReplacedCount = 0;
       let dustPpmReplacedCount = 0;
       let emfUtConvertedCount = 0;
+      const group3HistByJob = /* @__PURE__ */ new Map();
+      const pushGroup3Hist = (row, oldUnit, newUnit, noteFa) => {
+        const jHist = group3HistByJob.get(row.job_id) || [];
+        jHist.push({
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: row.id,
+          fieldName: "unit_of_measure",
+          oldValue: oldUnit,
+          newValue: newUnit,
+          summaryFa: noteFa
+        });
+        group3HistByJob.set(row.job_id, jHist);
+      };
       for (const row of currentById.values()) {
         if (row.category !== "physical" && row.category !== "chemical") continue;
         if (group2HandledIds.has(row.id)) continue;
@@ -80719,6 +82216,7 @@ async function applyOelPhase4ExpertDecisions(options) {
             beforeJson,
             afterJson
           });
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, "ppm", `\u0627\u0635\u0644\u0627\u062D \u0648\u0627\u062D\u062F \xAB${row.agent_name}\xBB: ${String(beforeJson.unit_of_measure ?? "\u2014")} \u2192 ppm`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -80763,6 +82261,7 @@ async function applyOelPhase4ExpertDecisions(options) {
             beforeJson,
             afterJson
           });
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, "mg/m\xB3", `\u0627\u0635\u0644\u0627\u062D \u0648\u0627\u062D\u062F \xAB${row.agent_name}\xBB: ${String(beforeJson.unit_of_measure ?? "\u2014")} \u2192 mg/m\xB3`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -80793,6 +82292,7 @@ async function applyOelPhase4ExpertDecisions(options) {
             beforeJson,
             afterJson
           });
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, "\xB0C", `\u0627\u0635\u0644\u0627\u062D \u0648\u0627\u062D\u062F \xAB${row.agent_name}\xBB: ${String(beforeJson.unit_of_measure ?? "\u2014")} \u2192 \xB0C`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -80842,6 +82342,7 @@ async function applyOelPhase4ExpertDecisions(options) {
             beforeJson,
             afterJson
           });
+          pushGroup3Hist(row, beforeJson.unit_of_measure ?? null, "mT", convertedFromUt ? `\u062A\u0628\u062F\u06CC\u0644 \u0648\u0627\u062D\u062F \xAB${row.agent_name}\xBB \u0627\u0632 \xB5T \u0628\u0647 mT` : `\u0627\u0635\u0644\u0627\u062D \u0648\u0627\u062D\u062F \xAB${row.agent_name}\xBB: ${String(beforeJson.unit_of_measure ?? "\u2014")} \u2192 mT`);
           tracker.addExposureRow(row);
           modified += 1;
           auditCount += 1;
@@ -80850,7 +82351,13 @@ async function applyOelPhase4ExpertDecisions(options) {
         }
       }
       const exposuresByJob = buildExposuresByJobMap(Array.from(currentById.values()));
-      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+      const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker, {
+        batchId: OEL_PHASE4_BATCH_IDS.group3ExpertUnits,
+        source: "oel_fix",
+        reason: "\u0627\u0635\u0644\u0627\u062D OEL (\u06AF\u0631\u0648\u0647 \u0628 \u2014 \u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u0645\u0635\u0648\u0628 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633)",
+        actor: historyActor,
+        extraByJob: group3HistByJob
+      });
       const details = Array.from(subCounts.entries()).sort((a3, b4) => b4[1] - a3[1]).map(([k4, v5]) => `${k4}: ${v5} \u0631\u062F\u06CC\u0641`);
       details.push(`\u0627\u0633\u06CC\u062F \u0633\u0648\u0644\u0641\u0648\u0631\u06CC\u06A9 \u062F\u0627\u0631\u0627\u06CC ppm \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0628\u0647 mg/m\xB3 (\u0628\u062F\u0648\u0646 \u062A\u0628\u062F\u06CC\u0644 \u0639\u062F\u062F\u06CC): ${h2so4PpmReplacedCount} \u0631\u062F\u06CC\u0641`);
       details.push(`\u06AF\u0631\u062F\u0648\u063A\u0628\u0627\u0631 \u062F\u0627\u0631\u0627\u06CC ppm \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0628\u0647 mg/m\xB3 (\u0628\u062F\u0648\u0646 \u062A\u0628\u062F\u06CC\u0644 \u0639\u062F\u062F\u06CC): ${dustPpmReplacedCount} \u0631\u062F\u06CC\u0641`);
@@ -80905,9 +82412,9 @@ async function applyOelPhase4ExpertDecisions(options) {
     };
   });
   if (shouldWriteFiles) {
-    fs9.mkdirSync(reportsDir, { recursive: true });
-    fs9.writeFileSync(emfCsvPath, reportResult.emfReclassificationCsv, "utf8");
-    fs9.writeFileSync(suspiciousCsvPath, reportResult.suspiciousReportCsv, "utf8");
+    fs10.mkdirSync(reportsDir, { recursive: true });
+    fs10.writeFileSync(emfCsvPath, reportResult.emfReclassificationCsv, "utf8");
+    fs10.writeFileSync(suspiciousCsvPath, reportResult.suspiciousReportCsv, "utf8");
   }
   try {
     await executeSql(`
@@ -80924,9 +82431,10 @@ async function applyOelPhase4ExpertDecisions(options) {
   invalidateHomeSummaryCache();
   return reportResult;
 }
-async function rollbackOelBatchById(batchId) {
+async function rollbackOelBatchById(batchId, options) {
   await waitForPendingPostgresSync();
   await ensureRelationalCohraSchema();
+  const historyActor = options?.historyContext;
   const cleanBatchId = batchId.trim();
   if (!cleanBatchId) {
     throw new Error("batchId \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
@@ -80969,6 +82477,7 @@ async function rollbackOelBatchById(batchId) {
       throw new Error(`\u0647\u06CC\u0686 \u0631\u06A9\u0648\u0631\u062F\u06CC \u0628\u0631\u0627\u06CC batch_id \xAB${cleanBatchId}\xBB \u062F\u0631 audit_log \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
     }
     const tracker = buildSelectorTracker();
+    const rollbackHistByJob = /* @__PURE__ */ new Map();
     let rolledBackExposureRows = 0;
     let rolledBackFactorRows = 0;
     for (const entry of auditRows) {
@@ -81028,6 +82537,18 @@ async function rollbackOelBatchById(batchId) {
             prevCustom
           ]
         );
+        const jHist = rollbackHistByJob.get(String(b4.job_id)) || [];
+        jHist.push({
+          eventType: "exposure_updated",
+          entityType: "exposure",
+          entityId: entry.entity_id,
+          fieldName: "unit_of_measure",
+          oldValue: entry.after_json?.unit_of_measure ?? null,
+          newValue: prevUnit,
+          summaryFa: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0645\u0648\u0627\u062C\u0647\u0647 \xAB${prevAgentName}\xBB \u062F\u0631 \u067E\u06CC rollback \u0628\u0633\u062A\u0647 ${cleanBatchId}`,
+          requireDiff: false
+        });
+        rollbackHistByJob.set(String(b4.job_id), jHist);
         tracker.addExposureRow({
           job_id: String(b4.job_id),
           category: prevCategory,
@@ -81052,13 +82573,31 @@ async function rollbackOelBatchById(batchId) {
           `,
           [factorId, prevCategory, prevFactorKey, prevFactorName]
         );
+        const jHist = rollbackHistByJob.get(String(b4.job_id)) || [];
+        jHist.push({
+          eventType: "risk_recalculated",
+          entityType: "risk_result",
+          entityId: String(factorId),
+          fieldName: "category",
+          oldValue: entry.after_json?.category ?? null,
+          newValue: prevCategory,
+          summaryFa: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u062F\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \xAB${prevFactorName}\xBB \u062F\u0631 \u067E\u06CC rollback`,
+          requireDiff: false
+        });
+        rollbackHistByJob.set(String(b4.job_id), jHist);
         tracker.addExplicitFactorId(String(b4.job_id), factorId);
         rolledBackFactorRows += 1;
       }
     }
     const updatedExposures = await loadAllExposures(run2);
     const exposuresByJob = buildExposuresByJobMap(updatedExposures);
-    const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker);
+    const recalc = await recalculateTargetedFactorResults(run2, exposuresByJob, tracker, {
+      batchId: `rollback:${cleanBatchId}`,
+      source: "rollback",
+      reason: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0628\u0633\u062A\u0647 OEL (${cleanBatchId})`,
+      actor: historyActor,
+      extraByJob: rollbackHistByJob
+    });
     await insertAuditRecord(run2, {
       entity: "oel_phase4_batch",
       entityId: cleanBatchId,
@@ -86713,8 +88252,8 @@ async function runOrgDeduplicationStage2bHqQueueResolutions(options) {
 init_db2();
 init_relationalCohraSync();
 init_postgresLocal();
-import fs10 from "node:fs";
-import path9 from "node:path";
+import fs11 from "node:fs";
+import path10 from "node:path";
 var KIMIA_CA_MTBE_BATCH_ID = "org-dedup-kimia-ca-mtbe";
 var KIMIA_QUEUE_DECISION_STATUS = "\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633: \u0641\u0647\u0631\u0633\u062A \u0631\u0633\u0645\u06CC \u06A9\u06CC\u0645\u06CC\u0627";
 var KIMIA_COMPLEX_ID = "CMP-KIM";
@@ -86767,7 +88306,7 @@ function csvEscape(v5) {
 async function runKimiaCaMtbeReconciliation(options) {
   const syncLocalDb = options?.syncLocalDb !== false;
   const writeCsv = options?.writeCsv !== false;
-  const reportPath = options?.reportPath || path9.join(process.cwd(), "data", "reports", "kimia-headcount-diff.csv");
+  const reportPath = options?.reportPath || path10.join(process.cwd(), "data", "reports", "kimia-headcount-diff.csv");
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -87243,7 +88782,7 @@ async function runKimiaCaMtbeReconciliation(options) {
       };
     });
     if (writeCsv) {
-      fs10.mkdirSync(path9.dirname(reportPath), { recursive: true });
+      fs11.mkdirSync(path10.dirname(reportPath), { recursive: true });
       const diffLines = [
         ["\u0648\u0627\u062D\u062F", "\u0634\u063A\u0644", "\u0631\u0633\u0645\u06CC", "\u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647", "\u0627\u062E\u062A\u0644\u0627\u0641", "\u0648\u0636\u0639\u06CC\u062A", "\u0634\u0646\u0627\u0633\u0647 \u0634\u063A\u0644", "\u0645\u0646\u0628\u0639 \u0646\u0641\u0631\u0627\u062A"].map(csvEscape).join(","),
         ...headcountDiffRows.filter((r2) => !r2.isOfficial || r2.profileHeadcount !== null && r2.diff !== 0).map(
@@ -87259,7 +88798,7 @@ async function runKimiaCaMtbeReconciliation(options) {
           ].map(csvEscape).join(",")
         )
       ];
-      fs10.writeFileSync(reportPath, "\uFEFF" + diffLines.join("\r\n"), "utf8");
+      fs11.writeFileSync(reportPath, "\uFEFF" + diffLines.join("\r\n"), "utf8");
     }
     report = {
       batchId,
@@ -87404,8 +88943,9 @@ async function rollbackKimiaCaMtbeReconciliation() {
 init_db2();
 init_relationalCohraSync();
 init_postgresLocal();
-import fs11 from "node:fs";
-import path10 from "node:path";
+import fs12 from "node:fs";
+import path11 from "node:path";
+init_jobChangeHistoryService();
 var QUEUE_APPROVE_BATCH_ID = "org-dedup-queue-approve-a";
 var QUEUE_REJECT_BATCH_ID = "org-dedup-queue-reject-b";
 var QUEUE_APPROVE_STATUS = "\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633: \u062A\u0623\u06CC\u06CC\u062F \u0627\u062F\u063A\u0627\u0645 \u0628\u0627 \u06A9\u0627\u0646\u062F\u06CC\u062F\u0627\u06CC \u0627\u0648\u0644";
@@ -87554,6 +89094,7 @@ async function getQueueAndJobSummarySnapshot() {
 }
 async function runQueueExpertApproveA(options) {
   const syncLocalDb = options?.syncLocalDb !== false;
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -87835,6 +89376,75 @@ async function runQueueExpertApproveA(options) {
           afterJson: { is_active: false, merged_into_job_id: tgtJob.id },
           reason
         });
+        const histActorBase = {
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || "expert",
+          source: historyCtx?.source || "review_queue",
+          batchId,
+          reason
+        };
+        await recordJobChange(run2, {
+          ...histActorBase,
+          jobId: srcJob.id,
+          entries: [
+            {
+              eventType: "job_merged",
+              entityType: "job",
+              entityId: srcJob.id,
+              fieldName: "merged_into_job_id",
+              oldValue: srcJob.merged_into_job_id ?? "\u0641\u0639\u0627\u0644",
+              newValue: `${tgtJob.title} (${tgtJob.id})`,
+              summaryFa: `\u0627\u062F\u063A\u0627\u0645 \u0634\u063A\u0644 \xAB${srcJob.title}\xBB \u062F\u0631 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \xAB${tgtJob.title}\xBB \u0648 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0646\u0633\u062E\u0647 \u0645\u0628\u062F\u0623`,
+              requireDiff: false
+            }
+          ]
+        });
+        const tgtEntries = [
+          {
+            eventType: "job_merged",
+            entityType: "job",
+            entityId: tgtJob.id,
+            fieldName: "merged_from_job_id",
+            oldValue: null,
+            newValue: `${srcJob.title} (${srcJob.id})`,
+            originJobId: srcJob.id,
+            originJobTitle: srcJob.title,
+            summaryFa: `\u0627\u062F\u063A\u0627\u0645 \u0634\u063A\u0644 \xAB${srcJob.title}\xBB \u062F\u0631 \u0627\u06CC\u0646 \u0634\u063A\u0644 (${movedActivityIds.length} \u0641\u0639\u0627\u0644\u06CC\u062A\u060C ${movedExposureIds.length} \u0645\u0648\u0627\u062C\u0647\u0647)`,
+            requireDiff: false
+          }
+        ];
+        if (incomingHc > 0) {
+          tgtEntries.push({
+            eventType: "job_headcount_changed",
+            entityType: "job",
+            entityId: tgtJob.id,
+            fieldName: "profile_headcount",
+            oldValue: prevTargetProfHc,
+            newValue: nextProfHc,
+            originJobId: srcJob.id,
+            originJobTitle: srcJob.title,
+            summaryFa: `\u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u067E\u0633 \u0627\u0632 \u0627\u062F\u063A\u0627\u0645 \xAB${srcJob.title}\xBB: ${prevTargetProfHc ?? "\u2014"} \u2192 ${nextProfHc}`
+          });
+          if (shouldBackfillOfficialWc) {
+            tgtEntries.push({
+              eventType: "job_headcount_changed",
+              entityType: "job",
+              entityId: tgtJob.id,
+              fieldName: "worker_count",
+              oldValue: prevTargetWc,
+              newValue: nextProfHc,
+              originJobId: srcJob.id,
+              originJobTitle: srcJob.title,
+              summaryFa: `\u062A\u06A9\u0645\u06CC\u0644 \u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u06A9\u0644 \u0627\u0632 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u067E\u0633 \u0627\u0632 \u0627\u062F\u063A\u0627\u0645: ${prevTargetWc} \u2192 ${nextProfHc}`
+            });
+          }
+        }
+        await recordJobChange(run2, {
+          ...histActorBase,
+          jobId: tgtJob.id,
+          entries: tgtEntries
+        });
         const curCnt = targetMergeCounts.get(tgtJob.id) || { title: tgtJob.title, count: 0 };
         curCnt.count += 1;
         targetMergeCounts.set(tgtJob.id, curCnt);
@@ -87900,6 +89510,7 @@ async function runQueueExpertApproveA(options) {
 }
 async function runQueueExpertRejectB(options) {
   const syncLocalDb = options?.syncLocalDb !== false;
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -88000,6 +89611,26 @@ async function runQueueExpertRejectB(options) {
           },
           reason
         });
+        await recordJobChange(run2, {
+          jobId: job.id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || "expert",
+          source: historyCtx?.source || "review_queue",
+          batchId,
+          reason,
+          entries: [
+            {
+              eventType: "job_status_changed",
+              entityType: "job",
+              entityId: job.id,
+              fieldName: "is_official",
+              oldValue: job.is_official,
+              newValue: false,
+              summaryFa: `\u0631\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u062F\u063A\u0627\u0645 \u0648 \u062B\u0628\u062A \u0648\u0636\u0639\u06CC\u062A \xAB\u063A\u06CC\u0631\u0631\u0633\u0645\u06CC\xBB \u0628\u0631\u0627\u06CC \u0634\u063A\u0644 \xAB${job.title}\xBB`
+            }
+          ]
+        });
         updatedJobsToNonOfficial += 1;
       }
       await run2(
@@ -88056,6 +89687,7 @@ async function rollbackQueueExpertBatch(batchId, options) {
     throw new Error(`\u0634\u0646\u0627\u0633\u0647\u200C\u06CC \u062F\u0633\u062A\u0647 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A: ${batchId}`);
   }
   const syncLocalDb = options?.syncLocalDb !== false;
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -88076,34 +89708,89 @@ async function rollbackQueueExpertBatch(batchId, options) {
           ]
         );
       } else if (e.entity === "exposure_jobs" && e.action === "merge_job_deactivate_queue_a") {
+        const prevActive = Boolean(e.before_json?.is_active ?? true);
+        const prevMergedInto = e.before_json?.merged_into_job_id ?? null;
         await run2(
           `UPDATE exposure_jobs SET is_active = $2, merged_into_job_id = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
-          [
-            e.entity_id,
-            Boolean(e.before_json?.is_active ?? true),
-            e.before_json?.merged_into_job_id ?? null
-          ]
+          [e.entity_id, prevActive, prevMergedInto]
         );
+        await recordJobChange(run2, {
+          jobId: e.entity_id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || "expert",
+          source: "rollback",
+          batchId: `rollback:${batchId}`,
+          reason: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0628\u0633\u062A\u0647 ${batchId}`,
+          entries: [
+            {
+              eventType: "job_status_changed",
+              entityType: "job",
+              entityId: e.entity_id,
+              fieldName: "merged_into_job_id",
+              oldValue: e.after_json?.merged_into_job_id ?? null,
+              newValue: prevMergedInto ?? "\u0644\u063A\u0648 \u0627\u062F\u063A\u0627\u0645 (\u0641\u0639\u0627\u0644)",
+              summaryFa: "\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0648\u0636\u0639\u06CC\u062A \u0627\u062F\u063A\u0627\u0645 \u0634\u063A\u0644 \u062F\u0631 \u067E\u06CC rollback \u0635\u0641 \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC",
+              requireDiff: false
+            }
+          ]
+        });
       } else if (e.entity === "exposure_jobs" && e.action === "update_profile_headcount_queue_a") {
+        const prevWc = Number(e.before_json?.worker_count ?? 1);
+        const prevProfHc = e.before_json?.profile_headcount === null || e.before_json?.profile_headcount === void 0 ? null : Number(e.before_json?.profile_headcount);
+        const prevSource = e.before_json?.headcount_source ?? null;
         await run2(
           `UPDATE exposure_jobs SET worker_count = $2, profile_headcount = $3, headcount_source = $4, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
-          [
-            e.entity_id,
-            Number(e.before_json?.worker_count ?? 1),
-            e.before_json?.profile_headcount === null || e.before_json?.profile_headcount === void 0 ? null : Number(e.before_json?.profile_headcount),
-            e.before_json?.headcount_source ?? null
-          ]
+          [e.entity_id, prevWc, prevProfHc, prevSource]
         );
+        await recordJobChange(run2, {
+          jobId: e.entity_id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || "expert",
+          source: "rollback",
+          batchId: `rollback:${batchId}`,
+          reason: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0628\u0633\u062A\u0647 ${batchId}`,
+          entries: [
+            {
+              eventType: "job_headcount_changed",
+              entityType: "job",
+              entityId: e.entity_id,
+              fieldName: "profile_headcount",
+              oldValue: e.after_json?.profile_headcount ?? null,
+              newValue: prevProfHc,
+              summaryFa: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647: ${e.after_json?.profile_headcount ?? "\u2014"} \u2192 ${prevProfHc ?? "\u2014"}`
+            }
+          ]
+        });
       } else if (e.entity === "exposure_jobs" && e.action === "mark_non_official_queue_b") {
+        const prevActive = Boolean(e.before_json?.is_active ?? true);
+        const prevOfficial = Boolean(e.before_json?.is_official ?? false);
+        const prevSource = e.before_json?.source ?? null;
         await run2(
           `UPDATE exposure_jobs SET is_active = $2, is_official = $3, source = $4, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
-          [
-            e.entity_id,
-            Boolean(e.before_json?.is_active ?? true),
-            Boolean(e.before_json?.is_official ?? false),
-            e.before_json?.source ?? null
-          ]
+          [e.entity_id, prevActive, prevOfficial, prevSource]
         );
+        await recordJobChange(run2, {
+          jobId: e.entity_id,
+          actorUserId: historyCtx?.actorUserId ?? null,
+          actorUsername: historyCtx?.actorUsername ?? null,
+          actorRole: historyCtx?.actorRole || "expert",
+          source: "rollback",
+          batchId: `rollback:${batchId}`,
+          reason: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0628\u0633\u062A\u0647 ${batchId}`,
+          entries: [
+            {
+              eventType: "job_status_changed",
+              entityType: "job",
+              entityId: e.entity_id,
+              fieldName: "is_official",
+              oldValue: e.after_json?.is_official ?? false,
+              newValue: prevOfficial,
+              summaryFa: "\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0648\u0636\u0639\u06CC\u062A \u0631\u0633\u0645\u06CC/\u063A\u06CC\u0631\u0631\u0633\u0645\u06CC \u0634\u063A\u0644 \u062F\u0631 \u067E\u06CC rollback"
+            }
+          ]
+        });
       } else if (e.entity === "risk_assessments" && e.action === "move_assessment_queue_a") {
         const prevJobId = String(e.before_json?.job_id ?? "");
         const prevVer = Number(e.before_json?.version ?? 1);
@@ -88186,7 +89873,7 @@ function priorityReasonLabel(r2) {
   return "\u0628\u062F\u0648\u0646 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0648 \u0628\u062F\u0648\u0646 \u0633\u0637\u062D";
 }
 async function generateDuplicateRiskMergeProposalCsv(options) {
-  const reportPath = options?.reportPath || path10.join(process.cwd(), "data", "reports", "duplicate-risk-merge-proposal.csv");
+  const reportPath = options?.reportPath || path11.join(process.cwd(), "data", "reports", "duplicate-risk-merge-proposal.csv");
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -88372,7 +90059,7 @@ async function generateDuplicateRiskMergeProposalCsv(options) {
   const level4AfterDedup = levelCountsAfterDedup["4"] ?? 0;
   const level5Before = levelCountsBefore["5"] ?? 0;
   const level5AfterDedup = levelCountsAfterDedup["5"] ?? 0;
-  fs11.mkdirSync(path10.dirname(reportPath), { recursive: true });
+  fs12.mkdirSync(path11.dirname(reportPath), { recursive: true });
   const header = [
     "\u0646\u0648\u0639",
     "\u0634\u0646\u0627\u0633\u0647 \u06AF\u0631\u0648\u0647",
@@ -88398,7 +90085,7 @@ async function generateDuplicateRiskMergeProposalCsv(options) {
     "\u06CC\u0627\u062F\u062F\u0627\u0634\u062A EMF \u06CC\u062A\u06CC\u0645"
   ];
   const csvContent = "\uFEFF" + [header, ...csvRows].map((row) => row.map(csvEscape2).join(",")).join("\r\n");
-  fs11.writeFileSync(reportPath, csvContent, "utf8");
+  fs12.writeFileSync(reportPath, csvContent, "utf8");
   return {
     csvPath: reportPath,
     duplicateGroupCount,
@@ -88428,6 +90115,7 @@ async function generateDuplicateRiskMergeProposalCsv(options) {
 init_db2();
 init_relationalCohraSync();
 init_postgresLocal();
+init_jobChangeHistoryService();
 var RFR_DELETE_ORPHAN_EMF_BATCH_ID = "rfr-delete-orphan-emf-19";
 var RFR_SOFT_SUPERSEDE_BATCH_ID = "rfr-dedup-soft-supersede-v1";
 var PROTECTED_UNRANKED_ELECTRIC_KV_IDS = [2421, 2638];
@@ -88608,7 +90296,8 @@ function computeDistribution(rows) {
   }
   return dist;
 }
-async function runSoftSupersedeDuplicateRisks() {
+async function runSoftSupersedeDuplicateRisks(options) {
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -88698,6 +90387,7 @@ async function runSoftSupersedeDuplicateRisks() {
     let supersededCount = 0;
     const supersededIdSet = /* @__PURE__ */ new Set();
     const diffRankGroups = [];
+    const historyEntriesByJob = /* @__PURE__ */ new Map();
     for (const items of groups.values()) {
       if (items.length <= 1) continue;
       duplicateGroupCount += 1;
@@ -88759,6 +90449,18 @@ async function runSoftSupersedeDuplicateRisks() {
         auditRowsWritten += 1;
         supersededCount += 1;
         supersededIdSet.add(oid);
+        const jobHist = historyEntriesByJob.get(other.job_id) || [];
+        jobHist.push({
+          eventType: "risk_superseded",
+          entityType: "risk_result",
+          entityId: String(oid),
+          fieldName: "is_superseded",
+          oldValue: "\u0641\u0639\u0627\u0644",
+          newValue: `\u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u200C\u0634\u062F\u0647 \u0628\u0627 #${rep.rfr_id}`,
+          summaryFa: `\u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u06CC \u0631\u062F\u06CC\u0641 \u062A\u06A9\u0631\u0627\u0631\u06CC \u0639\u0627\u0645\u0644 \xAB${other.factor_name}\xBB (${formatRiskRankFa(other.initial_level_rank)}) \u0628\u0627 \u0646\u0645\u0627\u06CC\u0646\u062F\u0647 #${rep.rfr_id} (${formatRiskRankFa(rep.initial_level_rank)})`,
+          reason: `\u062D\u0630\u0641 \u062A\u06A9\u0631\u0627\u0631 \u0646\u062A\u0627\u06CC\u062C \u0631\u06CC\u0633\u06A9 (${batchId})`
+        });
+        historyEntriesByJob.set(other.job_id, jobHist);
       }
       const distinctRankVals = Array.from(
         new Set(items.map((x9) => x9.initial_level_rank === null ? null : Number(x9.initial_level_rank)))
@@ -88809,6 +90511,18 @@ async function runSoftSupersedeDuplicateRisks() {
         `\u062F\u0631 \u0646\u0631\u0645\u200C\u06A9\u0646\u0627\u0631\u06AF\u0630\u0627\u0634\u062A\u0646 \u0646\u0628\u0627\u06CC\u062F \u0647\u06CC\u0686 \u0631\u062F\u06CC\u0641\u06CC \u062D\u0630\u0641 \u0634\u0648\u062F! ${totalBefore} -> ${totalAfter}`
       );
     }
+    for (const [jobId, entries] of historyEntriesByJob.entries()) {
+      await recordJobChange(run2, {
+        jobId,
+        actorUserId: historyCtx?.actorUserId ?? null,
+        actorUsername: historyCtx?.actorUsername ?? null,
+        actorRole: historyCtx?.actorRole || "expert",
+        source: historyCtx?.source || "risk_dedup",
+        batchId,
+        reason: "\u0646\u0631\u0645\u200C\u06A9\u0646\u0627\u0631\u06AF\u0630\u0627\u0634\u062A\u0646 \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u062A\u06A9\u0631\u0627\u0631\u06CC \u0631\u06CC\u0633\u06A9",
+        entries
+      });
+    }
     const activeReps = allRows.filter((r2) => !supersededIdSet.has(Number(r2.rfr_id)));
     const distributionAfter = computeDistribution(activeReps);
     const [vwRow] = await run2(
@@ -88837,7 +90551,8 @@ async function runSoftSupersedeDuplicateRisks() {
   });
   return report;
 }
-async function rollbackRiskDedupBatch(batchId) {
+async function rollbackRiskDedupBatch(batchId, options) {
+  const historyCtx = options?.historyContext;
   if (batchId !== RFR_DELETE_ORPHAN_EMF_BATCH_ID && batchId !== RFR_SOFT_SUPERSEDE_BATCH_ID) {
     throw new Error(`\u0634\u0646\u0627\u0633\u0647\u200C\u06CC \u062F\u0633\u062A\u0647 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A: ${batchId}`);
   }
@@ -88850,16 +90565,37 @@ async function rollbackRiskDedupBatch(batchId) {
       `SELECT id, entity, entity_id, action, before_json FROM audit_log WHERE batch_id = $1 ORDER BY id DESC;`,
       [batchId]
     );
+    const rollbackHistoryByJob = /* @__PURE__ */ new Map();
     for (const e of entries) {
       if (e.action === "soft_supersede_duplicate_rfr") {
+        const prevSuperseded = Boolean(e.before_json?.is_superseded ?? false);
+        const prevSupersededBy = e.before_json?.superseded_by === null || e.before_json?.superseded_by === void 0 ? null : Number(e.before_json?.superseded_by);
         await run2(
           `UPDATE risk_factor_results SET is_superseded = $2, superseded_by = $3 WHERE id = $1;`,
-          [
-            Number(e.entity_id),
-            Boolean(e.before_json?.is_superseded ?? false),
-            e.before_json?.superseded_by === null || e.before_json?.superseded_by === void 0 ? null : Number(e.before_json?.superseded_by)
-          ]
+          [Number(e.entity_id), prevSuperseded, prevSupersededBy]
         );
+        const [rfrMeta] = await run2(
+          `
+          SELECT ra.job_id, rfr.factor_name
+          FROM risk_factor_results rfr
+          JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+          WHERE rfr.id = $1;
+          `,
+          [Number(e.entity_id)]
+        );
+        if (rfrMeta?.job_id) {
+          const list = rollbackHistoryByJob.get(rfrMeta.job_id) || [];
+          list.push({
+            eventType: "risk_superseded",
+            entityType: "risk_result",
+            entityId: String(e.entity_id),
+            fieldName: "is_superseded",
+            oldValue: "\u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u200C\u0634\u062F\u0647",
+            newValue: prevSuperseded ? "\u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u200C\u0634\u062F\u0647" : "\u0641\u0639\u0627\u0644",
+            summaryFa: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0648\u0636\u0639\u06CC\u062A \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \xAB${rfrMeta.factor_name}\xBB (#${e.entity_id})`
+          });
+          rollbackHistoryByJob.set(rfrMeta.job_id, list);
+        }
       } else if (e.action === "backfill_source_unit_name") {
         const ids = Array.isArray(e.before_json?.ids) ? e.before_json.ids : [];
         if (ids.length > 0) {
@@ -88937,6 +90673,18 @@ async function rollbackRiskDedupBatch(batchId) {
         `SELECT setval(pg_get_serial_sequence('risk_factor_results', 'id'), COALESCE((SELECT MAX(id) FROM risk_factor_results), 1));`
       );
     }
+    for (const [jobId, histEntries] of rollbackHistoryByJob.entries()) {
+      await recordJobChange(run2, {
+        jobId,
+        actorUserId: historyCtx?.actorUserId ?? null,
+        actorUsername: historyCtx?.actorUsername ?? null,
+        actorRole: historyCtx?.actorRole || "expert",
+        source: "rollback",
+        batchId: `rollback:${batchId}`,
+        reason: `\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0628\u0633\u062A\u0647 ${batchId}`,
+        entries: histEntries
+      });
+    }
     await run2(`DELETE FROM audit_log WHERE batch_id = $1;`, [batchId]);
   });
   return { batchId, revertedRows };
@@ -88957,10 +90705,11 @@ async function rollbackRiskDedupBatch(batchId) {
 init_db2();
 init_postgresLocal();
 init_bookIngestor();
-import fs12 from "fs";
+init_relationalCohraSync();
+import fs13 from "fs";
 import net from "net";
 import os2 from "os";
-import path11 from "path";
+import path12 from "path";
 import zlib2 from "zlib";
 import { fileURLToPath as fileURLToPath2 } from "url";
 function formatParamCast2(col) {
@@ -88981,22 +90730,22 @@ function serializeParamValue2(val, col) {
   return JSON.stringify(val);
 }
 function findLatestBackupFile() {
-  const backupDir = path11.join(APP_ROOT_DIR, "backups");
-  if (!fs12.existsSync(backupDir)) {
+  const backupDir = path12.join(APP_ROOT_DIR, "backups");
+  if (!fs13.existsSync(backupDir)) {
     throw new Error(`\u067E\u0648\u0634\u0647\u200C\u06CC backups \u062F\u0631 ${backupDir} \u06CC\u0627\u0641\u062A \u0646\u0634\u062F. \u0645\u0633\u06CC\u0631 \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u0631\u0627 \u0628\u0627 --file=... \u0645\u0634\u062E\u0635 \u06A9\u0646\u06CC\u062F.`);
   }
-  const files = fs12.readdirSync(backupDir).filter((f5) => f5.endsWith(".json.gz")).sort().reverse();
+  const files = fs13.readdirSync(backupDir).filter((f5) => f5.endsWith(".json.gz")).sort().reverse();
   if (files.length === 0) {
     throw new Error(`\u0647\u06CC\u0686 \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 .json.gz \u062F\u0631 ${backupDir} \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
   }
-  return path11.join(backupDir, files[0]);
+  return path12.join(backupDir, files[0]);
 }
 async function restoreDatabaseFromBackupArchive(inputFilePath) {
-  const targetFile = inputFilePath ? path11.resolve(APP_ROOT_DIR, inputFilePath) : findLatestBackupFile();
-  if (!fs12.existsSync(targetFile)) {
+  const targetFile = inputFilePath ? path12.resolve(APP_ROOT_DIR, inputFilePath) : findLatestBackupFile();
+  if (!fs13.existsSync(targetFile)) {
     throw new Error(`\u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F: ${targetFile}`);
   }
-  const rawJson = zlib2.gunzipSync(fs12.readFileSync(targetFile)).toString("utf8");
+  const rawJson = zlib2.gunzipSync(fs13.readFileSync(targetFile)).toString("utf8");
   const archive = JSON.parse(rawJson);
   if (archive.format !== "petrohra-full-backup" || !Array.isArray(archive.tables)) {
     throw new Error("\u0641\u0631\u0645\u062A \u0641\u0627\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
@@ -89004,6 +90753,7 @@ async function restoreDatabaseFromBackupArchive(inputFilePath) {
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureBookRagSchema();
+  await ensureRelationalCohraSchema();
   let totalRowsRestored = 0;
   await withDbTransaction(async (run2) => {
     const publicTables = await run2(
@@ -89025,6 +90775,8 @@ async function restoreDatabaseFromBackupArchive(inputFilePath) {
       const colNamesSql = entry.columns.map((c4) => `"${c4.columnName}"`).join(", ");
       const maxBatchByParams = Math.max(1, Math.floor(2e3 / entry.columns.length));
       const batchSize = Math.min(120, maxBatchByParams);
+      const deferSupersededBy = entry.table === "risk_factor_results" && entry.columns.some((c4) => c4.columnName === "superseded_by");
+      const deferredSupersededLinks = [];
       for (let i2 = 0; i2 < entry.rows.length; i2 += batchSize) {
         const chunk = entry.rows.slice(i2, i2 + batchSize);
         const params = [];
@@ -89032,7 +90784,15 @@ async function restoreDatabaseFromBackupArchive(inputFilePath) {
         for (const row of chunk) {
           const placeholders = [];
           for (const col of entry.columns) {
-            params.push(serializeParamValue2(row[col.columnName], col));
+            if (deferSupersededBy && col.columnName === "superseded_by" && row.superseded_by !== null && row.superseded_by !== void 0) {
+              deferredSupersededLinks.push({
+                id: Number(row.id),
+                supersededBy: Number(row.superseded_by)
+              });
+              params.push(null);
+            } else {
+              params.push(serializeParamValue2(row[col.columnName], col));
+            }
             placeholders.push(`$${params.length}${formatParamCast2(col)}`);
           }
           valueTuples.push(`(${placeholders.join(", ")})`);
@@ -89041,6 +90801,25 @@ async function restoreDatabaseFromBackupArchive(inputFilePath) {
           `INSERT INTO public."${entry.table}" (${colNamesSql}) VALUES ${valueTuples.join(", ")};`,
           params
         );
+      }
+      if (deferSupersededBy && deferredSupersededLinks.length > 0) {
+        const updBatch = 200;
+        for (let i2 = 0; i2 < deferredSupersededLinks.length; i2 += updBatch) {
+          const slice = deferredSupersededLinks.slice(i2, i2 + updBatch);
+          const params = [];
+          const tuples = [];
+          for (const link of slice) {
+            params.push(link.id, link.supersededBy);
+            tuples.push(`($${params.length - 1}::int, $${params.length}::int)`);
+          }
+          await run2(
+            `UPDATE public.risk_factor_results AS rfr
+             SET superseded_by = v.superseded_by
+             FROM (VALUES ${tuples.join(", ")}) AS v(id, superseded_by)
+             WHERE rfr.id = v.id;`,
+            params
+          );
+        }
       }
       for (const serialCol of entry.serialColumns || []) {
         await run2(
@@ -89065,14 +90844,14 @@ function getCliSocketCandidates() {
         (p6) => Boolean(p6 && p6.trim())
       )
     )
-  ).map((p6) => path11.join(tmpDir, `petro-hra-cli-${p6.trim()}.sock`));
+  ).map((p6) => path12.join(tmpDir, `petro-hra-cli-${p6.trim()}.sock`));
   let scanned = [];
   try {
-    scanned = fs12.readdirSync(tmpDir).filter((name2) => /^petro-hra-cli-\d+\.sock$/.test(name2)).map((name2) => path11.join(tmpDir, name2));
+    scanned = fs13.readdirSync(tmpDir).filter((name2) => /^petro-hra-cli-\d+\.sock$/.test(name2)).map((name2) => path12.join(tmpDir, name2));
   } catch {
     scanned = [];
   }
-  return Array.from(/* @__PURE__ */ new Set([...preferredPorts, ...scanned])).filter((p6) => fs12.existsSync(p6));
+  return Array.from(/* @__PURE__ */ new Set([...preferredPorts, ...scanned])).filter((p6) => fs13.existsSync(p6));
 }
 async function tryRestoreViaRunningServer(filePath) {
   const candidates = getCliSocketCandidates();
@@ -89123,7 +90902,7 @@ async function tryRestoreViaRunningServer(filePath) {
   }
   return null;
 }
-var isEntry = Boolean(process.argv[1]) && path11.basename(process.argv[1]) === "db-restore.ts" && path11.resolve(process.argv[1]) === path11.resolve(fileURLToPath2(import.meta.url));
+var isEntry = Boolean(process.argv[1]) && path12.basename(process.argv[1]) === "db-restore.ts" && path12.resolve(process.argv[1]) === path12.resolve(fileURLToPath2(import.meta.url));
 if (isEntry) {
   const fileArg = process.argv.find((a3) => a3.startsWith("--file="));
   const filePath = fileArg ? fileArg.slice("--file=".length) : void 0;
@@ -89154,6 +90933,7 @@ init_relationalCohraSync();
 init_hseFormPdfImportService();
 init_hseFormPdfImportService();
 init_cohraExposureCatalog();
+init_jobChangeHistoryService();
 var MAX_FILES_PER_BATCH = 30;
 var MAX_PDF_BYTES = 10 * 1024 * 1024;
 var EXTRACTION_CONCURRENCY = 4;
@@ -89528,7 +91308,7 @@ async function previewHsePdfBatch(params) {
   };
 }
 async function commitSingleHsePdfJob(params) {
-  const { complexId, complexName, targetUnit, splitByDash, item, aliases } = params;
+  const { complexId, complexName, targetUnit, splitByDash, item, aliases, historyContext } = params;
   const latestHierarchy = localDb.getExposureHierarchy();
   const companyNames = latestHierarchy.complexes.map((c4) => c4.name);
   const targetJobKey = normalizeCompareKey(item.jobTitle);
@@ -89564,16 +91344,23 @@ async function commitSingleHsePdfJob(params) {
   if (Array.isArray(applied.job.activities) && applied.job.activities.length > 0 && !applied.job.cohraWorksheet) {
     applied.job.cohraWorksheet = createInitialJobWorksheet(applied.job);
   }
+  const effectiveHistoryCtx = {
+    source: "pdf_import",
+    reason: `\u0627\u06CC\u0645\u067E\u0648\u0631\u062A \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 PDF \u0627\u0632 \u0641\u0627\u06CC\u0644 \xAB${item.fileName || item.jobTitle}\xBB`,
+    ...historyContext
+  };
   await syncSingleJobWithActivitiesToPostgres(applied.job, {
     complexName,
     unitName: targetUnit.name,
-    unitCreated: false
+    unitCreated: false,
+    historyContext: effectiveHistoryCtx
   });
   if (applied.job.cohraWorksheet) {
     await syncJobCohraWorksheetToRelational(applied.job, {
       idempotent: true,
       complexName,
-      unitName: targetUnit.name
+      unitName: targetUnit.name,
+      historyContext: effectiveHistoryCtx
     });
   }
   localDb.commitExposureJobInMemoryOnly(applied.job);
@@ -89666,6 +91453,13 @@ async function commitHsePdfBatch(input) {
   const reviewItems = [];
   const failedJobs = [];
   const itemReports = [];
+  const batchHistoryCtx = {
+    source: "pdf_import",
+    batchId: input.historyContext?.batchId || buildJobHistoryBatchId("pdf-import"),
+    actorUserId: input.historyContext?.actorUserId ?? null,
+    actorUsername: input.historyContext?.actorUsername ?? null,
+    actorRole: input.historyContext?.actorRole || "expert"
+  };
   for (const item of items) {
     if (item.skip || item.status === "error") {
       jobsSkipped += 1;
@@ -89691,7 +91485,8 @@ async function commitHsePdfBatch(input) {
         targetUnit,
         splitByDash: Boolean(splitByDash),
         item,
-        aliases
+        aliases,
+        historyContext: batchHistoryCtx
       });
       if (applied.itemReport.action === "created") {
         jobsCreated += 1;
@@ -89811,6 +91606,7 @@ function formatJobQueueReasonLabel(matchReason, profileJobTitle, candidateJobTit
 }
 
 // src/server/jobReviewQueueService.ts
+init_jobChangeHistoryService();
 async function listPendingJobReviewQueue() {
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
@@ -89906,7 +91702,15 @@ async function listPendingJobReviewQueue() {
   };
 }
 async function bulkApproveJobReviewQueueByReason(params) {
-  const { reason, complexId, approvedBy = "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC", syncLocalDb = true } = params;
+  const {
+    reason,
+    complexId,
+    approvedBy = "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC",
+    actorUserId = null,
+    actorUsername = null,
+    actorRole = "expert",
+    syncLocalDb = true
+  } = params;
   if (!reason || !JOB_QUEUE_REASON_LABELS.includes(reason)) {
     throw new Error("\u062F\u0644\u06CC\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0628\u0631\u0627\u06CC \u062A\u0623\u06CC\u06CC\u062F \u06AF\u0631\u0648\u0647\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
   }
@@ -89954,14 +91758,17 @@ async function bulkApproveJobReviewQueueByReason(params) {
       await run2(
         `
         INSERT INTO audit_log (
-          entity, entity_id, action, field_name, actor_role, before_json, after_json, reason, origin, batch_id
-        ) VALUES ($1, $2, $3, $4, 'expert', $5::jsonb, $6::jsonb, $7, 'queue_bulk_approve', $8);
+          entity, entity_id, action, field_name, actor_role, actor_user_id, actor_username, before_json, after_json, reason, origin, batch_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10, 'queue_bulk_approve', $11);
         `,
         [
           entry.entity,
           entry.entityId,
           entry.action,
           entry.fieldName ?? null,
+          actorRole || "expert",
+          actorUserId,
+          actorUsername,
           entry.beforeJson === void 0 ? null : JSON.stringify(entry.beforeJson),
           entry.afterJson === void 0 ? null : JSON.stringify(entry.afterJson),
           entry.reason,
@@ -90063,13 +91870,74 @@ async function bulkApproveJobReviewQueueByReason(params) {
           reason: mergeReason
         });
         const incomingHc = Number(row.profile_headcount ?? 0);
+        const prevProfHc = targetJob.profile_headcount === null ? null : Number(targetJob.profile_headcount);
+        const updatedProfHc = incomingHc > 0 ? (prevProfHc ?? 0) + incomingHc : prevProfHc;
         if (incomingHc > 0) {
-          const updatedProfHc = (Number(targetJob.profile_headcount ?? 0) || 0) + incomingHc;
           await run2(
             `UPDATE exposure_jobs SET profile_headcount = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
             [targetJob.id, updatedProfHc]
           );
         }
+        await recordJobChange(run2, {
+          jobId: profileJob.id,
+          source: "review_queue",
+          batchId,
+          actorUserId,
+          actorUsername,
+          actorRole: actorRole || "expert",
+          reason: mergeReason,
+          entries: [
+            {
+              eventType: "job_merged",
+              entityType: "job",
+              entityId: profileJob.id,
+              fieldName: "merged_into_job_id",
+              oldValue: null,
+              newValue: `${targetJob.id} (${targetJob.title})`,
+              summaryFa: `\u0634\u063A\u0644 \xAB${profileJob.title}\xBB \u062F\u0631 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \xAB${targetJob.title}\xBB (${targetJob.id}) \u0627\u062F\u063A\u0627\u0645 \u0648 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0634\u062F.`,
+              originJobId: profileJob.id,
+              originJobTitle: profileJob.title,
+              requireDiff: false
+            }
+          ]
+        });
+        const targetEntries = [
+          {
+            eventType: "job_merged",
+            entityType: "job",
+            entityId: targetJob.id,
+            fieldName: "merged_from_job_id",
+            oldValue: null,
+            newValue: `${profileJob.id} (${profileJob.title})`,
+            summaryFa: `\u0627\u062F\u063A\u0627\u0645 \u0634\u063A\u0644 \xAB${profileJob.title}\xBB (\u0648\u0627\u062D\u062F \u0645\u0628\u062F\u0623: ${row.unit_name || profileJob.unit_id}) \u062F\u0631 \u0627\u06CC\u0646 \u0634\u063A\u0644 \u2014 ${movedActs.length} \u0641\u0639\u0627\u0644\u06CC\u062A \u0648 ${srcAssessments.length} \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0645\u0646\u062A\u0642\u0644 \u0634\u062F.`,
+            originJobId: profileJob.id,
+            originJobTitle: profileJob.title,
+            requireDiff: false
+          }
+        ];
+        if (incomingHc > 0 && updatedProfHc !== prevProfHc) {
+          targetEntries.push({
+            eventType: "job_headcount_changed",
+            entityType: "job",
+            entityId: targetJob.id,
+            fieldName: "profile_headcount",
+            oldValue: prevProfHc,
+            newValue: updatedProfHc,
+            summaryFa: `\u062A\u0639\u062F\u0627\u062F \u0646\u0641\u0631\u0627\u062A \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0627\u0632 \xAB${prevProfHc ?? "\u062E\u0627\u0644\u06CC"}\xBB \u0628\u0647 \xAB${updatedProfHc}\xBB \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0634\u062F (\u0645\u0646\u0628\u0639: \u0627\u062F\u063A\u0627\u0645 \u0627\u0632 \xAB${profileJob.title}\xBB).`,
+            originJobId: profileJob.id,
+            originJobTitle: profileJob.title
+          });
+        }
+        await recordJobChange(run2, {
+          jobId: targetJob.id,
+          source: "review_queue",
+          batchId,
+          actorUserId,
+          actorUsername,
+          actorRole: actorRole || "expert",
+          reason: mergeReason,
+          entries: targetEntries
+        });
         mergedJobsCount += 1;
       }
       await run2(
@@ -90113,6 +91981,7 @@ async function bulkApproveJobReviewQueueByReason(params) {
 // src/server/safeImportMatcher.ts
 init_db2();
 init_relationalCohraSync();
+init_jobChangeHistoryService();
 init_postgresLocal();
 function normalizeOrgKey(raw) {
   return normalizeBasicPersianText(raw).replace(/^[;:،,.\-–—_/\\]+/, "").replace(/[;:،,.\-–—_/\\]+$/, "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -90124,6 +91993,8 @@ async function safeImportExposureRows(rows, options) {
   const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
   const batchId = `import-review-${stamp}`;
   const actorRole = options?.actorRole || "expert";
+  const actorUserId = options?.actorUserId ?? null;
+  const actorUsername = options?.actorUsername ?? null;
   const result = {
     batchId,
     matchedJobsCount: 0,
@@ -90204,6 +92075,27 @@ async function safeImportExposureRows(rows, options) {
       map.set(norm, existing);
       jobAliasKeysByUnit.set(target.unit_id, map);
     }
+    if (Array.isArray(options?.allowedComplexIds)) {
+      const allowedSet = new Set(options.allowedComplexIds);
+      for (let i2 = 0; i2 < rows.length; i2 += 1) {
+        const row = rows[i2];
+        const rawComplex = String(row.complex || "").trim();
+        const rawUnit = String(row.unit || "").trim();
+        const rawJob = String(row.jobTitle || "").trim();
+        if (!rawComplex && !rawUnit && !rawJob) continue;
+        if (!rawComplex) {
+          throw new ForbiddenScopeError(
+            `\u0631\u062F\u06CC\u0641 ${i2 + 1}: \u0646\u0627\u0645 \u0645\u062C\u062A\u0645\u0639 \u0645\u0634\u062E\u0635 \u0646\u06CC\u0633\u062A\u061B \u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0645\u062D\u062F\u0648\u062F\u0634\u062F\u0647 \u06A9\u0644 \u0639\u0645\u0644\u06CC\u0627\u062A \u0644\u063A\u0648 \u0634\u062F.`
+          );
+        }
+        const matchedComplex = complexById.get(rawComplex) || complexByKey.get(normalizeOrgKey(rawComplex));
+        if (!matchedComplex || !allowedSet.has(matchedComplex.id)) {
+          throw new ForbiddenScopeError(
+            `\u0631\u062F\u06CC\u0641 ${i2 + 1}: \u0645\u062C\u062A\u0645\u0639 \xAB${rawComplex}\xBB \u062E\u0627\u0631\u062C \u0627\u0632 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u0627\u0632 \u0634\u0645\u0627\u0633\u062A\u061B \u0647\u06CC\u0686 \u062F\u0627\u062F\u0647\u200C\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647 \u0646\u0634\u062F.`
+          );
+        }
+      }
+    }
     for (let i2 = 0; i2 < rows.length; i2 += 1) {
       const row = rows[i2];
       const rawComplex = String(row.complex || "").trim();
@@ -90220,12 +92112,14 @@ async function safeImportExposureRows(rows, options) {
         });
         await run2(
           `
-          INSERT INTO audit_log (entity, entity_id, action, actor_role, after_json, reason, origin, batch_id)
-          VALUES ('import_row', $1, 'skip_unknown_complex', $2, $3::jsonb, $4, 'safe_import', $5);
+          INSERT INTO audit_log (entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id)
+          VALUES ('import_row', $1, 'skip_unknown_complex', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7);
           `,
           [
             `row-${i2 + 1}`,
             actorRole,
+            actorUserId,
+            actorUsername,
             JSON.stringify({ complex: rawComplex, unit: rawUnit, jobTitle: rawJob }),
             `\u0645\u062C\u062A\u0645\u0639 \xAB${rawComplex}\xBB \u062F\u0631 \u0641\u0647\u0631\u0633\u062A \u0641\u0639\u0627\u0644 \u06CC\u0627 complex_alias \u06CC\u0627\u0641\u062A \u0646\u0634\u062F\u061B \u0627\u0632 \u0633\u0627\u062E\u062A \u0628\u06CC\u200C\u0635\u062F\u0627 \u062C\u0644\u0648\u06AF\u06CC\u0631\u06CC \u0634\u062F.`,
             batchId
@@ -90248,13 +92142,15 @@ async function safeImportExposureRows(rows, options) {
         const [qInserted] = await run2(
           `
           INSERT INTO audit_log (
-            entity, entity_id, action, actor_role, after_json, reason, origin, batch_id
-          ) VALUES ('import_review_queue', $1, 'queue_unmatched_unit', $2, $3::jsonb, $4, 'safe_import', $5)
+            entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id
+          ) VALUES ('import_review_queue', $1, 'queue_unmatched_unit', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7)
           RETURNING id;
           `,
           [
             `IMP-UNIT-${stamp}-${i2 + 1}`,
             actorRole,
+            actorUserId,
+            actorUsername,
             JSON.stringify({
               complexId: matchedComplex.id,
               complexName: matchedComplex.name,
@@ -90299,6 +92195,7 @@ async function safeImportExposureRows(rows, options) {
       if (uniqueMatches.length === 1) {
         const matchedJob = uniqueMatches[0];
         if (row.roleType || row.workType || row.existingControls || row.exposureNotes) {
+          const beforeSnap = await loadJobFullSnapshotWithRunner(run2, matchedJob.id);
           await run2(
             `
             UPDATE exposure_jobs
@@ -90317,14 +92214,32 @@ async function safeImportExposureRows(rows, options) {
               String(row.exposureNotes || "").trim()
             ]
           );
+          const afterSnap = await loadJobFullSnapshotWithRunner(run2, matchedJob.id);
+          if (beforeSnap.job && afterSnap.job) {
+            const diffEntries = buildJobFieldDiffEntries(beforeSnap.job, afterSnap.job);
+            if (diffEntries.length > 0) {
+              await recordJobChange(run2, {
+                jobId: matchedJob.id,
+                entries: diffEntries,
+                source: "excel_import",
+                batchId,
+                actorUserId,
+                actorUsername,
+                actorRole,
+                reason: `\u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \u0627\u0645\u0646 \u0627\u0632 \u0641\u0627\u06CC\u0644 \u0627\u06A9\u0633\u0644 (\u0631\u062F\u06CC\u0641 ${i2 + 1}: \xAB${rawJob}\xBB)`
+              });
+            }
+          }
           await run2(
             `
-            INSERT INTO audit_log (entity, entity_id, action, actor_role, after_json, reason, origin, batch_id)
-            VALUES ('exposure_jobs', $1, 'safe_import_update', $2, $3::jsonb, $4, 'safe_import', $5);
+            INSERT INTO audit_log (entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id)
+            VALUES ('exposure_jobs', $1, 'safe_import_update', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7);
             `,
             [
               matchedJob.id,
               actorRole,
+              actorUserId,
+              actorUsername,
               JSON.stringify({ incomingTitle: rawJob, normalized: normJobTitle }),
               `\u062A\u0637\u0628\u06CC\u0642 \u062E\u0648\u062F\u06A9\u0627\u0631 \u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \xAB${rawJob}\xBB \u0628\u0627 \u0634\u063A\u0644 \u0645\u0648\u062C\u0648\u062F \xAB${matchedJob.title}\xBB (\u0628\u062F\u0648\u0646 \u0633\u0627\u062E\u062A \u062A\u06A9\u0631\u0627\u0631\u06CC).`,
               batchId
@@ -90349,13 +92264,15 @@ async function safeImportExposureRows(rows, options) {
       const [jqInserted] = await run2(
         `
         INSERT INTO audit_log (
-          entity, entity_id, action, actor_role, after_json, reason, origin, batch_id
-        ) VALUES ('import_review_queue', $1, 'queue_unmatched_or_ambiguous_job', $2, $3::jsonb, $4, 'safe_import', $5)
+          entity, entity_id, action, actor_role, actor_user_id, actor_username, after_json, reason, origin, batch_id
+        ) VALUES ('import_review_queue', $1, 'queue_unmatched_or_ambiguous_job', $2, $3, $4, $5::jsonb, $6, 'safe_import', $7)
         RETURNING id;
         `,
         [
           `IMP-JOB-${stamp}-${i2 + 1}`,
           actorRole,
+          actorUserId,
+          actorUsername,
           JSON.stringify({
             complexId: matchedComplex.id,
             complexName: matchedComplex.name,
@@ -90392,9 +92309,9 @@ async function safeImportExposureRows(rows, options) {
 // server.ts
 import_dotenv.default.config();
 var __filename2 = fileURLToPath3(import.meta.url);
-var __dirname2 = path12.dirname(__filename2);
+var __dirname2 = path13.dirname(__filename2);
 async function startServer() {
-  validateSessionSecretOnStartup();
+  assertDevDefaultAdminSafeForEnvironment();
   const app = (0, import_express.default)();
   const portArgIdx = process.argv.indexOf("--port");
   const cliPort = portArgIdx !== -1 && process.argv[portArgIdx + 1] ? parseInt(process.argv[portArgIdx + 1], 10) : NaN;
@@ -90404,88 +92321,198 @@ async function startServer() {
   const PORT = !Number.isNaN(cliPort) ? cliPort : !Number.isNaN(envPort) && envPort !== nginxPort ? envPort : !Number.isNaN(defaultAppPort) ? defaultAppPort : 3e3;
   app.use("/api/exposure-management/pdf-import", import_express.default.json({ limit: "45mb" }));
   app.use(import_express.default.json({ limit: "10mb" }));
+  let dbReady = false;
+  let dbInitError = null;
+  let dbInitPromise = Promise.resolve();
+  const waitForDbReady = async (_req, res, next) => {
+    if (dbReady) {
+      next();
+      return;
+    }
+    if (dbInitError) {
+      res.status(503).json({
+        error: "DB_UNAVAILABLE",
+        message: "\u062E\u0637\u0627 \u062F\u0631 \u0631\u0627\u0647\u200C\u0627\u0646\u062F\u0627\u0632\u06CC \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 \u0633\u0627\u0645\u0627\u0646\u0647 \u0631\u062E \u062F\u0627\u062F."
+      });
+      return;
+    }
+    try {
+      await dbInitPromise;
+      if (!dbReady) {
+        res.status(503).json({
+          error: "DB_UNAVAILABLE",
+          message: "\u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 \u0633\u0627\u0645\u0627\u0646\u0647 \u0647\u0646\u0648\u0632 \u0622\u0645\u0627\u062F\u0647 \u0646\u06CC\u0633\u062A."
+        });
+        return;
+      }
+      next();
+    } catch {
+      res.status(503).json({
+        error: "DB_UNAVAILABLE",
+        message: "\u062E\u0637\u0627 \u062F\u0631 \u0631\u0627\u0647\u200C\u0627\u0646\u062F\u0627\u0632\u06CC \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 \u0633\u0627\u0645\u0627\u0646\u0647 \u0631\u062E \u062F\u0627\u062F."
+      });
+    }
+  };
+  app.use("/api", (req, res, next) => {
+    if (req.path === "/system/db-status") {
+      next();
+      return;
+    }
+    void waitForDbReady(req, res, next);
+  });
   app.use("/api", requireGlobalApiAuth);
-  console.log("[Server Startup] Initializing local database on server hard drive...");
-  await localDb.init();
-  console.log("[Server Startup] Local database ready and verified on hard drive.");
-  app.get("/api/system/db-status", (req, res) => {
-    const orgs = localDb.getAllOrganizations();
-    const defaultOrg = orgs.find((o5) => o5.isDefault) || orgs[0];
-    const driverInfo = getDatabaseDriverInfo();
-    const isPglite = driverInfo.mode === "pglite";
-    res.json({
-      storage: isPglite ? "POSTGRESQL_LOCAL_HARD_DRIVE" : "POSTGRESQL_EXTERNAL_DATABASE_URL",
-      engine: driverInfo.engine,
-      databaseDirectory: driverInfo.storageLocation,
-      schemaDumpFile: "data/petro_hra_schema.sql",
-      jsonBackupFile: "data/petro_hra_database.json",
-      isLocalHardDrive: isPglite,
-      isPostgres: true,
-      isCloudDatabase: !isPglite,
-      usesDatabaseUrl: driverInfo.usesDatabaseUrl,
-      status: isPglite ? "CONNECTED_LOCAL_POSTGRESQL" : "CONNECTED_POSTGRESQL",
-      message: isPglite ? "\u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 \u0631\u0627\u0628\u0637\u0647\u200C\u0627\u06CC PostgreSQL \u0628\u0647 \u0635\u0648\u0631\u062A \u06F1\u06F0\u06F0\u066A \u0644\u0648\u06A9\u0627\u0644 \u0631\u0648\u06CC \u0647\u0627\u0631\u062F \u0633\u0631\u0648\u0631 \u0630\u062E\u06CC\u0631\u0647 \u0645\u06CC\u200C\u0634\u0648\u062F." : "\u0645\u062A\u0635\u0644 \u0628\u0647 \u0633\u0631\u0648\u0631 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 PostgreSQL \u0627\u0632 \u0637\u0631\u06CC\u0642 DATABASE_URL.",
-      activeCompany: defaultOrg ? defaultOrg.name : "\u067E\u062A\u0631\u0648\u0634\u06CC\u0645\u06CC \u0628\u0646\u062F\u0631 \u0627\u0645\u0627\u0645 \u062E\u0645\u06CC\u0646\u06CC (BIPC)",
-      totalCompanies: orgs.length,
-      tables: [
-        "companies",
-        "departments",
-        "jobs",
-        "activities",
-        "segs",
-        "harmful_agents",
-        "jha_forms",
-        "reference_values",
-        "niosh_reference_tables",
-        "workflow_cases",
-        "corrective_actions",
-        "control_rule",
-        "action_risk_link",
-        "residual_risk",
-        "audit_log",
-        "control_level_reduction_defaults",
-        "control_action_agent",
-        "control_action_alias",
-        "control_action_library",
-        "action_suggestion",
-        "mcdm_weight",
-        "roles",
-        "users",
-        "exposure_complexes",
-        "exposure_units",
-        "exposure_jobs",
-        "exposure_job_activities",
-        "exposure_activity_exposures",
-        "risk_levels",
-        "risk_assessments",
-        "risk_factor_results",
-        "dim_date",
-        "bi_api_tokens",
-        "book_chapters",
-        "book_chunks",
-        "rag_search_settings",
-        "rag_query_logs"
-      ],
-      views: [
-        "vw_dim_org",
-        "vw_fact_risk",
-        "vw_fact_actions",
-        "vw_fact_training_courses",
-        "vw_dim_date"
-      ]
+  app.use("/api", centralMutationAuditMiddleware);
+  const initializeDatabase = async () => {
+    console.log("[Server Startup] Initializing local database on server hard drive...");
+    await localDb.init();
+    await initLocalPostgresDatabase();
+    await waitForPendingPostgresSync();
+    const userMgmtMigration = await ensureUserManagementSchema();
+    dbReady = true;
+    console.log("[Server Startup] Local database & RBAC schema ready.", {
+      seededRoles: userMgmtMigration.seededRoles,
+      seededPermissions: userMgmtMigration.seededPermissions,
+      purgedLegacyJsonUsers: userMgmtMigration.purgedLegacyJsonUsers,
+      bootstrappedDevAdmin: userMgmtMigration.bootstrappedDevAdmin
+    });
+  };
+  const handleScopedError = (res, err2, fallbackMessage) => {
+    if (err2 instanceof AuthHttpError) {
+      return res.status(err2.statusCode).json({ success: false, error: err2.code, message: err2.message });
+    }
+    if (err2 instanceof ForbiddenScopeError) {
+      return res.status(403).json({ success: false, error: "FORBIDDEN_COMPLEX_SCOPE", message: err2.message });
+    }
+    const status = err2?.statusCode;
+    if (status === 403 || status === 404 || status === 400) {
+      const msg2 = err2 instanceof Error ? err2.message : fallbackMessage;
+      return res.status(status).json({ success: false, error: msg2, message: msg2 });
+    }
+    const msg = err2 instanceof Error ? err2.message : fallbackMessage;
+    return res.status(500).json({ success: false, error: msg, message: msg });
+  };
+  const getFactorResultComplexId = async (factorResultId) => {
+    const rows = await executeSql(
+      `
+      SELECT complex_id
+      FROM vw_fact_risk
+      WHERE factor_result_id = $1
+      LIMIT 1;
+      `,
+      [factorResultId]
+    );
+    return rows[0]?.complex_id ?? null;
+  };
+  const getExposureUnitComplexId = (unitId) => {
+    const hierarchy = localDb.getExposureHierarchy();
+    const u3 = hierarchy.units.find((item) => item.id === unitId);
+    return u3?.complexId ?? null;
+  };
+  const getExposureJobComplexId = (jobId) => {
+    const hierarchy = localDb.getExposureHierarchy();
+    const j3 = hierarchy.jobs.find((item) => item.id === jobId);
+    return j3?.complexId ?? null;
+  };
+  const assertCorrectiveActionRecordInScope = async (authCtx, actionId) => {
+    const info2 = await getCorrectiveActionLinkedComplexIds(actionId);
+    if (!info2.exists) return false;
+    if (authCtx.allComplexes) return true;
+    if (info2.complexIds.length === 0) {
+      throw new ForbiddenScopeError(
+        "\u0627\u06CC\u0646 \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0628\u0647 \u0647\u06CC\u0686 \u0631\u06CC\u0633\u06A9\u06CC \u067E\u06CC\u0648\u0646\u062F \u0646\u062E\u0648\u0631\u062F\u0647 \u0648 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0628\u0627 \u062F\u0627\u0645\u0646\u0647\u0654 \u0633\u0631\u0627\u0633\u0631\u06CC \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."
+      );
+    }
+    for (const cid of info2.complexIds) {
+      assertRecordInComplexScope(authCtx, cid);
+    }
+    return true;
+  };
+  const assertCorrectiveActionPayloadInScope = async (authCtx, payload, options) => {
+    if (authCtx.allComplexes) return;
+    const rawFactorIds = [];
+    if (Array.isArray(payload.factorResultIds)) {
+      for (const v5 of payload.factorResultIds) {
+        const n3 = Number(v5);
+        if (Number.isInteger(n3) && n3 > 0) rawFactorIds.push(n3);
+      }
+    }
+    if (payload.factorResultId !== void 0 && payload.factorResultId !== null && payload.factorResultId !== "") {
+      const n3 = Number(payload.factorResultId);
+      if (Number.isInteger(n3) && n3 > 0) rawFactorIds.push(n3);
+    }
+    const selectAllAgent = payload.selectAllFilteredForAgent && typeof payload.selectAllFilteredForAgent === "object" ? payload.selectAllFilteredForAgent : null;
+    if (selectAllAgent?.factorName) {
+      const filters = selectAllAgent.filters || {};
+      const requestedComplex = typeof filters.complexId === "string" && filters.complexId.trim() ? filters.complexId.trim() : null;
+      const scope = resolveEffectiveComplexScope(authCtx, requestedComplex);
+      selectAllAgent.filters = {
+        ...filters,
+        allowedComplexIds: scope.allowedComplexIds
+      };
+    }
+    const uniqueFactorIds = Array.from(new Set(rawFactorIds));
+    if (options.requireRiskLink && uniqueFactorIds.length === 0 && !selectAllAgent?.factorName) {
+      throw new ForbiddenScopeError(
+        "\u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0645\u062D\u062F\u0648\u062F\u0634\u062F\u0647\u060C \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0628\u0627\u06CC\u062F \u0628\u0647 \u06CC\u06A9 \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u062F\u0631 \u0645\u062C\u062A\u0645\u0639 \u0645\u062C\u0627\u0632 \u067E\u06CC\u0648\u0646\u062F \u0628\u062E\u0648\u0631\u062F."
+      );
+    }
+    for (const fid of uniqueFactorIds) {
+      const cid = await getFactorResultComplexId(fid);
+      if (!cid) {
+        throw new ForbiddenScopeError(
+          `\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0628\u0627 \u0634\u0646\u0627\u0633\u0647 ${fid} \u06CC\u0627\u0641\u062A \u0646\u0634\u062F \u06CC\u0627 \u0645\u062C\u062A\u0645\u0639 \u0622\u0646 \u0646\u0627\u0645\u0634\u062E\u0635 \u0627\u0633\u062A.`
+        );
+      }
+      assertRecordInComplexScope(authCtx, cid);
+    }
+    const rawJobIds = [];
+    if (Array.isArray(payload.jobIds)) {
+      for (const j3 of payload.jobIds) {
+        if (typeof j3 === "string" && j3.trim()) rawJobIds.push(j3.trim());
+      }
+    }
+    if (typeof payload.jobId === "string" && payload.jobId.trim()) {
+      rawJobIds.push(payload.jobId.trim());
+    }
+    if (payload.scopeType === "job" && typeof payload.scopeId === "string" && payload.scopeId.trim()) {
+      rawJobIds.push(payload.scopeId.trim());
+    }
+    for (const jid of Array.from(new Set(rawJobIds))) {
+      const cid = getExposureJobComplexId(jid);
+      if (!cid) {
+        throw new ForbiddenScopeError(`\u0634\u063A\u0644 \u0645\u0631\u062A\u0628\u0637 (${jid}) \u062F\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u0627\u0632 \u0634\u0645\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.`);
+      }
+      assertRecordInComplexScope(authCtx, cid);
+    }
+    if (payload.scopeType === "complex" && typeof payload.scopeId === "string" && payload.scopeId.trim()) {
+      assertRecordInComplexScope(authCtx, payload.scopeId.trim());
+    }
+    if (payload.scopeType === "unit" && typeof payload.scopeId === "string" && payload.scopeId.trim()) {
+      const cid = getExposureUnitComplexId(payload.scopeId.trim());
+      if (!cid) {
+        throw new ForbiddenScopeError("\u0648\u0627\u062D\u062F \u0645\u0631\u062A\u0628\u0637 \u062F\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u0627\u0632 \u0634\u0645\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+      }
+      assertRecordInComplexScope(authCtx, cid);
+    }
+  };
+  app.get("/api/system/db-status", (_req, res) => {
+    res.status(dbReady ? 200 : 503).json({
+      ready: dbReady,
+      status: dbReady ? "ready" : "not_ready"
     });
   });
-  app.get("/api/organizations", (req, res) => {
+  app.get("/api/organizations", requireModuleAccess("org_structure", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       const orgs = localDb.getAllOrganizations();
       res.json(orgs);
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0634\u0631\u06A9\u062A\u200C\u0647\u0627 \u0627\u0632 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 PostgreSQL \u0633\u0631\u0648\u0631" });
     }
   });
   app.post(
     "/api/organizations",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u06CC\u0627 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0633\u0627\u0632\u0645\u0627\u0646 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u06CC\u0627 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0633\u0627\u0632\u0645\u0627\u0646 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const { name: name2 } = req.body;
@@ -90501,7 +92528,8 @@ async function startServer() {
   );
   app.post(
     "/api/organizations/:id/set-default",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u0634\u0631\u06A9\u062A \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u0634\u0631\u06A9\u062A \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.setDefaultOrganization(req.params.id);
@@ -90517,7 +92545,8 @@ async function startServer() {
   );
   app.delete(
     "/api/organizations/:id",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0634\u0631\u06A9\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0634\u0631\u06A9\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const success = localDb.deleteOrganization(req.params.id);
@@ -90530,169 +92559,424 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/ai/offline-model-metadata", (req, res) => {
+  app.get("/api/ai/offline-model-metadata", requireModuleAccess("risks", 1), (_req, res) => {
     const status = getOfflineModelStatus();
     res.json(status);
   });
-  app.get("/api/system/sections", (req, res) => {
+  app.get("/api/system/sections", requireModuleAccess("user_management", 1), (_req, res) => {
     res.json(ALL_SECTIONS);
+  });
+  app.get("/api/auth/setup-status", async (_req, res) => {
+    try {
+      const status = await getSetupStatus();
+      res.json(status);
+    } catch (err2) {
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0631\u0633\u06CC \u0648\u0636\u0639\u06CC\u062A \u0631\u0627\u0647\u200C\u0627\u0646\u062F\u0627\u0632\u06CC \u0633\u0627\u0645\u0627\u0646\u0647");
+    }
+  });
+  app.post("/api/auth/bootstrap-admin", async (req, res) => {
+    try {
+      const { username, password, fullName, email, department } = req.body || {};
+      const result = await bootstrapInitialAdmin({
+        username: String(username || ""),
+        password: String(password || ""),
+        fullName: String(fullName || ""),
+        email: typeof email === "string" ? email : void 0,
+        department: typeof department === "string" ? department : void 0
+      });
+      res.status(201).json({
+        success: true,
+        message: "\u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0627\u0648\u0644\u06CC\u0647 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u06CC\u062C\u0627\u062F \u0634\u062F.",
+        user: result.user,
+        token: result.token,
+        expiresAt: result.expiresAt
+      });
+    } catch (err2) {
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0627\u06CC\u062C\u0627\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0627\u0648\u0644\u06CC\u0647");
+    }
   });
   app.post("/api/auth/login", async (req, res) => {
     try {
-      const { username, password } = req.body;
-      if (!username || !password) {
-        return res.status(400).json({ success: false, message: "\u0644\u0637\u0641\u0627\u064B \u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0648 \u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u0646\u0645\u0627\u06CC\u06CC\u062F." });
-      }
-      const user = await localDb.authenticateUser(username, password);
-      if (!user) {
-        return res.status(401).json({ success: false, message: "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC \u06CC\u0627 \u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0646\u0627\u062F\u0631\u0633\u062A \u0627\u0633\u062A." });
-      }
-      const token = signAuthSessionToken(user);
+      const { username, password } = req.body || {};
+      const result = await authenticateWithLockout({
+        username: String(username || ""),
+        password: String(password || ""),
+        clientKey: req.ip || "unknown"
+      });
       res.json({
         success: true,
-        message: "\u0648\u0631\u0648\u062F \u0645\u0648\u0641\u0642\u06CC\u062A\u200C\u0622\u0645\u06CC\u0632 \u0628\u0648\u062F (\u062F\u0627\u062F\u0647\u200C\u0647\u0627 \u0627\u0632 \u0647\u0627\u0631\u062F \u0644\u0648\u06A9\u0627\u0644 \u0633\u0631\u0648\u0631 \u062A\u0627\u06CC\u06CC\u062F \u0634\u062F\u0646\u062F).",
-        user,
-        token
+        message: "\u0648\u0631\u0648\u062F \u0645\u0648\u0641\u0642\u06CC\u062A\u200C\u0622\u0645\u06CC\u0632 \u0628\u0648\u062F.",
+        user: result.user,
+        token: result.token,
+        expiresAt: result.expiresAt,
+        idleTimeoutMinutes: result.user.idleTimeoutMinutes
       });
     } catch (err2) {
-      console.error("Login error:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u0631\u0648\u062F \u0628\u0647 \u0633\u0627\u0645\u0627\u0646\u0647";
-      res.status(500).json({ success: false, message });
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0648\u0631\u0648\u062F \u0628\u0647 \u0633\u0627\u0645\u0627\u0646\u0647");
+    }
+  });
+  app.post("/api/auth/logout", async (req, res) => {
+    try {
+      if (req.rawSessionToken) {
+        await revokeSessionByToken(req.rawSessionToken, "logout");
+      }
+      if (req.authContext) {
+        await recordAuditEvent({
+          entity: "auth_session",
+          entityId: String(req.authContext.userId),
+          action: "logout",
+          actor: {
+            userId: req.authContext.userId,
+            username: req.authContext.username,
+            roleKey: req.authContext.roleKey
+          },
+          reason: "\u062E\u0631\u0648\u062C \u06A9\u0627\u0631\u0628\u0631 \u0627\u0632 \u0633\u0627\u0645\u0627\u0646\u0647"
+        });
+      }
+      res.json({ success: true, message: "\u062E\u0631\u0648\u062C \u0627\u0632 \u0633\u0627\u0645\u0627\u0646\u0647 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u0646\u062C\u0627\u0645 \u0634\u062F." });
+    } catch (err2) {
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062E\u0631\u0648\u062C \u0627\u0632 \u0633\u0627\u0645\u0627\u0646\u0647");
+    }
+  });
+  app.get("/api/auth/me", async (req, res) => {
+    try {
+      if (!req.authContext) {
+        return res.status(401).json({ error: "UNAUTHORIZED", message: "\u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+      }
+      const ctx = req.authContext;
+      const idleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+      res.json({
+        success: true,
+        user: {
+          id: ctx.userId,
+          userId: ctx.userId,
+          username: ctx.username,
+          fullName: ctx.fullName,
+          email: ctx.email,
+          phone: ctx.phone,
+          department: ctx.department,
+          roleKey: ctx.roleKey,
+          roleTitle: ctx.roleTitle,
+          allowedTabs: ctx.allowedTabs,
+          permissions: [],
+          modulePermissions: ctx.modulePermissions,
+          allComplexes: ctx.allComplexes,
+          complexIds: ctx.complexIds,
+          mustChangePassword: ctx.mustChangePassword,
+          isDevAccount: ctx.isDevAccount,
+          devDefaultAdminActive: ctx.devDefaultAdminActive,
+          idleTimeoutMinutes,
+          isAdmin: ctx.isAdmin
+        },
+        idleTimeoutMinutes
+      });
+    } catch (err2) {
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u06A9\u0627\u0631\u0628\u0631");
     }
   });
   app.post("/api/auth/change-password", async (req, res) => {
     try {
-      const { userId, currentPassword, newPassword } = req.body;
-      const targetUserId = Number(userId);
-      if (!userId || !Number.isFinite(targetUserId) || !currentPassword || !newPassword) {
-        return res.status(400).json({ success: false, message: "\u062A\u0645\u0627\u0645\u06CC \u0641\u06CC\u0644\u062F\u0647\u0627 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
+      if (!req.authContext) {
+        return res.status(401).json({ success: false, message: "\u0646\u0634\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
       }
-      if (!req.authContext?.isAdmin && req.authContext?.userId !== targetUserId) {
-        return res.status(403).json({ success: false, message: "\u0634\u0645\u0627 \u0645\u062C\u0627\u0632 \u0628\u0647 \u062A\u063A\u06CC\u06CC\u0631 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u06A9\u0627\u0631\u0628\u0631 \u062F\u06CC\u06AF\u0631 \u0646\u06CC\u0633\u062A\u06CC\u062F." });
-      }
-      if (newPassword.length < 4) {
-        return res.status(400).json({ success: false, message: "\u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u062C\u062F\u06CC\u062F \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F4 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F." });
-      }
-      await localDb.changeUserPassword(targetUserId, currentPassword, newPassword);
-      res.json({ success: true, message: "\u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062F\u0631 \u0647\u0627\u0631\u062F \u0644\u0648\u06A9\u0627\u0644 \u0633\u0631\u0648\u0631 \u062A\u063A\u06CC\u06CC\u0631 \u06CC\u0627\u0641\u062A." });
-    } catch (err2) {
-      res.status(400).json({ success: false, message: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631" });
-    }
-  });
-  app.use("/api/roles", requireAdminAccess);
-  app.get("/api/roles", requireAdminAccess, (req, res) => {
-    try {
-      const rolesList = localDb.getAllRoles();
-      res.json(rolesList);
-    } catch (err2) {
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0646\u0642\u0634\u200C\u0647\u0627 \u0627\u0632 \u0647\u0627\u0631\u062F \u0644\u0648\u06A9\u0627\u0644" });
-    }
-  });
-  app.post("/api/roles", requireAdminAccess, (req, res) => {
-    try {
-      const { key, title, description, allowedTabs, permissions } = req.body;
-      if (!key || !title) {
-        return res.status(400).json({ success: false, message: "\u0634\u0646\u0627\u0633\u0647 \u0627\u0646\u06AF\u0644\u06CC\u0633\u06CC \u0648 \u0639\u0646\u0648\u0627\u0646 \u0641\u0627\u0631\u0633\u06CC \u0646\u0642\u0634 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
-      }
-      const created = localDb.createRole({
-        key,
-        title,
-        description,
-        allowedTabs: allowedTabs || ["dashboard"],
-        permissions: permissions || ["custom_access"]
+      const { currentPassword, newPassword } = req.body || {};
+      await changeOwnPassword({
+        userId: req.authContext.userId,
+        currentPassword: String(currentPassword || ""),
+        newPassword: String(newPassword || ""),
+        currentTokenHash: req.authContext.tokenHash
       });
-      res.status(201).json({ success: true, role: created });
-    } catch (err2) {
-      res.status(400).json({ success: false, message: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u06CC\u062C\u0627\u062F \u0646\u0642\u0634 \u062C\u062F\u06CC\u062F" });
-    }
-  });
-  app.put("/api/roles/:key", requireAdminAccess, (req, res) => {
-    try {
-      const { key } = req.params;
-      const { title, description, allowedTabs, permissions } = req.body;
-      const updated = localDb.updateRole(key, { title, description, allowedTabs, permissions });
-      res.json({ success: true, role: updated });
-    } catch (err2) {
-      res.status(400).json({ success: false, message: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0646\u0642\u0634" });
-    }
-  });
-  app.delete("/api/roles/:key", requireAdminAccess, (req, res) => {
-    try {
-      const { key } = req.params;
-      localDb.deleteRole(key);
-      res.json({ success: true, message: "\u0646\u0642\u0634 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u0632 \u0647\u0627\u0631\u062F \u0644\u0648\u06A9\u0627\u0644 \u0633\u0631\u0648\u0631 \u062D\u0630\u0641 \u0634\u062F." });
-    } catch (err2) {
-      res.status(400).json({ success: false, message: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0646\u0642\u0634" });
-    }
-  });
-  app.use("/api/users", requireAdminAccess);
-  app.get("/api/users", requireAdminAccess, (req, res) => {
-    try {
-      const usersList = localDb.getAllUsers();
-      res.json(usersList);
-    } catch (err2) {
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646" });
-    }
-  });
-  app.post("/api/users", requireAdminAccess, async (req, res) => {
-    try {
-      const { username, password, fullName, email, phone, department, roleKey } = req.body;
-      if (!username || !password || !fullName || !roleKey) {
-        return res.status(400).json({ success: false, message: "\u0646\u0627\u0645 \u06A9\u0627\u0631\u0628\u0631\u06CC\u060C \u0631\u0645\u0632 \u0639\u0628\u0648\u0631\u060C \u0646\u0627\u0645 \u0648 \u0646\u0642\u0634 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
-      }
-      const created = await localDb.createUser({
-        username,
-        password,
-        fullName,
-        email,
-        phone,
-        department,
-        roleKey
+      res.json({
+        success: true,
+        message: "\u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062A\u063A\u06CC\u06CC\u0631 \u06CC\u0627\u0641\u062A \u0648 \u0633\u0627\u06CC\u0631 \u0646\u0634\u0633\u062A\u200C\u0647\u0627\u06CC \u0641\u0639\u0627\u0644 \u0634\u0645\u0627 \u0628\u0633\u062A\u0647 \u0634\u062F."
       });
-      res.status(201).json({ success: true, user: created });
     } catch (err2) {
-      res.status(400).json({ success: false, message: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u06A9\u0627\u0631\u0628\u0631" });
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062A\u063A\u06CC\u06CC\u0631 \u06A9\u0644\u0645\u0647 \u0639\u0628\u0648\u0631");
     }
   });
-  app.put("/api/users/:id", requireAdminAccess, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id, 10);
-      const updated = await localDb.updateUser(id, req.body);
-      res.json({ success: true, user: updated });
-    } catch (err2) {
-      res.status(400).json({ success: false, message: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u0627\u0631\u0628\u0631" });
+  app.get(
+    "/api/system/settings",
+    requireModuleAccess("user_management", 4, "\u0645\u0634\u0627\u0647\u062F\u0647 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0646\u0634\u0633\u062A \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (_req, res) => {
+      try {
+        const sessionIdleTimeoutMinutes = await getSessionIdleTimeoutMinutes();
+        res.json({
+          success: true,
+          settings: { sessionIdleTimeoutMinutes }
+        });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0633\u0627\u0645\u0627\u0646\u0647");
+      }
     }
-  });
-  app.delete("/api/users/:id", requireAdminAccess, (req, res) => {
-    try {
-      const id = parseInt(req.params.id, 10);
-      localDb.deleteUser(id);
-      res.json({ success: true, message: "\u06A9\u0627\u0631\u0628\u0631 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u0632 \u0647\u0627\u0631\u062F \u0644\u0648\u06A9\u0627\u0644 \u0633\u0631\u0648\u0631 \u062D\u0630\u0641 \u0634\u062F." });
-    } catch (err2) {
-      res.status(400).json({ success: false, message: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u06A9\u0627\u0631\u0628\u0631" });
+  );
+  app.put(
+    "/api/system/settings",
+    requireModuleAccess("user_management", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0646\u0634\u0633\u062A \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const minutes = Number(req.body?.sessionIdleTimeoutMinutes);
+        const actor = req.authContext;
+        const updated = await updateSessionIdleTimeoutMinutes(minutes, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey
+        });
+        res.json({
+          success: true,
+          settings: { sessionIdleTimeoutMinutes: updated },
+          message: "\u0645\u062F\u062A \u0632\u0645\u0627\u0646 \u0627\u0646\u0642\u0636\u0627\u06CC \u0646\u0634\u0633\u062A \u062F\u0631 \u0627\u062B\u0631 \u0639\u062F\u0645 \u0641\u0639\u0627\u0644\u06CC\u062A \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0630\u062E\u06CC\u0631\u0647 \u0634\u062F."
+        });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0630\u062E\u06CC\u0631\u0647 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0633\u0627\u0645\u0627\u0646\u0647");
+      }
     }
-  });
-  app.get("/api/corrective-actions", async (_req, res) => {
-    try {
-      const actions = await listCorrectiveActionsWithDetails();
-      res.json(actions);
-    } catch (err2) {
-      console.error("Error listing corrective actions:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0627\u0632 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647" });
+  );
+  app.get(
+    "/api/audit-logs",
+    requireModuleAccess("audit_log", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u06AF\u0632\u0627\u0631\u0634 \u0641\u0639\u0627\u0644\u06CC\u062A \u0648 \u062D\u0633\u0627\u0628\u0631\u0633\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const result = await queryAuditLogs({
+          actorUsername: typeof req.query.actor === "string" ? req.query.actor : void 0,
+          actorRole: typeof req.query.role === "string" ? req.query.role : void 0,
+          action: typeof req.query.action === "string" ? req.query.action : void 0,
+          entity: typeof req.query.entity === "string" ? req.query.entity : void 0,
+          dateFrom: typeof req.query.dateFrom === "string" ? req.query.dateFrom : void 0,
+          dateTo: typeof req.query.dateTo === "string" ? req.query.dateTo : void 0,
+          search: typeof req.query.search === "string" ? req.query.search : void 0,
+          limit: typeof req.query.limit === "string" ? Number(req.query.limit) : void 0,
+          offset: typeof req.query.offset === "string" ? Number(req.query.offset) : void 0
+        });
+        res.json({ success: true, ...result });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u06AF\u0632\u0627\u0631\u0634 \u0641\u0639\u0627\u0644\u06CC\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646");
+      }
     }
-  });
-  app.get("/api/corrective-actions/rules", async (_req, res) => {
-    try {
-      const rules = await listControlRules();
-      res.json({ success: true, rules });
-    } catch (err2) {
-      console.error("Error listing control rules:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0642\u0648\u0627\u0639\u062F \u06A9\u0646\u062A\u0631\u0644\u06CC" });
+  );
+  app.get(
+    "/api/roles",
+    requireModuleAccess("user_management", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u0646\u0642\u0634\u200C\u0647\u0627 \u0648 \u0645\u0627\u062A\u0631\u06CC\u0633 \u062F\u0633\u062A\u0631\u0633\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (_req, res) => {
+      try {
+        const rolesList = await listRolesWithMatrix();
+        res.json(rolesList);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0646\u0642\u0634\u200C\u0647\u0627");
+      }
     }
-  });
+  );
+  app.put(
+    "/api/roles/:key",
+    requireModuleAccess("user_management", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u0627\u062A\u0631\u06CC\u0633 \u062F\u0633\u062A\u0631\u0633\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const updated = await updateRoleMatrix(
+          req.params.key,
+          {
+            title: typeof req.body?.title === "string" ? req.body.title : void 0,
+            description: typeof req.body?.description === "string" ? req.body.description : void 0,
+            modulePermissions: req.body?.modulePermissions || req.body?.permissions || {}
+          },
+          {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey
+          }
+        );
+        res.json({ success: true, role: updated });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0645\u0627\u062A\u0631\u06CC\u0633 \u062F\u0633\u062A\u0631\u0633\u06CC \u0646\u0642\u0634");
+      }
+    }
+  );
+  app.get(
+    "/api/users/complex-options",
+    requireModuleAccess(
+      "user_management",
+      4,
+      "\u0645\u0634\u0627\u0647\u062F\u0647\u0654 \u0641\u0647\u0631\u0633\u062A \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627 \u0628\u0631\u0627\u06CC \u062A\u0639\u06CC\u06CC\u0646 \u062F\u0627\u0645\u0646\u0647\u0654 \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."
+    ),
+    async (_req, res) => {
+      try {
+        const complexes = await listActiveComplexOptionsForUserScoping();
+        res.json({ success: true, complexes });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0647\u0631\u0633\u062A \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627\u06CC \u0641\u0639\u0627\u0644");
+      }
+    }
+  );
+  app.get(
+    "/api/users",
+    requireModuleAccess("user_management", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u0644\u06CC\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (_req, res) => {
+      try {
+        const usersList = await listUsersSafe();
+        res.json(usersList);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u06A9\u0627\u0631\u0628\u0631\u0627\u0646");
+      }
+    }
+  );
+  app.post(
+    "/api/users",
+    requireModuleAccess("user_management", 4, "\u0627\u06CC\u062C\u0627\u062F \u06A9\u0627\u0631\u0628\u0631 \u062C\u062F\u06CC\u062F \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const body2 = req.body || {};
+        const created = await createUserAccount(
+          {
+            username: String(body2.username || ""),
+            password: String(body2.password || ""),
+            fullName: String(body2.fullName || ""),
+            email: typeof body2.email === "string" ? body2.email : void 0,
+            phone: typeof body2.phone === "string" ? body2.phone : void 0,
+            department: typeof body2.department === "string" ? body2.department : void 0,
+            roleKey: String(body2.roleKey || ""),
+            allComplexes: body2.allComplexes !== void 0 ? Boolean(body2.allComplexes) : void 0,
+            complexIds: Array.isArray(body2.complexIds) ? body2.complexIds.map(String) : void 0
+          },
+          {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey
+          }
+        );
+        res.status(201).json({ success: true, user: created });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0627\u06CC\u062C\u0627\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC");
+      }
+    }
+  );
+  app.put(
+    "/api/users/:id",
+    requireModuleAccess("user_management", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u0627\u0631\u0628\u0631 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const id = parseInt(req.params.id, 10);
+        const body2 = req.body || {};
+        const updated = await updateUserAccount(
+          id,
+          {
+            fullName: typeof body2.fullName === "string" ? body2.fullName : void 0,
+            email: typeof body2.email === "string" ? body2.email : void 0,
+            phone: typeof body2.phone === "string" ? body2.phone : void 0,
+            department: typeof body2.department === "string" ? body2.department : void 0,
+            roleKey: typeof body2.roleKey === "string" ? body2.roleKey : void 0,
+            allComplexes: body2.allComplexes !== void 0 ? Boolean(body2.allComplexes) : void 0,
+            complexIds: Array.isArray(body2.complexIds) ? body2.complexIds.map(String) : void 0
+          },
+          {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey
+          }
+        );
+        res.json({ success: true, user: updated });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u0627\u0631\u0628\u0631");
+      }
+    }
+  );
+  app.post(
+    "/api/users/:id/activate",
+    requireModuleAccess("user_management", 4, "\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const id = parseInt(req.params.id, 10);
+        const updated = await setUserActiveStatus(id, true, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey
+        });
+        res.json({ success: true, user: updated });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631");
+      }
+    }
+  );
+  app.post(
+    "/api/users/:id/deactivate",
+    requireModuleAccess("user_management", 4, "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const id = parseInt(req.params.id, 10);
+        const updated = await setUserActiveStatus(id, false, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey
+        });
+        res.json({ success: true, user: updated });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u06A9\u0627\u0631\u0628\u0631");
+      }
+    }
+  );
+  app.post(
+    "/api/users/:id/reset-password",
+    requireModuleAccess("user_management", 4, "\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06CC \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const id = parseInt(req.params.id, 10);
+        const newPassword = String(req.body?.newPassword || "");
+        await resetUserPasswordByAdmin(id, newPassword, {
+          userId: actor.userId,
+          username: actor.username,
+          roleKey: actor.roleKey
+        });
+        res.json({
+          success: true,
+          message: "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0645\u0648\u0642\u062A \u062B\u0628\u062A \u0634\u062F\u060C \u0646\u0634\u0633\u062A\u200C\u0647\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0628\u0633\u062A\u0647 \u0634\u062F \u0648 \u06A9\u0627\u0631\u0628\u0631 \u062F\u0631 \u0648\u0631\u0648\u062F \u0628\u0639\u062F\u06CC \u0645\u0644\u0632\u0645 \u0628\u0647 \u062A\u063A\u06CC\u06CC\u0631 \u0631\u0645\u0632 \u062E\u0648\u0627\u0647\u062F \u0628\u0648\u062F."
+        });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06CC \u0631\u0645\u0632 \u0639\u0628\u0648\u0631");
+      }
+    }
+  );
+  app.get(
+    "/api/corrective-actions",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext).allowedComplexIds;
+        const actions = await listCorrectiveActionsWithDetails();
+        if (scope === null) {
+          res.json(actions);
+          return;
+        }
+        const allowedSet = new Set(scope);
+        const filtered = actions.filter((a3) => {
+          const links = Array.isArray(a3.links) ? a3.links : [];
+          if (links.length === 0) return false;
+          return links.some((lr) => lr.complexId && allowedSet.has(lr.complexId));
+        });
+        res.json(filtered);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0627\u0632 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647");
+      }
+    }
+  );
+  app.get(
+    "/api/corrective-actions/rules",
+    requireModuleAccess("risks", 1),
+    async (_req, res) => {
+      try {
+        const rules = await listControlRules();
+        res.json({ success: true, rules });
+      } catch (err2) {
+        console.error("Error listing control rules:", err2);
+        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0642\u0648\u0627\u0639\u062F \u06A9\u0646\u062A\u0631\u0644\u06CC" });
+      }
+    }
+  );
   app.put(
     "/api/corrective-actions/rules/:id",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0642\u0648\u0627\u0639\u062F \u06A9\u0646\u062A\u0631\u0644\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0642\u0648\u0627\u0639\u062F \u06A9\u0646\u062A\u0631\u0644\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const ruleId = Number(req.params.id);
@@ -90715,96 +92999,136 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/corrective-actions/risk-rows", async (req, res) => {
-    try {
-      const search = typeof req.query.search === "string" ? req.query.search : void 0;
-      const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : void 0;
-      const data = await listRiskRowsForLinking({ search, limit });
-      res.json({ success: true, ...data });
-    } catch (err2) {
-      console.error("Error listing risk rows for linking:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0631\u06CC\u0633\u06A9" });
+  app.get(
+    "/api/corrective-actions/risk-rows",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext).allowedComplexIds;
+        const search = typeof req.query.search === "string" ? req.query.search : void 0;
+        const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : void 0;
+        const data = await listRiskRowsForLinking({ search, limit });
+        if (scope === null) {
+          res.json({ success: true, ...data });
+          return;
+        }
+        const allowedSet = new Set(scope);
+        res.json({
+          success: true,
+          ...data,
+          riskRows: data.riskRows.filter((r2) => allowedSet.has(r2.complexId)),
+          units: data.units.filter((u3) => allowedSet.has(u3.complexId)),
+          jobs: data.jobs.filter((j3) => allowedSet.has(j3.complexId))
+        });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0631\u06CC\u0633\u06A9");
+      }
     }
-  });
-  app.get("/api/corrective-actions/risk-map", async (_req, res) => {
-    try {
-      const data = await getRiskMapData();
-      res.json(data);
-    } catch (err2) {
-      console.error("Error computing risk map:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0645\u062D\u0627\u0633\u0628\u0647 \u0646\u0642\u0634\u0647 \u0631\u06CC\u0633\u06A9" });
+  );
+  app.get(
+    "/api/corrective-actions/risk-map",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext).allowedComplexIds;
+        const data = await getRiskMapData(scope);
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0645\u062D\u0627\u0633\u0628\u0647 \u0646\u0642\u0634\u0647 \u0631\u06CC\u0633\u06A9");
+      }
     }
-  });
-  app.get("/api/corrective-actions/top-priorities", async (req, res) => {
-    try {
-      const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 10;
-      const method = req.query.method === "mcdm" ? "mcdm" : "simple";
-      const data = await getTopPriorityRiskRows(limit, method);
-      res.json(data);
-    } catch (err2) {
-      console.error("Error listing top priority risk rows:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u06F1\u06F0 \u0627\u0648\u0644\u0648\u06CC\u062A \u0627\u0648\u0644 \u0631\u06CC\u0633\u06A9" });
+  );
+  app.get(
+    "/api/corrective-actions/top-priorities",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext).allowedComplexIds;
+        const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 10;
+        const method = req.query.method === "mcdm" ? "mcdm" : "simple";
+        const data = await getTopPriorityRiskRows(limit, method, scope);
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u06F1\u06F0 \u0627\u0648\u0644\u0648\u06CC\u062A \u0627\u0648\u0644 \u0631\u06CC\u0633\u06A9");
+      }
     }
-  });
+  );
   const parseAgentGroupFilters = (req) => {
     const rawLevel = typeof req.query.riskLevel === "string" ? req.query.riskLevel : "all";
     const riskLevel = rawLevel === "high" || rawLevel === "moderate" ? rawLevel : "all";
     const rawCat = typeof req.query.category === "string" ? req.query.category : "all";
     const category = rawCat === "physical" || rawCat === "chemical" || rawCat === "ergonomic" || rawCat === "biological" || rawCat === "psychosocial" ? rawCat : "all";
+    const requestedComplexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
+    const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, requestedComplexId || null).allowedComplexIds;
     return {
       search: typeof req.query.search === "string" ? req.query.search : void 0,
       riskLevel,
       category,
-      complexId: typeof req.query.complexId === "string" ? req.query.complexId : void 0,
+      complexId: requestedComplexId || void 0,
       unitId: typeof req.query.unitId === "string" ? req.query.unitId : void 0,
       withoutActionOnly: req.query.withoutActionOnly === "true",
       page: typeof req.query.page === "string" ? Number(req.query.page) : 1,
-      pageSize: typeof req.query.pageSize === "string" ? Number(req.query.pageSize) : void 0
+      pageSize: typeof req.query.pageSize === "string" ? Number(req.query.pageSize) : void 0,
+      allowedComplexIds
     };
   };
-  app.get("/api/corrective-actions/agent-groups", async (req, res) => {
-    try {
-      const filters = parseAgentGroupFilters(req);
-      const data = await listAgentRiskGroups(filters);
-      res.json(data);
-    } catch (err2) {
-      console.error("Error listing agent risk groups:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u06AF\u0631\u0648\u0647\u200C\u0628\u0646\u062F\u06CC \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627 \u0628\u0631 \u0627\u0633\u0627\u0633 \u0639\u0627\u0645\u0644" });
-    }
-  });
-  app.get("/api/corrective-actions/agent-groups/rows", async (req, res) => {
-    try {
-      const factorName = typeof req.query.factorName === "string" ? req.query.factorName.trim() : "";
-      if (!factorName) {
-        return res.status(400).json({ error: "\u0646\u0627\u0645 \u0639\u0627\u0645\u0644 (factorName) \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
+  app.get(
+    "/api/corrective-actions/agent-groups",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const filters = parseAgentGroupFilters(req);
+        const data = await listAgentRiskGroups(filters);
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u06AF\u0631\u0648\u0647\u200C\u0628\u0646\u062F\u06CC \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627 \u0628\u0631 \u0627\u0633\u0627\u0633 \u0639\u0627\u0645\u0644");
       }
-      const filters = parseAgentGroupFilters(req);
-      const data = await listAgentGroupRiskRows({
-        ...filters,
-        factorName
-      });
-      res.json(data);
-    } catch (err2) {
-      console.error("Error listing agent group risk rows:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0639\u0627\u0645\u0644" });
     }
-  });
-  app.get("/api/corrective-actions/risk-rows/:factorResultId", async (req, res) => {
-    try {
-      const factorResultId = Number(req.params.factorResultId);
-      if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
-        return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+  );
+  app.get(
+    "/api/corrective-actions/agent-groups/rows",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const factorName = typeof req.query.factorName === "string" ? req.query.factorName.trim() : "";
+        if (!factorName) {
+          return res.status(400).json({ error: "\u0646\u0627\u0645 \u0639\u0627\u0645\u0644 (factorName) \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
+        }
+        const filters = parseAgentGroupFilters(req);
+        const data = await listAgentGroupRiskRows({
+          ...filters,
+          factorName
+        });
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0639\u0627\u0645\u0644");
       }
-      const detail = await getRiskRowDetail(factorResultId);
-      if (!detail) {
-        return res.status(404).json({ error: "\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
-      }
-      res.json(detail);
-    } catch (err2) {
-      console.error("Error getting risk row detail:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u0632\u0626\u06CC\u0627\u062A \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9" });
     }
-  });
+  );
+  app.get(
+    "/api/corrective-actions/risk-rows/:factorResultId",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const factorResultId = Number(req.params.factorResultId);
+        if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
+          return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+        }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: "\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        assertRecordInComplexScope(req.authContext, complexId);
+        const detail = await getRiskRowDetail(factorResultId);
+        if (!detail) {
+          return res.status(404).json({ error: "\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        res.json(detail);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u0632\u0626\u06CC\u0627\u062A \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9");
+      }
+    }
+  );
   const resolveActorAndRateKey = (req) => {
     const authCtx = req.authContext;
     const actorRole = authCtx?.roleKey || "system";
@@ -90813,12 +93137,18 @@ async function startServer() {
   };
   app.get(
     "/api/corrective-actions/risk-rows/:factorResultId/suggestions",
+    requireModuleAccess("risks", 1),
     async (req, res) => {
       try {
         const factorResultId = Number(req.params.factorResultId);
         if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
           return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
         }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: "\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        assertRecordInComplexScope(req.authContext, complexId);
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const result = await getOrGenerateRiskRowSuggestions({
           factorResultId,
@@ -90834,20 +93164,24 @@ async function startServer() {
         if (err2 instanceof CorrectiveActionWorkflowError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("Error loading risk row suggestions:", err2);
-        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u0647\u0627\u06CC \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u0647\u0627\u06CC \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC");
       }
     }
   );
   app.post(
     "/api/corrective-actions/risk-rows/:factorResultId/suggestions/generate",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u0648\u0644\u06CC\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u0648\u0644\u06CC\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const factorResultId = Number(req.params.factorResultId);
         if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
           return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
         }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: "\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        assertRecordInComplexScope(req.authContext, complexId);
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const result = await getOrGenerateRiskRowSuggestions({
           factorResultId,
@@ -90863,19 +93197,24 @@ async function startServer() {
         if (err2 instanceof CorrectiveActionWorkflowError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("Error regenerating risk row suggestions:", err2);
-        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0648\u0644\u06CC\u062F \u0645\u062C\u062F\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u0647\u0627\u06CC \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0648\u0644\u06CC\u062F \u0645\u062C\u062F\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u0647\u0627\u06CC \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC");
       }
     }
   );
   app.post(
     "/api/corrective-actions/risk-rows/:factorResultId/rank",
+    requireModuleAccess("risks", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const factorResultId = Number(req.params.factorResultId);
         if (!Number.isInteger(factorResultId) || factorResultId <= 0) {
           return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
         }
+        const complexId = await getFactorResultComplexId(factorResultId);
+        if (!complexId) {
+          return res.status(404).json({ error: "\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        assertRecordInComplexScope(req.authContext, complexId);
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const method = req.body?.method === "topsis" ? "topsis" : "wsm";
         const weightsOverride = req.body?.weights && typeof req.body.weights === "object" ? req.body.weights : null;
@@ -90894,24 +93233,29 @@ async function startServer() {
         if (err2 instanceof CorrectiveActionWorkflowError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("Error ranking risk row suggestions:", err2);
-        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC \u0686\u0646\u062F\u0645\u0639\u06CC\u0627\u0631\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC \u0686\u0646\u062F\u0645\u0639\u06CC\u0627\u0631\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A");
       }
     }
   );
   app.post(
     "/api/corrective-actions/agent-groups/suggestions",
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u0648\u0644\u06CC\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u0647\u0627\u06CC \u06AF\u0631\u0648\u0647 \u0639\u0627\u0645\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const factorName = typeof req.body?.factorName === "string" ? req.body.factorName.trim() : "";
         if (!factorName) {
           return res.status(400).json({ error: "\u0646\u0627\u0645 \u0639\u0627\u0645\u0644 (factorName) \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
         }
+        const rawFilters = req.body?.filters && typeof req.body.filters === "object" ? req.body.filters : {};
+        const allowedComplexIds = resolveEffectiveComplexScope(
+          req.authContext,
+          typeof rawFilters.complexId === "string" ? rawFilters.complexId : null
+        ).allowedComplexIds;
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const result = await getOrGenerateAgentGroupSuggestions({
           factorName,
           category: typeof req.body?.category === "string" ? req.body.category : void 0,
-          filters: req.body?.filters && typeof req.body.filters === "object" ? req.body.filters : {},
+          filters: { ...rawFilters, allowedComplexIds },
           regenerate: Boolean(req.body?.regenerate),
           actorRole,
           userRateKey
@@ -90924,26 +93268,31 @@ async function startServer() {
         if (err2 instanceof CorrectiveActionWorkflowError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("Error getting agent group suggestions:", err2);
-        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0648\u0644\u06CC\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u0647\u0627\u06CC \u06AF\u0631\u0648\u0647 \u0639\u0627\u0645\u0644" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0648\u0644\u06CC\u062F \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u0647\u0627\u06CC \u06AF\u0631\u0648\u0647 \u0639\u0627\u0645\u0644");
       }
     }
   );
   app.post(
     "/api/corrective-actions/agent-groups/rank",
+    requireModuleAccess("risks", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC \u06AF\u0631\u0648\u0647 \u0639\u0627\u0645\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const factorName = typeof req.body?.factorName === "string" ? req.body.factorName.trim() : "";
         if (!factorName) {
           return res.status(400).json({ error: "\u0646\u0627\u0645 \u0639\u0627\u0645\u0644 (factorName) \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
         }
+        const rawFilters = req.body?.filters && typeof req.body.filters === "object" ? req.body.filters : {};
+        const allowedComplexIds = resolveEffectiveComplexScope(
+          req.authContext,
+          typeof rawFilters.complexId === "string" ? rawFilters.complexId : null
+        ).allowedComplexIds;
         const { actorRole, userRateKey } = resolveActorAndRateKey(req);
         const method = req.body?.method === "topsis" ? "topsis" : "wsm";
         const weightsOverride = req.body?.weights && typeof req.body.weights === "object" ? req.body.weights : null;
         const result = await rankActionsForAgentGroup({
           factorName,
           category: typeof req.body?.category === "string" ? req.body.category : void 0,
-          filters: req.body?.filters && typeof req.body.filters === "object" ? req.body.filters : {},
+          filters: { ...rawFilters, allowedComplexIds },
           method,
           weightsOverride,
           actorRole,
@@ -90957,23 +93306,26 @@ async function startServer() {
         if (err2 instanceof CorrectiveActionWorkflowError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("Error ranking agent group suggestions:", err2);
-        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC \u0686\u0646\u062F\u0645\u0639\u06CC\u0627\u0631\u0647 \u06AF\u0631\u0648\u0647 \u0639\u0627\u0645\u0644" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC \u0686\u0646\u062F\u0645\u0639\u06CC\u0627\u0631\u0647 \u06AF\u0631\u0648\u0647 \u0639\u0627\u0645\u0644");
       }
     }
   );
-  app.get("/api/corrective-actions/mcdm/weights", async (_req, res) => {
-    try {
-      const config = await getMcdmWeightsConfig();
-      res.json(config);
-    } catch (err2) {
-      console.error("Error loading MCDM weights:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0648\u0632\u0646 \u0645\u0639\u06CC\u0627\u0631\u0647\u0627\u06CC \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC" });
+  app.get(
+    "/api/corrective-actions/mcdm/weights",
+    requireModuleAccess("risks", 1),
+    async (_req, res) => {
+      try {
+        const config = await getMcdmWeightsConfig();
+        res.json(config);
+      } catch (err2) {
+        console.error("Error loading MCDM weights:", err2);
+        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0648\u0632\u0646 \u0645\u0639\u06CC\u0627\u0631\u0647\u0627\u06CC \u0631\u062A\u0628\u0647\u200C\u0628\u0646\u062F\u06CC" });
+      }
     }
-  });
+  );
   app.put(
     "/api/corrective-actions/mcdm/weights",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0632\u0646 \u0645\u0639\u06CC\u0627\u0631\u0647\u0627\u06CC MCDM \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0632\u0646 \u0645\u0639\u06CC\u0627\u0631\u0647\u0627\u06CC MCDM \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const actorRole = req.authContext?.roleKey || "system";
@@ -90992,31 +93344,39 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/corrective-actions/library/agents", async (_req, res) => {
-    try {
-      const agents = await listControlActionAgents();
-      res.json({ success: true, agents });
-    } catch (err2) {
-      console.error("Error listing control action agents:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0647\u0631\u0633\u062A \u0639\u0648\u0627\u0645\u0644 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A" });
+  app.get(
+    "/api/corrective-actions/library/agents",
+    requireModuleAccess("risks", 1),
+    async (_req, res) => {
+      try {
+        const agents = await listControlActionAgents();
+        res.json({ success: true, agents });
+      } catch (err2) {
+        console.error("Error listing control action agents:", err2);
+        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0647\u0631\u0633\u062A \u0639\u0648\u0627\u0645\u0644 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A" });
+      }
     }
-  });
-  app.get("/api/corrective-actions/library", async (req, res) => {
-    try {
-      const items = await listControlActionLibrary({
-        category: typeof req.query.category === "string" ? req.query.category : void 0,
-        status: typeof req.query.status === "string" ? req.query.status : void 0,
-        search: typeof req.query.search === "string" ? req.query.search : void 0
-      });
-      res.json({ success: true, items });
-    } catch (err2) {
-      console.error("Error listing control action library:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC" });
+  );
+  app.get(
+    "/api/corrective-actions/library",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const items = await listControlActionLibrary({
+          category: typeof req.query.category === "string" ? req.query.category : void 0,
+          status: typeof req.query.status === "string" ? req.query.status : void 0,
+          search: typeof req.query.search === "string" ? req.query.search : void 0
+        });
+        res.json({ success: true, items });
+      } catch (err2) {
+        console.error("Error listing control action library:", err2);
+        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC" });
+      }
     }
-  });
+  );
   app.post(
     "/api/corrective-actions/library",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u0641\u0632\u0648\u062F\u0646 \u0627\u0642\u062F\u0627\u0645 \u0628\u0647 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 3, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u0641\u0632\u0648\u062F\u0646 \u0627\u0642\u062F\u0627\u0645 \u0628\u0647 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const actorRole = req.authContext?.roleKey || "system";
@@ -91036,7 +93396,7 @@ async function startServer() {
   );
   app.post(
     "/api/corrective-actions/library/import",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u0631\u0648\u062F \u06AF\u0631\u0648\u0647\u06CC \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("bulk_import", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u0631\u0648\u062F \u06AF\u0631\u0648\u0647\u06CC \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const actorRole = req.authContext?.roleKey || "system";
@@ -91057,7 +93417,7 @@ async function startServer() {
   );
   app.put(
     "/api/corrective-actions/library/:id",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 3, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const id = Number(req.params.id);
@@ -91082,7 +93442,7 @@ async function startServer() {
   );
   app.patch(
     "/api/corrective-actions/library/:id/status",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u0648\u0636\u0639\u06CC\u062A \u0631\u062F\u06CC\u0641 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 3, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u0648\u0636\u0639\u06CC\u062A \u0631\u062F\u06CC\u0641 \u06A9\u062A\u0627\u0628\u062E\u0627\u0646\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const id = Number(req.params.id);
@@ -91107,18 +93467,22 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/corrective-actions/control-level-defaults", async (_req, res) => {
-    try {
-      const items = await listControlLevelReductionDefaults();
-      res.json({ success: true, items });
-    } catch (err2) {
-      console.error("Error listing control level reduction defaults:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u062F\u0648\u0644 \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0633\u0637\u0648\u062D \u06A9\u0646\u062A\u0631\u0644" });
+  app.get(
+    "/api/corrective-actions/control-level-defaults",
+    requireModuleAccess("risks", 1),
+    async (_req, res) => {
+      try {
+        const items = await listControlLevelReductionDefaults();
+        res.json({ success: true, items });
+      } catch (err2) {
+        console.error("Error listing control level reduction defaults:", err2);
+        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u062F\u0648\u0644 \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0633\u0637\u0648\u062D \u06A9\u0646\u062A\u0631\u0644" });
+      }
     }
-  });
+  );
   app.put(
     "/api/corrective-actions/control-level-defaults",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062C\u062F\u0648\u0644 \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062C\u062F\u0648\u0644 \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9 \u067E\u06CC\u0634\u200C\u0641\u0631\u0636 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const actorRole = req.authContext?.roleKey || "system";
@@ -91137,26 +93501,33 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/corrective-actions/audit-logs", async (req, res) => {
-    try {
-      const entity = typeof req.query.entity === "string" ? req.query.entity : void 0;
-      const entityId = typeof req.query.entityId === "string" ? req.query.entityId : void 0;
-      const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : void 0;
-      const logs = await listAuditLogs({ entity, entityId, limit });
-      res.json({ success: true, logs });
-    } catch (err2) {
-      console.error("Error listing audit logs:", err2);
-      res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u0627\u06AF \u062D\u0633\u0627\u0628\u0631\u0633\u06CC" });
-    }
-  });
-  app.post(
-    "/api/corrective-actions",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+  app.get(
+    "/api/corrective-actions/audit-logs",
+    requireModuleAccess("audit_log", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u0644\u0627\u06AF \u062D\u0633\u0627\u0628\u0631\u0633\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
-        const actorRole = req.authContext?.roleKey || "system";
+        const entity = typeof req.query.entity === "string" ? req.query.entity : void 0;
+        const entityId = typeof req.query.entityId === "string" ? req.query.entityId : void 0;
+        const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : void 0;
+        const logs = await listAuditLogs({ entity, entityId, limit });
+        res.json({ success: true, logs });
+      } catch (err2) {
+        console.error("Error listing audit logs:", err2);
+        res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u0627\u06AF \u062D\u0633\u0627\u0628\u0631\u0633\u06CC" });
+      }
+    }
+  );
+  app.post(
+    "/api/corrective-actions",
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const payload = req.body && typeof req.body === "object" ? req.body : {};
+        await assertCorrectiveActionPayloadInScope(actor, payload, { requireRiskLink: true });
+        const actorRole = actor.roleKey || "system";
         const created = await createCorrectiveActionWorkflow({
-          payload: req.body || {},
+          payload,
           actorRole
         });
         invalidateHomeSummaryCache();
@@ -91170,6 +93541,9 @@ async function startServer() {
             violations: err2.violations
           });
         }
+        if (err2 instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err2, "\u062F\u0633\u062A\u0631\u0633\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u062F\u0627\u0645\u0646\u0647 \u0645\u062C\u062A\u0645\u0639");
+        }
         res.status(400).json({
           success: false,
           message: err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC"
@@ -91179,14 +93553,25 @@ async function startServer() {
   );
   app.put(
     "/api/corrective-actions/:id",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const { id } = req.params;
-        const actorRole = req.authContext?.roleKey || "system";
+        const actor = req.authContext;
+        const payload = req.body && typeof req.body === "object" ? req.body : {};
+        const exists2 = await assertCorrectiveActionRecordInScope(actor, id);
+        if (!exists2) {
+          return res.status(404).json({ success: false, message: "\u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        const touchesLinks = payload.factorResultId !== void 0 || payload.factorResultIds !== void 0 || payload.jobId !== void 0 || payload.jobIds !== void 0 || payload.scopeType !== void 0 || payload.scopeId !== void 0;
+        if (touchesLinks) {
+          const requireRiskLink = payload.factorResultId !== void 0 || payload.factorResultIds !== void 0;
+          await assertCorrectiveActionPayloadInScope(actor, payload, { requireRiskLink });
+        }
+        const actorRole = actor.roleKey || "system";
         const updated = await updateCorrectiveActionWorkflow({
           id,
-          payload: req.body || {},
+          payload,
           actorRole
         });
         invalidateHomeSummaryCache();
@@ -91199,6 +93584,9 @@ async function startServer() {
             blocked: err2.blocked,
             violations: err2.violations
           });
+        }
+        if (err2 instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err2, "\u062F\u0633\u062A\u0631\u0633\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u062F\u0627\u0645\u0646\u0647 \u0645\u062C\u062A\u0645\u0639");
         }
         res.status(400).json({
           success: false,
@@ -91209,19 +93597,31 @@ async function startServer() {
   );
   app.post(
     "/api/corrective-actions/:id/transition",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u0648\u0636\u0639\u06CC\u062A \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u0648\u0636\u0639\u06CC\u062A \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const { id } = req.params;
-        const actorRole = req.authContext?.roleKey || "system";
+        const actor = req.authContext;
+        const exists2 = await assertCorrectiveActionRecordInScope(actor, id);
+        if (!exists2) {
+          return res.status(404).json({ success: false, message: "\u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
         const statusCode = req.body?.statusCode || req.body?.status;
         if (!statusCode) {
           return res.status(400).json({ success: false, message: "\u0648\u0636\u0639\u06CC\u062A \u0645\u0642\u0635\u062F \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
         }
+        const normalizedTarget = String(statusCode).trim().toLowerCase();
+        if ((normalizedTarget === "approved" || normalizedTarget === "rejected" || normalizedTarget === "closed") && !actor.isAdmin && Number(actor.modulePermissions?.risks ?? 0) < 3) {
+          return res.status(403).json({
+            success: false,
+            error: "FORBIDDEN_MODULE_ACCESS",
+            message: "\u062A\u0623\u06CC\u06CC\u062F\u060C \u0631\u062F \u06CC\u0627 \u0628\u0633\u062A\u0646 \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0633\u0637\u062D \u062F\u0633\u062A\u0631\u0633\u06CC \xAB\u062A\u0623\u06CC\u06CC\u062F\xBB \u062F\u0631 \u0645\u0627\u0698\u0648\u0644 \u0631\u06CC\u0633\u06A9\u200C\u0647\u0627 \u0627\u0633\u062A."
+          });
+        }
         const updated = await updateCorrectiveActionWorkflow({
           id,
           payload: { statusCode: String(statusCode) },
-          actorRole
+          actorRole: actor.roleKey || "system"
         });
         invalidateHomeSummaryCache();
         res.json({ success: true, action: updated });
@@ -91234,6 +93634,9 @@ async function startServer() {
             violations: err2.violations
           });
         }
+        if (err2 instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err2, "\u062F\u0633\u062A\u0631\u0633\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u062F\u0627\u0645\u0646\u0647 \u0645\u062C\u062A\u0645\u0639");
+        }
         res.status(400).json({
           success: false,
           message: err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062A\u063A\u06CC\u06CC\u0631 \u0648\u0636\u0639\u06CC\u062A \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC"
@@ -91243,11 +93646,20 @@ async function startServer() {
   );
   app.post(
     "/api/corrective-actions/:id/residual-risk",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0631\u06CC\u0633\u06A9 \u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0631\u06CC\u0633\u06A9 \u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const { id } = req.params;
         const actorRole = req.authContext?.roleKey || "system";
+        if (req.body?.factorResultId) {
+          const cid = await getFactorResultComplexId(Number(req.body.factorResultId));
+          if (cid) assertRecordInComplexScope(req.authContext, cid);
+        } else {
+          const exists2 = await assertCorrectiveActionRecordInScope(req.authContext, id);
+          if (!exists2) {
+            return res.status(404).json({ success: false, message: "\u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+          }
+        }
         const result = await recordResidualRiskForAction({
           actionId: id,
           factorResultId: req.body?.factorResultId ?? null,
@@ -91263,26 +93675,31 @@ async function startServer() {
         if (err2 instanceof CorrectiveActionWorkflowError) {
           return res.status(err2.statusCode).json({ success: false, message: err2.message });
         }
-        res.status(400).json({
-          success: false,
-          message: err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0631\u06CC\u0633\u06A9 \u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647"
-        });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0631\u06CC\u0633\u06A9 \u0628\u0627\u0642\u06CC\u200C\u0645\u0627\u0646\u062F\u0647");
       }
     }
   );
   app.delete(
     "/api/corrective-actions/:id",
-    requireTabAccess("corrective-actions", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const { id } = req.params;
-        const actorRole = req.authContext?.roleKey || "system";
+        const actor = req.authContext;
+        const exists2 = await assertCorrectiveActionRecordInScope(actor, id);
+        if (!exists2) {
+          return res.status(404).json({ success: false, message: "\u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        const actorRole = actor.roleKey || "system";
         await deleteCorrectiveActionWorkflow({ id, actorRole });
         invalidateHomeSummaryCache();
         res.json({ success: true, message: "\u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062D\u0630\u0641 \u0634\u062F." });
       } catch (err2) {
         if (err2 instanceof CorrectiveActionWorkflowError) {
           return res.status(err2.statusCode).json({ success: false, message: err2.message });
+        }
+        if (err2 instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err2, "\u062F\u0633\u062A\u0631\u0633\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u062F\u0627\u0645\u0646\u0647 \u0645\u062C\u062A\u0645\u0639");
         }
         res.status(400).json({
           success: false,
@@ -91293,27 +93710,67 @@ async function startServer() {
   );
   app.post(
     "/api/corrective-actions/ai-recommend",
-    requireTabAccess(["corrective-actions", "jha-analysis"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u06CC\u0627\u0641\u062A \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
-    (req, res) => {
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u06CC\u0627\u0641\u062A \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0642\u062F\u0627\u0645 \u0627\u0635\u0644\u0627\u062D\u06CC \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
       try {
+        const actor = req.authContext;
+        const body2 = req.body && typeof req.body === "object" ? req.body : {};
+        if (!actor.allComplexes) {
+          if (body2.factorResultId !== void 0 && body2.factorResultId !== null && body2.factorResultId !== "") {
+            const fid = Number(body2.factorResultId);
+            if (!Number.isInteger(fid) || fid <= 0) {
+              throw new ForbiddenScopeError("\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+            }
+            const cid = await getFactorResultComplexId(fid);
+            if (!cid) {
+              throw new ForbiddenScopeError("\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u062F\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u0627\u0632 \u0634\u0645\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+            }
+            assertRecordInComplexScope(actor, cid);
+          }
+          if (Array.isArray(body2.factorResultIds)) {
+            for (const rawId of body2.factorResultIds) {
+              const fid = Number(rawId);
+              if (!Number.isInteger(fid) || fid <= 0) continue;
+              const cid = await getFactorResultComplexId(fid);
+              if (!cid) {
+                throw new ForbiddenScopeError("\u0631\u062F\u06CC\u0641 \u0631\u06CC\u0633\u06A9 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u062F\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u0627\u0632 \u0634\u0645\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+              }
+              assertRecordInComplexScope(actor, cid);
+            }
+          }
+          if (typeof body2.complexId === "string" && body2.complexId.trim()) {
+            assertRecordInComplexScope(actor, body2.complexId.trim());
+          }
+          if (typeof body2.jobId === "string" && body2.jobId.trim()) {
+            const cid = getExposureJobComplexId(body2.jobId.trim());
+            if (!cid) {
+              throw new ForbiddenScopeError("\u0634\u063A\u0644 \u0645\u0631\u062A\u0628\u0637 \u062F\u0631 \u062F\u0627\u0645\u0646\u0647\u0654 \u0645\u062C\u0627\u0632 \u0634\u0645\u0627 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+            }
+            assertRecordInComplexScope(actor, cid);
+          }
+        }
         const recommendation = runOfflineAiCorrectiveActionInference(req.body);
         res.json({ success: true, recommendation, mode: "OFFLINE_LOCAL_MODEL" });
       } catch (err2) {
+        if (err2 instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err2, "\u062F\u0633\u062A\u0631\u0633\u06CC \u062E\u0627\u0631\u062C \u0627\u0632 \u062F\u0627\u0645\u0646\u0647 \u0645\u062C\u062A\u0645\u0639");
+        }
         console.error("Error during offline AI inference:", err2);
-        res.status(500).json({ success: false, message: "\u062E\u0637\u0627 \u062F\u0631 \u067E\u0631\u062F\u0627\u0632\u0634 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u0622\u0641\u0644\u0627\u06CC\u0646 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC" });
+        res.status(500).json({ success: false, message: "\u062E\u0637\u0627 \u062F\u0631 \u067E\u0631\u062F\u0627\u0632\u0634 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u0622\u0641\u0644\u0627\u06CC\u0646" });
       }
     }
   );
-  app.get("/api/org/info", (req, res) => {
+  app.get("/api/org/info", requireModuleAccess("org_structure", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       res.json(localDb.getOrganization());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0633\u0627\u0632\u0645\u0627\u0646" });
     }
   });
   app.put(
     "/api/org/info",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0633\u0627\u0632\u0645\u0627\u0646 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0633\u0627\u0632\u0645\u0627\u0646 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.updateOrganization(req.body);
@@ -91323,16 +93780,17 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/org/departments", (req, res) => {
+  app.get("/api/org/departments", requireModuleAccess("org_structure", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       res.json(localDb.getAllDepartments());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0648\u0627\u062D\u062F\u0647\u0627" });
     }
   });
   app.post(
     "/api/org/departments",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u06CC\u062C\u0627\u062F \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u06CC\u062C\u0627\u062F \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const created = localDb.createDepartment(req.body);
@@ -91344,7 +93802,8 @@ async function startServer() {
   );
   app.put(
     "/api/org/departments/:id",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.updateDepartment(req.params.id, req.body);
@@ -91356,7 +93815,8 @@ async function startServer() {
   );
   app.delete(
     "/api/org/departments/:id",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         localDb.deleteDepartment(req.params.id);
@@ -91366,16 +93826,17 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/org/jobs", (req, res) => {
+  app.get("/api/org/jobs", requireModuleAccess("jobs", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       res.json(localDb.getAllJobs());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0645\u0634\u0627\u063A\u0644" });
     }
   });
   app.post(
     "/api/org/jobs",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("jobs", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const created = localDb.createJob(req.body);
@@ -91387,7 +93848,8 @@ async function startServer() {
   );
   app.put(
     "/api/org/jobs/:id",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("jobs", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.updateJob(req.params.id, req.body);
@@ -91399,7 +93861,8 @@ async function startServer() {
   );
   app.delete(
     "/api/org/jobs/:id",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0634\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("jobs", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0634\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         localDb.deleteJob(req.params.id);
@@ -91409,16 +93872,17 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/org/activities", (req, res) => {
+  app.get("/api/org/activities", requireModuleAccess("activities", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       res.json(localDb.getAllActivities());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0641\u0639\u0627\u0644\u06CC\u062A\u200C\u0647\u0627" });
     }
   });
   app.post(
     "/api/org/activities",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0641\u0639\u0627\u0644\u06CC\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("activities", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0641\u0639\u0627\u0644\u06CC\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const created = localDb.createActivity(req.body);
@@ -91430,7 +93894,8 @@ async function startServer() {
   );
   app.put(
     "/api/org/activities/:id",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0641\u0639\u0627\u0644\u06CC\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("activities", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0641\u0639\u0627\u0644\u06CC\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.updateActivity(req.params.id, req.body);
@@ -91442,7 +93907,8 @@ async function startServer() {
   );
   app.delete(
     "/api/org/activities/:id",
-    requireTabAccess(["hra-flowchart", "job-exposure-management"], "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0641\u0639\u0627\u0644\u06CC\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("activities", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0641\u0639\u0627\u0644\u06CC\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         localDb.deleteActivity(req.params.id);
@@ -91452,16 +93918,16 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/harmful-agents", (req, res) => {
+  app.get("/api/harmful-agents", requireModuleAccess("risks", 1), (_req, res) => {
     try {
       res.json(localDb.getAllHarmfulAgents());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0639\u0648\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631" });
     }
   });
   app.post(
     "/api/harmful-agents",
-    requireTabAccess("harmful-agents", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0639\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0639\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
         const created = localDb.createHarmfulAgent(req.body);
@@ -91473,7 +93939,7 @@ async function startServer() {
   );
   app.put(
     "/api/harmful-agents/:id",
-    requireTabAccess("harmful-agents", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0639\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0639\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
         const updated = localDb.updateHarmfulAgent(req.params.id, req.body);
@@ -91485,7 +93951,7 @@ async function startServer() {
   );
   app.delete(
     "/api/harmful-agents/:id",
-    requireTabAccess("harmful-agents", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0639\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0639\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
         localDb.deleteHarmfulAgent(req.params.id);
@@ -91495,16 +93961,17 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/jha-forms", (req, res) => {
+  app.get("/api/jha-forms", requireModuleAccess("risks", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       res.json(localDb.getAllJhaForms());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0631\u0645\u200C\u0647\u0627\u06CC JHA" });
     }
   });
   app.post(
     "/api/jha-forms",
-    requireTabAccess("jha-analysis", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0641\u0631\u0645 JHA \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0641\u0631\u0645 JHA \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const created = localDb.createJhaForm(req.body);
@@ -91516,7 +93983,8 @@ async function startServer() {
   );
   app.put(
     "/api/jha-forms/:id",
-    requireTabAccess("jha-analysis", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0641\u0631\u0645 JHA \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0641\u0631\u0645 JHA \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.updateJhaForm(req.params.id, req.body);
@@ -91528,7 +93996,8 @@ async function startServer() {
   );
   app.delete(
     "/api/jha-forms/:id",
-    requireTabAccess("jha-analysis", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0641\u0631\u0645 JHA \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0641\u0631\u0645 JHA \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         localDb.deleteJhaForm(req.params.id);
@@ -91538,16 +94007,17 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/org/segs", (req, res) => {
+  app.get("/api/org/segs", requireModuleAccess("org_structure", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       res.json(localDb.getAllSegs());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 (SEG)" });
     }
   });
   app.post(
     "/api/org/segs",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const created = localDb.createSeg(req.body);
@@ -91559,7 +94029,8 @@ async function startServer() {
   );
   app.put(
     "/api/org/segs/:id",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.updateSeg(req.params.id, req.body);
@@ -91571,7 +94042,8 @@ async function startServer() {
   );
   app.delete(
     "/api/org/segs/:id",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u06AF\u0631\u0648\u0647 \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u0628\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         localDb.deleteSeg(req.params.id);
@@ -91581,25 +94053,26 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/workflow/cases", (req, res) => {
+  app.get("/api/workflow/cases", requireModuleAccess("risks", 1), requireGlobalComplexScope, (_req, res) => {
     try {
       res.json(localDb.getAllWorkflowCases());
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u067E\u0631\u0648\u0646\u062F\u0647\u200C\u0647\u0627\u06CC \u0641\u0644\u0648\u0686\u0627\u0631\u062A" });
     }
   });
-  app.get("/api/workflow/cases/:id", (req, res) => {
+  app.get("/api/workflow/cases/:id", requireModuleAccess("risks", 1), requireGlobalComplexScope, (req, res) => {
     try {
       const c4 = localDb.getWorkflowCaseById(req.params.id);
       if (!c4) return res.status(404).json({ error: "\u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
       res.json(c4);
-    } catch (err2) {
+    } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A" });
     }
   });
   app.post(
     "/api/workflow/cases",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u06CC\u062C\u0627\u062F \u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u06CC\u062C\u0627\u062F \u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const created = localDb.createWorkflowCase(req.body);
@@ -91611,7 +94084,8 @@ async function startServer() {
   );
   app.put(
     "/api/workflow/cases/:id",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const updated = localDb.updateWorkflowCase(req.params.id, req.body);
@@ -91623,7 +94097,8 @@ async function startServer() {
   );
   app.delete(
     "/api/workflow/cases/:id",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u067E\u0631\u0648\u0646\u062F\u0647 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         localDb.deleteWorkflowCase(req.params.id);
@@ -91635,7 +94110,8 @@ async function startServer() {
   );
   app.post(
     "/api/workflow/cases/:id/ai-recommend",
-    requireTabAccess("hra-flowchart", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u062C\u0631\u0627\u06CC \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u0631\u0648\u06CC \u067E\u0631\u0648\u0646\u062F\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u062C\u0631\u0627\u06CC \u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u062A\u062D\u0644\u06CC\u0644\u06CC \u0631\u0648\u06CC \u067E\u0631\u0648\u0646\u062F\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const c4 = localDb.getWorkflowCaseById(req.params.id);
@@ -91672,9 +94148,9 @@ async function startServer() {
           history: [
             ...c4.history || [],
             {
-              step: "\u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u06A9\u0646\u062A\u0631\u0644\u06CC \u0628\u0627 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC",
+              step: "\u067E\u06CC\u0634\u0646\u0647\u0627\u062F \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u06A9\u0646\u062A\u0631\u0644\u06CC \u0622\u0641\u0644\u0627\u06CC\u0646",
               timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-              user: "\u0633\u06CC\u0633\u062A\u0645 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u0622\u0641\u0644\u0627\u06CC\u0646 (\u0645\u062F\u0644 \u06F1\u06F6 \u0641\u0635\u0644)",
+              user: "\u0645\u0648\u062A\u0648\u0631 \u0642\u0648\u0627\u0639\u062F \u0645\u062D\u0644\u06CC (\u06F1\u06F6 \u0641\u0635\u0644)",
               actionNote: `\u0627\u0631\u0627\u0626\u0647 \u0631\u0627\u0647\u06A9\u0627\u0631 \u0645\u0647\u0646\u062F\u0633\u06CC: ${aiRec.title}`
             }
           ]
@@ -91682,52 +94158,92 @@ async function startServer() {
         res.json({ success: true, workflowCase: updated, recommendation: aiRec });
       } catch (err2) {
         console.error("Error generating AI recommendation for workflow case:", err2);
-        res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u0628\u0631\u0627\u06CC \u067E\u0631\u0648\u0646\u062F\u0647" });
+        res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u0622\u0641\u0644\u0627\u06CC\u0646 \u0628\u0631\u0627\u06CC \u067E\u0631\u0648\u0646\u062F\u0647" });
       }
     }
   );
-  app.post("/api/ai/analyze", async (req, res) => {
-    try {
-      const { module: module2, contextData } = req.body;
-      const { runFuzzyAlarpInference: runFuzzyAlarpInference2, runAutoCohraSynthesis: runAutoCohraSynthesis2 } = await Promise.resolve().then(() => (init_aiAlgorithms(), aiAlgorithms_exports));
-      if (module2 === "executive_strategy") {
-        const fuzzy = runFuzzyAlarpInference2(7.5, 6, contextData);
-        return res.json({
-          success: true,
-          source: "\u0633\u06CC\u0633\u062A\u0645 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u0641\u0627\u0632\u06CC ALARP \u0648 \u0645\u0627\u062A\u0631\u06CC\u0633 \u0631\u06CC\u0633\u06A9 \u067E\u062A\u0631\u0648\u0634\u06CC\u0645\u06CC (\u0633\u0631\u0648\u0631 \u0644\u0648\u06A9\u0627\u0644)",
-          text: `### \u{1F4CA} \u062A\u062D\u0644\u06CC\u0644 \u0627\u0633\u062A\u0631\u0627\u062A\u0698\u06CC\u06A9 \u0648 \u0646\u0642\u0634\u0647 \u0631\u0627\u0647 \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9 (\u0645\u0628\u062A\u0646\u06CC \u0628\u0631 \u0645\u0646\u0637\u0642 \u0641\u0627\u0632\u06CC \u0648 \u06A9\u062A\u0627\u0628 \u062F\u06A9\u062A\u0631 \u062C\u0647\u0627\u0646\u06AF\u06CC\u0631\u06CC)
-**\u0648\u0627\u062D\u062F \u0647\u062F\u0641:** ${contextData?.unit || "\u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u0627\u0644\u0641\u06CC\u0646 \u0648 \u0622\u0631\u0648\u0645\u0627\u062A\u06CC\u06A9"}
+  app.post(
+    "/api/ai/analyze",
+    requireModuleAccess("risks", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u062C\u0631\u0627\u06CC \u062A\u062D\u0644\u06CC\u0644 \u0631\u06CC\u0633\u06A9 \u0622\u0641\u0644\u0627\u06CC\u0646 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const { module: module2, contextData } = req.body;
+        const { runFuzzyAlarpInference: runFuzzyAlarpInference2, runAutoCohraSynthesis: runAutoCohraSynthesis2 } = await Promise.resolve().then(() => (init_aiAlgorithms(), aiAlgorithms_exports));
+        if (module2 === "executive_strategy") {
+          const fuzzy = runFuzzyAlarpInference2(7.5, 6, contextData);
+          return res.json({
+            success: true,
+            source: "\u0633\u06CC\u0633\u062A\u0645 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u0641\u0627\u0632\u06CC ALARP \u0648 \u0645\u0627\u062A\u0631\u06CC\u0633 \u0631\u06CC\u0633\u06A9 \u067E\u062A\u0631\u0648\u0634\u06CC\u0645\u06CC (\u0633\u0631\u0648\u0631 \u0644\u0648\u06A9\u0627\u0644)",
+            text: `### \u062A\u062D\u0644\u06CC\u0644 \u0627\u0633\u062A\u0631\u0627\u062A\u0698\u06CC\u06A9 \u0648 \u0646\u0642\u0634\u0647 \u0631\u0627\u0647 \u06A9\u0627\u0647\u0634 \u0631\u06CC\u0633\u06A9
+**\u0648\u0627\u062D\u062F \u0647\u062F\u0641:** ${contextData?.unit || "\u0648\u0627\u062D\u062F\u0647\u0627\u06CC \u0639\u0645\u0644\u06CC\u0627\u062A\u06CC"}
 
 ${fuzzy.executiveAdvice}`
-        });
-      }
-      if (module2 === "auto_cohra") {
-        const rows = runAutoCohraSynthesis2(contextData?.unit || "\u0648\u0627\u062D\u062F \u0641\u0631\u0622\u06CC\u0646\u062F\u06CC", contextData?.taskName || "\u0639\u0645\u0644\u06CC\u0627\u062A");
-        const formatted = rows.map(
-          (r2, i2) => `\u0631\u062F\u06CC\u0641 ${i2 + 1} [${r2.category}]:
+          });
+        }
+        if (module2 === "auto_cohra") {
+          const rows = runAutoCohraSynthesis2(contextData?.unit || "\u0648\u0627\u062D\u062F \u0641\u0631\u0622\u06CC\u0646\u062F\u06CC", contextData?.taskName || "\u0639\u0645\u0644\u06CC\u0627\u062A");
+          const formatted = rows.map(
+            (r2, i2) => `\u0631\u062F\u06CC\u0641 ${i2 + 1} [${r2.category}]:
 \u2022 \u0645\u0646\u0628\u0639 \u062E\u0637\u0631: ${r2.hazardSource}
-\u2022 \u0634\u062F\u062A \u0627\u0648\u0644\u06CC\u0647: ${r2.severity} | \u0627\u062D\u062A\u0645\u0627\u0644: ${r2.probability} \u2794 \u062A\u0631\u0627\u0632 \u0631\u06CC\u0633\u06A9: ${r2.initialRR} (${r2.alarpStatus})
+\u2022 \u0634\u062F\u062A \u0627\u0648\u0644\u06CC\u0647: ${r2.severity} | \u0627\u062D\u062A\u0645\u0627\u0644: ${r2.probability} \u2190 \u062A\u0631\u0627\u0632 \u0631\u06CC\u0633\u06A9: ${r2.initialRR} (${r2.alarpStatus})
 \u2022 \u0627\u0642\u062F\u0627\u0645 \u06A9\u0646\u062A\u0631\u0644\u06CC \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F: ${r2.control}`
-        ).join("\n\n");
-        return res.json({
-          success: true,
-          source: "\u0645\u0648\u062A\u0648\u0631 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u062E\u0637\u0631\u0627\u062A \u067E\u062A\u0631\u0648\u0634\u06CC\u0645\u06CC (Auto-COHRA - \u0633\u0631\u0648\u0631 \u0644\u0648\u06A9\u0627\u0644)",
-          text: `### \u{1F4CB} \u06A9\u0627\u0631\u0628\u0631\u06AF \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u06CC \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0631\u06CC\u0633\u06A9 \u067E\u0646\u062C\u200C\u06AF\u0627\u0646\u0647 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC (COHRA)
+          ).join("\n\n");
+          return res.json({
+            success: true,
+            source: "\u0645\u0648\u062A\u0648\u0631 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u062E\u0637\u0631\u0627\u062A \u067E\u062A\u0631\u0648\u0634\u06CC\u0645\u06CC (Auto-COHRA - \u0633\u0631\u0648\u0631 \u0644\u0648\u06A9\u0627\u0644)",
+            text: `### \u06A9\u0627\u0631\u0628\u0631\u06AF \u067E\u06CC\u0634\u0646\u0647\u0627\u062F\u06CC \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0631\u06CC\u0633\u06A9 \u067E\u0646\u062C\u200C\u06AF\u0627\u0646\u0647 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC (COHRA)
 
 ${formatted}`
+          });
+        }
+        return res.json({
+          success: true,
+          source: "\u0645\u0648\u062A\u0648\u0631 \u062A\u062D\u0644\u06CC\u0644\u06CC \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u0633\u0631\u0648\u0631 \u0644\u0648\u06A9\u0627\u0644",
+          text: "\u062A\u062D\u0644\u06CC\u0644 \u0628\u0631 \u0627\u0633\u0627\u0633 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F\u0647\u0627\u06CC \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u0627\u0646\u062C\u0627\u0645 \u0634\u062F."
         });
+      } catch (err2) {
+        res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062A\u062D\u0644\u06CC\u0644 \u0622\u0641\u0644\u0627\u06CC\u0646 \u0633\u0631\u0648\u0631" });
       }
-      return res.json({
-        success: true,
-        source: "\u0645\u0648\u062A\u0648\u0631 \u062A\u062D\u0644\u06CC\u0644\u06CC \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u0633\u0631\u0648\u0631 \u0644\u0648\u06A9\u0627\u0644 BIPC",
-        text: "\u062A\u062D\u0644\u06CC\u0644 \u0628\u0631 \u0627\u0633\u0627\u0633 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F\u0647\u0627\u06CC \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u0627\u0646\u062C\u0627\u0645 \u0634\u062F."
-      });
-    } catch (err2) {
-      res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062A\u062D\u0644\u06CC\u0644 \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u0633\u0631\u0648\u0631" });
     }
-  });
-  app.post("/api/rag/ask", async (req, res) => {
-    try {
+  );
+  app.post(
+    "/api/rag/ask",
+    requireModuleAccess("oel_reference", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062C\u0633\u062A\u062C\u0648 \u062F\u0631 \u0645\u0631\u062C\u0639 \u0639\u0644\u0645\u06CC \u06A9\u062A\u0627\u0628 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const userRateKey = req.authContext ? `u:${req.authContext.userId}` : `ip:${req.ip || "unknown"}`;
+        const rateCheck = checkRagUserRateLimit(userRateKey);
+        if (!rateCheck.allowed) {
+          return res.status(429).json({
+            error: "RAG_RATE_LIMIT_EXCEEDED",
+            retryAfterSec: rateCheck.retryAfterSec,
+            message: `\u062A\u0639\u062F\u0627\u062F \u067E\u0631\u0633\u0634\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u0627\u0632 \u0633\u0642\u0641 \u0645\u062C\u0627\u0632 \u0641\u0631\u0627\u062A\u0631 \u0631\u0641\u062A\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B ${rateCheck.retryAfterSec} \u062B\u0627\u0646\u06CC\u0647 \u062F\u06CC\u06AF\u0631 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.`
+          });
+        }
+        const { query, chapterFilter, includeReferences } = req.body ?? {};
+        if (!query || typeof query !== "string" || !query.trim()) {
+          return res.status(400).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0645\u062A\u0646 \u067E\u0631\u0633\u0634 \u0631\u0627 \u0648\u0627\u0631\u062F \u0646\u0645\u0627\u06CC\u06CC\u062F." });
+        }
+        const parsedChapter = chapterFilter === null || chapterFilter === void 0 || chapterFilter === "all" || chapterFilter === "" ? null : Number(chapterFilter);
+        const ragResult = await executeServerRag({
+          query: query.trim(),
+          chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
+          includeReferences: Boolean(includeReferences)
+        });
+        res.json({
+          success: true,
+          ...ragResult
+        });
+      } catch (err2) {
+        console.error("RAG Query Error:", err2);
+        res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062C\u0633\u062A\u062C\u0648\u06CC \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u0646\u0634 \u06A9\u062A\u0627\u0628" });
+      }
+    }
+  );
+  app.post(
+    "/api/rag/ask-stream",
+    requireModuleAccess("oel_reference", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062C\u0633\u062A\u062C\u0648 \u062F\u0631 \u0645\u0631\u062C\u0639 \u0639\u0644\u0645\u06CC \u06A9\u062A\u0627\u0628 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
       const userRateKey = req.authContext ? `u:${req.authContext.userId}` : `ip:${req.ip || "unknown"}`;
       const rateCheck = checkRagUserRateLimit(userRateKey);
       if (!rateCheck.allowed) {
@@ -91742,141 +94258,157 @@ ${formatted}`
         return res.status(400).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0645\u062A\u0646 \u067E\u0631\u0633\u0634 \u0631\u0627 \u0648\u0627\u0631\u062F \u0646\u0645\u0627\u06CC\u06CC\u062F." });
       }
       const parsedChapter = chapterFilter === null || chapterFilter === void 0 || chapterFilter === "all" || chapterFilter === "" ? null : Number(chapterFilter);
-      const ragResult = await executeServerRag({
-        query: query.trim(),
-        chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
-        includeReferences: Boolean(includeReferences)
-      });
-      res.json({
-        success: true,
-        ...ragResult
-      });
-    } catch (err2) {
-      console.error("RAG Query Error:", err2);
-      res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u062C\u0631\u0627\u06CC \u0641\u0631\u0622\u06CC\u0646\u062F RAG \u06A9\u062A\u0627\u0628" });
-    }
-  });
-  app.post("/api/rag/ask-stream", async (req, res) => {
-    const userRateKey = req.authContext ? `u:${req.authContext.userId}` : `ip:${req.ip || "unknown"}`;
-    const rateCheck = checkRagUserRateLimit(userRateKey);
-    if (!rateCheck.allowed) {
-      return res.status(429).json({
-        error: "RAG_RATE_LIMIT_EXCEEDED",
-        retryAfterSec: rateCheck.retryAfterSec,
-        message: `\u062A\u0639\u062F\u0627\u062F \u067E\u0631\u0633\u0634\u200C\u0647\u0627\u06CC \u0634\u0645\u0627 \u0627\u0632 \u0633\u0642\u0641 \u0645\u062C\u0627\u0632 \u0641\u0631\u0627\u062A\u0631 \u0631\u0641\u062A\u0647 \u0627\u0633\u062A. \u0644\u0637\u0641\u0627\u064B ${rateCheck.retryAfterSec} \u062B\u0627\u0646\u06CC\u0647 \u062F\u06CC\u06AF\u0631 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.`
-      });
-    }
-    const { query, chapterFilter, includeReferences } = req.body ?? {};
-    if (!query || typeof query !== "string" || !query.trim()) {
-      return res.status(400).json({ error: "\u0644\u0637\u0641\u0627\u064B \u0645\u062A\u0646 \u067E\u0631\u0633\u0634 \u0631\u0627 \u0648\u0627\u0631\u062F \u0646\u0645\u0627\u06CC\u06CC\u062F." });
-    }
-    const parsedChapter = chapterFilter === null || chapterFilter === void 0 || chapterFilter === "all" || chapterFilter === "" ? null : Number(chapterFilter);
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Connection", "keep-alive");
-    try {
-      await streamServerRag({
-        query: query.trim(),
-        chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
-        includeReferences: Boolean(includeReferences),
-        onMetadata: (meta) => {
-          res.write(`data: ${JSON.stringify({ type: "metadata", data: meta })}
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+      try {
+        await streamServerRag({
+          query: query.trim(),
+          chapterFilter: Number.isInteger(parsedChapter) ? parsedChapter : null,
+          includeReferences: Boolean(includeReferences),
+          onMetadata: (meta) => {
+            res.write(`data: ${JSON.stringify({ type: "metadata", data: meta })}
 
 `);
-        },
-        onChunk: (text2) => {
-          res.write(`data: ${JSON.stringify({ type: "chunk", text: text2 })}
+          },
+          onChunk: (text2) => {
+            res.write(`data: ${JSON.stringify({ type: "chunk", text: text2 })}
 
 `);
-        },
-        onDone: (finalResult) => {
-          res.write(`data: ${JSON.stringify({ type: "done", data: finalResult })}
+          },
+          onDone: (finalResult) => {
+            res.write(`data: ${JSON.stringify({ type: "done", data: finalResult })}
 
 `);
-          res.write("data: [DONE]\n\n");
-          res.end();
+            res.write("data: [DONE]\n\n");
+            res.end();
+          }
+        });
+      } catch (err2) {
+        console.error("[Server Stream RAG] Error:", err2);
+        res.write(`data: ${JSON.stringify({ type: "error", error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0633\u062A\u0631\u06CC\u0645 \u067E\u0627\u0633\u062E" })}
+
+`);
+        res.end();
+      }
+    }
+  );
+  app.get(
+    "/api/rag/corpus",
+    requireModuleAccess("oel_reference", 1),
+    async (_req, res) => {
+      try {
+        const stats = await getBookCorpusStats();
+        res.json(stats);
+      } catch (err2) {
+        console.error("RAG Corpus Stats Error:", err2);
+        res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0622\u0645\u0627\u0631 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u0646\u0634 \u06A9\u062A\u0627\u0628" });
+      }
+    }
+  );
+  app.get(
+    "/api/rag/settings",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const settings = await getRagSearchSettings();
+        const summary = req.authContext?.isAdmin ? await getRagTelemetrySummary() : null;
+        res.json({ settings, summary });
+      } catch (err2) {
+        console.error("RAG Settings Fetch Error:", err2);
+        res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0622\u0633\u062A\u0627\u0646\u0647\u200C\u0647\u0627\u06CC \u062C\u0633\u062A\u062C\u0648" });
+      }
+    }
+  );
+  app.put(
+    "/api/rag/settings",
+    requireModuleAccess("oel_reference", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u062C\u0633\u062A\u062C\u0648\u06CC \u0645\u0631\u062C\u0639 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const { uncertainMinScore, foundMinScore } = req.body ?? {};
+        const settings = await updateRagSearchSettings({ uncertainMinScore, foundMinScore });
+        clearRagResponseCache();
+        const summary = await getRagTelemetrySummary();
+        res.json({ success: true, settings, summary });
+      } catch (err2) {
+        res.status(400).json({ error: err2.message || "\u0645\u0642\u0627\u062F\u06CC\u0631 \u0622\u0633\u062A\u0627\u0646\u0647\u200C\u0647\u0627\u06CC \u062C\u0633\u062A\u062C\u0648 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+      }
+    }
+  );
+  app.post(
+    "/api/rag/feedback",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const rawId = req.body?.queryLogId;
+        const queryLogId = Number(rawId);
+        const rawFeedback = req.body?.feedback;
+        const normalizedFeedback = rawFeedback === "helpful" || rawFeedback === "up" ? "helpful" : rawFeedback === "not_helpful" || rawFeedback === "down" ? "not_helpful" : rawFeedback === null ? null : void 0;
+        if (!Number.isInteger(queryLogId) || queryLogId <= 0) {
+          return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u062B\u0628\u062A \u062C\u0633\u062A\u062C\u0648 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
         }
-      });
-    } catch (err2) {
-      console.error("[Server Stream RAG] Error:", err2);
-      res.write(`data: ${JSON.stringify({ type: "error", error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0633\u062A\u0631\u06CC\u0645 \u067E\u0627\u0633\u062E" })}
-
-`);
-      res.end();
-    }
-  });
-  app.get("/api/rag/corpus", async (_req, res) => {
-    try {
-      const stats = await getBookCorpusStats();
-      res.json(stats);
-    } catch (err2) {
-      console.error("RAG Corpus Stats Error:", err2);
-      res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0622\u0645\u0627\u0631 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u0646\u0634 \u06A9\u062A\u0627\u0628" });
-    }
-  });
-  app.get("/api/rag/settings", async (req, res) => {
-    try {
-      const settings = await getRagSearchSettings();
-      const summary = req.authContext?.isAdmin ? await getRagTelemetrySummary() : null;
-      res.json({ settings, summary });
-    } catch (err2) {
-      console.error("RAG Settings Fetch Error:", err2);
-      res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0622\u0633\u062A\u0627\u0646\u0647\u200C\u0647\u0627\u06CC \u062C\u0633\u062A\u062C\u0648" });
-    }
-  });
-  app.put("/api/rag/settings", requireAdminAccess, async (req, res) => {
-    try {
-      const { uncertainMinScore, foundMinScore } = req.body ?? {};
-      const settings = await updateRagSearchSettings({ uncertainMinScore, foundMinScore });
-      clearRagResponseCache();
-      const summary = await getRagTelemetrySummary();
-      res.json({ success: true, settings, summary });
-    } catch (err2) {
-      res.status(400).json({ error: err2.message || "\u0645\u0642\u0627\u062F\u06CC\u0631 \u0622\u0633\u062A\u0627\u0646\u0647\u200C\u0647\u0627\u06CC \u062C\u0633\u062A\u062C\u0648 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
-    }
-  });
-  app.post("/api/rag/feedback", async (req, res) => {
-    try {
-      const rawId = req.body?.queryLogId;
-      const queryLogId = Number(rawId);
-      const rawFeedback = req.body?.feedback;
-      const normalizedFeedback = rawFeedback === "helpful" || rawFeedback === "up" ? "helpful" : rawFeedback === "not_helpful" || rawFeedback === "down" ? "not_helpful" : rawFeedback === null ? null : void 0;
-      if (!Number.isInteger(queryLogId) || queryLogId <= 0) {
-        return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u062B\u0628\u062A \u062C\u0633\u062A\u062C\u0648 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+        if (normalizedFeedback === void 0) {
+          return res.status(400).json({ error: "\u0645\u0642\u062F\u0627\u0631 \u0628\u0627\u0632\u062E\u0648\u0631\u062F \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+        }
+        const updated = await submitRagQueryFeedback({
+          queryLogId,
+          feedback: normalizedFeedback
+        });
+        if (!updated) {
+          return res.status(404).json({ error: "\u0631\u06A9\u0648\u0631\u062F \u062C\u0633\u062A\u062C\u0648\u06CC \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        res.json({ success: true, log: updated });
+      } catch (err2) {
+        res.status(400).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0628\u0627\u0632\u062E\u0648\u0631\u062F \u062C\u0633\u062A\u062C\u0648" });
       }
-      if (normalizedFeedback === void 0) {
-        return res.status(400).json({ error: "\u0645\u0642\u062F\u0627\u0631 \u0628\u0627\u0632\u062E\u0648\u0631\u062F \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+    }
+  );
+  app.get(
+    "/jahangiri-hra-book.docx",
+    waitForDbReady,
+    requireAuthenticatedDownload,
+    requireModuleAccess("oel_reference", 1),
+    (_req, res) => {
+      const filePath = path13.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
+      if (!fs14.existsSync(filePath)) {
+        return res.status(404).send("File not found");
       }
-      const updated = await submitRagQueryFeedback({
-        queryLogId,
-        feedback: normalizedFeedback
-      });
-      if (!updated) {
-        return res.status(404).json({ error: "\u0631\u06A9\u0648\u0631\u062F \u062C\u0633\u062A\u062C\u0648\u06CC \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      res.download(filePath, "Jahangiri-HRA-Book-16-Chapters.docx");
+    }
+  );
+  app.get(
+    "/api/exposure-management",
+    requireAnyModuleAccess([
+      { module: "org_structure", minLevel: 1 },
+      { module: "jobs", minLevel: 1 }
+    ]),
+    async (req, res) => {
+      try {
+        const scope = resolveEffectiveComplexScope(req.authContext).allowedComplexIds;
+        const hierarchy = localDb.getExposureHierarchy();
+        const historySummaries = await getJobHistorySummaries(scope).catch(() => ({}));
+        if (scope === null) {
+          res.json({ ...hierarchy, jobHistorySummaries: historySummaries });
+          return;
+        }
+        const allowedSet = new Set(scope);
+        res.json({
+          ...hierarchy,
+          complexes: hierarchy.complexes.filter((c4) => allowedSet.has(c4.id)),
+          units: hierarchy.units.filter((u3) => allowedSet.has(u3.complexId)),
+          jobs: hierarchy.jobs.filter((j3) => allowedSet.has(j3.complexId)),
+          jobHistorySummaries: historySummaries
+        });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u063A\u0644");
       }
-      res.json({ success: true, log: updated });
-    } catch (err2) {
-      res.status(400).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0628\u0627\u0632\u062E\u0648\u0631\u062F \u062C\u0633\u062A\u062C\u0648" });
     }
-  });
-  app.get("/jahangiri-hra-book.docx", (_req, res) => {
-    const filePath = path12.resolve(__dirname2, "public", "jahangiri-hra-book.docx");
-    if (!fs13.existsSync(filePath)) {
-      return res.status(404).send("File not found");
-    }
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-    res.download(filePath, "Jahangiri-HRA-Book-16-Chapters.docx");
-  });
-  app.get("/api/exposure-management", (_req, res) => {
-    try {
-      res.json(localDb.getExposureHierarchy());
-    } catch (err2) {
-      res.status(500).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A \u0645\u0648\u0627\u062C\u0647\u0647 \u0645\u0634\u0627\u063A\u0644" });
-    }
-  });
+  );
   app.post(
     "/api/exposure-management/complexes",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0645\u062C\u062A\u0645\u0639 \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0645\u062C\u062A\u0645\u0639 \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireGlobalComplexScope,
     (req, res) => {
       try {
         const created = localDb.createExposureComplex(req.body);
@@ -91888,128 +94420,254 @@ ${formatted}`
   );
   app.put(
     "/api/exposure-management/complexes/:id",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
+        assertRecordInComplexScope(req.authContext, req.params.id);
         const updated = localDb.updateExposureComplex(req.params.id, req.body);
         res.json({ success: true, complex: updated });
       } catch (err2) {
-        res.status(400).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u062C\u062A\u0645\u0639" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u062C\u062A\u0645\u0639");
       }
     }
   );
   app.delete(
     "/api/exposure-management/complexes/:id",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
+        assertRecordInComplexScope(req.authContext, req.params.id);
         localDb.deleteExposureComplex(req.params.id);
         res.json({ success: true });
       } catch (err2) {
-        res.status(400).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0645\u062C\u062A\u0645\u0639" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0645\u062C\u062A\u0645\u0639");
       }
     }
   );
   app.post(
     "/api/exposure-management/units",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0648\u0627\u062D\u062F \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0648\u0627\u062D\u062F \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
+        if (req.body?.complexId) {
+          assertRecordInComplexScope(req.authContext, String(req.body.complexId));
+        }
         const created = localDb.createExposureUnit(req.body);
         res.status(201).json({ success: true, unit: created });
       } catch (err2) {
-        res.status(400).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0648\u0627\u062D\u062F \u062C\u062F\u06CC\u062F" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0648\u0627\u062D\u062F \u062C\u062F\u06CC\u062F");
       }
     }
   );
   app.put(
     "/api/exposure-management/units/:id",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
+        const unitComplexId = getExposureUnitComplexId(req.params.id);
+        if (unitComplexId) assertRecordInComplexScope(req.authContext, unitComplexId);
         const updated = localDb.updateExposureUnit(req.params.id, req.body);
         res.json({ success: true, unit: updated });
       } catch (err2) {
-        res.status(400).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0627\u062D\u062F" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0648\u0627\u062D\u062F");
       }
     }
   );
   app.delete(
     "/api/exposure-management/units/:id",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("org_structure", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     (req, res) => {
       try {
+        const unitComplexId = getExposureUnitComplexId(req.params.id);
+        if (unitComplexId) assertRecordInComplexScope(req.authContext, unitComplexId);
         localDb.deleteExposureUnit(req.params.id);
         res.json({ success: true });
       } catch (err2) {
-        res.status(400).json({ error: err2.message || "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0648\u0627\u062D\u062F" });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0648\u0627\u062D\u062F");
       }
     }
   );
   app.post(
     "/api/exposure-management/jobs",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("jobs", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
+        if (req.body?.complexId) {
+          assertRecordInComplexScope(req.authContext, String(req.body.complexId));
+        }
+        const historyContext = {
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey || "expert",
+          source: "manual",
+          batchId: buildJobHistoryBatchId("manual-create"),
+          reason: typeof req.body?.changeReason === "string" && req.body.changeReason.trim() ? req.body.changeReason.trim() : "\u0627\u06CC\u062C\u0627\u062F \u062F\u0633\u062A\u06CC \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F"
+        };
         const created = localDb.createExposureJob(req.body);
-        const relationalVersion = created.cohraWorksheet ? await localDb.recordJobCohraRelationalVersion(created) : void 0;
+        const hierarchy = localDb.getExposureHierarchy();
+        const complexName = hierarchy.complexes.find((c4) => c4.id === created.complexId)?.name;
+        const unitName = hierarchy.units.find((u3) => u3.id === created.unitId)?.name;
+        try {
+          await syncSingleJobWithActivitiesToPostgres(created, {
+            complexName,
+            unitName,
+            historyContext
+          });
+        } catch (syncErr) {
+          try {
+            localDb.deleteExposureJob(created.id);
+          } catch {
+          }
+          throw syncErr;
+        }
+        const relationalVersion = created.cohraWorksheet ? await localDb.recordJobCohraRelationalVersion(created, { historyContext }) : void 0;
         invalidateHomeSummaryCache();
         res.status(201).json({ success: true, job: created, relationalVersion });
       } catch (err2) {
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F";
-        res.status(400).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0634\u063A\u0644 \u062C\u062F\u06CC\u062F");
       }
     }
   );
   app.put(
     "/api/exposure-management/jobs/:id",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u063A\u0644 \u0648 \u06A9\u0627\u0631\u0628\u0631\u06AF \u0645\u0648\u0627\u062C\u0647\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("jobs", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u063A\u0644 \u0648 \u06A9\u0627\u0631\u0628\u0631\u06AF \u0645\u0648\u0627\u062C\u0647\u0647 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
+        const jobComplexId = getExposureJobComplexId(req.params.id);
+        if (jobComplexId) assertRecordInComplexScope(req.authContext, jobComplexId);
+        const beforeHierarchy = localDb.getExposureHierarchy();
+        const prevJob = beforeHierarchy.jobs.find((j3) => j3.id === req.params.id);
+        const prevSnapshot = prevJob ? JSON.parse(JSON.stringify(prevJob)) : null;
+        const historyContext = {
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey || "expert",
+          source: "manual",
+          batchId: buildJobHistoryBatchId("manual-edit"),
+          reason: typeof req.body?.changeReason === "string" && req.body.changeReason.trim() ? req.body.changeReason.trim() : "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u062F\u0633\u062A\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0634\u063A\u0644"
+        };
         const updated = localDb.updateExposureJob(req.params.id, req.body);
+        const afterHierarchy = localDb.getExposureHierarchy();
+        const complexName = afterHierarchy.complexes.find((c4) => c4.id === updated.complexId)?.name;
+        const unitName = afterHierarchy.units.find((u3) => u3.id === updated.unitId)?.name;
+        try {
+          await syncSingleJobWithActivitiesToPostgres(updated, {
+            complexName,
+            unitName,
+            historyContext
+          });
+        } catch (syncErr) {
+          if (prevSnapshot) {
+            localDb.commitExposureJobInMemoryOnly(prevSnapshot);
+            localDb.saveJsonOnlySync();
+          }
+          throw syncErr;
+        }
         const hasExplicitWorksheet = req.body?.cohraWorksheet !== void 0 && Boolean(updated.cohraWorksheet);
         const hasActivitiesUpdate = req.body?.activities !== void 0 && Boolean(updated.cohraWorksheet);
-        const relationalVersion = hasExplicitWorksheet ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: false }) : hasActivitiesUpdate ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: true }) : void 0;
+        const relationalVersion = hasExplicitWorksheet ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: false, historyContext }) : hasActivitiesUpdate ? await localDb.recordJobCohraRelationalVersion(updated, { idempotent: true, historyContext }) : void 0;
         invalidateHomeSummaryCache();
         res.json({ success: true, job: updated, relationalVersion });
       } catch (err2) {
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u063A\u0644 \u0648 \u0645\u0634\u062E\u0635\u0627\u062A \u0645\u0648\u0627\u062C\u0647\u0647";
-        res.status(400).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u063A\u0644 \u0648 \u0645\u0634\u062E\u0635\u0627\u062A \u0645\u0648\u0627\u062C\u0647\u0647");
       }
     }
   );
   app.delete(
     "/api/exposure-management/jobs/:id",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0634\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("jobs", 4, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062D\u0630\u0641 \u0634\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
+        const jobComplexId = getExposureJobComplexId(req.params.id);
+        if (jobComplexId) assertRecordInComplexScope(req.authContext, jobComplexId);
+        const historyContext = {
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey || "expert",
+          source: "manual",
+          batchId: buildJobHistoryBatchId("manual-delete"),
+          reason: typeof req.body?.changeReason === "string" && req.body.changeReason.trim() ? req.body.changeReason.trim() : "\u062D\u0630\u0641 \u062F\u0633\u062A\u06CC \u0634\u063A\u0644"
+        };
+        await deleteExposureJobFromPostgres(req.params.id, historyContext);
         localDb.deleteExposureJob(req.params.id);
-        const { deleteExposureJobFromPostgres: deleteExposureJobFromPostgres2 } = await Promise.resolve().then(() => (init_relationalCohraSync(), relationalCohraSync_exports));
-        await deleteExposureJobFromPostgres2(req.params.id);
         invalidateHomeSummaryCache();
         res.json({ success: true });
       } catch (err2) {
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0634\u063A\u0644";
-        res.status(400).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0634\u063A\u0644");
+      }
+    }
+  );
+  app.get(
+    "/api/exposure-management/jobs/:id/history",
+    requireModuleAccess("jobs", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u0633\u0648\u0627\u0628\u0642 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0634\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const jobId = String(req.params.id || "").trim();
+        if (!jobId) {
+          res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0634\u063A\u0644 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+          return;
+        }
+        const [dbJob] = await executeSql(
+          `SELECT id, complex_id, title FROM exposure_jobs WHERE id = $1 LIMIT 1;`,
+          [jobId]
+        );
+        const localComplexId = getExposureJobComplexId(jobId);
+        const complexId = dbJob?.complex_id || localComplexId;
+        if (!complexId) {
+          const [deletedHist] = await executeSql(
+            `SELECT COUNT(*)::int AS cnt FROM job_change_history WHERE job_id = $1;`,
+            [jobId]
+          );
+          if (Number(deletedHist?.cnt ?? 0) === 0) {
+            res.status(404).json({ error: "\u0634\u063A\u0644 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+            return;
+          }
+          if (resolveEffectiveComplexScope(req.authContext).allowedComplexIds !== null) {
+            res.status(403).json({ error: "\u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0633\u0648\u0627\u0628\u0642 \u0634\u063A\u0644 \u062D\u0630\u0641\u200C\u0634\u062F\u0647 \u062E\u0627\u0631\u062C \u0627\u0632 \u0645\u062C\u062A\u0645\u0639 \u0634\u0645\u0627 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+            return;
+          }
+        } else {
+          assertRecordInComplexScope(req.authContext, complexId);
+        }
+        const result = await queryJobChangeHistory(jobId, {
+          eventType: typeof req.query.eventType === "string" ? req.query.eventType : void 0,
+          entityType: typeof req.query.entityType === "string" ? req.query.entityType : void 0,
+          actor: typeof req.query.actor === "string" ? req.query.actor : void 0,
+          source: typeof req.query.source === "string" ? req.query.source : void 0,
+          dateFrom: typeof req.query.dateFrom === "string" ? req.query.dateFrom : void 0,
+          dateTo: typeof req.query.dateTo === "string" ? req.query.dateTo : void 0,
+          search: typeof req.query.search === "string" ? req.query.search : void 0
+        });
+        res.json({ success: true, ...result });
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0633\u0648\u0627\u0628\u0642 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 \u0634\u063A\u0644");
       }
     }
   );
   app.get(
     "/api/exposure-management/job-review-queue",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u062A\u0637\u0628\u06CC\u0642 \u0645\u0634\u0627\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
-    async (_req, res) => {
+    requireModuleAccess("review_queues", 1, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0645\u0634\u0627\u0647\u062F\u0647 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u062A\u0637\u0628\u06CC\u0642 \u0645\u0634\u0627\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
       try {
+        const scope = resolveEffectiveComplexScope(req.authContext).allowedComplexIds;
         const result = await listPendingJobReviewQueue();
-        res.json({ success: true, ...result });
+        if (scope === null) {
+          res.json({ success: true, ...result });
+          return;
+        }
+        const allowedSet = new Set(scope);
+        const filteredItems = Array.isArray(result.items) ? result.items.filter(
+          (item) => !item.complexId || allowedSet.has(item.complexId)
+        ) : [];
+        res.json({ success: true, ...result, items: filteredItems });
       } catch (err2) {
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0634\u0627\u063A\u0644";
-        res.status(500).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0634\u0627\u063A\u0644");
       }
     }
   );
   app.post(
     "/api/exposure-management/job-review-queue/bulk-approve",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u0623\u06CC\u06CC\u062F \u06AF\u0631\u0648\u0647\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0634\u0627\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("review_queues", 3, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062A\u0623\u06CC\u06CC\u062F \u06AF\u0631\u0648\u0647\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0634\u0627\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const body2 = req.body && typeof req.body === "object" ? req.body : {};
@@ -92018,23 +94676,26 @@ ${formatted}`
         }
         const reason = typeof body2.reason === "string" ? body2.reason.trim() : "";
         const complexId = typeof body2.complexId === "string" ? body2.complexId.trim() : void 0;
+        if (complexId) assertRecordInComplexScope(req.authContext, complexId);
         const result = await bulkApproveJobReviewQueueByReason({
           reason,
           complexId,
           approvedBy: req.authContext?.fullName || req.authContext?.username || "\u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC",
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          actorRole: req.authContext?.roleKey ?? null,
           syncLocalDb: true
         });
         invalidateHomeSummaryCache();
         res.json({ success: true, ...result });
       } catch (err2) {
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0623\u06CC\u06CC\u062F \u06AF\u0631\u0648\u0647\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0634\u0627\u063A\u0644";
-        res.status(400).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0623\u06CC\u06CC\u062F \u06AF\u0631\u0648\u0647\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0645\u0634\u0627\u063A\u0644");
       }
     }
   );
   app.post(
     "/api/exposure-management/import",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u0631\u0648\u062F \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0627\u06A9\u0633\u0644 \u0645\u0634\u0627\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("bulk_import", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u0631\u0648\u062F \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0627\u06A9\u0633\u0644 \u0645\u0634\u0627\u063A\u0644 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const { rows, mode } = req.body;
@@ -92046,8 +94707,12 @@ ${formatted}`
             error: "\u062D\u0627\u0644\u062A \u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u06CC \u06A9\u0627\u0645\u0644 \u062F\u0631 \u0645\u0633\u06CC\u0631 \u0627\u0645\u0646 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0627\u0633\u062A \u062A\u0627 \u0627\u0632 \u062D\u0630\u0641 \u0628\u06CC\u200C\u0635\u062F\u0627\u06CC \u0633\u0627\u062E\u062A\u0627\u0631 \u0631\u0633\u0645\u06CC \u062C\u0644\u0648\u06AF\u06CC\u0631\u06CC \u0634\u0648\u062F."
           });
         }
+        const scope = resolveEffectiveComplexScope(req.authContext);
         const safeImport = await safeImportExposureRows(rows, {
-          actorRole: req.authContext?.roleKey || "expert"
+          actorRole: req.authContext?.roleKey || "expert",
+          actorUserId: req.authContext?.userId ?? null,
+          actorUsername: req.authContext?.username ?? null,
+          allowedComplexIds: scope.allowedComplexIds
         });
         const hierarchy = localDb.getExposureHierarchy();
         invalidateHomeSummaryCache();
@@ -92058,6 +94723,9 @@ ${formatted}`
           safeImport
         });
       } catch (err2) {
+        if (err2 instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err2, "\u0631\u062F\u06CC\u0641 \u062E\u0627\u0631\u062C \u0627\u0632 \u062F\u0627\u0645\u0646\u0647 \u0645\u062C\u0627\u0632 \u0645\u062C\u062A\u0645\u0639");
+        }
         const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u0631\u0648\u062F \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0627\u0632 \u0627\u06A9\u0633\u0644";
         res.status(400).json({ error: message });
       }
@@ -92065,7 +94733,7 @@ ${formatted}`
   );
   app.post(
     "/api/exposure-management/pdf-import/resolve-target",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("bulk_import", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const body2 = req.body && typeof req.body === "object" ? req.body : {};
@@ -92073,6 +94741,7 @@ ${formatted}`
         const unitName = typeof body2.unitName === "string" ? body2.unitName : "";
         const aliases = await loadOrgAliasesFromDb();
         const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
+        assertRecordInComplexScope(req.authContext, ctx.complex.id);
         res.json({
           success: true,
           complexId: ctx.complex.id,
@@ -92084,14 +94753,13 @@ ${formatted}`
         if (err2 instanceof HsePdfValidationError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0631\u0633\u06CC \u0645\u062C\u062A\u0645\u0639 \u0648 \u0648\u0627\u062D\u062F \u0645\u0642\u0635\u062F";
-        res.status(400).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0631\u0633\u06CC \u0645\u062C\u062A\u0645\u0639 \u0648 \u0648\u0627\u062D\u062F \u0645\u0642\u0635\u062F");
       }
     }
   );
   app.post(
     "/api/exposure-management/pdf-import/extract-single",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("bulk_import", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const body2 = req.body && typeof req.body === "object" ? req.body : {};
@@ -92102,6 +94770,9 @@ ${formatted}`
         if (!file) {
           return res.status(400).json({ error: "\u0641\u0627\u06CC\u0644 PDF \u0627\u0631\u0633\u0627\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
         }
+        const aliases = await loadOrgAliasesFromDb();
+        const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
+        assertRecordInComplexScope(req.authContext, ctx.complex.id);
         const result = await previewSingleHsePdfJob({
           complexIdOrName,
           unitName,
@@ -92113,15 +94784,13 @@ ${formatted}`
         if (err2 instanceof HsePdfValidationError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("[HSE PDF Extract Single Error]:", err2);
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 PDF";
-        res.status(500).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 PDF");
       }
     }
   );
   app.post(
     "/api/exposure-management/pdf-import/preview",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("bulk_import", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0631\u0648\u0646\u200C\u0631\u06CC\u0632\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const body2 = req.body && typeof req.body === "object" ? req.body : {};
@@ -92129,6 +94798,9 @@ ${formatted}`
         const unitName = typeof body2.unitName === "string" ? body2.unitName : "";
         const splitByDash = Boolean(body2.splitByDash);
         const files = Array.isArray(body2.files) ? body2.files : [];
+        const aliases = await loadOrgAliasesFromDb();
+        const ctx = resolveHsePdfTargetContext({ complexIdOrName, unitName, aliases });
+        assertRecordInComplexScope(req.authContext, ctx.complex.id);
         const result = await previewHsePdfBatch({
           complexIdOrName,
           unitName,
@@ -92140,19 +94812,18 @@ ${formatted}`
         if (err2 instanceof HsePdfValidationError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("[HSE PDF Preview Error]:", err2);
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u067E\u0631\u062F\u0627\u0632\u0634 \u0648 \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0641\u0627\u06CC\u0644\u200C\u0647\u0627\u06CC PDF";
-        res.status(500).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u067E\u0631\u062F\u0627\u0632\u0634 \u0648 \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0641\u0627\u06CC\u0644\u200C\u0647\u0627\u06CC PDF");
       }
     }
   );
   app.post(
     "/api/exposure-management/pdf-import/commit",
-    requireTabAccess("job-exposure-management", "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0646\u0647\u0627\u06CC\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    requireModuleAccess("bulk_import", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0646\u0647\u0627\u06CC\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC \u0634\u063A\u0644\u06CC \u0627\u0632 PDF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
     async (req, res) => {
       try {
         const body2 = req.body && typeof req.body === "object" ? req.body : {};
         const complexId = typeof body2.complexId === "string" ? body2.complexId : "";
+        assertRecordInComplexScope(req.authContext, complexId);
         const unitResolutionMode = body2.unitResolutionMode === "use_existing" ? "use_existing" : "create_new";
         const existingUnitId = typeof body2.existingUnitId === "string" ? body2.existingUnitId : void 0;
         const newUnitName = typeof body2.newUnitName === "string" ? body2.newUnitName : void 0;
@@ -92164,7 +94835,14 @@ ${formatted}`
           existingUnitId,
           newUnitName,
           splitByDash,
-          items
+          items,
+          historyContext: {
+            actorUserId: req.authContext?.userId ?? null,
+            actorUsername: req.authContext?.username ?? null,
+            actorRole: req.authContext?.roleKey || "expert",
+            source: "pdf_import",
+            batchId: buildJobHistoryBatchId("pdf-import")
+          }
         });
         invalidateHomeSummaryCache();
         res.json({ success: true, report });
@@ -92172,160 +94850,215 @@ ${formatted}`
         if (err2 instanceof HsePdfValidationError) {
           return res.status(err2.statusCode).json({ error: err2.message });
         }
-        console.error("[HSE PDF Commit Error]:", err2);
-        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0630\u062E\u06CC\u0631\u0647 \u0646\u0647\u0627\u06CC\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC PDF";
-        res.status(500).json({ error: message });
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u0630\u062E\u06CC\u0631\u0647 \u0646\u0647\u0627\u06CC\u06CC \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC PDF");
       }
     }
   );
-  app.get(["/api/home-summary", "/api/home/summary"], async (req, res) => {
-    try {
-      const bypassCache = req.query.refresh === "1" || req.query.refresh === "true";
-      const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
-      const data = await getHomeSummary({ bypassCache, complexId: complexId || null });
-      res.json(data);
-    } catch (err2) {
-      console.error("[Home Summary Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062E\u0644\u0627\u0635\u0647 \u0648\u0636\u0639\u06CC\u062A \u0635\u0641\u062D\u0647 \u0627\u0648\u0644";
-      res.status(500).json({ error: message });
+  app.get(
+    ["/api/home-summary", "/api/home/summary"],
+    requireAnyModuleAccess([
+      { module: "reports", minLevel: 1 },
+      { module: "risks", minLevel: 1 }
+    ]),
+    async (req, res) => {
+      try {
+        const bypassCache = req.query.refresh === "1" || req.query.refresh === "true";
+        const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, complexId || null).allowedComplexIds;
+        const data = await getHomeSummary({
+          bypassCache,
+          complexId: complexId || null,
+          allowedComplexIds
+        });
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062E\u0644\u0627\u0635\u0647 \u0648\u0636\u0639\u06CC\u062A \u0635\u0641\u062D\u0647 \u0627\u0648\u0644");
+      }
     }
-  });
-  app.get("/api/home/oel-suspect-rows", async (req, res) => {
-    try {
-      const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
-      const data = await getOelSuspectRows({ complexId: complexId || null });
-      res.json(data);
-    } catch (err2) {
-      console.error("[OEL Suspect Rows Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0628\u0627 \u062D\u062F \u0645\u062C\u0627\u0632 \u062F\u0631 \u062F\u0633\u062A \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC";
-      res.status(500).json({ error: message });
+  );
+  app.get(
+    "/api/home/oel-suspect-rows",
+    requireModuleAccess("risks", 1),
+    async (req, res) => {
+      try {
+        const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, complexId || null).allowedComplexIds;
+        const data = await getOelSuspectRows({
+          complexId: complexId || null,
+          allowedComplexIds
+        });
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0628\u0627 \u062D\u062F \u0645\u062C\u0627\u0632 \u062F\u0631 \u062F\u0633\u062A \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC");
+      }
     }
-  });
-  app.get("/api/org-summary-complex", async (req, res) => {
-    try {
-      const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
-      const data = await getOrgSummaryComplexReport({ complexId: complexId || null });
-      res.json(data);
-    } catch (err2) {
-      console.error("[Org Summary Complex Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627";
-      res.status(500).json({ error: message });
+  );
+  app.get(
+    "/api/org-summary-complex",
+    requireAnyModuleAccess([
+      { module: "reports", minLevel: 1 },
+      { module: "risks", minLevel: 1 }
+    ]),
+    async (req, res) => {
+      try {
+        const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, complexId || null).allowedComplexIds;
+        const data = await getOrgSummaryComplexReport({
+          complexId: complexId || null,
+          allowedComplexIds
+        });
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627");
+      }
     }
-  });
-  app.put("/api/admin/org-summary-complex/:id", requireAdminAccess, async (req, res) => {
-    try {
-      const id = Number(req.params.id);
-      const body2 = req.body || {};
-      const actorRole = req.authContext?.username || req.authContext?.roleKey || req.authContext?.roleTitle || "admin";
-      const result = await updateOrgSummaryComplexRow({
-        id,
-        jobsUpdated: Number(body2.jobsUpdated),
-        risksTotal: Number(body2.risksTotal),
-        acceptable: Number(body2.acceptable),
-        low: Number(body2.low),
-        medium: Number(body2.medium),
-        reason: String(body2.reason || ""),
-        actorRole
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC \u0645\u062C\u062A\u0645\u0639";
-      res.status(400).json({ error: message });
+  );
+  app.put(
+    "/api/admin/org-summary-complex/:id",
+    requireModuleAccess("risks", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const id = Number(req.params.id);
+        const body2 = req.body || {};
+        const actor = req.authContext;
+        const result = await updateOrgSummaryComplexRow({
+          id,
+          jobsUpdated: Number(body2.jobsUpdated),
+          risksTotal: Number(body2.risksTotal),
+          acceptable: Number(body2.acceptable),
+          low: Number(body2.low),
+          medium: Number(body2.medium),
+          reason: String(body2.reason || ""),
+          actorRole: actor.roleKey || "admin",
+          actorUserId: actor.userId,
+          actorUsername: actor.username
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC \u0645\u062C\u062A\u0645\u0639";
+        res.status(400).json({ error: message });
+      }
     }
-  });
-  app.post("/api/admin/org-summary-complex/rollback", requireAdminAccess, async (req, res) => {
-    try {
-      const body2 = req.body || {};
-      const actorRole = req.authContext?.username || req.authContext?.roleKey || req.authContext?.roleTitle || "admin";
-      const result = await rollbackOrgSummaryComplexBatch({
-        batchId: String(body2.batchId || ""),
-        actorRole,
-        reason: typeof body2.reason === "string" ? body2.reason : void 0
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC";
-      res.status(400).json({ error: message });
+  );
+  app.post(
+    "/api/admin/org-summary-complex/rollback",
+    requireModuleAccess("risks", 4, "\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const body2 = req.body || {};
+        const actor = req.authContext;
+        const result = await rollbackOrgSummaryComplexBatch({
+          batchId: String(body2.batchId || ""),
+          actorRole: actor.roleKey || "admin",
+          actorUserId: actor.userId,
+          actorUsername: actor.username,
+          reason: typeof body2.reason === "string" ? body2.reason : void 0
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062E\u0644\u0627\u0635\u0647 \u0631\u0633\u0645\u06CC";
+        res.status(400).json({ error: message });
+      }
     }
-  });
-  app.get("/api/org-summary-assessment", async (req, res) => {
-    try {
-      const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
-      const data = await getOrgSummaryAssessmentRows({ complexId: complexId || null });
-      res.json(data);
-    } catch (err2) {
-      console.error("[Org Summary Assessment Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0631\u0633\u0645\u06CC \u0645\u0634\u0627\u063A\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627";
-      res.status(500).json({ error: message });
+  );
+  app.get(
+    "/api/org-summary-assessment",
+    requireAnyModuleAccess([
+      { module: "reports", minLevel: 1 },
+      { module: "risks", minLevel: 1 }
+    ]),
+    async (req, res) => {
+      try {
+        const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
+        const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, complexId || null).allowedComplexIds;
+        const data = await getOrgSummaryAssessmentRows({
+          complexId: complexId || null,
+          allowedComplexIds
+        });
+        res.json(data);
+      } catch (err2) {
+        handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u062F\u06CC\u0641\u200C\u0647\u0627\u06CC \u0631\u0633\u0645\u06CC \u0645\u0634\u0627\u063A\u0644 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627");
+      }
     }
-  });
-  app.put("/api/admin/org-summary-assessment/:id", requireAdminAccess, async (req, res) => {
-    try {
-      const id = Number(req.params.id);
-      const body2 = req.body || {};
-      const actorRole = req.authContext?.username || req.authContext?.roleKey || req.authContext?.roleTitle || "admin";
-      const result = await updateOrgSummaryAssessmentRow({
-        id,
-        employeesOfficial: Number(body2.employeesOfficial),
-        employeesContract: Number(body2.employeesContract),
-        risksTotal: Number(body2.risksTotal),
-        acceptable: Number(body2.acceptable),
-        low: Number(body2.low),
-        medium: Number(body2.medium),
-        reason: String(body2.reason || ""),
-        actorRole
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0631\u062F\u06CC\u0641 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC";
-      res.status(400).json({ error: message });
+  );
+  app.put(
+    "/api/admin/org-summary-assessment/:id",
+    requireModuleAccess("risks", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0631\u062F\u06CC\u0641 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const id = Number(req.params.id);
+        const body2 = req.body || {};
+        const actor = req.authContext;
+        const result = await updateOrgSummaryAssessmentRow({
+          id,
+          employeesOfficial: Number(body2.employeesOfficial),
+          employeesContract: Number(body2.employeesContract),
+          risksTotal: Number(body2.risksTotal),
+          acceptable: Number(body2.acceptable),
+          low: Number(body2.low),
+          medium: Number(body2.medium),
+          reason: String(body2.reason || ""),
+          actorRole: actor.roleKey || "admin",
+          actorUserId: actor.userId,
+          actorUsername: actor.username
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0631\u062F\u06CC\u0641 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC";
+        res.status(400).json({ error: message });
+      }
     }
-  });
-  app.post("/api/admin/org-summary-assessment/rollback", requireAdminAccess, async (req, res) => {
-    try {
-      const body2 = req.body || {};
-      const actorRole = req.authContext?.username || req.authContext?.roleKey || req.authContext?.roleTitle || "admin";
-      const result = await rollbackOrgSummaryAssessmentBatch({
-        batchId: String(body2.batchId || ""),
-        actorRole,
-        reason: typeof body2.reason === "string" ? body2.reason : void 0
-      });
-      invalidateHomeSummaryCache();
-      res.json(result);
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0631\u062F\u06CC\u0641 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC";
-      res.status(400).json({ error: message });
+  );
+  app.post(
+    "/api/admin/org-summary-assessment/rollback",
+    requireModuleAccess("risks", 4, "\u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0631\u062F\u06CC\u0641 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const body2 = req.body || {};
+        const actor = req.authContext;
+        const result = await rollbackOrgSummaryAssessmentBatch({
+          batchId: String(body2.batchId || ""),
+          actorRole: actor.roleKey || "admin",
+          actorUserId: actor.userId,
+          actorUsername: actor.username,
+          reason: typeof body2.reason === "string" ? body2.reason : void 0
+        });
+        invalidateHomeSummaryCache();
+        res.json(result);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0631\u062F\u06CC\u0641 \u0634\u063A\u0644 \u0631\u0633\u0645\u06CC";
+        res.status(400).json({ error: message });
+      }
     }
-  });
+  );
   app.get("/api/analytics/overview", requireAnalyticsAccess, async (req, res) => {
     try {
       const filters = sanitizeAnalyticsFilters(req.query);
-      const data = await getAnalyticsOverview(filters);
+      const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, filters.complexId || null).allowedComplexIds;
+      const data = await getAnalyticsOverview({ ...filters, allowedComplexIds });
       res.json(data);
     } catch (err2) {
-      console.error("[Analytics Overview Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u067E\u0631\u062F\u0627\u0632\u0634 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC";
-      res.status(500).json({ error: message });
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u067E\u0631\u062F\u0627\u0632\u0634 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC");
     }
   });
   app.get("/api/analytics/trend", requireAnalyticsAccess, async (req, res) => {
     try {
       const filters = sanitizeAnalyticsFilters(req.query);
+      const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, filters.complexId || null).allowedComplexIds;
       const jobId = typeof req.query.jobId === "string" ? req.query.jobId.trim() : void 0;
-      const data = await getAnalyticsTrend({ ...filters, jobId });
+      const data = await getAnalyticsTrend({ ...filters, allowedComplexIds, jobId });
       res.json(data);
     } catch (err2) {
-      console.error("[Analytics Trend Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u0648\u0646\u062F \u0632\u0645\u0627\u0646\u06CC \u0631\u06CC\u0633\u06A9";
-      res.status(500).json({ error: message });
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0631\u0648\u0646\u062F \u0632\u0645\u0627\u0646\u06CC \u0631\u06CC\u0633\u06A9");
     }
   });
   app.get("/api/analytics/drilldown", requireAnalyticsAccess, async (req, res) => {
     try {
       const filters = sanitizeAnalyticsFilters(req.query);
+      const allowedComplexIds = resolveEffectiveComplexScope(req.authContext, filters.complexId || null).allowedComplexIds;
       const rawLevel = typeof req.query.level === "string" ? req.query.level : "complex";
       const level = rawLevel === "unit" || rawLevel === "job" ? rawLevel : "complex";
       const complexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : void 0;
@@ -92336,63 +95069,120 @@ ${formatted}`
         complexId,
         unitId,
         jobId,
-        filters
+        filters: { ...filters, allowedComplexIds }
       });
       res.json(data);
     } catch (err2) {
-      console.error("[Analytics Drilldown Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u0632\u0626\u06CC\u0627\u062A \u0633\u0637\u0648\u062D \u067E\u0627\u06CC\u06CC\u0646\u200C\u062A\u0631";
-      res.status(400).json({ error: message });
+      handleScopedError(res, err2, "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u0632\u0626\u06CC\u0627\u062A \u0633\u0637\u0648\u062D \u067E\u0627\u06CC\u06CC\u0646\u200C\u062A\u0631");
     }
   });
-  app.get("/api/admin/bi-tokens", requireAdminAccess, async (_req, res) => {
-    try {
-      const tokens = await listBiApiTokens();
-      res.json({ success: true, tokens });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u062A\u0648\u06A9\u0646\u200C\u0647\u0627\u06CC Power BI";
-      res.status(500).json({ error: message });
-    }
-  });
-  app.post("/api/admin/bi-tokens", requireAdminAccess, async (req, res) => {
-    try {
-      const name2 = typeof req.body?.name === "string" ? req.body.name : "";
-      const createdBy = req.authContext?.username || "admin";
-      const created = await createBiApiToken({ name: name2, createdBy });
-      res.status(201).json({
-        success: true,
-        token: created.token,
-        record: created.record
-      });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u06CC\u062C\u0627\u062F \u062A\u0648\u06A9\u0646 Power BI";
-      res.status(400).json({ error: message });
-    }
-  });
-  app.post("/api/admin/bi-tokens/:id/revoke", requireAdminAccess, async (req, res) => {
-    try {
-      const revoked = await revokeBiApiToken(req.params.id);
-      if (!revoked) {
-        return res.status(404).json({ error: "\u062A\u0648\u06A9\u0646 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+  app.get(
+    "/api/admin/bi-tokens",
+    requireModuleAccess("reports", 4, "\u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0648\u06A9\u0646\u200C\u0647\u0627\u06CC BI \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (_req, res) => {
+      try {
+        const tokens = await listBiApiTokens();
+        res.json({ success: true, tokens });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u062A\u0648\u06A9\u0646\u200C\u0647\u0627\u06CC Power BI";
+        res.status(500).json({ error: message });
       }
-      res.json({ success: true, record: revoked });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 Power BI";
-      res.status(500).json({ error: message });
     }
-  });
-  app.delete("/api/admin/bi-tokens/:id", requireAdminAccess, async (req, res) => {
-    try {
-      const revoked = await revokeBiApiToken(req.params.id);
-      if (!revoked) {
-        return res.status(404).json({ error: "\u062A\u0648\u06A9\u0646 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+  );
+  app.post(
+    "/api/admin/bi-tokens",
+    requireModuleAccess("reports", 4, "\u0627\u06CC\u062C\u0627\u062F \u062A\u0648\u06A9\u0646 BI \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const name2 = typeof req.body?.name === "string" ? req.body.name : "";
+        const actor = req.authContext;
+        const created = await createBiApiToken({ name: name2, createdBy: actor.username });
+        await recordAuditEvent({
+          entity: "bi_api_tokens",
+          entityId: created.record.id,
+          action: "bi_token_created",
+          actor: {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey
+          },
+          afterJson: {
+            id: created.record.id,
+            name: created.record.name,
+            prefix: created.record.tokenPrefix,
+            scopeNote: "all_complexes_read_only"
+          },
+          reason: "\u0627\u06CC\u062C\u0627\u062F \u062A\u0648\u06A9\u0646 \u062E\u0631\u0648\u062C\u06CC BI (\u062F\u0633\u062A\u0631\u0633\u06CC \u0633\u0631\u0627\u0633\u0631\u06CC \u0628\u0647 \u0647\u0645\u0647 \u0645\u062C\u062A\u0645\u0639\u200C\u0647\u0627)"
+        });
+        res.status(201).json({
+          success: true,
+          token: created.token,
+          record: created.record
+        });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u06CC\u062C\u0627\u062F \u062A\u0648\u06A9\u0646 Power BI";
+        res.status(400).json({ error: message });
       }
-      res.json({ success: true, record: revoked });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 Power BI";
-      res.status(500).json({ error: message });
     }
-  });
+  );
+  app.post(
+    "/api/admin/bi-tokens/:id/revoke",
+    requireModuleAccess("reports", 4, "\u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 BI \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const revoked = await revokeBiApiToken(req.params.id);
+        if (!revoked) {
+          return res.status(404).json({ error: "\u062A\u0648\u06A9\u0646 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        await recordAuditEvent({
+          entity: "bi_api_tokens",
+          entityId: String(revoked.id),
+          action: "bi_token_revoked",
+          actor: {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey
+          },
+          afterJson: { id: revoked.id, name: revoked.name, revokedAt: revoked.revokedAt },
+          reason: "\u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 \u062E\u0631\u0648\u062C\u06CC BI"
+        });
+        res.json({ success: true, record: revoked });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 Power BI";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+  app.delete(
+    "/api/admin/bi-tokens/:id",
+    requireModuleAccess("reports", 4, "\u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 BI \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext;
+        const revoked = await revokeBiApiToken(req.params.id);
+        if (!revoked) {
+          return res.status(404).json({ error: "\u062A\u0648\u06A9\u0646 \u0645\u0648\u0631\u062F \u0646\u0638\u0631 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        }
+        await recordAuditEvent({
+          entity: "bi_api_tokens",
+          entityId: String(revoked.id),
+          action: "bi_token_revoked",
+          actor: {
+            userId: actor.userId,
+            username: actor.username,
+            roleKey: actor.roleKey
+          },
+          afterJson: { id: revoked.id, name: revoked.name, revokedAt: revoked.revokedAt },
+          reason: "\u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 \u062E\u0631\u0648\u062C\u06CC BI"
+        });
+        res.json({ success: true, record: revoked });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0628\u0637\u0627\u0644 \u062A\u0648\u06A9\u0646 Power BI";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
   const registerBiReadOnlyRoute = (routePath, datasetKey) => {
     app.get(routePath, requireBiTokenAccess, async (req, res) => {
       try {
@@ -92437,110 +95227,146 @@ ${formatted}`
       message: "\u0645\u0633\u06CC\u0631\u0647\u0627\u06CC \u062E\u0631\u0648\u062C\u06CC Power BI \u0635\u0631\u0641\u0627\u064B \u0628\u0647\u200C\u0635\u0648\u0631\u062A \u0641\u0642\u0637\u200C\u062E\u0648\u0627\u0646\u062F\u0646\u06CC (GET) \u0641\u0639\u0627\u0644 \u0647\u0633\u062A\u0646\u062F."
     });
   });
-  app.post("/api/admin/demo-seed", requireAdminAccess, async (_req, res) => {
-    try {
-      const summary = await runDemoSeed();
-      res.json({ success: true, summary });
-    } catch (err2) {
-      console.error("[Admin Demo Seed Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0648\u0644\u06CC\u062F \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634\u06CC";
-      res.status(500).json({ error: message });
-    }
-  });
-  app.delete("/api/admin/demo-seed", requireAdminAccess, async (_req, res) => {
-    try {
-      const summary = await clearDemoSeed();
-      res.json({ success: true, summary });
-    } catch (err2) {
-      console.error("[Admin Demo Clear Error]:", err2);
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634\u06CC";
-      res.status(500).json({ error: message });
-    }
-  });
-  app.get("/api/reference-values", async (req, res) => {
-    try {
-      const category = typeof req.query.category === "string" && req.query.category.trim() ? req.query.category.trim() : void 0;
-      const items = await localDb.getReferenceValues(category);
-      res.json({ success: true, items });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u0642\u0627\u062F\u06CC\u0631 \u0645\u0631\u062C\u0639 \u0627\u0632 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647";
-      res.status(500).json({ error: message });
-    }
-  });
-  app.post("/api/reference-values", requireAdminAccess, async (req, res) => {
-    try {
-      const actor = req.authContext?.fullName || req.authContext?.username || "admin";
-      const item = await localDb.upsertReferenceValue(req.body || {}, actor);
-      res.status(201).json({ success: true, item });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639";
-      res.status(400).json({ error: message });
-    }
-  });
-  app.put("/api/reference-values/:id", requireAdminAccess, async (req, res) => {
-    try {
-      const actor = req.authContext?.fullName || req.authContext?.username || "admin";
-      const item = await localDb.upsertReferenceValue({ ...req.body || {}, id: req.params.id }, actor);
-      res.json({ success: true, item });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639";
-      res.status(400).json({ error: message });
-    }
-  });
-  app.delete("/api/reference-values/:id", requireAdminAccess, async (req, res) => {
-    try {
-      const result = await localDb.deleteReferenceValue(req.params.id);
-      res.json(result);
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639";
-      res.status(400).json({ error: message });
-    }
-  });
-  app.get("/api/niosh-reference-tables", async (_req, res) => {
-    try {
-      const items = await localDb.getNioshReferenceTables();
-      res.json({ success: true, items });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u062F\u0648\u0644\u200C\u0647\u0627\u06CC \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634 \u0627\u0632 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647";
-      res.status(500).json({ error: message });
-    }
-  });
-  app.put("/api/niosh-reference-tables/:tableType", requireAdminAccess, async (req, res) => {
-    try {
-      const rawType = String(req.params.tableType || "").toUpperCase();
-      if (rawType !== "FM" && rawType !== "CM") {
-        return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0628\u0627\u06CC\u062F FM \u06CC\u0627 CM \u0628\u0627\u0634\u062F." });
+  app.post(
+    "/api/admin/demo-seed",
+    requireModuleAccess("backup_restore", 4, "\u0627\u062C\u0631\u0627\u06CC \u0639\u0645\u0644\u06CC\u0627\u062A \u062F\u0627\u062F\u0647 \u0646\u0645\u0627\u06CC\u0634\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (_req, res) => {
+      try {
+        const summary = await runDemoSeed();
+        res.json({ success: true, summary });
+      } catch (err2) {
+        console.error("[Admin Demo Seed Error]:", err2);
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0648\u0644\u06CC\u062F \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634\u06CC";
+        res.status(500).json({ error: message });
       }
-      const actor = req.authContext?.fullName || req.authContext?.username || "admin";
-      const item = await localDb.upsertNioshReferenceTable(rawType, req.body || {}, actor);
-      res.json({ success: true, item });
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0630\u062E\u06CC\u0631\u0647 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634";
-      res.status(400).json({ error: message });
     }
-  });
-  app.delete("/api/niosh-reference-tables/:tableType", requireAdminAccess, async (req, res) => {
-    try {
-      const rawType = String(req.params.tableType || "").toUpperCase();
-      if (rawType !== "FM" && rawType !== "CM") {
-        return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0628\u0627\u06CC\u062F FM \u06CC\u0627 CM \u0628\u0627\u0634\u062F." });
+  );
+  app.delete(
+    "/api/admin/demo-seed",
+    requireModuleAccess("backup_restore", 4, "\u062D\u0630\u0641 \u062F\u0627\u062F\u0647 \u0646\u0645\u0627\u06CC\u0634\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (_req, res) => {
+      try {
+        const summary = await clearDemoSeed();
+        res.json({ success: true, summary });
+      } catch (err2) {
+        console.error("[Admin Demo Clear Error]:", err2);
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634\u06CC";
+        res.status(500).json({ error: message });
       }
-      const result = await localDb.deleteNioshReferenceTable(rawType);
-      res.json(result);
-    } catch (err2) {
-      const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634";
-      res.status(400).json({ error: message });
     }
-  });
+  );
+  app.get(
+    "/api/reference-values",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const category = typeof req.query.category === "string" && req.query.category.trim() ? req.query.category.trim() : void 0;
+        const items = await localDb.getReferenceValues(category);
+        res.json({ success: true, items });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u0642\u0627\u062F\u06CC\u0631 \u0645\u0631\u062C\u0639 \u0627\u0632 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+  app.post(
+    "/api/reference-values",
+    requireModuleAccess("oel_reference", 4, "\u062B\u0628\u062A \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext?.fullName || req.authContext?.username || "admin";
+        const item = await localDb.upsertReferenceValue(req.body || {}, actor);
+        res.status(201).json({ success: true, item });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639";
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+  app.put(
+    "/api/reference-values/:id",
+    requireModuleAccess("oel_reference", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const actor = req.authContext?.fullName || req.authContext?.username || "admin";
+        const item = await localDb.upsertReferenceValue({ ...req.body || {}, id: req.params.id }, actor);
+        res.json({ success: true, item });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639";
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+  app.delete(
+    "/api/reference-values/:id",
+    requireModuleAccess("oel_reference", 4, "\u062D\u0630\u0641 \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const result = await localDb.deleteReferenceValue(req.params.id);
+        res.json(result);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u0645\u0642\u062F\u0627\u0631 \u0645\u0631\u062C\u0639";
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+  app.get(
+    "/api/niosh-reference-tables",
+    requireModuleAccess("oel_reference", 1),
+    async (_req, res) => {
+      try {
+        const items = await localDb.getNioshReferenceTables();
+        res.json({ success: true, items });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u062F\u0648\u0644\u200C\u0647\u0627\u06CC \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634 \u0627\u0632 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647";
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+  app.put(
+    "/api/niosh-reference-tables/:tableType",
+    requireModuleAccess("oel_reference", 4, "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const rawType = String(req.params.tableType || "").toUpperCase();
+        if (rawType !== "FM" && rawType !== "CM") {
+          return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0628\u0627\u06CC\u062F FM \u06CC\u0627 CM \u0628\u0627\u0634\u062F." });
+        }
+        const actor = req.authContext?.fullName || req.authContext?.username || "admin";
+        const item = await localDb.upsertNioshReferenceTable(rawType, req.body || {}, actor);
+        res.json({ success: true, item });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0630\u062E\u06CC\u0631\u0647 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634";
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+  app.delete(
+    "/api/niosh-reference-tables/:tableType",
+    requireModuleAccess("oel_reference", 4, "\u062D\u0630\u0641 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),
+    async (req, res) => {
+      try {
+        const rawType = String(req.params.tableType || "").toUpperCase();
+        if (rawType !== "FM" && rawType !== "CM") {
+          return res.status(400).json({ error: "\u0634\u0646\u0627\u0633\u0647 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0628\u0627\u06CC\u062F FM \u06CC\u0627 CM \u0628\u0627\u0634\u062F." });
+        }
+        const result = await localDb.deleteNioshReferenceTable(rawType);
+        res.json(result);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062D\u0630\u0641 \u062C\u062F\u0648\u0644 \u0645\u0631\u062C\u0639 \u0646\u0627\u06CC\u0648\u0634";
+        res.status(400).json({ error: message });
+      }
+    }
+  );
   app.all("/api/*", (_req, res) => {
     res.status(404).json({ error: "API_NOT_FOUND", message: "\u0645\u0633\u06CC\u0631 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u06CC \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
   });
   const isProd = process.env.NODE_ENV === "production";
-  const distDir = path12.resolve(APP_ROOT_DIR, "dist");
-  if (isProd && fs13.existsSync(distDir)) {
+  const distDir = path13.resolve(APP_ROOT_DIR, "dist");
+  if (isProd && fs14.existsSync(distDir)) {
     app.use(import_express.default.static(distDir));
     app.get("*", (req, res) => {
-      res.sendFile(path12.join(distDir, "index.html"));
+      res.sendFile(path13.join(distDir, "index.html"));
     });
   } else {
     const { createServer: createViteServer } = await import("vite");
@@ -92556,10 +95382,10 @@ ${formatted}`
   }
   const server = http.createServer(app);
   setupLiveApiWebSocket(server);
-  const cliSocketPath = path12.join(os3.tmpdir(), `petro-hra-cli-${PORT}.sock`);
+  const cliSocketPath = path13.join(os3.tmpdir(), `petro-hra-cli-${PORT}.sock`);
   try {
-    if (fs13.existsSync(cliSocketPath)) {
-      fs13.unlinkSync(cliSocketPath);
+    if (fs14.existsSync(cliSocketPath)) {
+      fs14.unlinkSync(cliSocketPath);
     }
   } catch {
   }
@@ -92676,7 +95502,7 @@ ${formatted}`
   });
   cliIpcServer.listen(cliSocketPath, () => {
     try {
-      fs13.chmodSync(cliSocketPath, 384);
+      fs14.chmodSync(cliSocketPath, 384);
     } catch {
     }
   });
@@ -92688,11 +95514,16 @@ ${formatted}`
     console.log(`[Storage] Database running strictly ON-PREMISE on local hard drive.`);
     console.log(`[Offline Mode] 100% Air-Gapped On-Premise Refinery Mode activated (Local Rules, Library, FTS/BM25 & MCDM).`);
   });
+  dbInitPromise = initializeDatabase().catch((err2) => {
+    dbInitError = err2 instanceof Error ? err2 : new Error(String(err2));
+    console.error("[Server Startup] Fatal database initialization error:", dbInitError);
+    process.exit(1);
+  });
   const cleanupCliSocket = () => {
     try {
       cliIpcServer.close();
-      if (fs13.existsSync(cliSocketPath)) {
-        fs13.unlinkSync(cliSocketPath);
+      if (fs14.existsSync(cliSocketPath)) {
+        fs14.unlinkSync(cliSocketPath);
       }
     } catch {
     }

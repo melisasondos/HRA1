@@ -1,6 +1,12 @@
 import { withDbTransaction, type SqlParam, type SqlRow } from '../db/index.ts';
 import { ensureRelationalCohraSchema } from '../db/relationalCohraSync.ts';
 import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../db/postgresLocal.ts';
+import {
+  formatRiskRankFa,
+  recordJobChange,
+  type JobChangeActorContext,
+  type JobChangeEntryInput,
+} from './jobChangeHistoryService.ts';
 
 export const RFR_DELETE_ORPHAN_EMF_BATCH_ID = 'rfr-delete-orphan-emf-19';
 export const RFR_SOFT_SUPERSEDE_BATCH_ID = 'rfr-dedup-soft-supersede-v1';
@@ -345,7 +351,10 @@ function computeDistribution(rows: Array<{ initial_level_rank: number | null }>)
   return dist;
 }
 
-export async function runSoftSupersedeDuplicateRisks(): Promise<SoftSupersedeReport> {
+export async function runSoftSupersedeDuplicateRisks(options?: {
+  historyContext?: JobChangeActorContext;
+}): Promise<SoftSupersedeReport> {
+  const historyCtx = options?.historyContext;
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureRelationalCohraSchema();
@@ -447,6 +456,7 @@ export async function runSoftSupersedeDuplicateRisks(): Promise<SoftSupersedeRep
     let supersededCount = 0;
     const supersededIdSet = new Set<number>();
     const diffRankGroups: Array<{ spread: number; group: SoftSupersedeSampleGroup }> = [];
+    const historyEntriesByJob = new Map<string, JobChangeEntryInput[]>();
 
     for (const items of groups.values()) {
       if (items.length <= 1) continue;
@@ -512,6 +522,19 @@ export async function runSoftSupersedeDuplicateRisks(): Promise<SoftSupersedeRep
         auditRowsWritten += 1;
         supersededCount += 1;
         supersededIdSet.add(oid);
+
+        const jobHist = historyEntriesByJob.get(other.job_id) || [];
+        jobHist.push({
+          eventType: 'risk_superseded',
+          entityType: 'risk_result',
+          entityId: String(oid),
+          fieldName: 'is_superseded',
+          oldValue: 'فعال',
+          newValue: `جایگزین‌شده با #${rep.rfr_id}`,
+          summaryFa: `جایگزینی ردیف تکراری عامل «${other.factor_name}» (${formatRiskRankFa(other.initial_level_rank)}) با نماینده #${rep.rfr_id} (${formatRiskRankFa(rep.initial_level_rank)})`,
+          reason: `حذف تکرار نتایج ریسک (${batchId})`,
+        });
+        historyEntriesByJob.set(other.job_id, jobHist);
       }
 
       const distinctRankVals = Array.from(
@@ -570,6 +593,19 @@ export async function runSoftSupersedeDuplicateRisks(): Promise<SoftSupersedeRep
       );
     }
 
+    for (const [jobId, entries] of historyEntriesByJob.entries()) {
+      await recordJobChange(run, {
+        jobId,
+        actorUserId: historyCtx?.actorUserId ?? null,
+        actorUsername: historyCtx?.actorUsername ?? null,
+        actorRole: historyCtx?.actorRole || 'expert',
+        source: historyCtx?.source || 'risk_dedup',
+        batchId,
+        reason: 'نرم‌کنارگذاشتن ردیف‌های تکراری ریسک',
+        entries,
+      });
+    }
+
     const activeReps = allRows.filter((r) => !supersededIdSet.has(Number(r.rfr_id)));
     const distributionAfter = computeDistribution(activeReps);
 
@@ -605,8 +641,10 @@ export async function runSoftSupersedeDuplicateRisks(): Promise<SoftSupersedeRep
 }
 
 export async function rollbackRiskDedupBatch(
-  batchId: string
+  batchId: string,
+  options?: { historyContext?: JobChangeActorContext }
 ): Promise<{ batchId: string; revertedRows: number }> {
+  const historyCtx = options?.historyContext;
   if (
     batchId !== RFR_DELETE_ORPHAN_EMF_BATCH_ID &&
     batchId !== RFR_SOFT_SUPERSEDE_BATCH_ID
@@ -632,18 +670,41 @@ export async function rollbackRiskDedupBatch(
       [batchId]
     );
 
+    const rollbackHistoryByJob = new Map<string, JobChangeEntryInput[]>();
+
     for (const e of entries) {
       if (e.action === 'soft_supersede_duplicate_rfr') {
+        const prevSuperseded = Boolean(e.before_json?.is_superseded ?? false);
+        const prevSupersededBy =
+          e.before_json?.superseded_by === null || e.before_json?.superseded_by === undefined
+            ? null
+            : Number(e.before_json?.superseded_by);
         await run(
           `UPDATE risk_factor_results SET is_superseded = $2, superseded_by = $3 WHERE id = $1;`,
-          [
-            Number(e.entity_id),
-            Boolean(e.before_json?.is_superseded ?? false),
-            e.before_json?.superseded_by === null || e.before_json?.superseded_by === undefined
-              ? null
-              : Number(e.before_json?.superseded_by),
-          ]
+          [Number(e.entity_id), prevSuperseded, prevSupersededBy]
         );
+        const [rfrMeta] = await run<SqlRow & { job_id: string; factor_name: string }>(
+          `
+          SELECT ra.job_id, rfr.factor_name
+          FROM risk_factor_results rfr
+          JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+          WHERE rfr.id = $1;
+          `,
+          [Number(e.entity_id)]
+        );
+        if (rfrMeta?.job_id) {
+          const list = rollbackHistoryByJob.get(rfrMeta.job_id) || [];
+          list.push({
+            eventType: 'risk_superseded',
+            entityType: 'risk_result',
+            entityId: String(e.entity_id),
+            fieldName: 'is_superseded',
+            oldValue: 'جایگزین‌شده',
+            newValue: prevSuperseded ? 'جایگزین‌شده' : 'فعال',
+            summaryFa: `بازگردانی وضعیت ردیف ریسک «${rfrMeta.factor_name}» (#${e.entity_id})`,
+          });
+          rollbackHistoryByJob.set(rfrMeta.job_id, list);
+        }
       } else if (e.action === 'backfill_source_unit_name') {
         const ids = Array.isArray(e.before_json?.ids) ? (e.before_json.ids as number[]) : [];
         if (ids.length > 0) {
@@ -721,6 +782,19 @@ export async function rollbackRiskDedupBatch(
       await run(
         `SELECT setval(pg_get_serial_sequence('risk_factor_results', 'id'), COALESCE((SELECT MAX(id) FROM risk_factor_results), 1));`
       );
+    }
+
+    for (const [jobId, histEntries] of rollbackHistoryByJob.entries()) {
+      await recordJobChange(run, {
+        jobId,
+        actorUserId: historyCtx?.actorUserId ?? null,
+        actorUsername: historyCtx?.actorUsername ?? null,
+        actorRole: historyCtx?.actorRole || 'expert',
+        source: 'rollback',
+        batchId: `rollback:${batchId}`,
+        reason: `بازگردانی بسته ${batchId}`,
+        entries: histEntries,
+      });
     }
 
     await run(`DELETE FROM audit_log WHERE batch_id = $1;`, [batchId]);

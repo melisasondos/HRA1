@@ -1,10 +1,10 @@
 {
   "version": 2,
-  "createdAt": "2026-12-25T05:22:18.422Z",
-  "totalTables": 45,
-  "totalRows": 32965,
-  "totalCompressedBytes": 1700598,
-  "totalUncompressedBytes": 29621317,
+  "createdAt": "2026-12-25T08:22:40.177Z",
+  "totalTables": 46,
+  "totalRows": 38450,
+  "totalCompressedBytes": 1840257,
+  "totalUncompressedBytes": 33779820,
   "tables": [
     {
       "table": "companies",
@@ -537,7 +537,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8979,
+      "compressedBytes": 8976,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -647,7 +647,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3344,
+      "compressedBytes": 3343,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -2306,9 +2306,9 @@
     {
       "table": "corrective_actions",
       "file": "corrective_actions.json.gz",
-      "rowCount": 6,
-      "compressedBytes": 1009,
-      "uncompressedBytes": 7315,
+      "rowCount": 15,
+      "compressedBytes": 1275,
+      "uncompressedBytes": 18286,
       "columns": [
         {
           "columnName": "id",
@@ -2615,9 +2615,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 11197,
-      "compressedBytes": 245264,
-      "uncompressedBytes": 7976279,
+      "rowCount": 11198,
+      "compressedBytes": 245992,
+      "uncompressedBytes": 7977517,
       "columns": [
         {
           "columnName": "id",
@@ -2681,6 +2681,113 @@
         },
         {
           "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "job_change_history",
+      "file": "job_change_history.json.gz",
+      "rowCount": 5475,
+      "compressedBytes": 138669,
+      "uncompressedBytes": 4146294,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "version_no",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "event_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "entity_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "entity_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "field_name",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "old_value",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "new_value",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "summary_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "reason",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "origin_job_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "origin_job_title",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "actor_user_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "actor_username",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "actor_role",
           "udtName": "text",
           "dataType": "text"
         },
