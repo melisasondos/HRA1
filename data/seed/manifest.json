@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "createdAt": "2026-12-24T07:00:22.451Z",
+  "createdAt": "2026-12-25T04:42:35.771Z",
   "totalTables": 45,
   "totalRows": 32959,
-  "totalCompressedBytes": 1701490,
+  "totalCompressedBytes": 1699671,
   "totalUncompressedBytes": 29614148,
   "tables": [
     {
@@ -2616,7 +2616,7 @@
       "table": "audit_log",
       "file": "audit_log.json.gz",
       "rowCount": 11197,
-      "compressedBytes": 247083,
+      "compressedBytes": 245264,
       "uncompressedBytes": 7976279,
       "columns": [
         {
@@ -2650,6 +2650,16 @@
           "dataType": "text"
         },
         {
+          "columnName": "actor_user_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "actor_username",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
           "columnName": "before_json",
           "udtName": "jsonb",
           "dataType": "jsonb"
@@ -2678,16 +2688,6 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
-        },
-        {
-          "columnName": "actor_user_id",
-          "udtName": "int4",
-          "dataType": "integer"
-        },
-        {
-          "columnName": "actor_username",
-          "udtName": "text",
-          "dataType": "text"
         }
       ],
       "serialColumns": [

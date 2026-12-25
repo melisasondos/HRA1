@@ -80,6 +80,67 @@ const FORBIDDEN_SECRET_COLUMN_REGEX =
 
 const FORBIDDEN_SETTINGS_KEY_REGEX = /secret|password|token|api_key|private/i;
 
+// Security/auth events that must NEVER be exported into distributable data/seed/audit_log.json.gz
+export const SEED_EXCLUDED_SECURITY_AUDIT_ACTIONS = new Set<string>([
+  'login_success',
+  'login_failed',
+  'login_failed_inactive',
+  'login_blocked_dev_flag_off',
+  'login_blocked_locked',
+  'logout',
+  'account_locked',
+  'account_unlocked',
+  'bootstrap_admin_created',
+  'dev_admin_bootstrapped',
+  'legacy_default_removed',
+  'user_created',
+  'user_updated',
+  'user_role_changed',
+  'user_scope_changed',
+  'user_activated',
+  'user_deactivated',
+  'password_changed',
+  'password_reset',
+  'permission_matrix_updated',
+  'bi_token_created',
+  'bi_token_revoked',
+  'setting_updated',
+]);
+
+export const SEED_EXCLUDED_SECURITY_ENTITIES = new Set<string>([
+  'users',
+  'user_sessions',
+  'user_complex_scopes',
+  'roles',
+  'role_module_permissions',
+  'bi_api_tokens',
+  'system_settings',
+]);
+
+const SEED_EXCLUDED_SECURITY_ACTION_REGEX =
+  /^(login|logout|password|account_lock|account_unlock|user_|bootstrap_admin|dev_admin|legacy_default|bi_token|permission_matrix)|^(post|put|patch|delete):\/api\/(auth|users|roles|admin\/bi-tokens|system\/settings)(\/|$)/i;
+
+export function isSecurityAuditLogRowForSeed(row: Record<string, unknown>): boolean {
+  const action = String(row.action || '').trim();
+  const entity = String(row.entity || '').trim().toLowerCase();
+  if (SEED_EXCLUDED_SECURITY_ENTITIES.has(entity)) return true;
+  if (SEED_EXCLUDED_SECURITY_AUDIT_ACTIONS.has(action)) return true;
+  if (SEED_EXCLUDED_SECURITY_ACTION_REGEX.test(action)) return true;
+  return false;
+}
+
+export function sanitizeAuditLogRowsForSeed(
+  rows: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  return rows
+    .filter((row) => !isSecurityAuditLogRowForSeed(row))
+    .map((row) => ({
+      ...row,
+      actor_user_id: null,
+      actor_username: null,
+    }));
+}
+
 // Keep TABLE_SEED_ORDER alias exported only for compatibility with existing safe callers
 export const TABLE_SEED_ORDER: readonly string[] = SEED_TABLE_ALLOWLIST;
 
@@ -118,24 +179,25 @@ function normalizeExportValue(val: unknown): unknown {
   return val;
 }
 
-async function openExportQueryRunner(): Promise<{
+async function openExportQueryRunner(sourcePgDir?: string): Promise<{
   query: QueryFn;
   cleanup: () => Promise<void>;
 }> {
-  if (isExternalPostgresConfigured()) {
+  if (!sourcePgDir && isExternalPostgresConfigured()) {
     return {
       query: async <T extends Record<string, unknown>>(sql: string) => executeSql<T>(sql),
       cleanup: async () => closeDbConnections(),
     };
   }
 
-  if (!fs.existsSync(POSTGRES_LOCAL_DIR)) {
-    throw new Error(`پوشه‌ی پایگاه داده در مسیر ${POSTGRES_LOCAL_DIR} وجود ندارد.`);
+  const targetPgDir = sourcePgDir || POSTGRES_LOCAL_DIR;
+  if (!fs.existsSync(targetPgDir)) {
+    throw new Error(`پوشه‌ی پایگاه داده در مسیر ${targetPgDir} وجود ندارد.`);
   }
 
   const tmpSnap = fs.mkdtempSync(path.join(os.tmpdir(), 'petrohra-export-'));
   const snapPgDir = path.join(tmpSnap, 'pg');
-  fs.cpSync(POSTGRES_LOCAL_DIR, snapPgDir, { recursive: true });
+  fs.cpSync(targetPgDir, snapPgDir, { recursive: true });
   const pidFile = path.join(snapPgDir, 'postmaster.pid');
   if (fs.existsSync(pidFile)) {
     fs.rmSync(pidFile, { force: true });
@@ -156,8 +218,11 @@ async function openExportQueryRunner(): Promise<{
   };
 }
 
-export async function exportDatabaseToCompressedSeed(outputDir = SEED_DIR): Promise<SeedManifest> {
-  const { query, cleanup } = await openExportQueryRunner();
+export async function exportDatabaseToCompressedSeed(
+  outputDir = SEED_DIR,
+  sourcePgDir?: string
+): Promise<SeedManifest> {
+  const { query, cleanup } = await openExportQueryRunner(sourcePgDir);
 
   try {
     fs.mkdirSync(outputDir, { recursive: true });
@@ -241,6 +306,11 @@ export async function exportDatabaseToCompressedSeed(outputDir = SEED_DIR): Prom
       // Strip any secret-looking keys from system_settings just in case
       if (table === 'system_settings') {
         cleanRows = cleanRows.filter((row) => !FORBIDDEN_SETTINGS_KEY_REGEX.test(String(row.key || '')));
+      }
+
+      // Strip auth/security audit events and personal actor identifiers ONLY in distributable seed output
+      if (table === 'audit_log') {
+        cleanRows = sanitizeAuditLogRowsForSeed(cleanRows);
       }
 
       const jsonText = JSON.stringify(cleanRows);
