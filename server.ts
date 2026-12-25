@@ -218,26 +218,71 @@ async function startServer() {
   app.use('/api/exposure-management/pdf-import', express.json({ limit: '45mb' }));
   app.use(express.json({ limit: '10mb' }));
 
+  // Database readiness state: port 3000 binds immediately so Cloud Run startup TCP probes
+  // succeed without waiting for PGlite initialization & compressed seed restore.
+  let dbReady = false;
+  let dbInitError: Error | null = null;
+  let dbInitPromise: Promise<void> = Promise.resolve();
+
+  const waitForDbReady = async (_req: Request, res: Response, next: express.NextFunction): Promise<void> => {
+    if (dbReady) {
+      next();
+      return;
+    }
+    if (dbInitError) {
+      res.status(503).json({
+        error: 'DB_UNAVAILABLE',
+        message: 'خطا در راه‌اندازی پایگاه داده سامانه رخ داد.',
+      });
+      return;
+    }
+    try {
+      await dbInitPromise;
+      if (!dbReady) {
+        res.status(503).json({
+          error: 'DB_UNAVAILABLE',
+          message: 'پایگاه داده سامانه هنوز آماده نیست.',
+        });
+        return;
+      }
+      next();
+    } catch {
+      res.status(503).json({
+        error: 'DB_UNAVAILABLE',
+        message: 'خطا در راه‌اندازی پایگاه داده سامانه رخ داد.',
+      });
+    }
+  };
+
+  // Ensure /api/* waits for DB + RBAC schema readiness (except immediate minimal db-status probe)
+  app.use('/api', (req: Request, res: Response, next: express.NextFunction) => {
+    if (req.path === '/system/db-status') {
+      next();
+      return;
+    }
+    void waitForDbReady(req, res, next);
+  });
+
   // Global authentication gate for /api/*:
   // Only login, setup-status, bootstrap-admin, and minimal db-status are public;
   // /api/bi/* remains isolated with static BI header token auth.
   app.use('/api', requireGlobalApiAuth);
   app.use('/api', centralMutationAuditMiddleware);
 
-  // Initialize Local Hard Drive Database + User Management Schema Migration
-  let dbReady = false;
-  console.log('[Server Startup] Initializing local database on server hard drive...');
-  await localDb.init();
-  await initLocalPostgresDatabase();
-  await waitForPendingPostgresSync();
-  const userMgmtMigration = await ensureUserManagementSchema();
-  dbReady = true;
-  console.log('[Server Startup] Local database & RBAC schema ready.', {
-    seededRoles: userMgmtMigration.seededRoles,
-    seededPermissions: userMgmtMigration.seededPermissions,
-    purgedLegacyJsonUsers: userMgmtMigration.purgedLegacyJsonUsers,
-    bootstrappedDevAdmin: userMgmtMigration.bootstrappedDevAdmin,
-  });
+  const initializeDatabase = async (): Promise<void> => {
+    console.log('[Server Startup] Initializing local database on server hard drive...');
+    await localDb.init();
+    await initLocalPostgresDatabase();
+    await waitForPendingPostgresSync();
+    const userMgmtMigration = await ensureUserManagementSchema();
+    dbReady = true;
+    console.log('[Server Startup] Local database & RBAC schema ready.', {
+      seededRoles: userMgmtMigration.seededRoles,
+      seededPermissions: userMgmtMigration.seededPermissions,
+      purgedLegacyJsonUsers: userMgmtMigration.purgedLegacyJsonUsers,
+      bootstrappedDevAdmin: userMgmtMigration.bootstrappedDevAdmin,
+    });
+  };
 
   // Helper to send consistent HTTP status for Auth / Scope errors
   const handleScopedError = (res: Response, err: unknown, fallbackMessage: string) => {
@@ -2217,6 +2262,7 @@ async function startServer() {
 
   app.get(
     '/jahangiri-hra-book.docx',
+    waitForDbReady,
     requireAuthenticatedDownload,
     requireModuleAccess('oel_reference', 1),
     (_req: Request, res: Response) => {
@@ -3354,6 +3400,13 @@ async function startServer() {
     console.log(`PetroHRA Server listening on http://0.0.0.0:${PORT}`);
     console.log(`[Storage] Database running strictly ON-PREMISE on local hard drive.`);
     console.log(`[Offline Mode] 100% Air-Gapped On-Premise Refinery Mode activated (Local Rules, Library, FTS/BM25 & MCDM).`);
+  });
+
+  // Start database initialization & RBAC schema migration immediately after binding the port
+  dbInitPromise = initializeDatabase().catch((err: unknown) => {
+    dbInitError = err instanceof Error ? err : new Error(String(err));
+    console.error('[Server Startup] Fatal database initialization error:', dbInitError);
+    process.exit(1);
   });
 
   const cleanupCliSocket = () => {

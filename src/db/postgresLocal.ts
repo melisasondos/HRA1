@@ -626,6 +626,9 @@ async function executeSyncJsonToLocalPostgres(jsonData: SyncJsonPayload): Promis
         console.log(
           `[PostgreSQL Auto-Seed] Restored ${report.totalRowsRestored} rows across ${report.tablesRestored} tables in ${report.durationMs} ms.`
         );
+        // The compressed seed snapshot already contains all authoritative relational tables;
+        // skip redundant JSON re-upsert to speed up cold startup and avoid stale overwrites.
+        return;
       }
     }
 

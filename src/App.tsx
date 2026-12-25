@@ -509,10 +509,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-slate-900 flex flex-col font-sans selection:bg-[#24476B] selection:text-white text-right overflow-x-clip">
-      {/* Fixed Red DEV Mode Banner */}
+      {/* Slim Light-Palette DEV Mode Banner */}
       {currentUser.devDefaultAdminActive && (
-        <div className="w-full bg-rose-700 text-white px-4 py-2 text-center text-xs font-black shadow-md flex items-center justify-center gap-2 z-50 border-b border-rose-500 print:hidden">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
+        <div className="w-full bg-rose-50 text-rose-800 px-4 py-1.5 text-center text-xs font-medium flex items-center justify-center gap-2 z-50 border-b border-rose-200 print:hidden">
+          <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
           <span>حالت توسعه فعال است — فقط برای محیط غیرعملیاتی</span>
         </div>
       )}

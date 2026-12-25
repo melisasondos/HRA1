@@ -3,11 +3,12 @@ import {
   Activity,
   AlertCircle,
   AlertTriangle,
-  Building2,
+  Ban,
   CheckCircle2,
   Clock,
   Database,
   Edit3,
+  Eye,
   Key,
   KeyRound,
   Lock,
@@ -15,7 +16,8 @@ import {
   RefreshCw,
   Save,
   Search,
-  Shield,
+  Settings,
+  ShieldCheck,
   Sliders,
   UserCheck,
   UserPlus,
@@ -60,6 +62,45 @@ interface UserManagementHubProps {
 }
 
 type HubSubTab = 'users' | 'roles' | 'password' | 'audit-log' | 'bi-tokens';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24476B]/30 focus-visible:border-[#24476B]';
+
+const INPUT_CLASS =
+  'w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 placeholder:text-slate-400 transition-colors focus:outline-none focus:border-[#24476B] focus:ring-2 focus:ring-[#24476B]/20 disabled:bg-slate-50 disabled:text-slate-500';
+
+const SELECT_CLASS =
+  'w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 transition-colors focus:outline-none focus:border-[#24476B] focus:ring-2 focus:ring-[#24476B]/20 disabled:bg-slate-50 disabled:text-slate-500';
+
+const BTN_PRIMARY = `h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-lg bg-[#24476B] hover:bg-[#1B365D] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ${FOCUS_RING}`;
+
+const BTN_SECONDARY = `h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ${FOCUS_RING}`;
+
+const ICON_BTN = `h-10 w-10 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-[#24476B] hover:bg-slate-100 transition-colors cursor-pointer ${FOCUS_RING}`;
+
+// Soft readable access-level styles & icons so color never conveys level meaning alone
+const SOFT_LEVEL_STYLE: Record<AccessLevel, string> = {
+  0: 'bg-slate-50 text-slate-700 border-slate-200',
+  1: 'bg-sky-50 text-sky-900 border-sky-200',
+  2: 'bg-amber-50 text-amber-900 border-amber-200',
+  3: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+  4: 'bg-[#24476B]/10 text-[#1B365D] border-[#24476B]/25',
+};
+
+function renderLevelIcon(level: AccessLevel, className = 'w-3.5 h-3.5 shrink-0') {
+  switch (level) {
+    case 0:
+      return <Ban className={className} aria-hidden="true" />;
+    case 1:
+      return <Eye className={className} aria-hidden="true" />;
+    case 2:
+      return <Edit3 className={className} aria-hidden="true" />;
+    case 3:
+      return <ShieldCheck className={className} aria-hidden="true" />;
+    case 4:
+      return <Settings className={className} aria-hidden="true" />;
+  }
+}
 
 function formatJalaliDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -487,128 +528,128 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
 
   const isSelfUser = (u: UserAccount): boolean => currentUser?.id === u.id;
 
+  const tabs: Array<{
+    key: HubSubTab;
+    label: string;
+    count?: number;
+    icon: React.ReactNode;
+    visible: boolean;
+  }> = [
+    {
+      key: 'users',
+      label: 'کاربران',
+      count: usersList.length,
+      icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      visible: canViewUsers,
+    },
+    {
+      key: 'roles',
+      label: 'نقش‌ها و ماتریس دسترسی',
+      count: rolesList.length,
+      icon: <Sliders className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      visible: canViewRoles,
+    },
+    {
+      key: 'password',
+      label: 'پروفایل من و تغییر رمز',
+      icon: <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      visible: true,
+    },
+    {
+      key: 'audit-log',
+      label: 'گزارش فعالیت کاربران',
+      icon: <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      visible: canViewAuditLog,
+    },
+    {
+      key: 'bi-tokens',
+      label: 'توکن‌های اتصال Power BI',
+      icon: <Database className="w-4 h-4 shrink-0" aria-hidden="true" />,
+      visible: canManageBiTokens,
+    },
+  ];
+
+  const visibleTabs = tabs.filter((t) => t.visible);
+
   return (
-    <div dir="rtl" className="space-y-6 animate-fadeIn pb-12 text-right text-xs">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-[#1B365D] via-[#24476B] to-[#1E3A5F] rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-700/40">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 text-sky-100 text-xs font-bold">
-              <Shield className="w-3.5 h-3.5 text-amber-300" />
-              <span>مدیریت کاربران، ماتریس ۱۱×۵ مجوزها و دامنهٔ مجتمع‌ها</span>
-            </div>
-            <div className="text-[11px] text-emerald-200 bg-white/10 px-3 py-1 rounded-md border border-emerald-400/30 flex items-center gap-1.5 font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span>پایگاه داده آفلاین محلی PostgreSQL</span>
-            </div>
-          </div>
-
-          <h1 className="text-xl sm:text-2xl font-black text-white">
-            مدیریت کاربران، نقش‌ها، ممیزی فعالیت و نشست‌های سامانه
+    <div dir="rtl" className="space-y-5 animate-fadeIn pb-12 text-right text-slate-800 min-w-0">
+      {/* Simple Light Page Header */}
+      <header className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-[21px] font-semibold text-slate-800 tracking-tight">
+            مدیریت کاربران
           </h1>
-          <p className="text-xs text-slate-200 max-w-3xl leading-relaxed">
-            تعریف حساب‌های کاربری با دامنهٔ مجتمع مجزا، تنظیم ماتریس دسترسی ۶ نقش ثابت در ۱۱ ماژول سامانه، بازبینی گزارش فعالیت کاربران (audit_log) و مدیریت توکن‌های اتصال BI.
-          </p>
-
-          {/* Sub Tab Navigation */}
-          <div className="flex flex-wrap gap-2 pt-3">
-            {canViewUsers && (
-              <button
-                type="button"
-                onClick={() => setActiveSubTab('users')}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  activeSubTab === 'users'
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-md'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>۱. کاربران ({toFaDigits(usersList.length)})</span>
-              </button>
-            )}
-
-            {canViewRoles && (
-              <button
-                type="button"
-                onClick={() => setActiveSubTab('roles')}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  activeSubTab === 'roles'
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-md'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <Sliders className="w-4 h-4" />
-                <span>۲. نقش‌ها و ماتریس دسترسی ({toFaDigits(rolesList.length)})</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('password')}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                activeSubTab === 'password'
-                  ? 'bg-amber-400 text-slate-950 font-black shadow-md'
-                  : 'bg-white/10 text-white hover:bg-white/20'
-              }`}
-            >
-              <Lock className="w-4 h-4" />
-              <span>۳. پروفایل من و تغییر رمز</span>
-            </button>
-
-            {canViewAuditLog && (
-              <button
-                type="button"
-                onClick={() => setActiveSubTab('audit-log')}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  activeSubTab === 'audit-log'
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-md'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <Activity className="w-4 h-4" />
-                <span>۴. گزارش فعالیت کاربران</span>
-              </button>
-            )}
-
-            {canManageBiTokens && (
-              <button
-                type="button"
-                onClick={() => setActiveSubTab('bi-tokens')}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  activeSubTab === 'bi-tokens'
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-md'
-                    : 'bg-white/10 text-white hover:bg-white/20'
-                }`}
-              >
-                <Database className="w-4 h-4" />
-                <span>۵. توکن‌های اتصال Power BI</span>
-              </button>
-            )}
-          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" aria-hidden="true" />
+            <span>پایگاه داده محلی</span>
+          </span>
         </div>
+        <p className="text-sm text-slate-600">
+          کاربران، نقش‌ها، مجوزها و گزارش فعالیت
+        </p>
+      </header>
+
+      {/* Clean Underline Sub-Tab Bar */}
+      <div className="border-b border-slate-200 -mx-1 px-1">
+        <nav
+          role="tablist"
+          aria-label="بخش‌های مدیریت کاربران"
+          className="flex items-center gap-5 sm:gap-6 overflow-x-auto"
+        >
+          {visibleTabs.map((tab) => {
+            const isActive = activeSubTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveSubTab(tab.key)}
+                className={`min-h-[44px] inline-flex items-center gap-2 px-1 py-2.5 -mb-px border-b-2 text-[13px] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24476B]/30 focus-visible:ring-offset-1 rounded-t-md ${
+                  isActive
+                    ? 'border-[#24476B] text-[#24476B] font-semibold'
+                    : 'border-transparent text-slate-600 hover:text-slate-800 hover:border-slate-300 font-medium'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+                {typeof tab.count === 'number' && (
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      isActive ? 'text-[#24476B]/80' : 'text-slate-500'
+                    }`}
+                  >
+                    ({toFaDigits(tab.count)})
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {/* Inline Status Banner */}
       {banner && (
         <div
-          className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-xs font-bold ${
+          role="status"
+          className={`px-4 py-3 rounded-lg border flex items-center justify-between gap-3 text-xs font-medium ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
           }`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             {banner.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
             )}
             <span>{banner.text}</span>
           </div>
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="text-slate-500 hover:text-slate-800 cursor-pointer"
+            className={`h-10 w-10 -my-1.5 -ml-2 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-black/5 cursor-pointer shrink-0 ${FOCUS_RING}`}
             aria-label="بستن پیام"
           >
             <X className="w-4 h-4" />
@@ -620,25 +661,26 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* TAB 1: USERS MANAGEMENT */}
       {/* ========================================================= */}
       {canViewUsers && activeSubTab === 'users' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
+        <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                aria-label="جستجوی کاربران"
                 placeholder="جستجو بر اساس نام کاربری، نام کامل یا واحد..."
-                className="w-full pr-9 pl-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium"
+                className={`${INPUT_CLASS} pr-9 pl-3`}
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {canManageUsers && (
                 <button
                   type="button"
                   onClick={() => setIsAddUserOpen(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#24476B] hover:bg-[#1B365D] text-white text-xs font-black shadow-sm transition-all cursor-pointer"
+                  className={`${BTN_PRIMARY} flex-1 sm:flex-initial`}
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>تعریف کاربر جدید</span>
@@ -649,31 +691,32 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                 type="button"
                 onClick={() => void loadData()}
                 disabled={isLoading}
-                className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 cursor-pointer"
+                className={`${BTN_SECONDARY} w-10 px-0`}
                 title="بارگذاری مجدد"
+                aria-label="بارگذاری مجدد"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-right border-collapse">
+          <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[760px] text-right border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
-                  <th className="p-3">نام کاربری</th>
-                  <th className="p-3">نام و نام خانوادگی</th>
-                  <th className="p-3">نقش سازمانی</th>
-                  <th className="p-3">دامنهٔ مجتمع‌ها</th>
-                  <th className="p-3">آخرین ورود</th>
-                  <th className="p-3 text-center">وضعیت حساب</th>
-                  <th className="p-3 text-center">عملیات</th>
+                <tr className="bg-slate-50 text-slate-700 font-medium border-y border-slate-200">
+                  <th className="py-2.5 px-3">نام کاربری</th>
+                  <th className="py-2.5 px-3">نام و نام خانوادگی</th>
+                  <th className="py-2.5 px-3">نقش سازمانی</th>
+                  <th className="py-2.5 px-3">دامنهٔ مجتمع‌ها</th>
+                  <th className="py-2.5 px-3">آخرین ورود</th>
+                  <th className="py-2.5 px-3 text-center">وضعیت</th>
+                  <th className="py-2.5 px-3 text-center">عملیات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-400 font-bold">
+                    <td colSpan={7} className="p-8 text-center text-slate-600">
                       هیچ کاربری با این جستجو یافت نشد.
                     </td>
                   </tr>
@@ -684,85 +727,78 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
 
                     return (
                       <tr key={user.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="p-3 font-mono font-bold text-slate-900">
+                        <td className="py-3 px-3">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span>{user.username}</span>
+                            <span dir="ltr" className="font-mono font-medium text-slate-800 inline-block">
+                              {user.username}
+                            </span>
                             {self && (
-                              <span className="text-[10px] bg-sky-100 text-sky-900 font-sans font-bold px-1.5 py-0.5 rounded">
+                              <span className="text-[11px] bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.5 rounded-md">
                                 شما
                               </span>
                             )}
                             {user.isDevAccount && (
-                              <span className="text-[10px] bg-rose-100 text-rose-800 font-sans font-bold px-1.5 py-0.5 rounded">
+                              <span className="text-[11px] bg-rose-50 text-rose-800 border border-rose-200 px-1.5 py-0.5 rounded-md">
                                 توسعه
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="p-3">
-                          <div className="font-bold text-slate-800">{user.fullName}</div>
-                          <div className="text-[10px] text-slate-500">{user.department || '—'}</div>
+                        <td className="py-3 px-3">
+                          <div className="font-medium text-slate-800">{user.fullName}</div>
+                          <div className="text-[11px] text-slate-600">{user.department || '—'}</div>
                         </td>
-                        <td className="p-3">
-                          <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 border border-indigo-200 text-indigo-800">
-                            {roleObj?.title || user.roleTitle || user.roleKey}
-                          </span>
+                        <td className="py-3 px-3 text-slate-700">
+                          {roleObj?.title || user.roleTitle || user.roleKey}
                         </td>
-                        <td className="p-3 text-[11px]">
+                        <td className="py-3 px-3">
                           {user.allComplexes ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-bold">
-                              <Building2 className="w-3 h-3" />
-                              <span>همهٔ مجتمع‌ها</span>
-                            </span>
+                            <span className="text-slate-700">همهٔ مجتمع‌ها</span>
                           ) : (user.complexIds || []).length > 0 ? (
-                            <div className="flex flex-wrap gap-1 max-w-[230px]">
-                              {(user.complexIds || []).map((cid) => (
-                                <span
-                                  key={cid}
-                                  className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold"
-                                >
-                                  {complexNameMap.get(cid) || cid}
-                                </span>
-                              ))}
+                            <div className="text-slate-700 max-w-[220px] leading-relaxed">
+                              {(user.complexIds || [])
+                                .map((cid) => complexNameMap.get(cid) || cid)
+                                .join('، ')}
                             </div>
                           ) : (
-                            <span className="text-rose-600 font-bold">بدون مجتمع</span>
+                            <span className="text-rose-700 font-medium">بدون مجتمع</span>
                           )}
                         </td>
-                        <td className="p-3 text-[11px] text-slate-600">
+                        <td className="py-3 px-3 text-slate-600 whitespace-nowrap tabular-nums">
                           {formatJalaliDateTime(user.lastLoginAt)}
                         </td>
-                        <td className="p-3 text-center">
-                          <div className="flex flex-col items-center gap-1">
+                        <td className="py-3 px-3 text-center">
+                          <div className="inline-flex flex-wrap items-center justify-center gap-1">
                             <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                              className={`text-[11px] font-medium px-2 py-0.5 rounded-md border whitespace-nowrap ${
                                 user.isActive
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-slate-200 text-slate-700'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200'
                               }`}
                             >
                               {user.isActive ? 'فعال' : 'غیرفعال'}
                             </span>
                             {user.isLocked && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-800">
+                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md border bg-rose-50 text-rose-800 border-rose-200 whitespace-nowrap">
                                 قفل موقت
                               </span>
                             )}
                             {user.mustChangePassword && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900">
+                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md border bg-amber-50 text-amber-800 border-amber-200 whitespace-nowrap">
                                 الزام تغییر رمز
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-2 px-3 text-center whitespace-nowrap">
                           {canManageUsers ? (
-                            <div className="flex items-center justify-center gap-1">
+                            <div className="inline-flex items-center justify-center gap-0.5">
                               <button
                                 type="button"
                                 onClick={() => setEditingUser({ ...user })}
-                                className="p-1.5 rounded-lg text-slate-600 hover:text-[#24476B] hover:bg-slate-100 cursor-pointer"
+                                className={ICON_BTN}
                                 title="ویرایش مشخصات، نقش و دامنه مجتمع‌ها"
+                                aria-label={`ویرایش کاربر ${user.username}`}
                               >
                                 <Edit3 className="w-4 h-4" />
                               </button>
@@ -773,8 +809,9 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                                   setResetPwdValue('');
                                   setResetPwdConfirm('');
                                 }}
-                                className="p-1.5 rounded-lg text-slate-600 hover:text-amber-700 hover:bg-amber-50 cursor-pointer"
+                                className={ICON_BTN}
                                 title="بازنشانی رمز عبور (الزام تغییر در ورود بعدی)"
+                                aria-label={`بازنشانی رمز عبور ${user.username}`}
                               >
                                 <KeyRound className="w-4 h-4" />
                               </button>
@@ -785,8 +822,9 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                                     onClick={() =>
                                       setConfirmToggleUser({ user, targetActive: false })
                                     }
-                                    className="p-1.5 rounded-lg text-slate-600 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                    className={`${ICON_BTN} hover:text-rose-700 hover:bg-rose-50`}
                                     title="غیرفعال‌سازی حساب"
+                                    aria-label={`غیرفعال‌سازی حساب ${user.username}`}
                                   >
                                     <Power className="w-4 h-4" />
                                   </button>
@@ -797,15 +835,16 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                                   onClick={() =>
                                     setConfirmToggleUser({ user, targetActive: true })
                                   }
-                                  className="p-1.5 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                  className={`${ICON_BTN} hover:text-emerald-700 hover:bg-emerald-50`}
                                   title="فعال‌سازی مجدد حساب"
+                                  aria-label={`فعال‌سازی حساب ${user.username}`}
                                 >
                                   <UserCheck className="w-4 h-4" />
                                 </button>
                               )}
                             </div>
                           ) : (
-                            <span className="text-[10px] text-slate-400">فقط مشاهده</span>
+                            <span className="text-xs text-slate-600">فقط مشاهده</span>
                           )}
                         </td>
                       </tr>
@@ -816,9 +855,9 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
             </table>
           </div>
 
-          <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-            حذف فیزیکی کاربران مجاز نیست؛ برای حفظ تاریخچهٔ ممیزی، حساب‌ها فقط غیرفعال می‌شوند و با غیرفعال‌سازی تمام نشست‌های فعال کاربر فوراً بسته می‌شوند.
-          </div>
+          <p className="text-xs text-slate-600 pt-2 border-t border-slate-100 leading-relaxed">
+            حذف فیزیکی کاربران مجاز نیست؛ برای حفظ تاریخچهٔ ممیزی، حساب‌ها فقط غیرفعال می‌شوند و تمام نشست‌های فعال کاربر فوراً بسته می‌شوند.
+          </p>
         </div>
       )}
 
@@ -826,39 +865,41 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* TAB 2: ROLES & 11x5 PERMISSION MATRIX + SESSION TIMEOUT */}
       {/* ========================================================= */}
       {canViewRoles && activeSubTab === 'roles' && (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5 min-w-0">
           {/* Session Idle Timeout Card */}
           {canManageRoles && (
             <form
               onSubmit={handleSaveIdleTimeout}
-              className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
             >
               <div className="space-y-1">
-                <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#24476B]" />
-                  <span>مهلت بی‌فعالیتی نشست کاربری (دقیقه)</span>
+                <h2 className="text-[15px] font-semibold text-slate-800 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span>مهلت بی‌فعالیتی نشست کاربری</span>
                 </h2>
-                <p className="text-[11px] text-slate-500">
-                  پس از این مدت عدم فعالیت، نشست کاربر به‌طور خودکار در سرور منقضی می‌شود (مقدار مجاز: ۵ تا ۴۸۰ دقیقه).
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  پس از این مدت عدم فعالیت، نشست کاربر به‌طور خودکار در سرور منقضی می‌شود (۵ تا ۴۸۰ دقیقه).
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={5}
-                  max={480}
-                  required
-                  value={idleTimeoutInput}
-                  onChange={(e) => setIdleTimeoutInput(e.target.value)}
-                  className="w-24 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-center font-mono"
-                />
-                <span className="text-[11px] text-slate-600 font-bold">دقیقه</span>
-                <button
-                  type="submit"
-                  disabled={savingTimeout}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs cursor-pointer disabled:opacity-50"
-                >
-                  <Save className="w-3.5 h-3.5" />
+              <div className="flex items-end gap-2 shrink-0">
+                <div>
+                  <label htmlFor="idle-timeout-input" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    مدت (دقیقه)
+                  </label>
+                  <input
+                    id="idle-timeout-input"
+                    type="number"
+                    min={5}
+                    max={480}
+                    required
+                    dir="ltr"
+                    value={idleTimeoutInput}
+                    onChange={(e) => setIdleTimeoutInput(e.target.value)}
+                    className={`${INPUT_CLASS} w-28 text-center font-mono tabular-nums`}
+                  />
+                </div>
+                <button type="submit" disabled={savingTimeout} className={BTN_PRIMARY}>
+                  <Save className="w-4 h-4" />
                   <span>{savingTimeout ? 'در حال ذخیره...' : 'ذخیره'}</span>
                 </button>
               </div>
@@ -866,40 +907,53 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
           )}
 
           {/* 11x5 Matrix Table */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-sm font-black text-slate-900">
-                  ماتریس سطوح دسترسی ۶ نقش ثابت × ۱۱ ماژول سامانه
+          <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4 min-w-0">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="space-y-1">
+                <h2 className="text-[15px] font-semibold text-slate-800">
+                  ماتریس سطوح دسترسی نقش‌ها و ماژول‌ها
                 </h2>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  سطوح: ۰ بدون دسترسی، ۱ مشاهده، ۲ ویرایش، ۳ تأیید، ۴ مدیریت. تمام تغییرات در audit_log ثبت می‌شوند.
+                <p className="text-xs text-slate-600">
+                  تمام تغییرات در <span dir="ltr" className="font-mono inline-block">audit_log</span> ثبت می‌شوند.
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {ACCESS_LEVELS.map((lvl) => (
                   <span
                     key={lvl.level}
-                    className={`px-2 py-0.5 rounded border text-[10px] font-bold ${lvl.colorClass}`}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium whitespace-nowrap ${SOFT_LEVEL_STYLE[lvl.level]}`}
                   >
-                    {toFaDigits(lvl.level)}: {lvl.labelFa}
+                    {renderLevelIcon(lvl.level, 'w-3 h-3 shrink-0')}
+                    <span>
+                      {toFaDigits(lvl.level)}: {lvl.labelFa}
+                    </span>
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse text-[11px]">
+            <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+              <table className="w-full min-w-[980px] text-right border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
-                    <th className="p-2.5 sticky right-0 bg-slate-50 z-10 min-w-[170px]">نقش سازمانی</th>
+                  <tr className="bg-slate-50 text-slate-700 font-medium border-y border-slate-200">
+                    <th className="py-2.5 px-3 sticky right-0 bg-slate-50 z-10 min-w-[175px] border-l border-slate-200">
+                      نقش سازمانی
+                    </th>
                     {MODULE_DEFINITIONS.map((m) => (
-                      <th key={m.key} className="p-2 text-center min-w-[92px]" title={m.descriptionFa}>
-                        <div className="font-black text-slate-800">{m.titleFa}</div>
-                        <div className="text-[9px] font-mono text-slate-400 font-normal">{m.key}</div>
+                      <th
+                        key={m.key}
+                        className="py-2.5 px-2 text-center min-w-[100px] font-medium"
+                        title={m.descriptionFa}
+                      >
+                        <div className="text-slate-800 whitespace-nowrap">{m.titleFa}</div>
+                        <div dir="ltr" className="text-[10px] font-mono text-slate-500 font-normal mt-0.5">
+                          {m.key}
+                        </div>
                       </th>
                     ))}
-                    {canManageRoles && <th className="p-2.5 text-center min-w-[85px]">ذخیره</th>}
+                    {canManageRoles && (
+                      <th className="py-2.5 px-3 text-center min-w-[88px]">عملیات</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -912,10 +966,12 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                     const isRoleAdmin = role.key === 'admin';
 
                     return (
-                      <tr key={role.key} className="hover:bg-slate-50/70">
-                        <td className="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-100">
-                          <div className="font-black text-slate-900">{role.title}</div>
-                          <div className="text-[10px] font-mono text-slate-400">{role.key}</div>
+                      <tr key={role.key} className="group hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-3 sticky right-0 bg-white group-hover:bg-slate-50 z-10 border-l border-slate-200 transition-colors">
+                          <div className="font-medium text-slate-800">{role.title}</div>
+                          <div dir="ltr" className="text-[11px] font-mono text-slate-500 text-right mt-0.5">
+                            {role.key}
+                          </div>
                         </td>
                         {MODULE_DEFINITIONS.map((m) => {
                           const currentVal = Number(draft[m.key] ?? 0) as AccessLevel;
@@ -927,6 +983,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                             <td key={m.key} className="p-1.5 text-center">
                               {canManageRoles && !lockedAdminCell ? (
                                 <select
+                                  aria-label={`دسترسی ${role.title} به ${m.titleFa}`}
                                   value={currentVal}
                                   onChange={(e) => {
                                     const nextLvl = Number(e.target.value);
@@ -938,19 +995,22 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                                       },
                                     }));
                                   }}
-                                  className={`w-full px-1.5 py-1.5 rounded-lg border text-[10px] font-bold text-center cursor-pointer ${def.colorClass}`}
+                                  className={`w-full h-10 px-1.5 rounded-lg border text-[11px] font-medium text-center cursor-pointer transition-colors ${SOFT_LEVEL_STYLE[currentVal]} ${FOCUS_RING}`}
                                 >
                                   {ACCESS_LEVELS.map((lvl) => (
-                                    <option key={lvl.level} value={lvl.level}>
+                                    <option key={lvl.level} value={lvl.level} className="bg-white text-slate-800">
                                       {toFaDigits(lvl.level)} - {lvl.shortLabelFa}
                                     </option>
                                   ))}
                                 </select>
                               ) : (
                                 <span
-                                  className={`inline-block w-full px-1.5 py-1.5 rounded-lg border text-[10px] font-bold ${def.colorClass}`}
+                                  className={`inline-flex items-center justify-center gap-1 w-full h-10 px-1.5 rounded-lg border text-[11px] font-medium whitespace-nowrap ${SOFT_LEVEL_STYLE[currentVal]}`}
                                 >
-                                  {toFaDigits(currentVal)} - {def.shortLabelFa}
+                                  {renderLevelIcon(currentVal, 'w-3 h-3 shrink-0')}
+                                  <span>
+                                    {toFaDigits(currentVal)} - {def.shortLabelFa}
+                                  </span>
                                 </span>
                               )}
                             </td>
@@ -962,11 +1022,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                               type="button"
                               disabled={!isDirty || savingRoleKey === role.key}
                               onClick={() => void handleSaveRoleMatrix(role)}
-                              className={`px-3 py-1.5 rounded-lg text-[11px] font-black transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                                isDirty
-                                  ? 'bg-[#24476B] hover:bg-[#1B365D] text-white shadow-sm'
-                                  : 'bg-slate-100 text-slate-500'
-                              }`}
+                              className={isDirty ? BTN_PRIMARY : BTN_SECONDARY}
                             >
                               {savingRoleKey === role.key ? '...' : 'ذخیره'}
                             </button>
@@ -986,119 +1042,143 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* TAB 3: MY PROFILE & OWN PASSWORD CHANGE */}
       {/* ========================================================= */}
       {activeSubTab === 'password' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <div className="border-b border-slate-100 pb-3 space-y-1">
-              <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#24476B]" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-start">
+          {/* Current Account Info Card */}
+          <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+            <div className="border-b border-slate-100 pb-3.5 space-y-1">
+              <h2 className="text-[15px] font-semibold text-slate-800 flex items-center gap-2">
+                <Users className="w-4 h-4 text-slate-500 shrink-0" />
                 <span>مشخصات حساب جاری</span>
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-600">
                 اطلاعات نقش و دامنهٔ مجتمع‌های فعال برای نشست شما
               </p>
             </div>
-            <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between py-2 border-b border-slate-50">
-                <span className="text-slate-500 font-bold">نام و نام خانوادگی:</span>
-                <span className="font-black text-slate-900">{currentUser?.fullName}</span>
+            <dl className="divide-y divide-slate-100 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
+                <dt className="text-slate-600">نام و نام خانوادگی</dt>
+                <dd className="font-medium text-slate-800">{currentUser?.fullName || '—'}</dd>
               </div>
-              <div className="flex justify-between py-2 border-b border-slate-50">
-                <span className="text-slate-500 font-bold">نام کاربری:</span>
-                <span className="font-mono font-bold text-slate-900">{currentUser?.username}</span>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
+                <dt className="text-slate-600">نام کاربری</dt>
+                <dd>
+                  <span dir="ltr" className="inline-block font-mono font-medium text-slate-800 text-left">
+                    {currentUser?.username || '—'}
+                  </span>
+                </dd>
               </div>
-              <div className="flex justify-between py-2 border-b border-slate-50">
-                <span className="text-slate-500 font-bold">نقش سازمانی:</span>
-                <span className="font-bold text-indigo-800">{currentUser?.roleTitle}</span>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
+                <dt className="text-slate-600">نقش سازمانی</dt>
+                <dd className="font-medium text-slate-800">{currentUser?.roleTitle || '—'}</dd>
               </div>
-              <div className="flex justify-between py-2 border-b border-slate-50">
-                <span className="text-slate-500 font-bold">دامنهٔ مجتمع‌ها:</span>
-                <span className="font-bold text-slate-900">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
+                <dt className="text-slate-600 shrink-0">دامنهٔ مجتمع‌ها</dt>
+                <dd className="font-medium text-slate-800 sm:text-left">
                   {currentUser?.allComplexes
                     ? 'همهٔ مجتمع‌ها'
                     : (currentUser?.complexIds || [])
                         .map((id) => complexNameMap.get(id) || id)
                         .join('، ') || 'تخصیص نیافته'}
-                </span>
+                </dd>
               </div>
-              <div className="flex justify-between py-2">
-                <span className="text-slate-500 font-bold">مهلت بی‌فعالیتی نشست:</span>
-                <span className="font-bold text-slate-900">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
+                <dt className="text-slate-600">مهلت بی‌فعالیتی نشست</dt>
+                <dd className="font-medium text-slate-800 tabular-nums">
                   {toFaDigits(currentUser?.idleTimeoutMinutes ?? 30)} دقیقه
-                </span>
+                </dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <div className="border-b border-slate-100 pb-3 space-y-1">
-              <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                <Key className="w-4 h-4 text-amber-500" />
+          {/* Change Password Card */}
+          <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+            <div className="border-b border-slate-100 pb-3.5 space-y-1">
+              <h2 className="text-[15px] font-semibold text-slate-800 flex items-center gap-2">
+                <Key className="w-4 h-4 text-slate-500 shrink-0" />
                 <span>تغییر کلمه عبور</span>
               </h2>
-              <p className="text-[11px] text-slate-500">
-                رمز عبور جدید با الگوریتم scrypt و نمک تصادفی اختصاصی هش شده و در پایگاه داده محلی PostgreSQL ذخیره می‌شود. با تغییر رمز، سایر نشست‌های فعال شما بسته می‌شوند.
+              <p className="text-xs text-slate-600 leading-relaxed">
+                رمز عبور جدید با <span dir="ltr" className="font-mono">scrypt</span> و نمک تصادفی اختصاصی هش شده و در پایگاه داده محلی ذخیره می‌شود. سایر نشست‌های فعال شما بسته می‌شوند.
               </p>
             </div>
 
             {passwordMsg && (
               <div
-                className={`p-3.5 rounded-2xl flex items-center gap-2 text-xs font-bold ${
+                role="status"
+                className={`p-3 rounded-lg border flex items-center gap-2 text-xs font-medium ${
                   passwordMsg.type === 'success'
-                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-                    : 'bg-rose-50 border border-rose-200 text-rose-800'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-rose-50 border-rose-200 text-rose-900'
                 }`}
               >
-                <AlertCircle className="w-4 h-4 shrink-0" />
+                {passwordMsg.type === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
+                )}
                 <span>{passwordMsg.text}</span>
               </div>
             )}
 
             <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">کلمه عبور فعلی:</label>
+                <label htmlFor="own-current-password" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  کلمه عبور فعلی
+                </label>
                 <input
+                  id="own-current-password"
                   type="password"
                   required
+                  dir="ltr"
                   autoComplete="current-password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                  placeholder="کلمه عبور فعلی خود را وارد کنید"
+                  className={`${INPUT_CLASS} font-mono text-left`}
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">کلمه عبور جدید:</label>
+                <label htmlFor="own-new-password" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  کلمه عبور جدید
+                </label>
                 <input
+                  id="own-new-password"
                   type="password"
                   required
                   minLength={10}
+                  dir="ltr"
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="حداقل ۱۰ کاراکتر شامل حرف و عدد"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                  className={`${INPUT_CLASS} font-mono text-left`}
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">تکرار کلمه عبور جدید:</label>
+                <label htmlFor="own-confirm-password" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  تکرار کلمه عبور جدید
+                </label>
                 <input
+                  id="own-confirm-password"
                   type="password"
                   required
                   minLength={10}
+                  dir="ltr"
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                  placeholder="کلمه عبور جدید را دوباره وارد کنید"
+                  className={`${INPUT_CLASS} font-mono text-left`}
                 />
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black shadow-md cursor-pointer"
-              >
-                ذخیره کلمه عبور جدید
-              </button>
+              <div className="pt-1">
+                <button type="submit" className={`${BTN_PRIMARY} w-full sm:w-auto px-6`}>
+                  ذخیره کلمه عبور جدید
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -1108,21 +1188,21 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* TAB 4: USER ACTIVITY LOG (audit_log) */}
       {/* ========================================================= */}
       {canViewAuditLog && activeSubTab === 'audit-log' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-sm font-black text-slate-900">
-                گزارش فعالیت کاربران و ممیزی تغییرات (audit_log)
+        <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="space-y-1">
+              <h2 className="text-[15px] font-semibold text-slate-800">
+                گزارش فعالیت کاربران (<span dir="ltr" className="font-mono">audit_log</span>)
               </h2>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                ثبت متمرکز رویدادهای ورود، خروج، قفل حساب، تغییر رمز، تغییر نقش/دامنه و همهٔ تغییرات داده‌ها (مجموع: {toFaDigits(auditTotal)} رکورد)
+              <p className="text-xs text-slate-600 tabular-nums">
+                رویدادهای ورود، خروج، قفل حساب، تغییر رمز، نقش و تغییرات داده‌ها — مجموع: {toFaDigits(auditTotal)} رکورد
               </p>
             </div>
             <button
               type="button"
               onClick={() => void loadAuditLogs(0)}
               disabled={auditLoading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer"
+              className={`${BTN_SECONDARY} self-start sm:self-auto`}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${auditLoading ? 'animate-spin' : ''}`} />
               <span>بروزرسانی</span>
@@ -1135,69 +1215,111 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
               e.preventDefault();
               void loadAuditLogs(0);
             }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-lg border border-slate-200"
           >
-            <input
-              type="text"
-              value={auditFilters.search}
-              onChange={(e) => setAuditFilters((p) => ({ ...p, search: e.target.value }))}
-              placeholder="جستجو در کل رویدادها..."
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
-            />
-            <input
-              type="text"
-              value={auditFilters.actor}
-              onChange={(e) => setAuditFilters((p) => ({ ...p, actor: e.target.value }))}
-              placeholder="نام کاربری انجام‌دهنده..."
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-left"
-            />
-            <select
-              value={auditFilters.role}
-              onChange={(e) => setAuditFilters((p) => ({ ...p, role: e.target.value }))}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold"
-            >
-              <option value="">همهٔ نقش‌ها</option>
-              {rolesList.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.title}
-                </option>
-              ))}
-              <option value="system">system</option>
-              <option value="anonymous">anonymous</option>
-            </select>
-            <input
-              type="text"
-              value={auditFilters.action}
-              onChange={(e) => setAuditFilters((p) => ({ ...p, action: e.target.value }))}
-              placeholder="نوع رویداد (مثال: login_failed)"
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-left"
-            />
-            <input
-              type="text"
-              value={auditFilters.entity}
-              onChange={(e) => setAuditFilters((p) => ({ ...p, entity: e.target.value }))}
-              placeholder="جدول / موجودیت (مثال: users)"
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-left"
-            />
-            <input
-              type="date"
-              value={auditFilters.dateFrom}
-              onChange={(e) => setAuditFilters((p) => ({ ...p, dateFrom: e.target.value }))}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono"
-              aria-label="از تاریخ"
-            />
-            <input
-              type="date"
-              value={auditFilters.dateTo}
-              onChange={(e) => setAuditFilters((p) => ({ ...p, dateTo: e.target.value }))}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono"
-              aria-label="تا تاریخ"
-            />
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="flex-1 px-4 py-2 rounded-xl bg-[#24476B] hover:bg-[#1B365D] text-white font-black cursor-pointer"
+            <div>
+              <label htmlFor="audit-search" className="block text-[11px] font-medium text-slate-700 mb-1">
+                جستجو
+              </label>
+              <input
+                id="audit-search"
+                type="text"
+                value={auditFilters.search}
+                onChange={(e) => setAuditFilters((p) => ({ ...p, search: e.target.value }))}
+                placeholder="جستجو در کل رویدادها..."
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label htmlFor="audit-actor" className="block text-[11px] font-medium text-slate-700 mb-1">
+                نام کاربری انجام‌دهنده
+              </label>
+              <input
+                id="audit-actor"
+                type="text"
+                dir="ltr"
+                value={auditFilters.actor}
+                onChange={(e) => setAuditFilters((p) => ({ ...p, actor: e.target.value }))}
+                placeholder="username"
+                className={`${INPUT_CLASS} font-mono text-left`}
+              />
+            </div>
+            <div>
+              <label htmlFor="audit-role" className="block text-[11px] font-medium text-slate-700 mb-1">
+                نقش
+              </label>
+              <select
+                id="audit-role"
+                value={auditFilters.role}
+                onChange={(e) => setAuditFilters((p) => ({ ...p, role: e.target.value }))}
+                className={SELECT_CLASS}
               >
+                <option value="">همهٔ نقش‌ها</option>
+                {rolesList.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.title}
+                  </option>
+                ))}
+                <option value="system">system</option>
+                <option value="anonymous">anonymous</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="audit-action" className="block text-[11px] font-medium text-slate-700 mb-1">
+                نوع رویداد
+              </label>
+              <input
+                id="audit-action"
+                type="text"
+                dir="ltr"
+                value={auditFilters.action}
+                onChange={(e) => setAuditFilters((p) => ({ ...p, action: e.target.value }))}
+                placeholder="login_failed"
+                className={`${INPUT_CLASS} font-mono text-left`}
+              />
+            </div>
+            <div>
+              <label htmlFor="audit-entity" className="block text-[11px] font-medium text-slate-700 mb-1">
+                جدول / موجودیت
+              </label>
+              <input
+                id="audit-entity"
+                type="text"
+                dir="ltr"
+                value={auditFilters.entity}
+                onChange={(e) => setAuditFilters((p) => ({ ...p, entity: e.target.value }))}
+                placeholder="users"
+                className={`${INPUT_CLASS} font-mono text-left`}
+              />
+            </div>
+            <div>
+              <label htmlFor="audit-from" className="block text-[11px] font-medium text-slate-700 mb-1">
+                از تاریخ
+              </label>
+              <input
+                id="audit-from"
+                type="date"
+                dir="ltr"
+                value={auditFilters.dateFrom}
+                onChange={(e) => setAuditFilters((p) => ({ ...p, dateFrom: e.target.value }))}
+                className={`${INPUT_CLASS} font-mono`}
+              />
+            </div>
+            <div>
+              <label htmlFor="audit-to" className="block text-[11px] font-medium text-slate-700 mb-1">
+                تا تاریخ
+              </label>
+              <input
+                id="audit-to"
+                type="date"
+                dir="ltr"
+                value={auditFilters.dateTo}
+                onChange={(e) => setAuditFilters((p) => ({ ...p, dateTo: e.target.value }))}
+                className={`${INPUT_CLASS} font-mono`}
+              />
+            </div>
+            <div className="flex items-end gap-2">
+              <button type="submit" className={`${BTN_PRIMARY} flex-1`}>
                 اعمال فیلتر
               </button>
               <button
@@ -1213,7 +1335,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                     search: '',
                   });
                 }}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold cursor-pointer"
+                className={BTN_SECONDARY}
               >
                 پاک
               </button>
@@ -1221,52 +1343,58 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
           </form>
 
           {/* Logs Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-right border-collapse text-[11px]">
+          <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[780px] text-right border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
-                  <th className="p-2.5">زمان</th>
-                  <th className="p-2.5">کاربر / نقش</th>
-                  <th className="p-2.5">رویداد</th>
-                  <th className="p-2.5">موجودیت / شناسه</th>
-                  <th className="p-2.5">توضیح</th>
-                  <th className="p-2.5 text-center">جزئیات</th>
+                <tr className="bg-slate-50 text-slate-700 font-medium border-y border-slate-200">
+                  <th className="py-2.5 px-3">زمان</th>
+                  <th className="py-2.5 px-3">کاربر / نقش</th>
+                  <th className="py-2.5 px-3">رویداد</th>
+                  <th className="py-2.5 px-3">موجودیت / شناسه</th>
+                  <th className="py-2.5 px-3">توضیح</th>
+                  <th className="py-2.5 px-3 text-center">جزئیات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {auditLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400 font-bold">
+                    <td colSpan={6} className="p-8 text-center text-slate-600">
                       رویدادی با این فیلترها یافت نشد.
                     </td>
                   </tr>
                 ) : (
                   auditLogs.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50/70">
-                      <td className="p-2.5 text-slate-600 whitespace-nowrap">
+                    <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-3 text-slate-600 whitespace-nowrap tabular-nums">
                         {formatJalaliDateTime(row.createdAt)}
                       </td>
-                      <td className="p-2.5">
-                        <div className="font-mono font-bold text-slate-900">
+                      <td className="py-3 px-3">
+                        <div dir="ltr" className="font-mono font-medium text-slate-800 text-right">
                           {row.actorUsername || row.actorRole || 'system'}
                         </div>
-                        <div className="text-[10px] text-slate-500">{row.actorRole}</div>
+                        <div className="text-[11px] text-slate-600">{row.actorRole}</div>
                       </td>
-                      <td className="p-2.5 font-mono text-indigo-800 font-bold">{row.action}</td>
-                      <td className="p-2.5 font-mono text-slate-700">
-                        <div>{row.entity}</div>
-                        <div className="text-[10px] text-slate-400">{row.entityId}</div>
+                      <td className="py-3 px-3">
+                        <span dir="ltr" className="font-mono text-[#24476B] font-medium inline-block">
+                          {row.action}
+                        </span>
                       </td>
-                      <td className="p-2.5 text-slate-600 max-w-[240px] truncate" title={row.reason || ''}>
+                      <td className="py-3 px-3 font-mono text-slate-700">
+                        <div dir="ltr" className="text-right">{row.entity}</div>
+                        <div dir="ltr" className="text-[11px] text-slate-500 text-right">{row.entityId}</div>
+                      </td>
+                      <td className="py-3 px-3 text-slate-600 max-w-[240px] truncate" title={row.reason || ''}>
                         {row.reason || '—'}
                       </td>
-                      <td className="p-2.5 text-center">
+                      <td className="py-2 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setSelectedAuditRow(row)}
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold cursor-pointer"
+                          className={ICON_BTN}
+                          title="مشاهده جزئیات"
+                          aria-label={`مشاهده جزئیات رویداد ${row.id}`}
                         >
-                          مشاهده
+                          <Eye className="w-4 h-4" />
                         </button>
                       </td>
                     </tr>
@@ -1278,8 +1406,8 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
 
           {/* Pagination */}
           {auditTotal > AUDIT_PAGE_SIZE && (
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
-              <span className="text-slate-600 font-bold">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+              <span className="text-slate-600 tabular-nums">
                 نمایش {toFaDigits(auditOffset + 1)} تا{' '}
                 {toFaDigits(Math.min(auditOffset + AUDIT_PAGE_SIZE, auditTotal))} از{' '}
                 {toFaDigits(auditTotal)}
@@ -1289,7 +1417,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                   type="button"
                   disabled={auditOffset === 0 || auditLoading}
                   onClick={() => void loadAuditLogs(Math.max(0, auditOffset - AUDIT_PAGE_SIZE))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold disabled:opacity-40 cursor-pointer"
+                  className={BTN_SECONDARY}
                 >
                   قبلی
                 </button>
@@ -1297,7 +1425,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                   type="button"
                   disabled={auditOffset + AUDIT_PAGE_SIZE >= auditTotal || auditLoading}
                   onClick={() => void loadAuditLogs(auditOffset + AUDIT_PAGE_SIZE)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold disabled:opacity-40 cursor-pointer"
+                  className={BTN_SECONDARY}
                 >
                   بعدی
                 </button>
@@ -1318,56 +1446,80 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* MODAL: ADD NEW USER */}
       {/* ========================================================= */}
       {isAddUserOpen && canManageUsers && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-base font-black text-slate-900 border-b pb-2 flex items-center gap-2">
-              <UserPlus className="w-5 h-5 text-[#24476B]" />
-              <span>تعریف کاربر جدید</span>
-            </h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div className="bg-white rounded-xl max-w-xl w-full p-5 sm:p-6 shadow-lg border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-[15px] font-semibold text-slate-800 flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-slate-500 shrink-0" />
+                <span>تعریف کاربر جدید</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsAddUserOpen(false)}
+                className={`${ICON_BTN} -ml-2`}
+                aria-label="بستن"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-            <form onSubmit={handleCreateUserSubmit} className="space-y-3.5">
+            <form onSubmit={handleCreateUserSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">نام کاربری (انگلیسی):</label>
+                  <label htmlFor="add-username" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    نام کاربری (انگلیسی)
+                  </label>
                   <input
+                    id="add-username"
                     type="text"
                     required
+                    dir="ltr"
                     value={newUser.username}
                     onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
-                    placeholder="مثال: m.hashemi"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left font-bold"
+                    placeholder="m.hashemi"
+                    className={`${INPUT_CLASS} font-mono text-left`}
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">رمز موقت (حداقل ۱۰ کاراکتر):</label>
+                  <label htmlFor="add-password" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    رمز موقت (حداقل ۱۰ کاراکتر)
+                  </label>
                   <input
+                    id="add-password"
                     type="password"
                     required
                     minLength={10}
+                    dir="ltr"
                     autoComplete="new-password"
                     value={newUser.password}
                     onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                    placeholder="حرف + عدد"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                    placeholder="حرف و عدد"
+                    className={`${INPUT_CLASS} font-mono text-left`}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">نام و نام خانوادگی:</label>
+                <label htmlFor="add-fullname" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  نام و نام خانوادگی
+                </label>
                 <input
+                  id="add-fullname"
                   type="text"
                   required
                   value={newUser.fullName}
                   onChange={(e) => setNewUser({ ...newUser, fullName: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
+                  className={INPUT_CLASS}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">نقش سازمانی:</label>
+                  <label htmlFor="add-role" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    نقش سازمانی
+                  </label>
                   <select
+                    id="add-role"
                     value={newUser.roleKey}
                     onChange={(e) => {
                       const nextRole = e.target.value;
@@ -1377,7 +1529,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                         allComplexes: nextRole === 'admin' || nextRole === 'hse_manager',
                       }));
                     }}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900"
+                    className={SELECT_CLASS}
                   >
                     {rolesList.map((r) => (
                       <option key={r.key} value={r.key}>
@@ -1387,66 +1539,78 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">واحد سازمانی:</label>
+                  <label htmlFor="add-dept" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    واحد سازمانی
+                  </label>
                   <input
+                    id="add-dept"
                     type="text"
                     value={newUser.department}
                     onChange={(e) => setNewUser({ ...newUser, department: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">ایمیل سازمانی:</label>
+                  <label htmlFor="add-email" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    ایمیل سازمانی
+                  </label>
                   <input
+                    id="add-email"
                     type="email"
+                    dir="ltr"
                     value={newUser.email}
                     onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                    placeholder="name@example.local"
+                    className={`${INPUT_CLASS} font-mono text-left`}
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">شماره تماس:</label>
+                  <label htmlFor="add-phone" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    شماره تماس
+                  </label>
                   <input
+                    id="add-phone"
                     type="text"
+                    dir="ltr"
                     value={newUser.phone}
                     onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                    className={`${INPUT_CLASS} font-mono text-left`}
                   />
                 </div>
               </div>
 
               {/* Complex Scope Multi-Select */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <label className="flex items-center gap-2 font-black text-slate-800 cursor-pointer">
+              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer min-h-[24px]">
                   <input
                     type="checkbox"
                     checked={newUser.allComplexes}
                     onChange={(e) =>
                       setNewUser({ ...newUser, allComplexes: e.target.checked })
                     }
-                    className="w-4 h-4 rounded"
+                    className="w-4 h-4 rounded accent-[#24476B]"
                   />
                   <span>دسترسی به همهٔ مجتمع‌ها</span>
                 </label>
 
                 {!newUser.allComplexes && (
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-bold text-slate-600">
+                  <div className="space-y-2">
+                    <div className="text-xs text-slate-600">
                       انتخاب مجتمع‌های مجاز (حداقل یک مجتمع الزامی است):
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                       {complexes.map((c) => {
                         const checked = newUser.complexIds.includes(c.id);
                         return (
                           <label
                             key={c.id}
-                            className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-[11px] font-bold cursor-pointer ${
+                            className={`flex items-center gap-2 min-h-[40px] px-3 rounded-lg border text-xs cursor-pointer transition-colors ${
                               checked
-                                ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
-                                : 'bg-white border-slate-200 text-slate-700'
+                                ? 'bg-[#24476B]/5 border-[#24476B]/40 text-[#1B365D] font-medium'
+                                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                             }`}
                           >
                             <input
@@ -1457,6 +1621,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                                   setNewUser((prev) => ({ ...prev, complexIds: next }))
                                 )
                               }
+                              className="w-4 h-4 rounded accent-[#24476B] shrink-0"
                             />
                             <span className="truncate">{c.name}</span>
                           </label>
@@ -1467,19 +1632,15 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsAddUserOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
+                  className={BTN_SECONDARY}
                 >
                   انصراف
                 </button>
-                <button
-                  type="submit"
-                  disabled={submittingAction}
-                  className="px-5 py-2 rounded-xl bg-[#24476B] hover:bg-[#1B365D] text-white font-black shadow-sm cursor-pointer disabled:opacity-50"
-                >
+                <button type="submit" disabled={submittingAction} className={BTN_PRIMARY}>
                   {submittingAction ? 'در حال ثبت...' : 'ایجاد حساب کاربری'}
                 </button>
               </div>
@@ -1492,33 +1653,52 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* MODAL: EDIT USER */}
       {/* ========================================================= */}
       {editingUser && canManageUsers && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-base font-black text-slate-900 border-b pb-2 flex items-center gap-2">
-              <Edit3 className="w-5 h-5 text-[#24476B]" />
-              <span>ویرایش کاربر: {editingUser.username}</span>
-            </h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div className="bg-white rounded-xl max-w-xl w-full p-5 sm:p-6 shadow-lg border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-[15px] font-semibold text-slate-800 flex items-center gap-2 min-w-0">
+                <Edit3 className="w-4 h-4 text-slate-500 shrink-0" />
+                <span className="truncate">
+                  ویرایش کاربر:{' '}
+                  <span dir="ltr" className="font-mono inline-block">{editingUser.username}</span>
+                </span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className={`${ICON_BTN} -ml-2 shrink-0`}
+                aria-label="بستن"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-            <form onSubmit={handleUpdateUserSubmit} className="space-y-3.5">
+            <form onSubmit={handleUpdateUserSubmit} className="space-y-4">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">نام و نام خانوادگی:</label>
+                <label htmlFor="edit-fullname" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  نام و نام خانوادگی
+                </label>
                 <input
+                  id="edit-fullname"
                   type="text"
                   required
                   value={editingUser.fullName}
                   onChange={(e) => setEditingUser({ ...editingUser, fullName: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
+                  className={INPUT_CLASS}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">نقش سازمانی:</label>
+                  <label htmlFor="edit-role" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    نقش سازمانی
+                  </label>
                   <select
+                    id="edit-role"
                     disabled={isSelfUser(editingUser)}
                     value={editingUser.roleKey}
                     onChange={(e) => setEditingUser({ ...editingUser, roleKey: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 disabled:opacity-60"
+                    className={SELECT_CLASS}
                   >
                     {rolesList.map((r) => (
                       <option key={r.key} value={r.key}>
@@ -1527,47 +1707,58 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                     ))}
                   </select>
                   {isSelfUser(editingUser) && (
-                    <span className="text-[10px] text-amber-700 font-bold block mt-1">
+                    <span className="text-[11px] text-amber-800 block mt-1">
                       تغییر نقش حساب خودتان مجاز نیست.
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">واحد سازمانی:</label>
+                  <label htmlFor="edit-dept" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    واحد سازمانی
+                  </label>
                   <input
+                    id="edit-dept"
                     type="text"
                     value={editingUser.department || ''}
                     onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">ایمیل سازمانی:</label>
+                  <label htmlFor="edit-email" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    ایمیل سازمانی
+                  </label>
                   <input
+                    id="edit-email"
                     type="email"
+                    dir="ltr"
                     value={editingUser.email || ''}
                     onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                    className={`${INPUT_CLASS} font-mono text-left`}
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">شماره تماس:</label>
+                  <label htmlFor="edit-phone" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    شماره تماس
+                  </label>
                   <input
+                    id="edit-phone"
                     type="text"
+                    dir="ltr"
                     value={editingUser.phone || ''}
                     onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                    className={`${INPUT_CLASS} font-mono text-left`}
                   />
                 </div>
               </div>
 
               {/* Complex Scope */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <label className="flex items-center gap-2 font-black text-slate-800 cursor-pointer">
+              <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer min-h-[24px]">
                   <input
                     type="checkbox"
                     disabled={isSelfUser(editingUser)}
@@ -1575,28 +1766,28 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                     onChange={(e) =>
                       setEditingUser({ ...editingUser, allComplexes: e.target.checked })
                     }
-                    className="w-4 h-4 rounded"
+                    className="w-4 h-4 rounded accent-[#24476B]"
                   />
                   <span>دسترسی به همهٔ مجتمع‌ها</span>
                 </label>
                 {isSelfUser(editingUser) && (
-                  <span className="text-[10px] text-amber-700 font-bold block">
+                  <span className="text-[11px] text-amber-800 block">
                     تغییر دامنهٔ مجتمع‌های حساب خودتان مجاز نیست.
                   </span>
                 )}
 
                 {!editingUser.allComplexes && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                     {complexes.map((c) => {
                       const list = editingUser.complexIds || [];
                       const checked = list.includes(c.id);
                       return (
                         <label
                           key={c.id}
-                          className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-[11px] font-bold cursor-pointer ${
+                          className={`flex items-center gap-2 min-h-[40px] px-3 rounded-lg border text-xs cursor-pointer transition-colors ${
                             checked
-                              ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
-                              : 'bg-white border-slate-200 text-slate-700'
+                              ? 'bg-[#24476B]/5 border-[#24476B]/40 text-[#1B365D] font-medium'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                           }`}
                         >
                           <input
@@ -1610,6 +1801,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                                 )
                               )
                             }
+                            className="w-4 h-4 rounded accent-[#24476B] shrink-0"
                           />
                           <span className="truncate">{c.name}</span>
                         </label>
@@ -1619,19 +1811,15 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingUser(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
+                  className={BTN_SECONDARY}
                 >
                   انصراف
                 </button>
-                <button
-                  type="submit"
-                  disabled={submittingAction}
-                  className="px-5 py-2 rounded-xl bg-[#24476B] hover:bg-[#1B365D] text-white font-black shadow-sm cursor-pointer disabled:opacity-50"
-                >
+                <button type="submit" disabled={submittingAction} className={BTN_PRIMARY}>
                   {submittingAction ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
                 </button>
               </div>
@@ -1644,54 +1832,71 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* MODAL: ADMIN RESET PASSWORD */}
       {/* ========================================================= */}
       {resetPwdUser && canManageUsers && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <h2 className="text-base font-black text-slate-900 border-b pb-2 flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-amber-500" />
-              <span>بازنشانی رمز عبور: {resetPwdUser.username}</span>
-            </h2>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 sm:p-6 shadow-lg border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-[15px] font-semibold text-slate-800 flex items-center gap-2 min-w-0">
+                <KeyRound className="w-4 h-4 text-slate-500 shrink-0" />
+                <span className="truncate">
+                  بازنشانی رمز:{' '}
+                  <span dir="ltr" className="font-mono inline-block">{resetPwdUser.username}</span>
+                </span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setResetPwdUser(null)}
+                className={`${ICON_BTN} -ml-2 shrink-0`}
+                aria-label="بستن"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
               پس از ثبت رمز موقت جدید، تمام نشست‌های فعال این کاربر بسته می‌شوند و کاربر در ورود بعدی ملزم به تعیین رمز اختصاصی جدید خواهد بود.
             </p>
-            <form onSubmit={handleResetPasswordSubmit} className="space-y-3">
+            <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">رمز عبور موقت جدید:</label>
+                <label htmlFor="reset-temp-pwd" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  رمز عبور موقت جدید
+                </label>
                 <input
+                  id="reset-temp-pwd"
                   type="password"
                   required
                   minLength={10}
+                  dir="ltr"
                   autoComplete="new-password"
                   value={resetPwdValue}
                   onChange={(e) => setResetPwdValue(e.target.value)}
                   placeholder="حداقل ۱۰ کاراکتر (حرف + عدد)"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                  className={`${INPUT_CLASS} font-mono text-left`}
                 />
               </div>
               <div>
-                <label className="block text-slate-700 font-bold mb-1">تکرار رمز موقت:</label>
+                <label htmlFor="reset-temp-pwd-confirm" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  تکرار رمز موقت
+                </label>
                 <input
+                  id="reset-temp-pwd-confirm"
                   type="password"
                   required
                   minLength={10}
+                  dir="ltr"
                   autoComplete="new-password"
                   value={resetPwdConfirm}
                   onChange={(e) => setResetPwdConfirm(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-left"
+                  className={`${INPUT_CLASS} font-mono text-left`}
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setResetPwdUser(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
+                  className={BTN_SECONDARY}
                 >
                   انصراف
                 </button>
-                <button
-                  type="submit"
-                  disabled={submittingAction}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer disabled:opacity-50"
-                >
+                <button type="submit" disabled={submittingAction} className={BTN_PRIMARY}>
                   {submittingAction ? 'در حال ثبت...' : 'ثبت رمز موقت'}
                 </button>
               </div>
@@ -1704,12 +1909,12 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* MODAL: IN-APP CONFIRM ACTIVATE / DEACTIVATE */}
       {/* ========================================================= */}
       {confirmToggleUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center gap-2 text-slate-900 font-black text-base">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 sm:p-6 shadow-lg border border-slate-200 space-y-4">
+            <div className="flex items-center gap-2 text-slate-800 font-semibold text-[15px]">
               <AlertTriangle
-                className={`w-5 h-5 ${
-                  confirmToggleUser.targetActive ? 'text-emerald-600' : 'text-rose-600'
+                className={`w-4 h-4 shrink-0 ${
+                  confirmToggleUser.targetActive ? 'text-emerald-700' : 'text-rose-700'
                 }`}
               />
               <span>
@@ -1723,11 +1928,11 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                 ? `آیا از فعال‌سازی مجدد حساب «${confirmToggleUser.user.username}» (${confirmToggleUser.user.fullName}) اطمینان دارید؟`
                 : `آیا از غیرفعال‌سازی حساب «${confirmToggleUser.user.username}» (${confirmToggleUser.user.fullName}) اطمینان دارید؟ با این کار تمام نشست‌های فعال کاربر فوراً بسته می‌شوند و تاریخچهٔ ممیزی حفظ خواهد شد.`}
             </p>
-            <div className="flex justify-end gap-2 pt-3 border-t">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setConfirmToggleUser(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
+                className={BTN_SECONDARY}
               >
                 انصراف
               </button>
@@ -1735,10 +1940,10 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                 type="button"
                 disabled={submittingAction}
                 onClick={() => void handleConfirmToggleActive()}
-                className={`px-5 py-2 rounded-xl font-black text-white cursor-pointer disabled:opacity-50 ${
+                className={`h-10 inline-flex items-center justify-center px-4 rounded-lg text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-50 ${FOCUS_RING} ${
                   confirmToggleUser.targetActive
-                    ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-rose-600 hover:bg-rose-700'
+                    ? 'bg-emerald-700 hover:bg-emerald-800'
+                    : 'bg-rose-700 hover:bg-rose-800'
                 }`}
               >
                 {submittingAction
@@ -1756,67 +1961,74 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
       {/* MODAL: AUDIT LOG DETAIL */}
       {/* ========================================================= */}
       {selectedAuditRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-2">
-              <h2 className="text-sm font-black text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-5 sm:p-6 shadow-lg border border-slate-200 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-[15px] font-semibold text-slate-800 tabular-nums">
                 جزئیات رویداد ممیزی #{toFaDigits(selectedAuditRow.id)}
               </h2>
               <button
                 type="button"
                 onClick={() => setSelectedAuditRow(null)}
-                className="text-slate-500 hover:text-slate-900 cursor-pointer"
+                className={`${ICON_BTN} -ml-2`}
+                aria-label="بستن"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-[11px]">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <span className="text-slate-500 font-bold block">انجام‌دهنده:</span>
-                <span className="font-mono font-bold text-slate-900">
+                <dt className="text-slate-600 mb-0.5">انجام‌دهنده</dt>
+                <dd dir="ltr" className="font-mono font-medium text-slate-800 text-right">
                   {selectedAuditRow.actorUsername || selectedAuditRow.actorRole}
-                </span>
+                </dd>
               </div>
               <div>
-                <span className="text-slate-500 font-bold block">نقش:</span>
-                <span className="font-mono font-bold text-slate-900">
+                <dt className="text-slate-600 mb-0.5">نقش</dt>
+                <dd dir="ltr" className="font-mono font-medium text-slate-800 text-right">
                   {selectedAuditRow.actorRole}
-                </span>
+                </dd>
               </div>
               <div>
-                <span className="text-slate-500 font-bold block">موجودیت:</span>
-                <span className="font-mono text-slate-800">
+                <dt className="text-slate-600 mb-0.5">موجودیت</dt>
+                <dd dir="ltr" className="font-mono text-slate-800 text-right">
                   {selectedAuditRow.entity} ({selectedAuditRow.entityId})
-                </span>
+                </dd>
               </div>
               <div>
-                <span className="text-slate-500 font-bold block">batch_id:</span>
-                <span className="font-mono text-slate-800">{selectedAuditRow.batchId || '—'}</span>
+                <dt className="text-slate-600 mb-0.5">batch_id</dt>
+                <dd dir="ltr" className="font-mono text-slate-800 text-right break-all">
+                  {selectedAuditRow.batchId || '—'}
+                </dd>
               </div>
-            </div>
+            </dl>
             {selectedAuditRow.reason && (
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <span className="font-bold text-slate-600">توضیح: </span>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+                <span className="font-medium text-slate-800">توضیح: </span>
                 <span>{selectedAuditRow.reason}</span>
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <div className="text-[11px] font-black text-slate-700 mb-1">مقدار قبلی (before):</div>
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-slate-700 mb-1.5">
+                  مقدار قبلی (<span dir="ltr" className="font-mono">before</span>)
+                </div>
                 <pre
                   dir="ltr"
-                  className="p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-[10px] overflow-x-auto max-h-56"
+                  className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 font-mono text-[11px] overflow-x-auto max-h-56 text-left"
                 >
                   {selectedAuditRow.beforeJson
                     ? JSON.stringify(selectedAuditRow.beforeJson, null, 2)
                     : 'null'}
                 </pre>
               </div>
-              <div>
-                <div className="text-[11px] font-black text-slate-700 mb-1">مقدار جدید (after):</div>
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-slate-700 mb-1.5">
+                  مقدار جدید (<span dir="ltr" className="font-mono">after</span>)
+                </div>
                 <pre
                   dir="ltr"
-                  className="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] overflow-x-auto max-h-56"
+                  className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 font-mono text-[11px] overflow-x-auto max-h-56 text-left"
                 >
                   {selectedAuditRow.afterJson
                     ? JSON.stringify(selectedAuditRow.afterJson, null, 2)
