@@ -6,6 +6,7 @@ import {
   normalizeBasicPersianText,
   normalizeJobTitleForMatching,
 } from '../services/jobDeduplicationMatcher.ts';
+import { ForbiddenScopeError } from './authService.ts';
 
 export interface IncomingSafeImportRow {
   complex: string;
@@ -80,7 +81,12 @@ function normalizeOrgKey(raw: string): string {
  */
 export async function safeImportExposureRows(
   rows: IncomingSafeImportRow[],
-  options?: { actorRole?: string; actorUserId?: number | null; actorUsername?: string | null }
+  options?: {
+    actorRole?: string;
+    actorUserId?: number | null;
+    actorUsername?: string | null;
+    allowedComplexIds?: string[] | null;
+  }
 ): Promise<SafeImportResult> {
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
@@ -176,6 +182,32 @@ export async function safeImportExposureRows(
       if (!existing.some((x) => x.id === target.id)) existing.push(target);
       map.set(norm, existing);
       jobAliasKeysByUnit.set(target.unit_id, map);
+    }
+
+    // Atomic pre-flight complex scope validation for scoped users:
+    // If ANY row resolves to a complex outside allowedComplexIds (or cannot be resolved),
+    // abort the entire import with 403 before ANY row is written.
+    if (Array.isArray(options?.allowedComplexIds)) {
+      const allowedSet = new Set(options.allowedComplexIds);
+      for (let i = 0; i < rows.length; i += 1) {
+        const row = rows[i];
+        const rawComplex = String(row.complex || '').trim();
+        const rawUnit = String(row.unit || '').trim();
+        const rawJob = String(row.jobTitle || '').trim();
+        if (!rawComplex && !rawUnit && !rawJob) continue;
+        if (!rawComplex) {
+          throw new ForbiddenScopeError(
+            `ردیف ${i + 1}: نام مجتمع مشخص نیست؛ برای کاربر محدودشده کل عملیات لغو شد.`
+          );
+        }
+        const matchedComplex =
+          complexById.get(rawComplex) || complexByKey.get(normalizeOrgKey(rawComplex));
+        if (!matchedComplex || !allowedSet.has(matchedComplex.id)) {
+          throw new ForbiddenScopeError(
+            `ردیف ${i + 1}: مجتمع «${rawComplex}» خارج از دامنهٔ مجاز شماست؛ هیچ داده‌ای ذخیره نشد.`
+          );
+        }
+      }
     }
 
     for (let i = 0; i < rows.length; i += 1) {

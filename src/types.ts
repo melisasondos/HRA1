@@ -194,6 +194,7 @@ export interface ActionRiskLinkRecord {
   jobId: string | null;
   jobTitle?: string | null;
   unitName?: string | null;
+  complexId?: string | null;
   complexName?: string | null;
   factorName?: string | null;
   category?: string | null;

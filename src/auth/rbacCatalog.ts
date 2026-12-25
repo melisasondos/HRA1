@@ -274,11 +274,17 @@ export function computeAllowedTabsFromMatrix(matrix: Partial<RolePermissionMatri
   return allowed;
 }
 
+export const GLOBAL_SCOPE_ONLY_TABS = new Set<string>(['hra-flowchart', 'jha-analysis']);
+
 export function isTabAllowedByMatrix(
   tabId: string,
   matrix: Partial<RolePermissionMatrix> | undefined,
-  isAdmin = false
+  isAdmin = false,
+  allComplexes?: boolean
 ): boolean {
+  if (allComplexes === false && GLOBAL_SCOPE_ONLY_TABS.has(tabId)) {
+    return false;
+  }
   if (isAdmin) return true;
   if (!matrix) return false;
   if (tabId === 'user-management') {

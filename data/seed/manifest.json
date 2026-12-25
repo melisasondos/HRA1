@@ -1,17 +1,17 @@
 {
   "version": 2,
-  "createdAt": "2026-12-25T04:42:35.771Z",
+  "createdAt": "2026-12-25T05:22:18.422Z",
   "totalTables": 45,
-  "totalRows": 32959,
-  "totalCompressedBytes": 1699671,
-  "totalUncompressedBytes": 29614148,
+  "totalRows": 32965,
+  "totalCompressedBytes": 1700598,
+  "totalUncompressedBytes": 29621317,
   "tables": [
     {
       "table": "companies",
       "file": "companies.json.gz",
       "rowCount": 5,
-      "compressedBytes": 880,
-      "uncompressedBytes": 2232,
+      "compressedBytes": 820,
+      "uncompressedBytes": 2088,
       "columns": [
         {
           "columnName": "id",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4559,
+      "compressedBytes": 4556,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -537,7 +537,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8977,
+      "compressedBytes": 8979,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -647,7 +647,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3343,
+      "compressedBytes": 3344,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -2306,9 +2306,9 @@
     {
       "table": "corrective_actions",
       "file": "corrective_actions.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 6,
+      "compressedBytes": 1009,
+      "uncompressedBytes": 7315,
       "columns": [
         {
           "columnName": "id",

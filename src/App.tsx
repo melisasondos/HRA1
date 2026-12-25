@@ -256,10 +256,19 @@ export default function App() {
   // Load organizations & home summary only when authenticated, and enforce matrix tab access
   useEffect(() => {
     if (currentUser && !currentUser.mustChangePassword) {
-      loadCompanies();
+      if (currentUser.allComplexes) {
+        loadCompanies();
+      } else {
+        setCompanies([]);
+        setActiveCompany(null);
+      }
       loadHomeSummary();
-      if (!isTabAllowedByMatrix(activeTab, currentUser.modulePermissions, currentUser.isAdmin)) {
-        setActiveTab((currentUser.allowedTabs[0] as ActiveTab) || 'user-management');
+      if (!isTabAllowedByMatrix(activeTab, currentUser.modulePermissions, currentUser.isAdmin, currentUser.allComplexes)) {
+        const fallbackTab =
+          (currentUser.allowedTabs.find((t) =>
+            isTabAllowedByMatrix(t, currentUser.modulePermissions, currentUser.isAdmin, currentUser.allComplexes)
+          ) as ActiveTab) || 'user-management';
+        setActiveTab(fallbackTab);
       }
     } else if (!currentUser) {
       setCompanies([]);
@@ -267,7 +276,7 @@ export default function App() {
       setHomeSummary(null);
       setIsMegaMenuOpen(false);
     }
-  }, [currentUser?.id, currentUser?.roleKey, currentUser?.mustChangePassword]);
+  }, [currentUser?.id, currentUser?.roleKey, currentUser?.allComplexes, currentUser?.mustChangePassword]);
 
   useEffect(() => {
     if (currentUser && !currentUser.mustChangePassword && activeTab === 'dashboard') {
@@ -314,7 +323,7 @@ export default function App() {
   ) => {
     if (
       currentUser &&
-      !isTabAllowedByMatrix(nextTab, currentUser.modulePermissions, currentUser.isAdmin)
+      !isTabAllowedByMatrix(nextTab, currentUser.modulePermissions, currentUser.isAdmin, currentUser.allComplexes)
     ) {
       setAccessBanner('نقش کاربری شما مجوز دسترسی به این بخش را ندارد.');
       window.setTimeout(() => setAccessBanner(null), 4000);
@@ -416,7 +425,7 @@ export default function App() {
   const handleNavigateMenuAction = (action: NavActionPayload) => {
     const nonce = Date.now();
     if (action.kind === 'modal') {
-      if (action.modal === 'companies') setIsCompanyModalOpen(true);
+      if (action.modal === 'companies' && currentUser?.allComplexes) setIsCompanyModalOpen(true);
       if (action.modal === 'backup') setIsSavedModalOpen(true);
       return;
     }
@@ -494,17 +503,22 @@ export default function App() {
           setCurrentUser(user);
           setNavHistory([]);
           setDashboardCategory(null);
-          setActiveTab((user.allowedTabs[0] as ActiveTab) || 'user-management');
+          const firstTab =
+            (user.allowedTabs.find((t) =>
+              isTabAllowedByMatrix(t, user.modulePermissions, user.isAdmin, user.allComplexes)
+            ) as ActiveTab) || 'user-management';
+          setActiveTab(firstTab);
         }}
       />
     );
   }
 
-  // Check if current tab is allowed by role's 11x5 module matrix
+  // Check if current tab is allowed by role's 11x5 module matrix & complex scope
   const isTabAllowed = isTabAllowedByMatrix(
     activeTab,
     currentUser.modulePermissions,
-    currentUser.isAdmin
+    currentUser.isAdmin,
+    currentUser.allComplexes
   );
 
   return (
@@ -532,7 +546,7 @@ export default function App() {
         currentUser={currentUser}
         onLogout={handleLogout}
         activeCompany={activeCompany}
-        onOpenCompanyManager={() => setIsCompanyModalOpen(true)}
+        onOpenCompanyManager={currentUser.allComplexes ? () => setIsCompanyModalOpen(true) : undefined}
         onOpenUserGuide={() => setIsUserGuideOpen(true)}
         canGoBack={navHistory.length > 0}
         onGoBack={handleGoBack}
@@ -599,7 +613,7 @@ export default function App() {
                 onOpenSaved={() => setIsSavedModalOpen(true)}
                 onOpenDeploymentGuide={() => setIsDeploymentModalOpen(true)}
                 onOpenUserGuide={() => setIsUserGuideOpen(true)}
-                onOpenCompanyManager={() => setIsCompanyModalOpen(true)}
+                onOpenCompanyManager={currentUser.allComplexes ? () => setIsCompanyModalOpen(true) : undefined}
                 activeCategoryView={dashboardCategory}
                 onChangeCategoryView={handleChangeDashboardCategory}
                 canGoBack={navHistory.length > 0}
@@ -659,6 +673,7 @@ export default function App() {
               <PetrochemCohraWorksheet 
                 workers={workers}
                 preselectedWorker={preselectedWorkerForCohra}
+                isGlobalScope={Boolean(currentUser.allComplexes)}
                 onSaveRecord={(rec) => {
                   const { id, createdAt, ...rest } = rec;
                   handleSaveRecord(rest);
@@ -687,7 +702,11 @@ export default function App() {
                     handleGoToMainDashboard();
                   }
                 }}
-                onNavigateToWorkflow={() => navigateTo('hra-flowchart', { resetSubMethod: true })}
+                onNavigateToWorkflow={
+                  currentUser.allComplexes
+                    ? () => navigateTo('hra-flowchart', { resetSubMethod: true })
+                    : undefined
+                }
                 onNavigateToEncyclopedia={() => navigateTo('encyclopedia', { resetSubMethod: true })}
               />
             )}
@@ -794,22 +813,24 @@ export default function App() {
       />
 
       {/* Multi-Company / Industrial Enterprise Manager Modal */}
-      <CompanyManagerModal
-        isOpen={isCompanyModalOpen}
-        onClose={() => setIsCompanyModalOpen(false)}
-        companies={companies}
-        activeCompany={activeCompany}
-        onSelectCompany={async (comp) => {
-          setActiveCompany(comp);
-          try {
-            await setDefaultOrganizationApi(comp.id);
-            await loadCompanies();
-          } catch (e) {
-            console.error('Error switching company:', e);
-          }
-        }}
-        onRefreshCompanies={loadCompanies}
-      />
+      {currentUser.allComplexes && (
+        <CompanyManagerModal
+          isOpen={isCompanyModalOpen}
+          onClose={() => setIsCompanyModalOpen(false)}
+          companies={companies}
+          activeCompany={activeCompany}
+          onSelectCompany={async (comp) => {
+            setActiveCompany(comp);
+            try {
+              await setDefaultOrganizationApi(comp.id);
+              await loadCompanies();
+            } catch (e) {
+              console.error('Error switching company:', e);
+            }
+          }}
+          onRefreshCompanies={loadCompanies}
+        />
+      )}
 
       {/* Idle Timeout Warning Modal */}
       {idleWarningVisible && (

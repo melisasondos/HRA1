@@ -819,12 +819,81 @@ export async function listUsersSafe() {
   });
 }
 
+export interface ActiveComplexOption {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+}
+
+/**
+ * Returns ONLY active, non-merged complexes for user-scoping selection in User Management.
+ * Deliberately independent of the calling admin's own complex scope and contains no job/risk data.
+ */
+export async function listActiveComplexOptionsForUserScoping(): Promise<ActiveComplexOption[]> {
+  const rows = await executeSql<{ id: string; name: string }>(
+    `
+    SELECT id, name
+    FROM exposure_complexes
+    WHERE is_active = TRUE AND merged_into_complex_id IS NULL
+    ORDER BY name ASC, id ASC;
+    `
+  );
+  return rows.map((row, idx) => ({
+    id: String(row.id),
+    code: String(row.id),
+    name: String(row.name),
+    sortOrder: idx + 1,
+  }));
+}
+
+function deduplicateComplexIds(rawIds: unknown[]): string[] {
+  return Array.from(
+    new Set(rawIds.map((c) => String(c ?? '').trim()).filter(Boolean))
+  );
+}
+
+async function getComplexNameLookup(ids: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const uniqueIds = deduplicateComplexIds(ids);
+  if (uniqueIds.length === 0) return map;
+  const rows = await executeSql<{ id: string; name: string }>(
+    `SELECT id, name FROM exposure_complexes WHERE id = ANY($1::text[]);`,
+    [uniqueIds]
+  );
+  for (const r of rows) {
+    map.set(String(r.id), String(r.name));
+  }
+  return map;
+}
+
+async function validateAndDeduplicateActiveComplexIds(
+  rawIds: unknown[]
+): Promise<{ ids: string[]; names: string[] }> {
+  const uniqueIds = deduplicateComplexIds(rawIds);
+  if (uniqueIds.length === 0) {
+    return { ids: [], names: [] };
+  }
+  const activeOptions = await listActiveComplexOptionsForUserScoping();
+  const activeMap = new Map<string, string>(activeOptions.map((c) => [c.id, c.name]));
+  const invalidIds = uniqueIds.filter((id) => !activeMap.has(id));
+  if (invalidIds.length > 0) {
+    throw new AuthHttpError(
+      400,
+      'INVALID_COMPLEX_ID',
+      `مجتمع‌های انتخاب‌شده معتبر، فعال یا ادغام‌نشده نیستند: ${invalidIds.join('، ')}`
+    );
+  }
+  return {
+    ids: uniqueIds,
+    names: uniqueIds.map((id) => activeMap.get(id) || id),
+  };
+}
+
 async function replaceUserComplexScopes(userId: number, complexIds: string[], allComplexes: boolean) {
   await executeSql(`DELETE FROM user_complex_scopes WHERE user_id = $1;`, [userId]);
   if (allComplexes) return;
-  const uniqueIds = Array.from(
-    new Set(complexIds.map((c) => String(c || '').trim()).filter(Boolean))
-  );
+  const uniqueIds = deduplicateComplexIds(complexIds);
   for (const cid of uniqueIds) {
     await executeSql(
       `INSERT INTO user_complex_scopes (user_id, complex_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;`,
@@ -883,14 +952,18 @@ export async function createUserAccount(
     typeof input.allComplexes === 'boolean'
       ? input.allComplexes
       : Boolean(roleDef?.defaultAllComplexes);
-  const complexIds = Array.isArray(input.complexIds) ? input.complexIds : [];
-  if (!allComplexes && complexIds.length === 0) {
+  const rawComplexIds = Array.isArray(input.complexIds) ? input.complexIds : [];
+  const dedupedRawIds = deduplicateComplexIds(rawComplexIds);
+  if (!allComplexes && dedupedRawIds.length === 0) {
     throw new AuthHttpError(
       400,
       'COMPLEX_SCOPE_REQUIRED',
       'برای کاربرانی که دسترسی «همهٔ مجتمع‌ها» ندارند، انتخاب حداقل یک مجتمع الزامی است.'
     );
   }
+  const validatedScope = allComplexes
+    ? { ids: [] as string[], names: [] as string[] }
+    : await validateAndDeduplicateActiveComplexIds(dedupedRawIds);
 
   const passwordHash = await hashPasswordScrypt(input.password);
   const inserted = await executeSql<{ id: number }>(
@@ -917,8 +990,9 @@ export async function createUserAccount(
   );
 
   const newUserId = inserted[0].id;
-  await replaceUserComplexScopes(newUserId, complexIds, allComplexes);
+  await replaceUserComplexScopes(newUserId, validatedScope.ids, allComplexes);
 
+  const scopeLabel = allComplexes ? 'همهٔ مجتمع‌ها' : validatedScope.names.join('، ');
   await recordAuditEvent({
     entity: 'users',
     entityId: String(newUserId),
@@ -929,9 +1003,11 @@ export async function createUserAccount(
       fullName,
       roleKey,
       allComplexes,
-      complexIds: allComplexes ? [] : complexIds,
+      complexIds: validatedScope.ids,
+      complexNames: validatedScope.names,
       mustChangePassword: true,
     },
+    reason: `ایجاد کاربر «${userCheck.normalized}» با دامنهٔ مجتمع [${scopeLabel}]`,
     origin: 'human',
     batchId: buildAuditBatchId('user-create'),
   });
@@ -974,24 +1050,27 @@ export async function updateUserAccount(
     throw new AuthHttpError(404, 'USER_NOT_FOUND', 'کاربر مورد نظر یافت نشد.');
   }
   const existing = existingRows[0];
-  const oldComplexIds = existing.all_complexes ? [] : await getUserComplexIds(targetId);
+  const oldComplexIds = existing.all_complexes
+    ? []
+    : deduplicateComplexIds(await getUserComplexIds(targetId));
 
   const isSelf = actor.userId === targetId;
   const nextRoleKey =
     updates.roleKey !== undefined ? String(updates.roleKey).trim() : existing.role_key;
   const nextAllComplexes =
     typeof updates.allComplexes === 'boolean' ? updates.allComplexes : Boolean(existing.all_complexes);
-  const nextComplexIds =
-    updates.complexIds !== undefined ? updates.complexIds : oldComplexIds;
+  const rawNextComplexIds =
+    updates.complexIds !== undefined ? deduplicateComplexIds(updates.complexIds) : oldComplexIds;
+
+  const scopeChanged =
+    nextAllComplexes !== Boolean(existing.all_complexes) ||
+    JSON.stringify([...oldComplexIds].sort()) !== JSON.stringify([...rawNextComplexIds].sort());
 
   // Guard: user CANNOT change their own role or complex scope
   if (isSelf) {
     if (nextRoleKey !== existing.role_key) {
       throw new AuthHttpError(403, 'SELF_ROLE_CHANGE_FORBIDDEN', 'کاربر مجاز به تغییر نقش خود نیست.');
     }
-    const scopeChanged =
-      nextAllComplexes !== Boolean(existing.all_complexes) ||
-      JSON.stringify([...oldComplexIds].sort()) !== JSON.stringify([...nextComplexIds].sort());
     if (scopeChanged) {
       throw new AuthHttpError(
         403,
@@ -1022,13 +1101,20 @@ export async function updateUserAccount(
     }
   }
 
-  if (!nextAllComplexes && nextComplexIds.length === 0) {
+  if (!nextAllComplexes && rawNextComplexIds.length === 0) {
     throw new AuthHttpError(
       400,
       'COMPLEX_SCOPE_REQUIRED',
       'برای کاربرانی که دسترسی «همهٔ مجتمع‌ها» ندارند، انتخاب حداقل یک مجتمع الزامی است.'
     );
   }
+
+  const validatedNextScope = nextAllComplexes
+    ? { ids: [] as string[], names: [] as string[] }
+    : await validateAndDeduplicateActiveComplexIds(rawNextComplexIds);
+
+  const oldNameMap = await getComplexNameLookup(oldComplexIds);
+  const oldComplexNames = oldComplexIds.map((id) => oldNameMap.get(id) || id);
 
   const nextFullName =
     updates.fullName !== undefined ? String(updates.fullName).trim() : existing.full_name;
@@ -1063,36 +1149,73 @@ export async function updateUserAccount(
       actor.username || actor.roleKey || 'admin',
     ]
   );
-  await replaceUserComplexScopes(targetId, nextComplexIds, nextAllComplexes);
+  await replaceUserComplexScopes(targetId, validatedNextScope.ids, nextAllComplexes);
 
-  const action =
-    nextRoleKey !== existing.role_key
-      ? 'user_role_changed'
-      : nextAllComplexes !== Boolean(existing.all_complexes) ||
-          JSON.stringify([...oldComplexIds].sort()) !== JSON.stringify([...nextComplexIds].sort())
-        ? 'user_scope_changed'
-        : 'user_updated';
+  const oldScopeLabel = existing.all_complexes ? 'همهٔ مجتمع‌ها' : oldComplexNames.join('، ') || 'بدون مجتمع';
+  const newScopeLabel = nextAllComplexes
+    ? 'همهٔ مجتمع‌ها'
+    : validatedNextScope.names.join('، ') || 'بدون مجتمع';
+  const actorLabel = actor.username || actor.roleKey || 'system';
+  const batchId = buildAuditBatchId('user-update');
+
+  const roleChanged = nextRoleKey !== existing.role_key;
+  const primaryAction = roleChanged
+    ? 'user_role_changed'
+    : scopeChanged
+      ? 'user_scope_changed'
+      : 'user_updated';
 
   await recordAuditEvent({
     entity: 'users',
     entityId: String(targetId),
-    action,
+    action: primaryAction,
     actor,
     beforeJson: {
+      username: existing.username,
       fullName: existing.full_name,
       roleKey: existing.role_key,
-      allComplexes: existing.all_complexes,
+      allComplexes: Boolean(existing.all_complexes),
       complexIds: oldComplexIds,
+      complexNames: oldComplexNames,
     },
     afterJson: {
+      username: existing.username,
       fullName: nextFullName,
       roleKey: nextRoleKey,
       allComplexes: nextAllComplexes,
-      complexIds: nextAllComplexes ? [] : nextComplexIds,
+      complexIds: validatedNextScope.ids,
+      complexNames: validatedNextScope.names,
     },
+    reason: scopeChanged
+      ? `تغییر دامنهٔ مجتمع‌های کاربر «${existing.username}» توسط «${actorLabel}» از [${oldScopeLabel}] به [${newScopeLabel}]`
+      : null,
     origin: 'human',
-    batchId: buildAuditBatchId('user-update'),
+    batchId,
   });
+
+  if (roleChanged && scopeChanged) {
+    await recordAuditEvent({
+      entity: 'users',
+      entityId: String(targetId),
+      action: 'user_scope_changed',
+      actor,
+      beforeJson: {
+        username: existing.username,
+        allComplexes: Boolean(existing.all_complexes),
+        complexIds: oldComplexIds,
+        complexNames: oldComplexNames,
+      },
+      afterJson: {
+        username: existing.username,
+        allComplexes: nextAllComplexes,
+        complexIds: validatedNextScope.ids,
+        complexNames: validatedNextScope.names,
+      },
+      reason: `تغییر دامنهٔ مجتمع‌های کاربر «${existing.username}» توسط «${actorLabel}» از [${oldScopeLabel}] به [${newScopeLabel}]`,
+      origin: 'human',
+      batchId,
+    });
+  }
 
   const allUsers = await listUsersSafe();
   return allUsers.find((u) => u.id === targetId)!;

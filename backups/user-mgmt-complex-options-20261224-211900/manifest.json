@@ -1,0 +1,11 @@
+{
+  "batch_id": "user-mgmt-complex-options-20261224-211900",
+  "created_at": "2026-12-25T05:18:45Z",
+  "purpose": "Bugfix: GET /api/users/complex-options, complex scope server validation & audit_log, multi-select complex picker in Create/Edit User modals, and scoped badges column in Users table",
+  "files": [
+    "server.ts",
+    "src/server/authService.ts",
+    "src/services/authService.ts",
+    "src/components/UserManagementHub.tsx"
+  ]
+}

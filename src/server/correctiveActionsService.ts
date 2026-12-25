@@ -316,6 +316,7 @@ export async function hydrateActionItem(id: string): Promise<CorrectiveActionIte
       initial_level_rank: number | null;
       job_title: string | null;
       unit_name: string | null;
+      complex_id: string | null;
       complex_name: string | null;
     }>(
       `
@@ -324,6 +325,7 @@ export async function hydrateActionItem(id: string): Promise<CorrectiveActionIte
         rfr.factor_name, rfr.category::text AS category, rfr.initial_score, rfr.initial_level_rank,
         COALESCE(j.title, j2.title) AS job_title,
         COALESCE(u.name, u2.name) AS unit_name,
+        COALESCE(c.id, c2.id) AS complex_id,
         COALESCE(c.name, c2.name) AS complex_name
       FROM action_risk_link arl
       LEFT JOIN risk_factor_results rfr ON rfr.id = arl.factor_result_id
@@ -380,6 +382,7 @@ export async function hydrateActionItem(id: string): Promise<CorrectiveActionIte
     jobId: l.job_id,
     jobTitle: l.job_title,
     unitName: l.unit_name,
+    complexId: l.complex_id,
     complexName: l.complex_name,
     factorName: l.factor_name,
     category: l.category,
@@ -476,6 +479,45 @@ export async function listCorrectiveActionsWithDetails(): Promise<CorrectiveActi
     if (item) results.push(item);
   }
   return results;
+}
+
+export async function getCorrectiveActionLinkedComplexIds(
+  actionId: string
+): Promise<{ exists: boolean; complexIds: string[] }> {
+  await ensureReady();
+  const actionRows = await executeSql<{
+    id: string;
+    factor_result_id: number | null;
+    job_id: string | null;
+  }>(
+    `SELECT id, factor_result_id, job_id FROM corrective_actions WHERE id = $1 LIMIT 1;`,
+    [actionId]
+  );
+  if (actionRows.length === 0) {
+    return { exists: false, complexIds: [] };
+  }
+  const linkedRows = await executeSql<{ complex_id: string | null }>(
+    `
+    SELECT DISTINCT COALESCE(j.complex_id, j2.complex_id, j3.complex_id) AS complex_id
+    FROM corrective_actions ca
+    LEFT JOIN action_risk_link arl ON arl.action_id = ca.id
+    LEFT JOIN risk_factor_results rfr ON rfr.id = COALESCE(arl.factor_result_id, ca.factor_result_id)
+    LEFT JOIN risk_assessments ra ON ra.id = rfr.assessment_id
+    LEFT JOIN exposure_jobs j ON j.id = ra.job_id
+    LEFT JOIN exposure_jobs j2 ON j2.id = arl.job_id
+    LEFT JOIN exposure_jobs j3 ON j3.id = ca.job_id
+    WHERE ca.id = $1;
+    `,
+    [actionId]
+  );
+  const complexIds = Array.from(
+    new Set(
+      linkedRows
+        .map((r) => (r.complex_id ? String(r.complex_id).trim() : ''))
+        .filter(Boolean)
+    )
+  );
+  return { exists: true, complexIds };
 }
 
 export interface CreateCorrectiveActionInputPayload {

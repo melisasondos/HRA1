@@ -432,13 +432,34 @@ export async function fetchAuditLogsApi(params: {
   };
 }
 
-// Fetch complexes for user scoping selector
-export async function fetchComplexesForScopingApi(): Promise<Array<{ id: string; name: string }>> {
-  const res = await apiFetch('/api/exposure/complexes');
-  if (!res.ok) return [];
+export interface ComplexScopingOption {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+}
+
+// Fetch active, non-merged complexes for user scoping selector (user_management >= 4)
+export async function fetchComplexesForScopingApi(): Promise<ComplexScopingOption[]> {
+  const res = await apiFetch('/api/users/complex-options');
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error('پاسخ نامعتبر از سرور هنگام دریافت فهرست مجتمع‌ها.');
+  }
   const data = await res.json();
-  const list = Array.isArray(data) ? data : Array.isArray(data?.complexes) ? data.complexes : [];
+  if (!res.ok || data?.success === false) {
+    throw new Error(data?.message || 'خطا در دریافت فهرست مجتمع‌های فعال.');
+  }
+  const list = Array.isArray(data?.complexes) ? data.complexes : null;
+  if (!list) {
+    throw new Error('ساختار پاسخ فهرست مجتمع‌ها نامعتبر است.');
+  }
   return list
-    .filter((c: any) => c && c.id && c.name && c.isActive !== false)
-    .map((c: any) => ({ id: String(c.id), name: String(c.name) }));
+    .filter((c: any) => c && c.id && c.name)
+    .map((c: any, idx: number) => ({
+      id: String(c.id),
+      code: String(c.code || c.id),
+      name: String(c.name),
+      sortOrder: typeof c.sortOrder === 'number' ? c.sortOrder : idx + 1,
+    }));
 }

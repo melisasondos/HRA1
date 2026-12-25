@@ -503,37 +503,543 @@ describe('PetroHRA Stage 2-b Security Coverage, Complex Scoping & Seed Sanitizat
       record('GET /api/exposure-management/job-review-queue', 'unit_supervisor blocked (403)', qA.status === 403, `HTTP ${qA.status}`);
       assert.equal(qA.status, 403);
 
-      // 8) Observe legacy unscoped endpoints (NOT modified in Stage 2-b)
-      const orgsA = await apiJson(baseUrl, '/api/organizations', { token: supA.token });
-      const orgInfoA = await apiJson(baseUrl, '/api/org/info', { token: supA.token });
-      const orgDeptsA = await apiJson(baseUrl, '/api/org/departments', { token: supA.token });
-      const orgJobsA = await apiJson(baseUrl, '/api/org/jobs', { token: supA.token });
-      const orgActsA = await apiJson(baseUrl, '/api/org/activities', { token: supA.token });
-      const orgSegsA = await apiJson(baseUrl, '/api/org/segs', { token: supA.token });
-      const jhaA = await apiJson(baseUrl, '/api/jha-forms', { token: supA.token });
-      const wfA = await apiJson(baseUrl, '/api/workflow/cases', { token: supA.token });
-      const wfDirect = firstWfId
-        ? await apiJson(baseUrl, `/api/workflow/cases/${encodeURIComponent(firstWfId)}`, { token: supA.token })
-        : null;
+      // 8) Stage 2-c: Legacy non-complex-scoped endpoints MUST return 403 for scoped user and 200 for global admin
+      const legacyPaths = [
+        '/api/organizations',
+        '/api/org/info',
+        '/api/org/departments',
+        '/api/org/jobs',
+        '/api/org/activities',
+        '/api/org/segs',
+        '/api/jha-forms',
+        '/api/workflow/cases',
+        ...(firstWfId ? [`/api/workflow/cases/${encodeURIComponent(firstWfId)}`] : []),
+      ];
+      const legacyMatrix: Array<{ path: string; scopedStatus: number; globalStatus: number; status: string }> = [];
+      for (const lp of legacyPaths) {
+        const scopedRes = await apiJson(baseUrl, lp, { token: supA.token });
+        const globalRes = await apiJson(baseUrl, lp, { token: adminToken });
+        const ok = scopedRes.status === 403 && globalRes.status === 200;
+        legacyMatrix.push({ path: lp, scopedStatus: scopedRes.status, globalStatus: globalRes.status, status: ok ? 'PASS' : 'FAIL' });
+        record(`GET ${lp}`, 'scoped -> 403, global -> 200', ok, `scoped=${scopedRes.status}, global=${globalRes.status}`);
+        assert.equal(scopedRes.status, 403, `Expected 403 for scoped user on ${lp}, got ${scopedRes.status}`);
+        assert.equal(globalRes.status, 200, `Expected 200 for global admin on ${lp}, got ${globalRes.status}`);
+      }
 
-      console.log('=== STAGE 2-B SCOPING TEST MATRIX ===');
+      // 9) Stage 2-c: Editor user (occupational_hygienist) scoped to complexA
+      const rowInA = allRiskRows.find((r) => r.complexId === complexA);
+      const localFactorId = Number(rowInA?.factorResultId ?? rowInA?.id ?? 0);
+      assert.ok(localFactorId > 0, `Could not find a real risk row in complexA (${complexA})`);
+
+      const createAndLoginUser = async (label: string, roleKey: string, complexId: string) => {
+        const username = `${roleKey.slice(0, 3)}_${label}_${crypto.randomBytes(2).toString('hex')}`;
+        const tempPass = randomTestPassword();
+        const finalPass = randomTestPassword();
+        const cr = await apiJson(baseUrl, '/api/users', {
+          method: 'POST',
+          token: adminToken,
+          body: {
+            username,
+            password: tempPass,
+            fullName: `${roleKey} ${label}`,
+            roleKey,
+            allComplexes: false,
+            complexIds: [complexId],
+          },
+        });
+        assert.equal(cr.status, 201, `create ${roleKey}: ${cr.raw}`);
+        const lg = await apiJson(baseUrl, '/api/auth/login', {
+          method: 'POST',
+          body: { username, password: tempPass },
+        });
+        assert.equal(lg.status, 200);
+        const tok = String((lg.data as Record<string, unknown>).token || '');
+        const ch = await apiJson(baseUrl, '/api/auth/change-password', {
+          method: 'POST',
+          token: tok,
+          body: { currentPassword: tempPass, newPassword: finalPass },
+        });
+        assert.equal(ch.status, 200);
+        return { username, token: tok };
+      };
+
+      const hygA = await createAndLoginUser('a', 'occupational_hygienist', complexA);
+
+      // Admin creates a corrective action linked to complexB AND an unlinked action
+      const actionBAdmin = await apiJson(baseUrl, '/api/corrective-actions', {
+        method: 'POST',
+        token: adminToken,
+        body: {
+          title: 'تست اقدام مجتمع B',
+          hazardSource: 'نویز صنعتی',
+          responsibleRole: 'hse_expert',
+          controlLevelCode: 'engineering',
+          factorResultId: foreignFactorId,
+        },
+      });
+      assert.equal(actionBAdmin.status, 201, `admin actionB: ${actionBAdmin.raw}`);
+      const actionBId = String(((actionBAdmin.data as { action?: { id?: string } })?.action?.id) || '');
+      assert.ok(actionBId);
+
+      const actionUnlinkedAdmin = await apiJson(baseUrl, '/api/corrective-actions', {
+        method: 'POST',
+        token: adminToken,
+        body: {
+          title: 'تست اقدام بدون پیوند ریسک',
+          hazardSource: 'منبع عمومی',
+          responsibleRole: 'hse_expert',
+          controlLevelCode: 'administrative',
+        },
+      });
+      assert.equal(actionUnlinkedAdmin.status, 201, `admin unlinked: ${actionUnlinkedAdmin.raw}`);
+      const actionUnlinkedId = String(((actionUnlinkedAdmin.data as { action?: { id?: string } })?.action?.id) || '');
+      assert.ok(actionUnlinkedId);
+
+      // Scoped editor: POST corrective-action on complexB -> 403
+      const hygPostB = await apiJson(baseUrl, '/api/corrective-actions', {
+        method: 'POST',
+        token: hygA.token,
+        body: {
+          title: 'تلاش غیرمجاز مجتمع B',
+          hazardSource: 'نویز صنعتی',
+          responsibleRole: 'hse_expert',
+          controlLevelCode: 'engineering',
+          factorResultId: foreignFactorId,
+        },
+      });
+      record('POST /api/corrective-actions (foreign B)', 'scoped editor -> 403', hygPostB.status === 403, `HTTP ${hygPostB.status}`);
+      assert.equal(hygPostB.status, 403);
+
+      // Scoped editor: POST corrective-action with NO risk link -> 403
+      const hygPostNoLink = await apiJson(baseUrl, '/api/corrective-actions', {
+        method: 'POST',
+        token: hygA.token,
+        body: {
+          title: 'تلاش بدون پیوند ریسک',
+          hazardSource: 'عمومی',
+          responsibleRole: 'hse_expert',
+          controlLevelCode: 'administrative',
+        },
+      });
+      record('POST /api/corrective-actions (unlinked)', 'scoped editor -> 403', hygPostNoLink.status === 403, `HTTP ${hygPostNoLink.status}`);
+      assert.equal(hygPostNoLink.status, 403);
+
+      // Scoped editor: POST corrective-action on own complexA -> 201
+      const hygPostA = await apiJson(baseUrl, '/api/corrective-actions', {
+        method: 'POST',
+        token: hygA.token,
+        body: {
+          title: 'اقدام مجاز مجتمع A',
+          hazardSource: 'نویز صنعتی',
+          responsibleRole: 'hse_expert',
+          controlLevelCode: 'engineering',
+          factorResultId: localFactorId,
+        },
+      });
+      const actionAId = String(((hygPostA.data as { action?: { id?: string } })?.action?.id) || '');
+      record('POST /api/corrective-actions (own A)', 'scoped editor -> 201', hygPostA.status === 201 && Boolean(actionAId), `HTTP ${hygPostA.status}`);
+      assert.equal(hygPostA.status, 201, `hygPostA: ${hygPostA.raw}`);
+
+      // GET /api/corrective-actions: scoped sees A, does NOT see B or unlinked; global admin sees all 3
+      const caListHyg = await apiJson(baseUrl, '/api/corrective-actions', { token: hygA.token });
+      const caListAdmin = await apiJson(baseUrl, '/api/corrective-actions', { token: adminToken });
+      const hygIds = new Set(((Array.isArray(caListHyg.data) ? caListHyg.data : []) as Array<{ id?: string }>).map((x) => x.id));
+      const adminIds = new Set(((Array.isArray(caListAdmin.data) ? caListAdmin.data : []) as Array<{ id?: string }>).map((x) => x.id));
+      const listFilterOk =
+        hygIds.has(actionAId) &&
+        !hygIds.has(actionBId) &&
+        !hygIds.has(actionUnlinkedId) &&
+        adminIds.has(actionAId) &&
+        adminIds.has(actionBId) &&
+        adminIds.has(actionUnlinkedId);
+      record('GET /api/corrective-actions', 'own A visible, B & unlinked hidden from scoped', listFilterOk, `hygHasA=${hygIds.has(actionAId)}, hygHasB=${hygIds.has(actionBId)}, hygHasUnlinked=${hygIds.has(actionUnlinkedId)}`);
+      assert.ok(listFilterOk);
+
+      // PUT / transition / DELETE on complexB action -> 403
+      const hygPutB = await apiJson(baseUrl, `/api/corrective-actions/${encodeURIComponent(actionBId)}`, {
+        method: 'PUT',
+        token: hygA.token,
+        body: { title: 'ویرایش غیرمجاز' },
+      });
+      record('PUT /api/corrective-actions/:id (foreign B)', 'scoped editor -> 403', hygPutB.status === 403, `HTTP ${hygPutB.status}`);
+      assert.equal(hygPutB.status, 403);
+
+      const hygTransB = await apiJson(baseUrl, `/api/corrective-actions/${encodeURIComponent(actionBId)}/transition`, {
+        method: 'POST',
+        token: hygA.token,
+        body: { statusCode: 'in_progress' },
+      });
+      record('POST /api/corrective-actions/:id/transition (foreign B)', 'scoped editor -> 403', hygTransB.status === 403, `HTTP ${hygTransB.status}`);
+      assert.equal(hygTransB.status, 403);
+
+      const hygDelBModule = await apiJson(baseUrl, `/api/corrective-actions/${encodeURIComponent(actionBId)}`, {
+        method: 'DELETE',
+        token: hygA.token,
+      });
+      assert.equal(hygDelBModule.status, 403);
+
+      // Also verify DELETE complex-scope guard specifically (not just module level) by temporarily raising risks=4 on temp DB
+      const rolesRes = await apiJson(baseUrl, '/api/roles', { token: adminToken });
+      const rolesArr = Array.isArray(rolesRes.data)
+        ? (rolesRes.data as Array<{ key: string; permissions: Record<string, number> }>)
+        : ((rolesRes.data as { roles?: Array<{ key: string; permissions: Record<string, number> }> })?.roles || []);
+      const hygRole = rolesArr.find((r) => r.key === 'occupational_hygienist');
+      assert.ok(hygRole, 'Could not find occupational_hygienist role from /api/roles');
+      let delScopeOk = false;
+      let delScopeErr = '';
+      try {
+        const elevRes = await apiJson(baseUrl, '/api/roles/occupational_hygienist', {
+          method: 'PUT',
+          token: adminToken,
+          body: { permissions: { ...hygRole.permissions, risks: 4 } },
+        });
+        assert.equal(elevRes.status, 200);
+        const hygDelBScope = await apiJson(baseUrl, `/api/corrective-actions/${encodeURIComponent(actionBId)}`, {
+          method: 'DELETE',
+          token: hygA.token,
+        });
+        delScopeErr = String((hygDelBScope.data as { error?: string })?.error || '');
+        delScopeOk = hygDelBScope.status === 403 && delScopeErr === 'FORBIDDEN_COMPLEX_SCOPE';
+        record('DELETE /api/corrective-actions/:id (foreign B, risks=4)', 'complex scope -> 403', delScopeOk, `HTTP ${hygDelBScope.status}, error=${delScopeErr}`);
+        assert.ok(delScopeOk, `Expected FORBIDDEN_COMPLEX_SCOPE on DELETE B, got ${hygDelBScope.status} ${hygDelBScope.raw}`);
+      } finally {
+        await apiJson(baseUrl, '/api/roles/occupational_hygienist', {
+          method: 'PUT',
+          token: adminToken,
+          body: { permissions: hygRole.permissions },
+        });
+      }
+
+      // ai-recommend on complexB -> 403, on complexA -> 200
+      const hygAiB = await apiJson(baseUrl, '/api/corrective-actions/ai-recommend', {
+        method: 'POST',
+        token: hygA.token,
+        body: {
+          factorResultId: foreignFactorId,
+          hazardCategory: 'physical',
+          hazardSource: 'صدا',
+          jobTitle: 'اپراتور',
+          unit: 'واحد تست',
+          measuredValue: '92 dBA',
+          riskScore: '4',
+          riskLevel: 'بالا',
+          chapterNumber: 3,
+        },
+      });
+      record('POST /api/corrective-actions/ai-recommend (foreign B)', 'scoped editor -> 403', hygAiB.status === 403, `HTTP ${hygAiB.status}`);
+      assert.equal(hygAiB.status, 403);
+
+      const hygAiA = await apiJson(baseUrl, '/api/corrective-actions/ai-recommend', {
+        method: 'POST',
+        token: hygA.token,
+        body: {
+          factorResultId: localFactorId,
+          hazardCategory: 'physical',
+          hazardSource: 'صدا',
+          jobTitle: 'اپراتور',
+          unit: 'واحد تست',
+          measuredValue: '92 dBA',
+          riskScore: '4',
+          riskLevel: 'بالا',
+          chapterNumber: 3,
+        },
+      });
+      record('POST /api/corrective-actions/ai-recommend (own A)', 'scoped editor -> 200', hygAiA.status === 200, `HTTP ${hygAiA.status}`);
+      assert.equal(hygAiA.status, 200);
+
+      // POST /api/exposure-management/complexes -> 403 for scoped editor
+      const hygNewComplex = await apiJson(baseUrl, '/api/exposure-management/complexes', {
+        method: 'POST',
+        token: hygA.token,
+        body: { name: 'مجتمع غیرمجاز', code: 'CMP-UNAUTH' },
+      });
+      record('POST /api/exposure-management/complexes', 'scoped editor -> 403', hygNewComplex.status === 403, `HTTP ${hygNewComplex.status}`);
+      assert.equal(hygNewComplex.status, 403);
+
+      // POST /api/exposure-management/import with mixed complexA + complexB rows -> 403 AND zero writes
+      const expAdminBefore = await apiJson(baseUrl, '/api/exposure-management', { token: adminToken });
+      const expBeforeData = expAdminBefore.data as {
+        complexes?: Array<{ id: string; name: string }>;
+        jobs?: Array<unknown>;
+      };
+      const nameA = expBeforeData.complexes?.find((c) => c.id === complexA)?.name || complexA;
+      const nameB = expBeforeData.complexes?.find((c) => c.id === complexB)?.name || complexB;
+      const jobsBeforeCount = (expBeforeData.jobs || []).length;
+      const auditBeforeRes = await apiJson(baseUrl, '/api/audit-logs?limit=500', { token: adminToken });
+      const safeImportAuditBefore = ((auditBeforeRes.data as { logs?: Array<{ origin?: string }> })?.logs || []).filter(
+        (l) => l.origin === 'safe_import'
+      ).length;
+
+      const hygImportMixed = await apiJson(baseUrl, '/api/exposure-management/import', {
+        method: 'POST',
+        token: hygA.token,
+        body: {
+          rows: [
+            { complex: nameA, unit: 'واحد تست الف', jobTitle: 'اپراتور تست الف' },
+            { complex: nameB, unit: 'واحد تست ب', jobTitle: 'اپراتور تست ب' },
+          ],
+        },
+      });
+      const expAdminAfter = await apiJson(baseUrl, '/api/exposure-management', { token: adminToken });
+      const jobsAfterCount = (((expAdminAfter.data as { jobs?: Array<unknown> })?.jobs) || []).length;
+      const auditAfterRes = await apiJson(baseUrl, '/api/audit-logs?limit=500', { token: adminToken });
+      const safeImportAuditAfter = ((auditAfterRes.data as { logs?: Array<{ origin?: string }> })?.logs || []).filter(
+        (l) => l.origin === 'safe_import'
+      ).length;
+      const importAtomicOk =
+        hygImportMixed.status === 403 &&
+        jobsAfterCount === jobsBeforeCount &&
+        safeImportAuditAfter === safeImportAuditBefore;
+      record(
+        'POST /api/exposure-management/import (mixed A+B)',
+        'atomic reject -> 403, zero writes',
+        importAtomicOk,
+        `HTTP ${hygImportMixed.status}, jobs=${jobsBeforeCount}->${jobsAfterCount}, safeImportAudit=${safeImportAuditBefore}->${safeImportAuditAfter}`
+      );
+      assert.ok(importAtomicOk, `Expected atomic 403 with zero writes, got ${hygImportMixed.status} jobs ${jobsBeforeCount}->${jobsAfterCount} audit ${safeImportAuditBefore}->${safeImportAuditAfter}`);
+
+      // POST /api/exposure-management/pdf-import/commit targeting complexB -> 403
+      const hygPdfB = await apiJson(baseUrl, '/api/exposure-management/pdf-import/commit', {
+        method: 'POST',
+        token: hygA.token,
+        body: {
+          complexId: complexB,
+          unitResolutionMode: 'create_new',
+          newUnitName: 'واحد تست غیرمجاز',
+          items: [],
+        },
+      });
+      record('POST /api/exposure-management/pdf-import/commit (foreign B)', 'scoped editor -> 403', hygPdfB.status === 403, `HTTP ${hygPdfB.status}`);
+      assert.equal(hygPdfB.status, 403);
+
+      // Item 5: BI tokens remain strictly admin-only (create & revoke)
+      const hygBiCreate = await apiJson(baseUrl, '/api/admin/bi-tokens', {
+        method: 'POST',
+        token: hygA.token,
+        body: { name: 'غیرمجاز' },
+      });
+      assert.equal(hygBiCreate.status, 403);
+      const adminBiCreate = await apiJson(baseUrl, '/api/admin/bi-tokens', {
+        method: 'POST',
+        token: adminToken,
+        body: { name: 'تست ادمین موقت' },
+      });
+      assert.equal(adminBiCreate.status, 201);
+      const biId = String(((adminBiCreate.data as { record?: { id?: string } })?.record?.id) || '');
+      const hygBiRevoke = await apiJson(baseUrl, `/api/admin/bi-tokens/${encodeURIComponent(biId)}/revoke`, {
+        method: 'POST',
+        token: hygA.token,
+      });
+      assert.equal(hygBiRevoke.status, 403);
+      const adminBiRevoke = await apiJson(baseUrl, `/api/admin/bi-tokens/${encodeURIComponent(biId)}/revoke`, {
+        method: 'POST',
+        token: adminToken,
+      });
+      assert.equal(adminBiRevoke.status, 200);
+      record('BI tokens create/revoke', 'non-admin -> 403, admin -> 201/200', true, `hygCreate=${hygBiCreate.status}, hygRevoke=${hygBiRevoke.status}, adminCreate=${adminBiCreate.status}, adminRevoke=${adminBiRevoke.status}`);
+
+      // 10) Bugfix: GET /api/users/complex-options + validation + multi-complex scoping + audit_log
+      const coAdminRes = await apiJson(baseUrl, '/api/users/complex-options', {
+        token: adminToken,
+      });
+      assert.equal(coAdminRes.status, 200, `complex-options admin failed: ${coAdminRes.raw}`);
+      const coComplexes = ((coAdminRes.data as {
+        success?: boolean;
+        complexes?: Array<Record<string, unknown>>;
+      })?.complexes || []);
+      assert.equal(coComplexes.length, 8, `Expected strictly 8 active complexes, got ${coComplexes.length}`);
+      const coIds = coComplexes.map((c) => String(c.id));
+      assert.equal(coIds.includes('CMP-MXBKB2ZU-ZT-8256'), false, 'Inactive/merged complex leaked');
+      assert.equal(coIds.includes('CMP-MXBKB31P-1P0-5851'), false, 'Inactive/merged complex leaked');
+      for (const c of coComplexes) {
+        const keys = Object.keys(c).sort();
+        assert.deepEqual(
+          keys,
+          ['code', 'id', 'name', 'sortOrder'],
+          `Unexpected fields in complex-options row: ${keys.join(',')}`
+        );
+      }
+
+      const coSupRes = await apiJson(baseUrl, '/api/users/complex-options', { token: supA.token });
+      const coHygRes = await apiJson(baseUrl, '/api/users/complex-options', { token: hygA.token });
+      assert.equal(coSupRes.status, 403, `Expected 403 for unit_supervisor, got ${coSupRes.status}`);
+      assert.equal(coHygRes.status, 403, `Expected 403 for occupational_hygienist, got ${coHygRes.status}`);
+      record(
+        'GET /api/users/complex-options',
+        'admin 200 (8 active only), non-admin 403',
+        true,
+        `admin=${coAdminRes.status} (${coComplexes.length}), sup=${coSupRes.status}, hyg=${coHygRes.status}`
+      );
+
+      // Reject scoped user with empty complexIds -> 400
+      const emptyScopeCreate = await apiJson(baseUrl, '/api/users', {
+        method: 'POST',
+        token: adminToken,
+        body: {
+          username: `empty_${crypto.randomBytes(2).toString('hex')}`,
+          password: randomTestPassword(),
+          fullName: 'Empty Scope User',
+          roleKey: 'unit_supervisor',
+          allComplexes: false,
+          complexIds: [],
+        },
+      });
+      assert.equal(emptyScopeCreate.status, 400, `Expected 400 on empty scope, got ${emptyScopeCreate.status}`);
+
+      // Reject nonexistent complex ID -> 400
+      const fakeScopeCreate = await apiJson(baseUrl, '/api/users', {
+        method: 'POST',
+        token: adminToken,
+        body: {
+          username: `fake_${crypto.randomBytes(2).toString('hex')}`,
+          password: randomTestPassword(),
+          fullName: 'Fake Scope User',
+          roleKey: 'unit_supervisor',
+          allComplexes: false,
+          complexIds: ['CMP-NONEXISTENT-999'],
+        },
+      });
+      assert.equal(fakeScopeCreate.status, 400, `Expected 400 on fake complex ID, got ${fakeScopeCreate.status}`);
+
+      // Reject inactive/merged complex ID -> 400
+      const inactiveScopeCreate = await apiJson(baseUrl, '/api/users', {
+        method: 'POST',
+        token: adminToken,
+        body: {
+          username: `inact_${crypto.randomBytes(2).toString('hex')}`,
+          password: randomTestPassword(),
+          fullName: 'Inactive Scope User',
+          roleKey: 'unit_supervisor',
+          allComplexes: false,
+          complexIds: ['CMP-MXBKB2ZU-ZT-8256'],
+        },
+      });
+      assert.equal(inactiveScopeCreate.status, 400, `Expected 400 on inactive/merged ID, got ${inactiveScopeCreate.status}`);
+      record(
+        'POST /api/users (invalid scopes)',
+        'empty / fake / inactive -> 400',
+        true,
+        `empty=${emptyScopeCreate.status}, fake=${fakeScopeCreate.status}, inactive=${inactiveScopeCreate.status}`
+      );
+
+      // Create user with 2 active complexes (with duplicate to verify dedup) -> login sees ONLY those 2
+      const multiUser = `multi_${crypto.randomBytes(2).toString('hex')}`;
+      const multiTempPass = randomTestPassword();
+      const multiFinalPass = randomTestPassword();
+      const thirdComplex = coIds.find((id) => id !== complexA && id !== complexB) || coIds[2];
+      const multiCreate = await apiJson(baseUrl, '/api/users', {
+        method: 'POST',
+        token: adminToken,
+        body: {
+          username: multiUser,
+          password: multiTempPass,
+          fullName: 'کاربر دو مجتمعی تست',
+          roleKey: 'unit_supervisor',
+          allComplexes: false,
+          complexIds: [complexA, complexB, complexA],
+        },
+      });
+      assert.equal(multiCreate.status, 201, `multiCreate failed: ${multiCreate.raw}`);
+      const multiUserObj = (multiCreate.data as { user?: { id?: number; complexIds?: string[] } }).user;
+      const multiUserId = Number(multiUserObj?.id || 0);
+      assert.ok(multiUserId > 0);
+      assert.deepEqual(
+        [...(multiUserObj?.complexIds || [])].sort(),
+        [complexA, complexB].sort(),
+        'Expected deduplicated 2-complex scope'
+      );
+
+      const multiLogin = await apiJson(baseUrl, '/api/auth/login', {
+        method: 'POST',
+        body: { username: multiUser, password: multiTempPass },
+      });
+      assert.equal(multiLogin.status, 200);
+      const multiToken = String((multiLogin.data as Record<string, unknown>).token || '');
+      const multiChg = await apiJson(baseUrl, '/api/auth/change-password', {
+        method: 'POST',
+        token: multiToken,
+        body: { currentPassword: multiTempPass, newPassword: multiFinalPass },
+      });
+      assert.equal(multiChg.status, 200);
+
+      const multiExp = await apiJson(baseUrl, '/api/exposure-management', { token: multiToken });
+      assert.equal(multiExp.status, 200);
+      const multiExpIds = (((multiExp.data as { complexes?: Array<{ id: string }> })?.complexes) || [])
+        .map((c) => c.id)
+        .sort();
+      assert.deepEqual(
+        multiExpIds,
+        [complexA, complexB].sort(),
+        `Expected multi-scoped user to see strictly [${complexA}, ${complexB}], got [${multiExpIds.join(',')}]`
+      );
+      record(
+        'Multi-complex user scoping',
+        'dedup + sees strictly 2 selected complexes',
+        true,
+        `complexes=${multiExpIds.join(',')}`
+      );
+
+      // Update scoped user with empty / merged ID -> 400
+      const emptyScopeUpdate = await apiJson(baseUrl, `/api/users/${multiUserId}`, {
+        method: 'PUT',
+        token: adminToken,
+        body: { allComplexes: false, complexIds: [] },
+      });
+      assert.equal(emptyScopeUpdate.status, 400);
+      const mergedScopeUpdate = await apiJson(baseUrl, `/api/users/${multiUserId}`, {
+        method: 'PUT',
+        token: adminToken,
+        body: { allComplexes: false, complexIds: ['CMP-MXBKB31P-1P0-5851'] },
+      });
+      assert.equal(mergedScopeUpdate.status, 400);
+
+      // Update scoped user to [thirdComplex] and verify audit_log contains user_scope_changed with actor/target/names
+      const validScopeUpdate = await apiJson(baseUrl, `/api/users/${multiUserId}`, {
+        method: 'PUT',
+        token: adminToken,
+        body: { allComplexes: false, complexIds: [thirdComplex] },
+      });
+      assert.equal(validScopeUpdate.status, 200, `validScopeUpdate failed: ${validScopeUpdate.raw}`);
+
+      const scopeAuditRes = await apiJson(
+        baseUrl,
+        `/api/audit-logs?action=user_scope_changed&entity=users&limit=50`,
+        { token: adminToken }
+      );
+      assert.equal(scopeAuditRes.status, 200);
+      const scopeAuditLogs = ((scopeAuditRes.data as {
+        logs?: Array<{
+          entityId?: string;
+          action?: string;
+          actorUsername?: string;
+          beforeJson?: { username?: string; complexIds?: string[]; complexNames?: string[] };
+          afterJson?: { username?: string; complexIds?: string[]; complexNames?: string[] };
+        }>;
+      })?.logs || []);
+      const matchingScopeLog = scopeAuditLogs.find((l) => l.entityId === String(multiUserId));
+      assert.ok(matchingScopeLog, 'Expected user_scope_changed entry in audit_log');
+      assert.equal(matchingScopeLog.actorUsername, adminUser);
+      assert.equal(matchingScopeLog.beforeJson?.username, multiUser);
+      assert.equal(matchingScopeLog.afterJson?.username, multiUser);
+      assert.deepEqual([...(matchingScopeLog.beforeJson?.complexIds || [])].sort(), [complexA, complexB].sort());
+      assert.deepEqual(matchingScopeLog.afterJson?.complexIds || [], [thirdComplex]);
+      assert.equal((matchingScopeLog.beforeJson?.complexNames || []).length, 2);
+      assert.equal((matchingScopeLog.afterJson?.complexNames || []).length, 1);
+      record(
+        'PUT /api/users/:id (scope update & audit_log)',
+        'invalid -> 400, valid -> 200 + audit_log names/IDs',
+        true,
+        `empty=${emptyScopeUpdate.status}, merged=${mergedScopeUpdate.status}, update=${validScopeUpdate.status}, auditLogged=true`
+      );
+
+      console.log('=== STAGE 2-C SCOPING TEST MATRIX ===');
       console.log(
         JSON.stringify(
           {
             complexA,
             complexB,
             strictResults: results,
-            observedLegacy: {
-              organizations: { status: orgsA.status, count: Array.isArray(orgsA.data) ? orgsA.data.length : -1 },
-              orgInfo: { status: orgInfoA.status },
-              orgDepartments: { status: orgDeptsA.status, count: Array.isArray(orgDeptsA.data) ? orgDeptsA.data.length : -1 },
-              orgJobs: { status: orgJobsA.status, count: Array.isArray(orgJobsA.data) ? orgJobsA.data.length : -1 },
-              orgActivities: { status: orgActsA.status, count: Array.isArray(orgActsA.data) ? orgActsA.data.length : -1 },
-              orgSegs: { status: orgSegsA.status, count: Array.isArray(orgSegsA.data) ? orgSegsA.data.length : -1 },
-              jhaForms: { status: jhaA.status, count: Array.isArray(jhaA.data) ? jhaA.data.length : -1 },
-              workflowCases: { status: wfA.status, count: Array.isArray(wfA.data) ? wfA.data.length : -1 },
-              workflowDirect: wfDirect ? { status: wfDirect.status } : null,
-            },
+            legacyMatrix,
           },
           null,
           2

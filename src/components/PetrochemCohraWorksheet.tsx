@@ -25,6 +25,7 @@ interface PetrochemCohraProps {
   workers: WorkerRecord[];
   preselectedWorker?: WorkerRecord | null;
   onSaveRecord: (record: AssessmentRecord) => void;
+  isGlobalScope?: boolean;
 }
 
 interface CohraRow {
@@ -130,7 +131,8 @@ const DEFAULT_COHRA_ROWS: CohraRow[] = [
 export const PetrochemCohraWorksheet: React.FC<PetrochemCohraProps> = ({
   workers,
   preselectedWorker,
-  onSaveRecord
+  onSaveRecord,
+  isGlobalScope = true,
 }) => {
   const [selectedWorkerId, setSelectedWorkerId] = useState<string>(preselectedWorker?.id || 'W-1042');
   const [unit, setUnit] = useState('واحد الفین و پلیمریزاسیون');
@@ -144,6 +146,13 @@ export const PetrochemCohraWorksheet: React.FC<PetrochemCohraProps> = ({
   const [org, setOrg] = useState<OrganizationInfo | null>(null);
 
   useEffect(() => {
+    if (!isGlobalScope) {
+      setJobs([]);
+      setSegs([]);
+      setDepartments([]);
+      setOrg(null);
+      return;
+    }
     async function loadOrgData() {
       try {
         const [loadedJobs, loadedSegs, loadedDepts, loadedOrg] = await Promise.all([
@@ -161,7 +170,7 @@ export const PetrochemCohraWorksheet: React.FC<PetrochemCohraProps> = ({
       }
     }
     loadOrgData();
-  }, []);
+  }, [isGlobalScope]);
 
   useEffect(() => {
     if (preselectedWorker) {

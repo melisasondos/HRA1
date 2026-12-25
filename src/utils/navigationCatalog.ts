@@ -49,6 +49,7 @@ export interface NavMenuItem {
   groupId: NavGroupId;
   action: NavActionPayload;
   subTags?: ReadonlyArray<string>;
+  requiresAllComplexes?: boolean;
 }
 
 export interface NavGroupDefinition {
@@ -116,6 +117,7 @@ export const MEGA_MENU_GROUPS: ReadonlyArray<NavGroupDefinition> = [
         moduleKey: 'jha-analysis',
         requiredTab: 'jha-analysis',
         groupId: 'exposure',
+        requiresAllComplexes: true,
         action: { kind: 'tab', tab: 'jha-analysis' },
       },
     ],
@@ -184,6 +186,7 @@ export const MEGA_MENU_GROUPS: ReadonlyArray<NavGroupDefinition> = [
         moduleKey: 'hra-flowchart',
         requiredTab: 'hra-flowchart',
         groupId: 'hra-cycle',
+        requiresAllComplexes: true,
         action: { kind: 'tab', tab: 'hra-flowchart' },
       },
       {
@@ -313,6 +316,7 @@ export const MEGA_MENU_GROUPS: ReadonlyArray<NavGroupDefinition> = [
         moduleKey: 'companies',
         requiredTab: 'admin-or-companies',
         groupId: 'system-admin',
+        requiresAllComplexes: true,
         action: { kind: 'modal', modal: 'companies' },
       },
       {
@@ -357,10 +361,11 @@ export function canUserAccessNavItem(
   currentUser: AuthUser | null
 ): boolean {
   if (!currentUser) return false;
+  if (item.requiresAllComplexes && !currentUser.allComplexes) return false;
   if (currentUser.isAdmin) return true;
   if (item.requiredTab === 'admin-or-companies') {
     return (
-      isTabAllowedByMatrix('job-exposure-management', currentUser.modulePermissions, currentUser.isAdmin) ||
+      isTabAllowedByMatrix('job-exposure-management', currentUser.modulePermissions, currentUser.isAdmin, currentUser.allComplexes) ||
       Number(currentUser.modulePermissions?.user_management ?? 0) >= 1 ||
       Number(currentUser.modulePermissions?.audit_log ?? 0) >= 1
     );
@@ -378,7 +383,12 @@ export function canUserAccessNavItem(
     return true;
   }
   if (currentUser.modulePermissions) {
-    return isTabAllowedByMatrix(item.requiredTab, currentUser.modulePermissions, currentUser.isAdmin);
+    return isTabAllowedByMatrix(
+      item.requiredTab,
+      currentUser.modulePermissions,
+      currentUser.isAdmin,
+      currentUser.allComplexes
+    );
   }
   return currentUser.allowedTabs.includes(item.requiredTab);
 }

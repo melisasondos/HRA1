@@ -1,0 +1,13 @@
+{
+  "batch_id": "user-mgmt-stage2c-20261224-205800",
+  "created_at": "2026-12-25T04:57:49Z",
+  "purpose": "Stage 2-c: close complex-scoping gaps on legacy routes, corrective-actions writes/reads, complex creation, bulk import, and hide legacy UI tabs for scoped users",
+  "files": [
+    "server.ts",
+    "src/server/authMiddleware.ts",
+    "src/server/correctiveActionsService.ts",
+    "src/server/exposureManagementService.ts",
+    "src/App.tsx",
+    "src/server/stage2bSecurityCoverage.test.ts"
+  ]
+}

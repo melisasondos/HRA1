@@ -194,6 +194,29 @@ export function requireAdminAccess(
   next();
 }
 
+export function requireGlobalComplexScope(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  const ctx = req.authContext;
+  if (!ctx) {
+    res.status(401).json({
+      error: 'UNAUTHORIZED',
+      message: 'برای دسترسی به این بخش باید وارد سامانه شوید.',
+    });
+    return;
+  }
+  if (!ctx.allComplexes) {
+    res.status(403).json({
+      error: 'FORBIDDEN_COMPLEX_SCOPE',
+      message: 'دسترسی به این بخش صرفاً برای کاربران با دامنهٔ سراسری (همهٔ مجتمع‌ها) مجاز است.',
+    });
+    return;
+  }
+  next();
+}
+
 export function requireAnalyticsAccess(
   req: AuthenticatedRequest,
   res: Response,

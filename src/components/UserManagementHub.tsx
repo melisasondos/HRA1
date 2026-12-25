@@ -51,6 +51,7 @@ import {
   updateRoleMatrixApi,
   updateSystemSettingsApi,
   updateUserApi,
+  type ComplexScopingOption,
 } from '../services/authService';
 import { toFaDigits } from '../utils/persianAndExport';
 import { BiTokensSettingsPanel } from './BiTokensSettingsPanel';
@@ -150,7 +151,9 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
   // Data
   const [rolesList, setRolesList] = useState<RoleDefinition[]>([]);
   const [usersList, setUsersList] = useState<UserAccount[]>([]);
-  const [complexes, setComplexes] = useState<Array<{ id: string; name: string }>>([]);
+  const [complexes, setComplexes] = useState<ComplexScopingOption[]>([]);
+  const [complexesLoading, setComplexesLoading] = useState(false);
+  const [complexesError, setComplexesError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -225,11 +228,29 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
     setBanner({ type, text });
   };
 
+  const loadComplexOptions = useCallback(async () => {
+    if (!canManageUsers) return;
+    setComplexesLoading(true);
+    setComplexesError(null);
+    try {
+      const fetchedComplexes = await fetchComplexesForScopingApi();
+      setComplexes(fetchedComplexes);
+    } catch (err: unknown) {
+      setComplexes([]);
+      setComplexesError(
+        err instanceof Error ? err.message : 'خطا در دریافت فهرست مجتمع‌های فعال.'
+      );
+    } finally {
+      setComplexesLoading(false);
+    }
+  }, [canManageUsers]);
+
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [fetchedComplexes] = await Promise.all([fetchComplexesForScopingApi()]);
-      setComplexes(fetchedComplexes);
+      if (canManageUsers) {
+        await loadComplexOptions();
+      }
 
       if (canViewUsers || canViewRoles) {
         const [fetchedRoles, fetchedUsers] = await Promise.all([
@@ -258,7 +279,7 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
     } finally {
       setIsLoading(false);
     }
-  }, [canViewUsers, canViewRoles, canManageRoles]);
+  }, [canManageUsers, loadComplexOptions, canViewUsers, canViewRoles, canManageRoles]);
 
   const loadAuditLogs = useCallback(
     async (offset = 0) => {
@@ -337,6 +358,126 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
     } else {
       setter([...currentIds, complexId]);
     }
+  };
+
+  const renderComplexScopePicker = (
+    selectedIds: string[],
+    onChangeIds: (next: string[]) => void,
+    disabled = false
+  ) => {
+    const selectedSet = new Set(selectedIds);
+    const activeSelectedCount = complexes.filter((c) => selectedSet.has(c.id)).length;
+    const displayCount = complexes.length > 0 ? activeSelectedCount : selectedIds.length;
+
+    return (
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs text-slate-700 font-medium">
+            انتخاب مجتمع‌های مجاز
+            {complexes.length > 0 && (
+              <span className="mr-2 text-[11px] font-normal text-slate-500 tabular-nums">
+                ({toFaDigits(displayCount)} از {toFaDigits(complexes.length)} انتخاب شده)
+              </span>
+            )}
+          </div>
+          {complexes.length > 0 && !disabled && (
+            <div className="flex items-center gap-2 text-[11px]">
+              <button
+                type="button"
+                onClick={() => onChangeIds(complexes.map((c) => c.id))}
+                disabled={complexesLoading || displayCount === complexes.length}
+                className="text-[#24476B] hover:underline font-medium disabled:opacity-40 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+              >
+                انتخاب همه
+              </button>
+              <span className="text-slate-300">|</span>
+              <button
+                type="button"
+                onClick={() => onChangeIds([])}
+                disabled={complexesLoading || selectedIds.length === 0}
+                className="text-slate-600 hover:text-rose-700 hover:underline font-medium disabled:opacity-40 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
+              >
+                پاک کردن
+              </button>
+            </div>
+          )}
+        </div>
+
+        {complexesLoading ? (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-600">
+            <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#24476B] shrink-0" />
+            <span>در حال بارگذاری فهرست مجتمع‌های فعال...</span>
+          </div>
+        ) : complexesError ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{complexesError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadComplexOptions()}
+              className="px-2.5 py-1 rounded-md bg-white border border-rose-300 text-rose-800 hover:bg-rose-100 text-[11px] font-medium cursor-pointer whitespace-nowrap shrink-0"
+            >
+              تلاش دوباره
+            </button>
+          </div>
+        ) : complexes.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <span>هیچ مجتمع فعالی برای انتخاب دریافت نشد.</span>
+            <button
+              type="button"
+              onClick={() => void loadComplexOptions()}
+              className="px-2.5 py-1 rounded-md bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-[11px] font-medium cursor-pointer whitespace-nowrap shrink-0"
+            >
+              تلاش دوباره
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {complexes.map((c) => {
+              const checked = selectedSet.has(c.id);
+              return (
+                <label
+                  key={c.id}
+                  className={`flex items-center justify-between gap-2 min-h-[42px] px-3 py-2 rounded-lg border text-xs transition-colors ${
+                    disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                  } ${
+                    checked
+                      ? 'bg-[#24476B]/5 border-[#24476B]/45 text-[#1B365D] font-medium'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <input
+                      type="checkbox"
+                      disabled={disabled}
+                      checked={checked}
+                      onChange={() => toggleComplexSelection(selectedIds, c.id, onChangeIds)}
+                      className="w-4 h-4 rounded accent-[#24476B] shrink-0"
+                    />
+                    <span className="truncate">{c.name}</span>
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="text-[10px] font-mono text-slate-400 shrink-0"
+                  >
+                    {c.code || c.id}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+
+        {!disabled && !complexesLoading && !complexesError && complexes.length > 0 && displayCount === 0 && (
+          <p className="text-[11px] text-amber-800 flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>برای ذخیرهٔ کاربر محدود، انتخاب حداقل یک مجتمع الزامی است.</span>
+          </p>
+        )}
+      </div>
+    );
   };
 
   // Create user
@@ -679,7 +820,12 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
               {canManageUsers && (
                 <button
                   type="button"
-                  onClick={() => setIsAddUserOpen(true)}
+                  onClick={() => {
+                    setIsAddUserOpen(true);
+                    if (complexes.length === 0 || complexesError) {
+                      void loadComplexOptions();
+                    }
+                  }}
                   className={`${BTN_PRIMARY} flex-1 sm:flex-initial`}
                 >
                   <UserPlus className="w-4 h-4" />
@@ -753,15 +899,42 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                         </td>
                         <td className="py-3 px-3">
                           {user.allComplexes ? (
-                            <span className="text-slate-700">همهٔ مجتمع‌ها</span>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md border bg-[#24476B]/5 text-[#1B365D] border-[#24476B]/20 text-[11px] font-medium whitespace-nowrap">
+                              همهٔ مجتمع‌ها
+                            </span>
                           ) : (user.complexIds || []).length > 0 ? (
-                            <div className="text-slate-700 max-w-[220px] leading-relaxed">
-                              {(user.complexIds || [])
-                                .map((cid) => complexNameMap.get(cid) || cid)
-                                .join('، ')}
-                            </div>
+                            (() => {
+                              const allNames = (user.complexIds || []).map(
+                                (cid) => complexNameMap.get(cid) || cid
+                              );
+                              const visibleNames = allNames.slice(0, 3);
+                              const extraCount = allNames.length - visibleNames.length;
+                              return (
+                                <div
+                                  className="flex flex-wrap items-center gap-1 max-w-[260px]"
+                                  title={allNames.join('، ')}
+                                >
+                                  {visibleNames.map((name, idx) => (
+                                    <span
+                                      key={`${user.id}-cmp-${idx}`}
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded-md border bg-slate-50 text-slate-700 border-slate-200 text-[11px] whitespace-nowrap"
+                                    >
+                                      {name}
+                                    </span>
+                                  ))}
+                                  {extraCount > 0 && (
+                                    <span
+                                      title={allNames.join('، ')}
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded-md border bg-slate-100 text-slate-600 border-slate-300 text-[11px] font-medium tabular-nums whitespace-nowrap"
+                                    >
+                                      +{toFaDigits(extraCount)}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()
                           ) : (
-                            <span className="text-rose-700 font-medium">بدون مجتمع</span>
+                            <span className="text-rose-700 font-medium text-[11px]">بدون مجتمع</span>
                           )}
                         </td>
                         <td className="py-3 px-3 text-slate-600 whitespace-nowrap tabular-nums">
@@ -795,7 +968,15 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                             <div className="inline-flex items-center justify-center gap-0.5">
                               <button
                                 type="button"
-                                onClick={() => setEditingUser({ ...user })}
+                                onClick={() => {
+                                  setEditingUser({
+                                    ...user,
+                                    complexIds: [...(user.complexIds || [])],
+                                  });
+                                  if (complexes.length === 0 || complexesError) {
+                                    void loadComplexOptions();
+                                  }
+                                }}
                                 className={ICON_BTN}
                                 title="ویرایش مشخصات، نقش و دامنه مجتمع‌ها"
                                 aria-label={`ویرایش کاربر ${user.username}`}
@@ -1596,40 +1777,10 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                   <span>دسترسی به همهٔ مجتمع‌ها</span>
                 </label>
 
-                {!newUser.allComplexes && (
-                  <div className="space-y-2">
-                    <div className="text-xs text-slate-600">
-                      انتخاب مجتمع‌های مجاز (حداقل یک مجتمع الزامی است):
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                      {complexes.map((c) => {
-                        const checked = newUser.complexIds.includes(c.id);
-                        return (
-                          <label
-                            key={c.id}
-                            className={`flex items-center gap-2 min-h-[40px] px-3 rounded-lg border text-xs cursor-pointer transition-colors ${
-                              checked
-                                ? 'bg-[#24476B]/5 border-[#24476B]/40 text-[#1B365D] font-medium'
-                                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                toggleComplexSelection(newUser.complexIds, c.id, (next) =>
-                                  setNewUser((prev) => ({ ...prev, complexIds: next }))
-                                )
-                              }
-                              className="w-4 h-4 rounded accent-[#24476B] shrink-0"
-                            />
-                            <span className="truncate">{c.name}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+                {!newUser.allComplexes &&
+                  renderComplexScopePicker(newUser.complexIds, (next) =>
+                    setNewUser((prev) => ({ ...prev, complexIds: next }))
+                  )}
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -1640,7 +1791,14 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                 >
                   انصراف
                 </button>
-                <button type="submit" disabled={submittingAction} className={BTN_PRIMARY}>
+                <button
+                  type="submit"
+                  disabled={
+                    submittingAction ||
+                    (!newUser.allComplexes && newUser.complexIds.length === 0)
+                  }
+                  className={BTN_PRIMARY}
+                >
                   {submittingAction ? 'در حال ثبت...' : 'ایجاد حساب کاربری'}
                 </button>
               </div>
@@ -1776,39 +1934,13 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                   </span>
                 )}
 
-                {!editingUser.allComplexes && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                    {complexes.map((c) => {
-                      const list = editingUser.complexIds || [];
-                      const checked = list.includes(c.id);
-                      return (
-                        <label
-                          key={c.id}
-                          className={`flex items-center gap-2 min-h-[40px] px-3 rounded-lg border text-xs cursor-pointer transition-colors ${
-                            checked
-                              ? 'bg-[#24476B]/5 border-[#24476B]/40 text-[#1B365D] font-medium'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            disabled={isSelfUser(editingUser)}
-                            checked={checked}
-                            onChange={() =>
-                              toggleComplexSelection(list, c.id, (next) =>
-                                setEditingUser((prev) =>
-                                  prev ? { ...prev, complexIds: next } : prev
-                                )
-                              )
-                            }
-                            className="w-4 h-4 rounded accent-[#24476B] shrink-0"
-                          />
-                          <span className="truncate">{c.name}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
+                {!editingUser.allComplexes &&
+                  renderComplexScopePicker(
+                    editingUser.complexIds || [],
+                    (next) =>
+                      setEditingUser((prev) => (prev ? { ...prev, complexIds: next } : prev)),
+                    isSelfUser(editingUser)
+                  )}
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -1819,7 +1951,16 @@ export const UserManagementHub: React.FC<UserManagementHubProps> = ({
                 >
                   انصراف
                 </button>
-                <button type="submit" disabled={submittingAction} className={BTN_PRIMARY}>
+                <button
+                  type="submit"
+                  disabled={
+                    submittingAction ||
+                    (!isSelfUser(editingUser) &&
+                      !editingUser.allComplexes &&
+                      (editingUser.complexIds || []).length === 0)
+                  }
+                  className={BTN_PRIMARY}
+                >
                   {submittingAction ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
                 </button>
               </div>

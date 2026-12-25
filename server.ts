@@ -39,6 +39,7 @@ import {
   requireAuthenticatedDownload,
   requireBiTokenAccess,
   requireGlobalApiAuth,
+  requireGlobalComplexScope,
   requireModuleAccess,
   type AuthenticatedRequest,
 } from './src/server/authMiddleware.ts';
@@ -52,6 +53,7 @@ import {
   createUserAccount,
   getSessionIdleTimeoutMinutes,
   getSetupStatus,
+  listActiveComplexOptionsForUserScoping,
   listRolesWithMatrix,
   listUsersSafe,
   resetUserPasswordByAdmin,
@@ -129,6 +131,7 @@ import {
   CorrectiveActionWorkflowError,
   createCorrectiveActionWorkflow,
   deleteCorrectiveActionWorkflow,
+  getCorrectiveActionLinkedComplexIds,
   listAuditLogs,
   listControlRules,
   listCorrectiveActionsWithDetails,
@@ -327,6 +330,110 @@ async function startServer() {
     return j?.complexId ?? null;
   };
 
+  const assertCorrectiveActionRecordInScope = async (
+    authCtx: NonNullable<AuthenticatedRequest['authContext']>,
+    actionId: string
+  ): Promise<boolean> => {
+    const info = await getCorrectiveActionLinkedComplexIds(actionId);
+    if (!info.exists) return false;
+    if (authCtx.allComplexes) return true;
+    if (info.complexIds.length === 0) {
+      throw new ForbiddenScopeError(
+        'این اقدام اصلاحی به هیچ ریسکی پیوند نخورده و فقط برای کاربر با دامنهٔ سراسری مجاز است.'
+      );
+    }
+    for (const cid of info.complexIds) {
+      assertRecordInComplexScope(authCtx, cid);
+    }
+    return true;
+  };
+
+  const assertCorrectiveActionPayloadInScope = async (
+    authCtx: NonNullable<AuthenticatedRequest['authContext']>,
+    payload: Record<string, unknown>,
+    options: { requireRiskLink: boolean }
+  ): Promise<void> => {
+    if (authCtx.allComplexes) return;
+
+    const rawFactorIds: number[] = [];
+    if (Array.isArray(payload.factorResultIds)) {
+      for (const v of payload.factorResultIds) {
+        const n = Number(v);
+        if (Number.isInteger(n) && n > 0) rawFactorIds.push(n);
+      }
+    }
+    if (payload.factorResultId !== undefined && payload.factorResultId !== null && payload.factorResultId !== '') {
+      const n = Number(payload.factorResultId);
+      if (Number.isInteger(n) && n > 0) rawFactorIds.push(n);
+    }
+
+    const selectAllAgent =
+      payload.selectAllFilteredForAgent && typeof payload.selectAllFilteredForAgent === 'object'
+        ? (payload.selectAllFilteredForAgent as { factorName?: string; filters?: Record<string, unknown> })
+        : null;
+
+    if (selectAllAgent?.factorName) {
+      const filters = selectAllAgent.filters || {};
+      const requestedComplex =
+        typeof filters.complexId === 'string' && filters.complexId.trim()
+          ? filters.complexId.trim()
+          : null;
+      const scope = resolveEffectiveComplexScope(authCtx, requestedComplex);
+      selectAllAgent.filters = {
+        ...filters,
+        allowedComplexIds: scope.allowedComplexIds,
+      };
+    }
+
+    const uniqueFactorIds = Array.from(new Set(rawFactorIds));
+    if (options.requireRiskLink && uniqueFactorIds.length === 0 && !selectAllAgent?.factorName) {
+      throw new ForbiddenScopeError(
+        'برای کاربر محدودشده، اقدام اصلاحی باید به یک ردیف ریسک در مجتمع مجاز پیوند بخورد.'
+      );
+    }
+
+    for (const fid of uniqueFactorIds) {
+      const cid = await getFactorResultComplexId(fid);
+      if (!cid) {
+        throw new ForbiddenScopeError(
+          `ردیف ریسک با شناسه ${fid} یافت نشد یا مجتمع آن نامشخص است.`
+        );
+      }
+      assertRecordInComplexScope(authCtx, cid);
+    }
+
+    const rawJobIds: string[] = [];
+    if (Array.isArray(payload.jobIds)) {
+      for (const j of payload.jobIds) {
+        if (typeof j === 'string' && j.trim()) rawJobIds.push(j.trim());
+      }
+    }
+    if (typeof payload.jobId === 'string' && payload.jobId.trim()) {
+      rawJobIds.push(payload.jobId.trim());
+    }
+    if (payload.scopeType === 'job' && typeof payload.scopeId === 'string' && payload.scopeId.trim()) {
+      rawJobIds.push(payload.scopeId.trim());
+    }
+    for (const jid of Array.from(new Set(rawJobIds))) {
+      const cid = getExposureJobComplexId(jid);
+      if (!cid) {
+        throw new ForbiddenScopeError(`شغل مرتبط (${jid}) در دامنهٔ مجاز شما یافت نشد.`);
+      }
+      assertRecordInComplexScope(authCtx, cid);
+    }
+
+    if (payload.scopeType === 'complex' && typeof payload.scopeId === 'string' && payload.scopeId.trim()) {
+      assertRecordInComplexScope(authCtx, payload.scopeId.trim());
+    }
+    if (payload.scopeType === 'unit' && typeof payload.scopeId === 'string' && payload.scopeId.trim()) {
+      const cid = getExposureUnitComplexId(payload.scopeId.trim());
+      if (!cid) {
+        throw new ForbiddenScopeError('واحد مرتبط در دامنهٔ مجاز شما یافت نشد.');
+      }
+      assertRecordInComplexScope(authCtx, cid);
+    }
+  };
+
   // =========================================================================
   // SYSTEM & DATABASE STATUS (Public Minimal Readiness Endpoint)
   // =========================================================================
@@ -340,7 +447,7 @@ async function startServer() {
   // =========================================================================
   // ORGANIZATIONS & COMPANIES MANAGEMENT (Multi-Company HRA Support)
   // =========================================================================
-  app.get('/api/organizations', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
+  app.get('/api/organizations', requireModuleAccess('org_structure', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       const orgs = localDb.getAllOrganizations();
       res.json(orgs);
@@ -352,6 +459,7 @@ async function startServer() {
   app.post(
     '/api/organizations',
     requireModuleAccess('org_structure', 2, 'نقش شما مجوز ثبت یا ویرایش سازمان را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const { name } = req.body;
@@ -369,6 +477,7 @@ async function startServer() {
   app.post(
     '/api/organizations/:id/set-default',
     requireModuleAccess('org_structure', 4, 'نقش شما مجوز تغییر شرکت پیش‌فرض را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.setDefaultOrganization(req.params.id);
@@ -386,6 +495,7 @@ async function startServer() {
   app.delete(
     '/api/organizations/:id',
     requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف شرکت را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const success = localDb.deleteOrganization(req.params.id);
@@ -660,6 +770,23 @@ async function startServer() {
   // USERS MANAGEMENT ENDPOINTS (No physical DELETE — Deactivate only)
   // =========================================================================
   app.get(
+    '/api/users/complex-options',
+    requireModuleAccess(
+      'user_management',
+      4,
+      'مشاهدهٔ فهرست مجتمع‌ها برای تعیین دامنهٔ کاربران فقط برای مدیر ارشد مجاز است.'
+    ),
+    async (_req: Request, res: Response) => {
+      try {
+        const complexes = await listActiveComplexOptionsForUserScoping();
+        res.json({ success: true, complexes });
+      } catch (err: unknown) {
+        handleScopedError(res, err, 'خطا در دریافت فهرست مجتمع‌های فعال');
+      }
+    }
+  );
+
+  app.get(
     '/api/users',
     requireModuleAccess('user_management', 1, 'نقش شما مجوز مشاهده لیست کاربران را ندارد.'),
     async (_req: Request, res: Response) => {
@@ -813,13 +940,9 @@ async function startServer() {
         }
         const allowedSet = new Set(scope);
         const filtered = actions.filter((a) => {
-          const cid = (a as { complexId?: string; linkedRisks?: Array<{ complexId?: string }> }).complexId;
-          if (cid) return allowedSet.has(cid);
-          const links = (a as { linkedRisks?: Array<{ complexId?: string }> }).linkedRisks;
-          if (Array.isArray(links) && links.length > 0) {
-            return links.some((lr) => lr.complexId && allowedSet.has(lr.complexId));
-          }
-          return false;
+          const links = Array.isArray(a.links) ? a.links : [];
+          if (links.length === 0) return false;
+          return links.some((lr) => lr.complexId && allowedSet.has(lr.complexId));
         });
         res.json(filtered);
       } catch (err: unknown) {
@@ -1430,9 +1553,12 @@ async function startServer() {
     requireModuleAccess('risks', 2, 'نقش شما مجوز ثبت اقدام اصلاحی جدید را ندارد.'),
     async (req: AuthenticatedRequest, res: Response) => {
       try {
-        const actorRole = req.authContext?.roleKey || 'system';
+        const actor = req.authContext!;
+        const payload = (req.body && typeof req.body === 'object') ? (req.body as Record<string, unknown>) : {};
+        await assertCorrectiveActionPayloadInScope(actor, payload, { requireRiskLink: true });
+        const actorRole = actor.roleKey || 'system';
         const created = await createCorrectiveActionWorkflow({
-          payload: req.body || {},
+          payload,
           actorRole,
         });
         invalidateHomeSummaryCache();
@@ -1445,6 +1571,9 @@ async function startServer() {
             blocked: err.blocked,
             violations: err.violations,
           });
+        }
+        if (err instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err, 'دسترسی خارج از دامنه مجتمع');
         }
         res.status(400).json({
           success: false,
@@ -1460,10 +1589,28 @@ async function startServer() {
     async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { id } = req.params;
-        const actorRole = req.authContext?.roleKey || 'system';
+        const actor = req.authContext!;
+        const payload = (req.body && typeof req.body === 'object') ? (req.body as Record<string, unknown>) : {};
+        const exists = await assertCorrectiveActionRecordInScope(actor, id);
+        if (!exists) {
+          return res.status(404).json({ success: false, message: 'اقدام اصلاحی مورد نظر یافت نشد.' });
+        }
+        const touchesLinks =
+          payload.factorResultId !== undefined ||
+          payload.factorResultIds !== undefined ||
+          payload.jobId !== undefined ||
+          payload.jobIds !== undefined ||
+          payload.scopeType !== undefined ||
+          payload.scopeId !== undefined;
+        if (touchesLinks) {
+          const requireRiskLink =
+            payload.factorResultId !== undefined || payload.factorResultIds !== undefined;
+          await assertCorrectiveActionPayloadInScope(actor, payload, { requireRiskLink });
+        }
+        const actorRole = actor.roleKey || 'system';
         const updated = await updateCorrectiveActionWorkflow({
           id,
-          payload: req.body || {},
+          payload,
           actorRole,
         });
         invalidateHomeSummaryCache();
@@ -1476,6 +1623,9 @@ async function startServer() {
             blocked: err.blocked,
             violations: err.violations,
           });
+        }
+        if (err instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err, 'دسترسی خارج از دامنه مجتمع');
         }
         res.status(400).json({
           success: false,
@@ -1492,6 +1642,10 @@ async function startServer() {
       try {
         const { id } = req.params;
         const actor = req.authContext!;
+        const exists = await assertCorrectiveActionRecordInScope(actor, id);
+        if (!exists) {
+          return res.status(404).json({ success: false, message: 'اقدام اصلاحی مورد نظر یافت نشد.' });
+        }
         const statusCode = req.body?.statusCode || req.body?.status;
         if (!statusCode) {
           return res.status(400).json({ success: false, message: 'وضعیت مقصد الزامی است.' });
@@ -1524,6 +1678,9 @@ async function startServer() {
             violations: err.violations,
           });
         }
+        if (err instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err, 'دسترسی خارج از دامنه مجتمع');
+        }
         res.status(400).json({
           success: false,
           message: err instanceof Error ? err.message : 'خطا در تغییر وضعیت اقدام اصلاحی',
@@ -1542,6 +1699,11 @@ async function startServer() {
         if (req.body?.factorResultId) {
           const cid = await getFactorResultComplexId(Number(req.body.factorResultId));
           if (cid) assertRecordInComplexScope(req.authContext!, cid);
+        } else {
+          const exists = await assertCorrectiveActionRecordInScope(req.authContext!, id);
+          if (!exists) {
+            return res.status(404).json({ success: false, message: 'اقدام اصلاحی مورد نظر یافت نشد.' });
+          }
         }
         const result = await recordResidualRiskForAction({
           actionId: id,
@@ -1569,13 +1731,21 @@ async function startServer() {
     async (req: AuthenticatedRequest, res: Response) => {
       try {
         const { id } = req.params;
-        const actorRole = req.authContext?.roleKey || 'system';
+        const actor = req.authContext!;
+        const exists = await assertCorrectiveActionRecordInScope(actor, id);
+        if (!exists) {
+          return res.status(404).json({ success: false, message: 'اقدام اصلاحی مورد نظر یافت نشد.' });
+        }
+        const actorRole = actor.roleKey || 'system';
         await deleteCorrectiveActionWorkflow({ id, actorRole });
         invalidateHomeSummaryCache();
         res.json({ success: true, message: 'اقدام اصلاحی با موفقیت حذف شد.' });
       } catch (err: unknown) {
         if (err instanceof CorrectiveActionWorkflowError) {
           return res.status(err.statusCode).json({ success: false, message: err.message });
+        }
+        if (err instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err, 'دسترسی خارج از دامنه مجتمع');
         }
         res.status(400).json({
           success: false,
@@ -1588,11 +1758,50 @@ async function startServer() {
   app.post(
     '/api/corrective-actions/ai-recommend',
     requireModuleAccess('risks', 2, 'نقش شما مجوز دریافت پیشنهاد اقدام اصلاحی را ندارد.'),
-    (req: Request, res: Response) => {
+    async (req: AuthenticatedRequest, res: Response) => {
       try {
+        const actor = req.authContext!;
+        const body = (req.body && typeof req.body === 'object') ? (req.body as Record<string, unknown>) : {};
+        if (!actor.allComplexes) {
+          if (body.factorResultId !== undefined && body.factorResultId !== null && body.factorResultId !== '') {
+            const fid = Number(body.factorResultId);
+            if (!Number.isInteger(fid) || fid <= 0) {
+              throw new ForbiddenScopeError('شناسه ردیف ریسک معتبر نیست.');
+            }
+            const cid = await getFactorResultComplexId(fid);
+            if (!cid) {
+              throw new ForbiddenScopeError('ردیف ریسک مورد نظر در دامنهٔ مجاز شما یافت نشد.');
+            }
+            assertRecordInComplexScope(actor, cid);
+          }
+          if (Array.isArray(body.factorResultIds)) {
+            for (const rawId of body.factorResultIds) {
+              const fid = Number(rawId);
+              if (!Number.isInteger(fid) || fid <= 0) continue;
+              const cid = await getFactorResultComplexId(fid);
+              if (!cid) {
+                throw new ForbiddenScopeError('ردیف ریسک مورد نظر در دامنهٔ مجاز شما یافت نشد.');
+              }
+              assertRecordInComplexScope(actor, cid);
+            }
+          }
+          if (typeof body.complexId === 'string' && body.complexId.trim()) {
+            assertRecordInComplexScope(actor, body.complexId.trim());
+          }
+          if (typeof body.jobId === 'string' && body.jobId.trim()) {
+            const cid = getExposureJobComplexId(body.jobId.trim());
+            if (!cid) {
+              throw new ForbiddenScopeError('شغل مرتبط در دامنهٔ مجاز شما یافت نشد.');
+            }
+            assertRecordInComplexScope(actor, cid);
+          }
+        }
         const recommendation = runOfflineAiCorrectiveActionInference(req.body);
         res.json({ success: true, recommendation, mode: 'OFFLINE_LOCAL_MODEL' });
-      } catch (err: any) {
+      } catch (err: unknown) {
+        if (err instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err, 'دسترسی خارج از دامنه مجتمع');
+        }
         console.error('Error during offline AI inference:', err);
         res.status(500).json({ success: false, message: 'خطا در پردازش استنتاج آفلاین' });
       }
@@ -1603,7 +1812,7 @@ async function startServer() {
   // ORGANIZATIONAL HIERARCHY & FLOWCHART APIs (Persisted on Hard Drive)
   // =========================================================================
 
-  app.get('/api/org/info', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
+  app.get('/api/org/info', requireModuleAccess('org_structure', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       res.json(localDb.getOrganization());
     } catch {
@@ -1614,6 +1823,7 @@ async function startServer() {
   app.put(
     '/api/org/info',
     requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش اطلاعات سازمان را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateOrganization(req.body);
@@ -1624,7 +1834,7 @@ async function startServer() {
     }
   );
 
-  app.get('/api/org/departments', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
+  app.get('/api/org/departments', requireModuleAccess('org_structure', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllDepartments());
     } catch {
@@ -1635,6 +1845,7 @@ async function startServer() {
   app.post(
     '/api/org/departments',
     requireModuleAccess('org_structure', 2, 'نقش شما مجوز ایجاد واحد را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const created = localDb.createDepartment(req.body);
@@ -1648,6 +1859,7 @@ async function startServer() {
   app.put(
     '/api/org/departments/:id',
     requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش واحد را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateDepartment(req.params.id, req.body);
@@ -1661,6 +1873,7 @@ async function startServer() {
   app.delete(
     '/api/org/departments/:id',
     requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف واحد را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         localDb.deleteDepartment(req.params.id);
@@ -1671,7 +1884,7 @@ async function startServer() {
     }
   );
 
-  app.get('/api/org/jobs', requireModuleAccess('jobs', 1), (_req: Request, res: Response) => {
+  app.get('/api/org/jobs', requireModuleAccess('jobs', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllJobs());
     } catch {
@@ -1682,6 +1895,7 @@ async function startServer() {
   app.post(
     '/api/org/jobs',
     requireModuleAccess('jobs', 2, 'نقش شما مجوز ثبت شغل جدید را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const created = localDb.createJob(req.body);
@@ -1695,6 +1909,7 @@ async function startServer() {
   app.put(
     '/api/org/jobs/:id',
     requireModuleAccess('jobs', 2, 'نقش شما مجوز ویرایش شغل را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateJob(req.params.id, req.body);
@@ -1708,6 +1923,7 @@ async function startServer() {
   app.delete(
     '/api/org/jobs/:id',
     requireModuleAccess('jobs', 4, 'نقش شما مجوز حذف شغل را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         localDb.deleteJob(req.params.id);
@@ -1718,7 +1934,7 @@ async function startServer() {
     }
   );
 
-  app.get('/api/org/activities', requireModuleAccess('activities', 1), (_req: Request, res: Response) => {
+  app.get('/api/org/activities', requireModuleAccess('activities', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllActivities());
     } catch {
@@ -1729,6 +1945,7 @@ async function startServer() {
   app.post(
     '/api/org/activities',
     requireModuleAccess('activities', 2, 'نقش شما مجوز ثبت فعالیت را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const created = localDb.createActivity(req.body);
@@ -1742,6 +1959,7 @@ async function startServer() {
   app.put(
     '/api/org/activities/:id',
     requireModuleAccess('activities', 2, 'نقش شما مجوز ویرایش فعالیت را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateActivity(req.params.id, req.body);
@@ -1755,6 +1973,7 @@ async function startServer() {
   app.delete(
     '/api/org/activities/:id',
     requireModuleAccess('activities', 4, 'نقش شما مجوز حذف فعالیت را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         localDb.deleteActivity(req.params.id);
@@ -1818,7 +2037,7 @@ async function startServer() {
   // =========================================================================
   // JOB HAZARD ANALYSIS (JHA) FORMS API
   // =========================================================================
-  app.get('/api/jha-forms', requireModuleAccess('risks', 1), (_req: Request, res: Response) => {
+  app.get('/api/jha-forms', requireModuleAccess('risks', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllJhaForms());
     } catch {
@@ -1829,6 +2048,7 @@ async function startServer() {
   app.post(
     '/api/jha-forms',
     requireModuleAccess('risks', 2, 'نقش شما مجوز ثبت فرم JHA را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const created = localDb.createJhaForm(req.body);
@@ -1842,6 +2062,7 @@ async function startServer() {
   app.put(
     '/api/jha-forms/:id',
     requireModuleAccess('risks', 2, 'نقش شما مجوز ویرایش فرم JHA را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateJhaForm(req.params.id, req.body);
@@ -1855,6 +2076,7 @@ async function startServer() {
   app.delete(
     '/api/jha-forms/:id',
     requireModuleAccess('risks', 4, 'نقش شما مجوز حذف فرم JHA را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         localDb.deleteJhaForm(req.params.id);
@@ -1866,7 +2088,7 @@ async function startServer() {
   );
 
   // Similar Exposure Groups - SEGs
-  app.get('/api/org/segs', requireModuleAccess('org_structure', 1), (_req: Request, res: Response) => {
+  app.get('/api/org/segs', requireModuleAccess('org_structure', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllSegs());
     } catch {
@@ -1877,6 +2099,7 @@ async function startServer() {
   app.post(
     '/api/org/segs',
     requireModuleAccess('org_structure', 2, 'نقش شما مجوز ثبت گروه مواجهه مشابه را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const created = localDb.createSeg(req.body);
@@ -1890,6 +2113,7 @@ async function startServer() {
   app.put(
     '/api/org/segs/:id',
     requireModuleAccess('org_structure', 2, 'نقش شما مجوز ویرایش گروه مواجهه مشابه را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateSeg(req.params.id, req.body);
@@ -1903,6 +2127,7 @@ async function startServer() {
   app.delete(
     '/api/org/segs/:id',
     requireModuleAccess('org_structure', 4, 'نقش شما مجوز حذف گروه مواجهه مشابه را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         localDb.deleteSeg(req.params.id);
@@ -1914,7 +2139,7 @@ async function startServer() {
   );
 
   // HRA Workflow Cases
-  app.get('/api/workflow/cases', requireModuleAccess('risks', 1), (_req: Request, res: Response) => {
+  app.get('/api/workflow/cases', requireModuleAccess('risks', 1), requireGlobalComplexScope, (_req: Request, res: Response) => {
     try {
       res.json(localDb.getAllWorkflowCases());
     } catch {
@@ -1922,7 +2147,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/workflow/cases/:id', requireModuleAccess('risks', 1), (req: Request, res: Response) => {
+  app.get('/api/workflow/cases/:id', requireModuleAccess('risks', 1), requireGlobalComplexScope, (req: Request, res: Response) => {
     try {
       const c = localDb.getWorkflowCaseById(req.params.id);
       if (!c) return res.status(404).json({ error: 'پرونده فلوچارت یافت نشد.' });
@@ -1935,6 +2160,7 @@ async function startServer() {
   app.post(
     '/api/workflow/cases',
     requireModuleAccess('risks', 2, 'نقش شما مجوز ایجاد پرونده فلوچارت را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const created = localDb.createWorkflowCase(req.body);
@@ -1948,6 +2174,7 @@ async function startServer() {
   app.put(
     '/api/workflow/cases/:id',
     requireModuleAccess('risks', 2, 'نقش شما مجوز ویرایش پرونده فلوچارت را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const updated = localDb.updateWorkflowCase(req.params.id, req.body);
@@ -1961,6 +2188,7 @@ async function startServer() {
   app.delete(
     '/api/workflow/cases/:id',
     requireModuleAccess('risks', 4, 'نقش شما مجوز حذف پرونده فلوچارت را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         localDb.deleteWorkflowCase(req.params.id);
@@ -1974,6 +2202,7 @@ async function startServer() {
   app.post(
     '/api/workflow/cases/:id/ai-recommend',
     requireModuleAccess('risks', 2, 'نقش شما مجوز اجرای پیشنهاد تحلیلی روی پرونده را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const c = localDb.getWorkflowCaseById(req.params.id);
@@ -2308,6 +2537,7 @@ async function startServer() {
   app.post(
     '/api/exposure-management/complexes',
     requireModuleAccess('org_structure', 2, 'نقش شما مجوز ثبت مجتمع جدید را ندارد.'),
+    requireGlobalComplexScope,
     (req: Request, res: Response) => {
       try {
         const created = localDb.createExposureComplex(req.body);
@@ -2522,10 +2752,12 @@ async function startServer() {
             error: 'حالت جایگزینی کامل در مسیر امن غیرفعال است تا از حذف بی‌صدای ساختار رسمی جلوگیری شود.',
           });
         }
+        const scope = resolveEffectiveComplexScope(req.authContext!);
         const safeImport = await safeImportExposureRows(rows, {
           actorRole: req.authContext?.roleKey || 'expert',
           actorUserId: req.authContext?.userId ?? null,
           actorUsername: req.authContext?.username ?? null,
+          allowedComplexIds: scope.allowedComplexIds,
         });
         const hierarchy = localDb.getExposureHierarchy();
         invalidateHomeSummaryCache();
@@ -2536,6 +2768,9 @@ async function startServer() {
           safeImport,
         });
       } catch (err: unknown) {
+        if (err instanceof ForbiddenScopeError) {
+          return handleScopedError(res, err, 'ردیف خارج از دامنه مجاز مجتمع');
+        }
         const message = err instanceof Error ? err.message : 'خطا در ورود اطلاعات از اکسل';
         res.status(400).json({ error: message });
       }
