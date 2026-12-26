@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Plus,
@@ -33,6 +33,7 @@ import {
   FIVE_CATEGORIES_ORDER
 } from '../db/cohraExposureCatalog';
 import { saveJobActivitiesAndCohra } from '../services/jobExposureService';
+import { fetchAgentCatalog } from '../services/agentCatalogApiService';
 import { EditableJobCohraWorksheet } from './EditableJobCohraWorksheet';
 import { JobChangeHistoryModal } from './JobChangeHistoryModal';
 
@@ -269,17 +270,52 @@ export const JobDetailExposurePage: React.FC<JobDetailExposurePageProps> = ({
     setActivityModal(prev => ({ ...prev, open: false }));
   };
 
+  const [unifiedCatalog, setUnifiedCatalog] = useState(COHRA_EXPOSURE_CATALOG);
+
+  useEffect(() => {
+    let active = true;
+    fetchAgentCatalog({ inUseOnly: false, pageSize: 200 })
+      .then((res) => {
+        if (!active || !res.items?.length) return;
+        const baseByKey = new Map(COHRA_EXPOSURE_CATALOG.map((item) => [item.catalogKey, item]));
+        const merged = [...COHRA_EXPOSURE_CATALOG];
+        const existingNorms = new Set(COHRA_EXPOSURE_CATALOG.map((c) => `${c.category}::${c.name.trim().toLowerCase()}`));
+        for (const dto of res.items) {
+          const normKey = `${dto.category}::${dto.nameFa.trim().toLowerCase()}`;
+          if (baseByKey.has(dto.id) || existingNorms.has(normKey)) continue;
+          existingNorms.add(normKey);
+          merged.push({
+            catalogKey: dto.id,
+            category: dto.category,
+            name: dto.nameFa,
+            unit: dto.standardUnit || undefined,
+            defaultConsequence: dto.reviewNote || '',
+            defaults: {
+              unit: dto.standardUnit || undefined,
+              oelTwa: dto.oelTwa !== null ? String(dto.oelTwa) : '',
+              consequence: dto.reviewNote || ''
+            }
+          });
+        }
+        setUnifiedCatalog(merged);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Exposure Modal Handlers
   const catalogForModalCategory = useMemo(() => {
     const q = exposureModal.catalogSearch.trim().toLowerCase();
-    return COHRA_EXPOSURE_CATALOG.filter(
+    return unifiedCatalog.filter(
       item =>
         item.category === exposureModal.category &&
         (!q ||
           item.name.toLowerCase().includes(q) ||
           item.defaultConsequence.toLowerCase().includes(q))
     );
-  }, [exposureModal.category, exposureModal.catalogSearch]);
+  }, [unifiedCatalog, exposureModal.category, exposureModal.catalogSearch]);
 
   const openCreateExposure = (preferredCategory?: FiveHazardCategory) => {
     if (!selectedActivity) return;

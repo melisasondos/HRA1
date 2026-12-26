@@ -14,7 +14,7 @@ import {
 } from '../server/oelReferenceService.ts';
 import { closeDbConnections, executeSql } from '../db/index.ts';
 import { seedDatabaseFromCompressedFiles } from '../../scripts/db-seed.ts';
-import { SEED_DIR } from '../../scripts/db-export-seed.ts';
+import { SEED_DIR, type SeedManifest } from '../../scripts/db-export-seed.ts';
 
 test('detectOelBasis extracts TWA/STEL when present and returns نامشخص otherwise', () => {
   assert.equal(detectOelBasis('25 ppm TWA'), 'TWA');
@@ -127,10 +127,17 @@ test('generateAndSaveOelReference populates oel_reference idempotently from real
       targetPgliteDir,
     });
 
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(SEED_DIR, 'manifest.json'), 'utf8')
+    ) as SeedManifest;
+    const expectedRiskRows =
+      manifest.tables.find((t) => t.table === 'risk_factor_results')?.rowCount ?? 0;
+    assert.ok(expectedRiskRows > 0);
+
     const first = await generateAndSaveOelReference();
     assert.ok(first.totalReferenceRows >= 25);
-    assert.equal(first.riskFactorResultsCountBefore, 6040);
-    assert.equal(first.riskFactorResultsCountAfter, 6040);
+    assert.equal(first.riskFactorResultsCountBefore, expectedRiskRows);
+    assert.equal(first.riskFactorResultsCountAfter, expectedRiskRows);
 
     const h2so4 = first.rows.find((r) => r.agentKey === 'chem_h2so4');
     assert.ok(h2so4);

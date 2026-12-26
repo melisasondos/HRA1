@@ -220,6 +220,7 @@ export const exposureActivityExposures = pgTable(
       .references(() => exposureJobActivities.id, { onDelete: 'cascade' }),
     category: hazardCategoryEnum('category').notNull(),
     catalogKey: text('catalog_key'),
+    agentId: text('agent_id'),
     agentName: text('agent_name').notNull(),
     normalizedAgentName: text('normalized_agent_name').notNull(),
     unitOfMeasure: text('unit_of_measure'),
@@ -243,6 +244,7 @@ export const exposureActivityExposures = pgTable(
     index('idx_exposure_act_exp_job_id').on(table.jobId),
     index('idx_exposure_act_exp_activity_id').on(table.activityId),
     index('idx_exposure_act_exp_unit_source').on(table.unitSource),
+    index('idx_exposure_act_exp_agent_id').on(table.agentId),
     uniqueIndex('uq_exposure_act_exp_upsert').on(
       table.jobId,
       table.activityId,
@@ -304,6 +306,7 @@ export const riskFactorResults = pgTable(
       .references(() => riskAssessments.id, { onDelete: 'cascade' }),
     category: hazardCategoryEnum('category').notNull(),
     factorKey: text('factor_key').notNull(),
+    agentId: text('agent_id'),
     factorName: text('factor_name').notNull(),
     measuredValue: numeric('measured_value', { precision: 14, scale: 4 }),
     measuredText: text('measured_text'),
@@ -340,6 +343,7 @@ export const riskFactorResults = pgTable(
     index('idx_risk_factor_results_is_demo').on(table.isDemo),
     index('idx_risk_factor_results_is_superseded').on(table.isSuperseded),
     index('idx_risk_factor_results_superseded_by').on(table.supersededBy),
+    index('idx_risk_factor_results_agent_id').on(table.agentId),
   ]
 );
 
@@ -920,5 +924,63 @@ export const jobMatchingReviewQueue = pgTable(
     index('idx_job_matching_queue_status').on(table.status),
     index('idx_job_matching_queue_profile_job').on(table.profileJobId),
     index('idx_job_matching_queue_batch').on(table.batchId),
+  ]
+);
+
+// =========================================================================
+// UNIFIED AGENT CATALOG (Stage 3 — Single Source of Truth)
+// =========================================================================
+
+export const agentCatalog = pgTable(
+  'agent_catalog',
+  {
+    id: text('id').primaryKey(),
+    category: text('category').notNull(), // 'chemical' | 'physical' | 'ergonomic' | 'biological' | 'psychosocial'
+    subcategory: text('subcategory'),
+    nameFa: text('name_fa').notNull(),
+    nameEn: text('name_en'),
+    casNo: text('cas_no'),
+    standardUnit: text('standard_unit'),
+    oelTwa: numeric('oel_twa', { precision: 14, scale: 4 }),
+    oelStel: numeric('oel_stel', { precision: 14, scale: 4 }),
+    oelC: numeric('oel_c', { precision: 14, scale: 4 }),
+    oelSourceRef: text('oel_source_ref'),
+    oelStatus: text('oel_status').notNull().default('none'), // 'verified' | 'provisional' | 'conflict' | 'none'
+    isActive: boolean('is_active').notNull().default(true),
+    inUse: boolean('in_use').notNull().default(false),
+    source: text('source').notNull().default('data'), // 'data' | 'book' | 'legacy' | 'manual'
+    legacyHarmfulAgentId: text('legacy_harmful_agent_id'),
+    controlAgentKey: text('control_agent_key'),
+    needsExpertReview: boolean('needs_expert_review').notNull().default(false),
+    reviewNote: text('review_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_agent_catalog_category').on(table.category),
+    index('idx_agent_catalog_in_use').on(table.inUse),
+    index('idx_agent_catalog_active').on(table.isActive),
+    index('idx_agent_catalog_source').on(table.source),
+    index('idx_agent_catalog_oel_status').on(table.oelStatus),
+    index('idx_agent_catalog_review').on(table.needsExpertReview),
+  ]
+);
+
+export const agentCatalogAlias = pgTable(
+  'agent_catalog_alias',
+  {
+    id: serial('id').primaryKey(),
+    aliasRaw: text('alias_raw').notNull(),
+    aliasNorm: text('alias_norm').notNull(),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => agentCatalog.id, { onDelete: 'restrict' }),
+    source: text('source').notNull().default('data'),
+    confidence: numeric('confidence', { precision: 4, scale: 3 }).notNull().default('1.000'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_agent_catalog_alias_norm').on(table.aliasNorm),
+    index('idx_agent_catalog_alias_agent_id').on(table.agentId),
   ]
 );

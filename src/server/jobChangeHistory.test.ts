@@ -11,7 +11,12 @@ process.env.PGLITE_DATA_DIR = path.join(tmpRoot, 'pg');
 process.env.NODE_ENV = 'test';
 delete process.env.PETROHRA_DEV_DEFAULT_ADMIN;
 
-import { POSTGRES_LOCAL_DIR, closeDbConnections, executeSql, withDbTransaction } from '../db/index.ts';
+import {
+  assertIsolatedTestDatabase,
+  closeDbConnections,
+  executeSql,
+  withDbTransaction,
+} from '../db/index.ts';
 import { initLocalPostgresDatabase } from '../db/postgresLocal.ts';
 import {
   deleteExposureJobFromPostgres,
@@ -51,11 +56,7 @@ const ROOT_DIR = path.resolve(process.cwd());
 
 describe('Job Change History (Append-Only, ACID, Scoping, Seed Sanitization)', () => {
   before(async () => {
-    if (path.resolve(POSTGRES_LOCAL_DIR) === '/tmp/petrohra_postgres_local') {
-      throw new Error(
-        'SAFETY GUARD: Run jobChangeHistory.test.ts with an isolated PGLITE_DATA_DIR env var!'
-      );
-    }
+    assertIsolatedTestDatabase('jobChangeHistory.test.ts');
     await initLocalPostgresDatabase();
     await ensureRelationalCohraSchema();
     await ensureUserManagementSchema();

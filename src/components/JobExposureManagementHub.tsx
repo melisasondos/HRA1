@@ -264,9 +264,9 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
     async function load() {
       setLoading(true);
       try {
-        const [hierarchy, agentsRes, queueRes] = await Promise.all([
+        const [hierarchy, catalogRes, queueRes] = await Promise.all([
           fetchExposureHierarchy(),
-          apiFetch('/api/harmful-agents').then(r => (r.ok ? r.json() : [])).catch(() => []),
+          apiFetch('/api/agent-catalog?inUseOnly=false&pageSize=200').then(r => (r.ok ? r.json() : null)).catch(() => null),
           fetchJobReviewQueue().catch(() => null)
         ]);
         if (!mounted) return;
@@ -276,8 +276,13 @@ export const JobExposureManagementHub: React.FC<JobExposureManagementHubProps> =
         setJobHistorySummaries(hierarchy.jobHistorySummaries || {});
         if (queueRes) setPendingQueueCount(queueRes.totalPending);
 
-        if (Array.isArray(agentsRes) && agentsRes.length > 0) {
-          const names = Array.from(new Set([...DEFAULT_AGENT_SUGGESTIONS, ...agentsRes.map((a: HarmfulAgentItem) => a.name)]));
+        if (catalogRes && Array.isArray(catalogRes.items) && catalogRes.items.length > 0) {
+          const names = Array.from(
+            new Set([
+              ...catalogRes.items.map((a: { nameFa?: string }) => a.nameFa || '').filter(Boolean),
+              ...DEFAULT_AGENT_SUGGESTIONS
+            ])
+          );
           setCatalogAgents(names);
         }
 

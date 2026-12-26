@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Database,
   Plus,
   Search,
   Edit,
-  Trash2,
   X,
   CheckCircle2,
   AlertTriangle,
@@ -13,28 +12,27 @@ import {
   Activity,
   ShieldCheck,
   BrainCircuit,
-  Copy,
+  PowerOff,
+  RotateCcw,
+  ChevronRight,
+  ChevronLeft,
   BookOpen
 } from 'lucide-react';
-import { FiveHazardCategory, HarmfulAgentItem } from '../types';
+import { FiveHazardCategory } from '../types';
 import { FIVE_CATEGORY_META } from '../db/jhaAndAgentsSeed';
 import {
-  fetchHarmfulAgents,
-  createHarmfulAgent,
-  updateHarmfulAgent,
-  deleteHarmfulAgent
-} from '../services/workflowService';
-import {
-  PresetOptionItem,
-  UNIT_PRESETS,
-  EXPOSURE_ROUTE_PRESETS,
-  EXTRA_JHA_PRESETS,
-  OEL_LIMIT_PRESETS,
-  ComboSelectInput,
-  MultiPresetTextarea,
-  toLines,
-  fromLines
-} from './PresetInputControls';
+  checkDuplicateAgentCatalog,
+  createAgentCatalogEntry,
+  deactivateAgentCatalogEntry,
+  fetchAgentCatalog,
+  reactivateAgentCatalogEntry,
+  updateAgentCatalogEntry,
+  type AgentCatalogItemDto,
+  type AgentCatalogSource,
+  type AgentOelStatus
+} from '../services/agentCatalogApiService';
+import { toFaDigits } from '../utils/persianAndExport';
+import { PageHeader } from './PageHeader';
 
 const CATEGORY_ORDER: FiveHazardCategory[] = [
   'chemical',
@@ -52,835 +50,846 @@ const CATEGORY_ICON_MAP: Record<FiveHazardCategory, React.ElementType> = {
   psychosocial: BrainCircuit
 };
 
-const CATEGORY_STYLE_MAP: Record<
-  FiveHazardCategory,
-  { badge: string; activeTab: string; iconBg: string }
-> = {
-  chemical: {
-    badge: 'bg-amber-50 text-amber-800 border-amber-200',
-    activeTab: 'bg-amber-600 text-white border-amber-600',
-    iconBg: 'bg-amber-50 text-amber-700'
+const OEL_STATUS_META: Record<AgentOelStatus, { label: string; className: string }> = {
+  verified: {
+    label: 'تأییدشده',
+    className: 'bg-emerald-50 text-emerald-800 border-emerald-200'
   },
-  physical: {
-    badge: 'bg-sky-50 text-sky-800 border-sky-200',
-    activeTab: 'bg-sky-600 text-white border-sky-600',
-    iconBg: 'bg-sky-50 text-sky-700'
+  provisional: {
+    label: 'موقت',
+    className: 'bg-amber-50 text-amber-800 border-amber-200'
   },
-  ergonomic: {
-    badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-    activeTab: 'bg-indigo-600 text-white border-indigo-600',
-    iconBg: 'bg-indigo-50 text-indigo-700'
+  conflict: {
+    label: 'متعارض',
+    className: 'bg-rose-50 text-rose-800 border-rose-200'
   },
-  biological: {
-    badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    activeTab: 'bg-emerald-600 text-white border-emerald-600',
-    iconBg: 'bg-emerald-50 text-emerald-700'
-  },
-  psychosocial: {
-    badge: 'bg-purple-50 text-purple-800 border-purple-200',
-    activeTab: 'bg-purple-600 text-white border-purple-600',
-    iconBg: 'bg-purple-50 text-purple-700'
+  none: {
+    label: 'ندارد',
+    className: 'bg-slate-50 text-slate-600 border-slate-200'
   }
 };
 
-interface AgentFormState {
-  code: string;
+const SOURCE_LABELS: Record<AgentCatalogSource, string> = {
+  data: 'داده',
+  book: 'کتاب',
+  legacy: 'قدیمی',
+  manual: 'دستی'
+};
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24476B]/30 focus-visible:border-[#24476B]';
+
+const PAGE_SIZE = 24;
+
+interface CatalogFormState {
   category: FiveHazardCategory;
-  name: string;
-  englishName: string;
-  casOrStandard: string;
-  oelLimit: string;
-  unit: string;
-  exposureRoute: string;
-  referenceChapter: number;
-  description: string;
-  causesText: string;
-  consequencesText: string;
-  sopText: string;
-  ppeText: string;
-  otherControlsText: string;
-  legalText: string;
-  recommendationsText: string;
+  subcategory: string;
+  nameFa: string;
+  nameEn: string;
+  casNo: string;
+  standardUnit: string;
+  oelTwa: string;
+  oelStel: string;
+  oelC: string;
+  oelSourceRef: string;
+  oelStatus: AgentOelStatus;
+  aliasesText: string;
+  needsExpertReview: boolean;
+  reviewNote: string;
 }
 
-
-const buildEmptyForm = (category: FiveHazardCategory = 'chemical'): AgentFormState => ({
-  code: '',
+const buildEmptyForm = (category: FiveHazardCategory = 'chemical'): CatalogFormState => ({
   category,
-  name: '',
-  englishName: '',
-  casOrStandard: '',
-  oelLimit: '',
-  unit: '',
-  exposureRoute: category === 'chemical' ? 'تنفسی و تماس پوستی' : category === 'physical' ? 'صوتی' : '',
-  referenceChapter: category === 'chemical' ? 1 : category === 'physical' ? 8 : category === 'ergonomic' ? 11 : category === 'biological' ? 4 : 6,
-  description: '',
-  causesText: '',
-  consequencesText: '',
-  sopText: '',
-  ppeText: '',
-  otherControlsText: '',
-  legalText: '',
-  recommendationsText: ''
+  subcategory: '',
+  nameFa: '',
+  nameEn: '',
+  casNo: '',
+  standardUnit: '',
+  oelTwa: '',
+  oelStel: '',
+  oelC: '',
+  oelSourceRef: '',
+  oelStatus: 'none',
+  aliasesText: '',
+  needsExpertReview: false,
+  reviewNote: ''
 });
 
+function parseOptionalNumber(raw: string): number | null {
+  const clean = raw.trim();
+  if (!clean) return null;
+  const num = Number(clean);
+  return Number.isFinite(num) ? num : null;
+}
 
 export const HarmfulAgentsRegistryView: React.FC = () => {
-  const [agents, setAgents] = useState<HarmfulAgentItem[]>([]);
+  const [items, setItems] = useState<AgentCatalogItemDto[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [countsByCategory, setCountsByCategory] = useState<Record<string, number>>({});
+
   const [selectedCategory, setSelectedCategory] = useState<'all' | FiveHazardCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [inUseOnly, setInUseOnly] = useState(true);
+  const [includeInactive, setIncludeInactive] = useState(false);
+
   const [isLoading, setIsLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingAgent, setEditingAgent] = useState<HarmfulAgentItem | null>(null);
-  const [form, setForm] = useState<AgentFormState>(buildEmptyForm('chemical'));
+  const [editingItem, setEditingItem] = useState<AgentCatalogItemDto | null>(null);
+  const [form, setForm] = useState<CatalogFormState>(buildEmptyForm('chemical'));
+  const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  const [pendingToggle, setPendingToggle] = useState<{ item: AgentCatalogItemDto; nextActive: boolean } | null>(null);
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setStatusMessage({ text, type });
     setTimeout(() => setStatusMessage(null), 5000);
   };
 
-  const loadAgents = async () => {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+      setPage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const loadCatalog = useCallback(async () => {
     setIsLoading(true);
     try {
-      const data = await fetchHarmfulAgents();
-      setAgents(data);
+      const res = await fetchAgentCatalog({
+        q: debouncedQuery,
+        category: selectedCategory,
+        inUseOnly,
+        includeInactive,
+        page,
+        pageSize: PAGE_SIZE
+      });
+      setItems(res.items);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
+      setCountsByCategory(res.countsByCategory);
     } catch (err: any) {
-      showToast(err.message || 'خطا در دریافت لیست عوامل زیان‌آور', 'error');
+      showToast(err.message || 'خطا در دریافت کاتالوگ واحد عوامل', 'error');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [debouncedQuery, selectedCategory, inUseOnly, includeInactive, page]);
 
   useEffect(() => {
-    loadAgents();
-  }, []);
+    loadCatalog();
+  }, [loadCatalog]);
 
-  const countsByCategory = useMemo(() => {
-    const counts: Record<FiveHazardCategory, number> = {
-      chemical: 0,
-      physical: 0,
-      ergonomic: 0,
-      biological: 0,
-      psychosocial: 0
-    };
-    agents.forEach((a) => {
-      if (counts[a.category] !== undefined) counts[a.category] += 1;
-    });
-    return counts;
-  }, [agents]);
-
-  // Dynamic suggestion pools combining curated presets + any unique values already stored in the agents bank
-  const suggestionPools = useMemo(() => {
-    const mergeSingle = (presets: PresetOptionItem[], field: 'unit' | 'exposureRoute') => {
-      const map = new Map<string, PresetOptionItem>();
-      presets.forEach((p) => map.set(p.value, p));
-      agents.forEach((a) => {
-        const val = (a[field] || '').trim();
-        if (val && !map.has(val)) {
-          map.set(val, { value: val, category: a.category });
-        }
+  // Live duplicate detection inside create/edit modal
+  useEffect(() => {
+    if (!isModalOpen) {
+      setDuplicateWarning(null);
+      return;
+    }
+    const cleanName = form.nameFa.trim();
+    if (!cleanName && !form.nameEn.trim() && !form.casNo.trim()) {
+      setDuplicateWarning(null);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      const dup = await checkDuplicateAgentCatalog({
+        nameFa: form.nameFa,
+        nameEn: form.nameEn,
+        casNo: form.casNo,
+        excludeId: editingItem?.id
       });
-      return Array.from(map.values());
-    };
+      if (dup) {
+        setDuplicateWarning(`هشدار تکراری بودن: عامل «${dup.nameFa}» (${dup.id}) از طریق ${dup.matchedBy} ثبت شده است.`);
+      } else {
+        setDuplicateWarning(null);
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [isModalOpen, form.nameFa, form.nameEn, form.casNo, editingItem?.id]);
 
-    const mergeArray = (
-      presets: PresetOptionItem[],
-      field:
-        | 'defaultCauses'
-        | 'defaultConsequences'
-        | 'defaultSopControls'
-        | 'defaultPpeControls'
-        | 'defaultOtherControls'
-        | 'defaultLegalRequirements'
-        | 'defaultRecommendations'
-    ) => {
-      const map = new Map<string, PresetOptionItem>();
-      presets.forEach((p) => map.set(p.value, p));
-      agents.forEach((a) => {
-        (a[field] || []).forEach((item) => {
-          const val = item.trim();
-          if (val && !map.has(val)) {
-            map.set(val, { value: val, category: a.category });
-          }
-        });
-      });
-      return Array.from(map.values());
-    };
+  const totalAcrossTabs = CATEGORY_ORDER.reduce((sum, cat) => sum + (countsByCategory[cat] || 0), 0);
 
-    return {
-      units: mergeSingle(UNIT_PRESETS, 'unit'),
-      exposureRoutes: mergeSingle(EXPOSURE_ROUTE_PRESETS, 'exposureRoute'),
-      causes: mergeArray(EXTRA_JHA_PRESETS.causes, 'defaultCauses'),
-      consequences: mergeArray(EXTRA_JHA_PRESETS.consequences, 'defaultConsequences'),
-      sop: mergeArray(EXTRA_JHA_PRESETS.sop, 'defaultSopControls'),
-      ppe: mergeArray(EXTRA_JHA_PRESETS.ppe, 'defaultPpeControls'),
-      otherControls: mergeArray(EXTRA_JHA_PRESETS.otherControls, 'defaultOtherControls'),
-      legal: mergeArray(EXTRA_JHA_PRESETS.legal, 'defaultLegalRequirements'),
-      recommendations: mergeArray(EXTRA_JHA_PRESETS.recommendations, 'defaultRecommendations')
-    };
-  }, [agents]);
-
-  const filteredAgents = useMemo(() => {
-    return agents.filter((a) => {
-      if (selectedCategory !== 'all' && a.category !== selectedCategory) return false;
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase().trim();
-      return (
-        a.name.toLowerCase().includes(q) ||
-        (a.englishName || '').toLowerCase().includes(q) ||
-        a.code.toLowerCase().includes(q) ||
-        (a.casOrStandard || '').toLowerCase().includes(q) ||
-        (a.description || '').toLowerCase().includes(q) ||
-        a.defaultCauses.some((c) => c.toLowerCase().includes(q)) ||
-        a.defaultConsequences.some((c) => c.toLowerCase().includes(q))
-      );
-    });
-  }, [agents, selectedCategory, searchQuery]);
-
-  const openCreateModal = (defaultCat?: FiveHazardCategory) => {
-    const cat = defaultCat || (selectedCategory === 'all' ? 'chemical' : selectedCategory);
-    setEditingAgent(null);
-    setForm(buildEmptyForm(cat));
+  const openCreateModal = () => {
+    setEditingItem(null);
+    setForm(buildEmptyForm(selectedCategory === 'all' ? 'chemical' : selectedCategory));
+    setDuplicateWarning(null);
     setIsModalOpen(true);
   };
 
-  const openEditModal = (agent: HarmfulAgentItem) => {
-    setEditingAgent(agent);
+  const openEditModal = (item: AgentCatalogItemDto) => {
+    setEditingItem(item);
     setForm({
-      code: agent.code,
-      category: agent.category,
-      name: agent.name,
-      englishName: agent.englishName || '',
-      casOrStandard: agent.casOrStandard || '',
-      oelLimit: agent.oelLimit || '',
-      unit: agent.unit || '',
-      exposureRoute: agent.exposureRoute || '',
-      referenceChapter: agent.referenceChapter || 1,
-      description: agent.description || '',
-      causesText: fromLines(agent.defaultCauses),
-      consequencesText: fromLines(agent.defaultConsequences),
-      sopText: fromLines(agent.defaultSopControls),
-      ppeText: fromLines(agent.defaultPpeControls),
-      otherControlsText: fromLines(agent.defaultOtherControls),
-      legalText: fromLines(agent.defaultLegalRequirements),
-      recommendationsText: fromLines(agent.defaultRecommendations)
+      category: item.category,
+      subcategory: item.subcategory || '',
+      nameFa: item.nameFa,
+      nameEn: item.nameEn || '',
+      casNo: item.casNo || '',
+      standardUnit: item.standardUnit || '',
+      oelTwa: item.oelTwa !== null ? String(item.oelTwa) : '',
+      oelStel: item.oelStel !== null ? String(item.oelStel) : '',
+      oelC: item.oelC !== null ? String(item.oelC) : '',
+      oelSourceRef: item.oelSourceRef || '',
+      oelStatus: item.oelStatus,
+      aliasesText: item.aliases.map((a) => a.aliasRaw).join('\n'),
+      needsExpertReview: item.needsExpertReview,
+      reviewNote: item.reviewNote || ''
     });
-    setIsModalOpen(true);
-  };
-
-  const openDuplicateModal = (agent: HarmfulAgentItem) => {
-    setEditingAgent(null);
-    setForm({
-      code: `${agent.code}-COPY`,
-      category: agent.category,
-      name: `${agent.name} (کپی)`,
-      englishName: agent.englishName || '',
-      casOrStandard: agent.casOrStandard || '',
-      oelLimit: agent.oelLimit || '',
-      unit: agent.unit || '',
-      exposureRoute: agent.exposureRoute || '',
-      referenceChapter: agent.referenceChapter || 1,
-      description: agent.description || '',
-      causesText: fromLines(agent.defaultCauses),
-      consequencesText: fromLines(agent.defaultConsequences),
-      sopText: fromLines(agent.defaultSopControls),
-      ppeText: fromLines(agent.defaultPpeControls),
-      otherControlsText: fromLines(agent.defaultOtherControls),
-      legalText: fromLines(agent.defaultLegalRequirements),
-      recommendationsText: fromLines(agent.defaultRecommendations)
-    });
+    setDuplicateWarning(null);
     setIsModalOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) {
-      showToast('نام عامل زیان‌آور الزامی است.', 'error');
+    if (!form.nameFa.trim()) {
+      showToast('نام فارسی عامل الزامی است.', 'error');
       return;
     }
-
     setIsSaving(true);
-    const payload: Partial<HarmfulAgentItem> = {
-      code: form.code.trim(),
-      category: form.category,
-      name: form.name.trim(),
-      englishName: form.englishName.trim(),
-      casOrStandard: form.casOrStandard.trim(),
-      oelLimit: form.oelLimit.trim(),
-      unit: form.unit.trim(),
-      exposureRoute: form.exposureRoute.trim(),
-      referenceChapter: Number(form.referenceChapter) || 1,
-      description: form.description.trim(),
-      defaultCauses: toLines(form.causesText),
-      defaultConsequences: toLines(form.consequencesText),
-      defaultSopControls: toLines(form.sopText),
-      defaultPpeControls: toLines(form.ppeText),
-      defaultOtherControls: toLines(form.otherControlsText),
-      defaultLegalRequirements: toLines(form.legalText),
-      defaultRecommendations: toLines(form.recommendationsText)
-    };
+    const aliases = form.aliasesText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
     try {
-      if (editingAgent) {
-        const updated = await updateHarmfulAgent(editingAgent.id, payload);
-        setAgents((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-        showToast(`عامل «${updated.name}» با موفقیت ویرایش و در پایگاه داده ذخیره شد.`);
+      if (editingItem) {
+        await updateAgentCatalogEntry(editingItem.id, {
+          category: form.category,
+          subcategory: form.subcategory.trim() || null,
+          nameFa: form.nameFa.trim(),
+          nameEn: form.nameEn.trim() || null,
+          casNo: form.casNo.trim() || null,
+          standardUnit: form.standardUnit.trim() || null,
+          oelTwa: parseOptionalNumber(form.oelTwa),
+          oelStel: parseOptionalNumber(form.oelStel),
+          oelC: parseOptionalNumber(form.oelC),
+          oelSourceRef: form.oelSourceRef.trim() || null,
+          oelStatus: form.oelStatus,
+          aliases,
+          needsExpertReview: form.needsExpertReview,
+          reviewNote: form.reviewNote.trim() || null
+        });
+        showToast(`عامل «${form.nameFa.trim()}» در کاتالوگ واحد به‌روزرسانی شد.`);
       } else {
-        const created = await createHarmfulAgent(payload);
-        setAgents((prev) => [created, ...prev]);
-        showToast(`عامل جدید «${created.name}» در دسته ${FIVE_CATEGORY_META[created.category].shortLabel} ثبت گردید.`);
+        await createAgentCatalogEntry({
+          category: form.category,
+          subcategory: form.subcategory.trim() || null,
+          nameFa: form.nameFa.trim(),
+          nameEn: form.nameEn.trim() || null,
+          casNo: form.casNo.trim() || null,
+          standardUnit: form.standardUnit.trim() || null,
+          oelTwa: parseOptionalNumber(form.oelTwa),
+          oelStel: parseOptionalNumber(form.oelStel),
+          oelC: parseOptionalNumber(form.oelC),
+          oelSourceRef: form.oelSourceRef.trim() || null,
+          oelStatus: form.oelStatus,
+          aliases,
+          needsExpertReview: form.needsExpertReview,
+          reviewNote: form.reviewNote.trim() || null
+        });
+        showToast(`عامل جدید «${form.nameFa.trim()}» در کاتالوگ واحد ثبت شد.`);
       }
       setIsModalOpen(false);
+      await loadCatalog();
     } catch (err: any) {
-      showToast(err.message || 'خطا در ذخیره‌سازی عامل زیان‌آور', 'error');
+      showToast(err.message || 'خطا در ذخیره‌سازی عامل', 'error');
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleDelete = async (agent: HarmfulAgentItem) => {
-    if (!window.confirm(`آیا از حذف عامل زیان‌آور «${agent.name}» اطمینان دارید؟`)) return;
+  const confirmToggleActive = async () => {
+    if (!pendingToggle) return;
+    const { item, nextActive } = pendingToggle;
     try {
-      await deleteHarmfulAgent(agent.id);
-      setAgents((prev) => prev.filter((a) => a.id !== agent.id));
-      showToast(`عامل «${agent.name}» حذف شد.`);
+      if (nextActive) {
+        await reactivateAgentCatalogEntry(item.id);
+        showToast(`عامل «${item.nameFa}» مجدداً فعال شد.`);
+      } else {
+        await deactivateAgentCatalogEntry(item.id);
+        showToast(`عامل «${item.nameFa}» غیرفعال شد (بدون حذف فیزیکی).`);
+      }
+      setPendingToggle(null);
+      await loadCatalog();
     } catch (err: any) {
-      showToast(err.message || 'خطا در حذف عامل', 'error');
+      showToast(err.message || 'خطا در تغییر وضعیت فعال‌بودن عامل', 'error');
+      setPendingToggle(null);
     }
   };
 
   return (
-    <div className="space-y-6 pb-16 text-right animate-fadeIn">
-      {/* Notification Banner */}
+    <div dir="rtl" className="space-y-5 pb-14 text-right text-slate-800 min-w-0 animate-fadeIn">
       {statusMessage && (
         <div
-          className={`p-4 rounded-xl flex items-center justify-between border shadow-sm ${
+          role="status"
+          className={`px-4 py-3 rounded-lg flex items-center justify-between gap-3 border ${
             statusMessage.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
           }`}
         >
-          <div className="flex items-center gap-2.5 text-xs font-bold">
+          <div className="flex items-center gap-2 text-xs font-medium">
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" aria-hidden="true" />
             )}
             <span>{statusMessage.text}</span>
           </div>
-          <button onClick={() => setStatusMessage(null)} className="text-slate-400 hover:text-slate-600">
+          <button
+            type="button"
+            onClick={() => setStatusMessage(null)}
+            aria-label="بستن پیام"
+            className={`p-1 rounded-md text-slate-600 hover:text-slate-900 hover:bg-black/5 cursor-pointer ${FOCUS_RING}`}
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-6 text-white border border-slate-800 shadow-lg">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                کاتالوگ جامع ۵ دسته کلی عوامل زیان‌آور
-              </span>
-              <span className="text-[11px] text-slate-300 font-mono tabular-nums">
-                {agents.length} عامل ثبت‌شده
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black flex items-center gap-2.5">
-              <Database className="w-6 h-6 text-amber-400" />
-              <span>بانک و فرم ثبت و ویرایش عوامل زیان‌آور محیط کار</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              مدیریت و شخصی‌سازی عوامل زیان‌آور در پنج حیطه شیمیایی، فیزیکی، ارگونومیکی، بیولوژیکی و روانی-اجتماعی؛ کلیه اقلام ثبت‌شده در فرم‌های ارزیابی ریسک JHA و کاربرگ‌های HRA قابل انتخاب و فراخوانی خودکار هستند.
-            </p>
-          </div>
-
+      <PageHeader
+        title="عوامل زیان‌آور محیط کار"
+        countLabel={`${toFaDigits(total)} عامل`}
+        description="کاتالوگ واحد پنج دسته: شیمیایی، فیزیکی، ارگونومیک، بیولوژیکی و روانی-اجتماعی (بدون حذف فیزیکی)"
+        action={
           <button
-            onClick={() => openCreateModal()}
-            className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2.5 rounded-xl font-black text-xs shadow-md transition cursor-pointer shrink-0 self-start lg:self-auto"
+            type="button"
+            onClick={openCreateModal}
+            className={`h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg bg-[#24476B] hover:bg-[#1B365D] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${FOCUS_RING}`}
           >
-            <Plus className="w-4 h-4" />
-            <span>ثبت عامل زیان‌آور جدید</span>
+            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>ثبت عامل جدید</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* 5 Categories Tabs + Search */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setSelectedCategory('all')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-              selectedCategory === 'all'
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-            }`}
+      {/* Category Underline Tabs */}
+      <div className="space-y-4 min-w-0">
+        <div className="border-b border-slate-200 overflow-x-auto">
+          <nav
+            role="tablist"
+            aria-label="دسته‌بندی عوامل زیان‌آور"
+            className="flex items-center gap-5 sm:gap-6 min-w-max"
           >
-            همه دسته‌ها ({agents.length})
-          </button>
-
-          {CATEGORY_ORDER.map((catId) => {
-            const meta = FIVE_CATEGORY_META[catId];
-            const Icon = CATEGORY_ICON_MAP[catId];
-            const styles = CATEGORY_STYLE_MAP[catId];
-            const isActive = selectedCategory === catId;
-            return (
-              <button
-                key={catId}
-                onClick={() => setSelectedCategory(catId)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                  isActive
-                    ? styles.activeTab
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedCategory === 'all'}
+              onClick={() => {
+                setSelectedCategory('all');
+                setPage(1);
+              }}
+              className={`min-h-[42px] inline-flex items-center gap-2 px-0.5 py-2.5 -mb-px border-b-2 text-[13px] transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-t-sm ${FOCUS_RING} ${
+                selectedCategory === 'all'
+                  ? 'border-[#24476B] text-[#24476B] font-semibold'
+                  : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 font-medium'
+              }`}
+            >
+              <span>همه دسته‌ها</span>
+              <span
+                className={`text-[11px] font-normal tabular-nums px-1.5 py-0.5 rounded ${
+                  selectedCategory === 'all'
+                    ? 'bg-[#24476B]/10 text-[#24476B]'
+                    : 'bg-slate-200/70 text-slate-600'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{meta.shortLabel}</span>
-                <span
-                  className={`font-mono tabular-nums text-[11px] px-1.5 py-0.2 rounded ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'
+                {toFaDigits(totalAcrossTabs)}
+              </span>
+            </button>
+
+            {CATEGORY_ORDER.map((catId) => {
+              const meta = FIVE_CATEGORY_META[catId];
+              const isActive = selectedCategory === catId;
+              return (
+                <button
+                  key={catId}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setSelectedCategory(catId);
+                    setPage(1);
+                  }}
+                  className={`min-h-[42px] inline-flex items-center gap-2 px-0.5 py-2.5 -mb-px border-b-2 text-[13px] transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-t-sm ${FOCUS_RING} ${
+                    isActive
+                      ? 'border-[#24476B] text-[#24476B] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 font-medium'
                   }`}
                 >
-                  {countsByCategory[catId]}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{meta.shortLabel}</span>
+                  <span
+                    className={`text-[11px] font-normal tabular-nums px-1.5 py-0.5 rounded ${
+                      isActive
+                        ? 'bg-[#24476B]/10 text-[#24476B]'
+                        : 'bg-slate-200/70 text-slate-600'
+                    }`}
+                  >
+                    {toFaDigits(countsByCategory[catId] || 0)}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* Selected category detail bar + search */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          <div className="text-xs text-slate-600">
-            {selectedCategory === 'all' ? (
-              <span>
-                نمایش تمامی عوامل زیان‌آور ۵ دسته کلی — برای افزودن سریع در دسته خاص، تب مربوطه را انتخاب کنید.
-              </span>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-slate-900">
-                  {FIVE_CATEGORY_META[selectedCategory].label}:
-                </span>
-                <span>{FIVE_CATEGORY_META[selectedCategory].description}</span>
-                <span className="text-slate-400">·</span>
-                <span className="text-[11px] font-bold text-indigo-700">
-                  {FIVE_CATEGORY_META[selectedCategory].chapters}
-                </span>
-              </div>
-            )}
+        {/* Search + Filter Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={inUseOnly}
+                onChange={(e) => {
+                  setInUseOnly(e.target.checked);
+                  setPage(1);
+                }}
+                className="w-4 h-4 rounded border-slate-300 text-[#24476B] focus:ring-[#24476B]/30"
+              />
+              <span className="font-medium">فقط عوامل در استفاده</span>
+            </label>
+
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600">
+              <input
+                type="checkbox"
+                checked={includeInactive}
+                onChange={(e) => {
+                  setIncludeInactive(e.target.checked);
+                  setPage(1);
+                }}
+                className="w-4 h-4 rounded border-slate-300 text-[#24476B] focus:ring-[#24476B]/30"
+              />
+              <span>نمایش غیرفعال‌ها</span>
+            </label>
+
+            <span className="text-slate-500">
+              نمایش <strong className="tabular-nums text-slate-800">{toFaDigits(items.length)}</strong> از{' '}
+              <strong className="tabular-nums text-slate-800">{toFaDigits(total)}</strong> عامل
+            </span>
           </div>
 
-          <div className="relative w-full md:w-72 shrink-0">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
+          <div className="relative w-full lg:w-80 shrink-0">
+            <Search
+              className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجوی نام، کد، CAS، علت یا پیامد..."
-              className="w-full pl-3 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              placeholder="جستجوی نام فارسی، انگلیسی، CAS یا مترادف..."
+              aria-label="جستجو در کاتالوگ عوامل"
+              className={`w-full h-9 pl-3 pr-9 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-500 transition-colors ${FOCUS_RING}`}
             />
           </div>
         </div>
       </div>
 
-      {/* Agents Cards / Grid */}
+      {/* Catalog Grid */}
       {isLoading ? (
-        <div className="bg-white rounded-2xl p-12 border border-slate-200 text-center text-xs text-slate-500">
-          در حال بارگذاری بانک عوامل زیان‌آور...
+        <div className="bg-white rounded-[10px] p-12 border border-slate-200 text-center text-xs text-slate-600">
+          در حال بارگذاری کاتالوگ واحد عوامل...
         </div>
-      ) : filteredAgents.length === 0 ? (
-        <div className="bg-white rounded-2xl p-12 border border-slate-200 text-center space-y-3">
-          <Database className="w-10 h-10 text-slate-300 mx-auto" />
-          <p className="text-xs font-bold text-slate-700">
-            هیچ عامل زیان‌آوری با این فیلتر یافت نشد.
+      ) : items.length === 0 ? (
+        <div className="bg-white rounded-[10px] p-12 border border-slate-200 text-center space-y-3">
+          <Database className="w-8 h-8 text-slate-400 mx-auto" aria-hidden="true" />
+          <p className="text-xs font-medium text-slate-700">
+            هیچ عاملی با فیلترهای انتخابی یافت نشد.
           </p>
-          <button
-            onClick={() => openCreateModal()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>ثبت عامل جدید در این دسته</span>
-          </button>
+          {inUseOnly && (
+            <button
+              type="button"
+              onClick={() => setInUseOnly(false)}
+              className={`h-9 inline-flex items-center gap-1.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium cursor-pointer ${FOCUS_RING}`}
+            >
+              نمایش همهٔ عوامل (شامل موارد کتاب و بدون مواجهه فعال)
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {filteredAgents.map((agent) => {
-            const Icon = CATEGORY_ICON_MAP[agent.category];
-            const styles = CATEGORY_STYLE_MAP[agent.category];
-            const meta = FIVE_CATEGORY_META[agent.category];
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-w-0">
+          {items.map((item) => {
+            const Icon = CATEGORY_ICON_MAP[item.category];
+            const catMeta = FIVE_CATEGORY_META[item.category];
+            const oelMeta = OEL_STATUS_META[item.oelStatus];
 
             return (
-              <div
-                key={agent.id}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-slate-300 transition shadow-xs flex flex-col justify-between gap-4"
+              <article
+                key={item.id}
+                className={`bg-white rounded-[10px] p-4 sm:p-5 border transition-colors flex flex-col justify-between gap-3.5 min-w-0 ${
+                  item.isActive ? 'border-slate-200 hover:border-slate-300' : 'border-slate-200 opacity-65 bg-slate-50/60'
+                }`}
               >
-                <div className="space-y-3">
-                  {/* Top Row: Category + Code + Actions */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`w-10 h-10 rounded-xl ${styles.iconBg} flex items-center justify-center shrink-0`}
-                      >
-                        <Icon className="w-5 h-5" />
+                <div className="space-y-3 min-w-0">
+                  <div className="flex items-start justify-between gap-3 min-w-0">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-4 h-4" aria-hidden="true" />
                       </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${styles.badge}`}>
-                            {meta.shortLabel}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                            {catMeta.shortLabel}
                           </span>
-                          <span className="text-[11px] font-mono tabular-nums font-bold text-slate-500">
-                            {agent.code}
+                          <span
+                            className={`text-[11px] font-medium px-2 py-0.5 rounded border ${oelMeta.className}`}
+                            title="وضعیت حد مجاز OEL در کاتالوگ"
+                          >
+                            OEL: {oelMeta.label}
                           </span>
-                          <span className="text-slate-300">·</span>
-                          <span className="text-[11px] text-slate-500 flex items-center gap-1">
-                            <BookOpen className="w-3 h-3 text-indigo-500" />
-                            فصل {agent.referenceChapter}
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-slate-50 text-slate-600 border border-slate-200 inline-flex items-center gap-1">
+                            {item.source === 'book' && <BookOpen className="w-3 h-3" aria-hidden="true" />}
+                            <span>{SOURCE_LABELS[item.source]}</span>
                           </span>
+                          {!item.isActive && (
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                              غیرفعال
+                            </span>
+                          )}
+                          {item.needsExpertReview && (
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                              نیاز به بررسی
+                            </span>
+                          )}
                         </div>
-                        <h3 className="text-sm font-black text-slate-900 leading-snug">
-                          {agent.name}
+                        <h3 className="text-sm font-semibold text-slate-900 leading-snug break-words">
+                          {item.nameFa}
                         </h3>
-                        {agent.englishName && (
-                          <span className="text-[11px] font-mono text-slate-400 block mt-0.5" dir="ltr">
-                            {agent.englishName}
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-slate-600">
+                          <span dir="ltr" className="font-mono text-slate-500">
+                            {item.id}
                           </span>
-                        )}
+                          {item.nameEn && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-300">·</span>
+                              <span dir="ltr" className="font-mono text-slate-600">
+                                {item.nameEn}
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <button
-                        onClick={() => openEditModal(agent)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition cursor-pointer"
-                        title="ویرایش مشخصات و پارامترهای این عامل"
+                        type="button"
+                        onClick={() => openEditModal(item)}
+                        aria-label={`ویرایش ${item.nameFa}`}
+                        title="ویرایش مشخصات عامل"
+                        className={`p-1.5 rounded-lg text-slate-500 hover:text-[#24476B] hover:bg-slate-100 cursor-pointer ${FOCUS_RING}`}
                       >
-                        <Edit className="w-4 h-4" />
+                        <Edit className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       <button
-                        onClick={() => openDuplicateModal(agent)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 transition cursor-pointer"
-                        title="ایجاد کپی برای تعریف عامل مشابه"
+                        type="button"
+                        onClick={() => setPendingToggle({ item, nextActive: !item.isActive })}
+                        aria-label={item.isActive ? `غیرفعال‌سازی ${item.nameFa}` : `فعال‌سازی ${item.nameFa}`}
+                        title={item.isActive ? 'غیرفعال‌سازی (بدون حذف فیزیکی)' : 'فعال‌سازی مجدد'}
+                        className={`p-1.5 rounded-lg cursor-pointer ${
+                          item.isActive
+                            ? 'text-slate-500 hover:text-rose-700 hover:bg-rose-50'
+                            : 'text-emerald-700 hover:bg-emerald-50'
+                        } ${FOCUS_RING}`}
                       >
-                        <Copy className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(agent)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                        title="حذف عامل"
-                      >
-                        <Trash2 className="w-4 h-4" />
+                        {item.isActive ? (
+                          <PowerOff className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
                       </button>
                     </div>
                   </div>
 
-                  {agent.description && (
-                    <p className="text-xs text-slate-600 leading-relaxed">{agent.description}</p>
+                  {item.reviewNote && (
+                    <p className="text-[11px] text-slate-600 leading-relaxed break-words bg-slate-50 border border-slate-200/70 rounded-lg px-2.5 py-1.5">
+                      {item.reviewNote}
+                    </p>
                   )}
 
-                  {/* Technical Limits */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px] min-w-0">
                     <div>
-                      <span className="text-slate-400 block">حد مجاز (OEL):</span>
-                      <span className="font-mono tabular-nums font-bold text-slate-800">
-                        {agent.oelLimit || '—'} {agent.unit || ''}
+                      <span className="text-slate-500 block mb-0.5">OEL (TWA / STEL)</span>
+                      <span dir="ltr" className="font-mono tabular-nums font-medium text-slate-900">
+                        {item.oelTwa !== null ? item.oelTwa : '—'}
+                        {item.oelStel !== null ? ` / ${item.oelStel}` : ''}
+                        {item.standardUnit && (item.oelTwa !== null || item.oelStel !== null) ? ` ${item.standardUnit}` : ''}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">استاندارد / CAS:</span>
-                      <span className="font-mono font-bold text-slate-800 truncate block">
-                        {agent.casOrStandard || '—'}
+                      <span className="text-slate-500 block mb-0.5">شماره CAS</span>
+                      <span dir="ltr" className="font-mono font-medium text-slate-900">
+                        {item.casNo || '—'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">راه مواجهه:</span>
-                      <span className="font-bold text-slate-800">
-                        {agent.exposureRoute || '—'}
+                      <span className="text-slate-500 block mb-0.5">استفاده در داده‌ها</span>
+                      <span className="font-medium text-slate-900 tabular-nums">
+                        {toFaDigits(item.usageRiskCount)} ریسک · {toFaDigits(item.usageExposureCount)} مواجهه
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* JHA Ready Metadata Counts */}
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                  <div className="flex flex-wrap items-center gap-2 font-medium">
-                    <span>علل: <strong className="text-slate-800 tabular-nums">{agent.defaultCauses.length}</strong></span>
-                    <span className="text-slate-300">·</span>
-                    <span>پیامدها: <strong className="text-slate-800 tabular-nums">{agent.defaultConsequences.length}</strong></span>
-                    <span className="text-slate-300">·</span>
-                    <span>SOP/PPE: <strong className="text-slate-800 tabular-nums">{agent.defaultSopControls.length + agent.defaultPpeControls.length}</strong></span>
-                    <span className="text-slate-300">·</span>
-                    <span>پیشنهادات: <strong className="text-slate-800 tabular-nums">{agent.defaultRecommendations.length}</strong></span>
+                {item.aliases.length > 0 && (
+                  <div className="pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 truncate">
+                    <span className="text-slate-500">مترادف‌ها ({toFaDigits(item.aliases.length)}): </span>
+                    <span>{item.aliases.slice(0, 5).map((a) => a.aliasRaw).join('، ')}</span>
                   </div>
-
-                  <button
-                    onClick={() => openEditModal(agent)}
-                    className="text-indigo-700 hover:text-indigo-900 font-bold text-xs cursor-pointer"
-                  >
-                    ویرایش کامل عامل ➔
-                  </button>
-                </div>
-              </div>
+                )}
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* ADD / EDIT HARMFUL AGENT MODAL */}
-      {/* ========================================================================= */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 sticky top-0 bg-white z-10">
-              <div>
-                <h3 className="font-black text-base text-slate-900">
-                  {editingAgent ? `ویرایش عامل زیان‌آور: ${editingAgent.name}` : 'ثبت عامل زیان‌آور جدید در بانک ۵ دسته کلی'}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  اطلاعات ثبت‌شده در فرم‌های ارزیابی ریسک JHA و کاربرگ‌های HRA به صورت خودکار پیشنهاد داده می‌شوند.
-                </p>
-              </div>
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-2 text-xs">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className={`h-9 inline-flex items-center gap-1 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer ${FOCUS_RING}`}
+          >
+            <ChevronRight className="w-4 h-4" />
+            <span>قبلی</span>
+          </button>
+          <span className="text-slate-600 tabular-nums">
+            صفحه <strong className="text-slate-900">{toFaDigits(page)}</strong> از{' '}
+            <strong className="text-slate-900">{toFaDigits(totalPages)}</strong>
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className={`h-9 inline-flex items-center gap-1 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 cursor-pointer ${FOCUS_RING}`}
+          >
+            <span>بعدی</span>
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Soft Deactivate / Reactivate Inline Confirmation */}
+      {pendingToggle && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900">
+              {pendingToggle.nextActive ? 'فعال‌سازی مجدد عامل' : 'غیرفعال‌سازی عامل (بدون حذف فیزیکی)'}
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {pendingToggle.nextActive
+                ? `آیا می‌خواهید عامل «${pendingToggle.item.nameFa}» دوباره فعال شود؟`
+                : `عامل «${pendingToggle.item.nameFa}» حذف فیزیکی نمی‌شود و پیوند داده‌های تاریخی آن محفوظ می‌ماند؛ فقط وضعیت آن به غیرفعال تغییر می‌کند.`}
+            </p>
+            <div className="flex items-center justify-end gap-2">
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                type="button"
+                onClick={() => setPendingToggle(null)}
+                className="h-9 px-4 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                انصراف
+              </button>
+              <button
+                type="button"
+                onClick={confirmToggleActive}
+                className={`h-9 px-4 rounded-lg text-xs font-medium text-white cursor-pointer ${
+                  pendingToggle.nextActive ? 'bg-[#24476B] hover:bg-[#1B365D]' : 'bg-rose-700 hover:bg-rose-800'
+                }`}
+              >
+                تأیید
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-5 sm:p-6 border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h3 className="text-sm font-semibold text-slate-900">
+                {editingItem ? `ویرایش عامل: ${editingItem.nameFa}` : 'ثبت عامل جدید در کاتالوگ واحد'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 rounded-md text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-5 text-xs">
-              {/* Section 1: Identity & 5 Category Selection */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                <h4 className="font-black text-slate-800 text-xs">۱. مشخصات هویتی و دسته‌بندی عامل</h4>
+            {duplicateWarning && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                <span>{duplicateWarning}</span>
+              </div>
+            )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">دسته کلی (۵ گروه اصلی):</label>
-                    <select
-                      value={form.category}
-                      onChange={(e) => setForm({ ...form, category: e.target.value as FiveHazardCategory })}
-                      className="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-bold text-slate-800"
-                    >
-                      {CATEGORY_ORDER.map((catId) => (
-                        <option key={catId} value={catId}>
-                          {FIVE_CATEGORY_META[catId].label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">کد عامل (Code):</label>
-                    <input
-                      type="text"
-                      value={form.code}
-                      onChange={(e) => setForm({ ...form, code: e.target.value })}
-                      placeholder="مثال: CHM-H2S-05"
-                      className="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-slate-800"
-                      dir="ltr"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">فصل مرجع کتاب جهانگیری:</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={16}
-                      value={form.referenceChapter}
-                      onChange={(e) => setForm({ ...form, referenceChapter: Number(e.target.value) })}
-                      className="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono tabular-nums text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">نام فارسی عامل زیان‌آور *:</label>
-                    <input
-                      type="text"
-                      required
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="مثال: سولفید هیدروژن (H2S)"
-                      className="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-bold text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">نام انگلیسی (اختیاری):</label>
-                    <input
-                      type="text"
-                      value={form.englishName}
-                      onChange={(e) => setForm({ ...form, englishName: e.target.value })}
-                      placeholder="Hydrogen Sulfide"
-                      className="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-slate-800"
-                      dir="ltr"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">شماره CAS / استاندارد:</label>
-                    <input
-                      type="text"
-                      value={form.casOrStandard}
-                      onChange={(e) => setForm({ ...form, casOrStandard: e.target.value })}
-                      placeholder="CAS: 7783-06-4"
-                      className="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-mono text-slate-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">حد مجاز OEL/TLV (انتخاب یا تایپ):</label>
-                    <ComboSelectInput
-                      value={form.oelLimit}
-                      onChange={(val) => setForm({ ...form, oelLimit: val })}
-                      options={OEL_LIMIT_PRESETS}
-                      currentCategory={form.category}
-                      placeholder="مثال: 1.0 یا 85 dBA"
-                      inputClassName="font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">واحد سنجش (انتخاب یا تایپ):</label>
-                    <ComboSelectInput
-                      value={form.unit}
-                      onChange={(val) => setForm({ ...form, unit: val })}
-                      options={suggestionPools.units}
-                      currentCategory={form.category}
-                      placeholder="ppm / dBA / °C..."
-                      inputClassName="font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">راه اصلی مواجهه (انتخاب یا تایپ):</label>
-                    <ComboSelectInput
-                      value={form.exposureRoute}
-                      onChange={(val) => setForm({ ...form, exposureRoute: val })}
-                      options={suggestionPools.exposureRoutes}
-                      currentCategory={form.category}
-                      placeholder="تنفسی / پوستی / صوتی..."
-                    />
-                  </div>
-                </div>
-
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">توضیحات فنی عامل:</label>
+                  <label className="block font-medium text-slate-700 mb-1">دسته عامل *</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value as FiveHazardCategory })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-slate-800 ${FOCUS_RING}`}
+                  >
+                    {CATEGORY_ORDER.map((catId) => (
+                      <option key={catId} value={catId}>
+                        {FIVE_CATEGORY_META[catId].shortLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">زیردسته</label>
                   <input
                     type="text"
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    placeholder="توضیح مختصر درباره منشأ انتشار و اهمیت ارزیابی..."
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800"
+                    value={form.subcategory}
+                    onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-slate-800 ${FOCUS_RING}`}
                   />
                 </div>
               </div>
 
-              {/* Section 2: JHA Pre-fill Defaults */}
-              <div className="p-4 rounded-2xl bg-indigo-50/40 border border-indigo-200 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <h4 className="font-black text-indigo-950 text-xs">
-                    ۲. اطلاعات پیش‌فرض جهت درج خودکار در فرم‌های JHA و کاربرگ‌ها
-                  </h4>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    برای هر بخش می‌توانید گزینه‌های مورد نظر را از «انتخاب از لیست آماده» تیک بزنید یا در صورت نبودن، مورد جدید را در یک سطر تایپ کنید.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  <MultiPresetTextarea
-                    label="علل ایجاد خطر / مواجهه (Causes):"
-                    value={form.causesText}
-                    onChange={(val) => setForm({ ...form, causesText: val })}
-                    options={suggestionPools.causes}
-                    currentCategory={form.category}
-                    rows={4}
-                    placeholder="از لیست بالا انتخاب کنید یا هر علت را در یک سطر بنویسید..."
-                  />
-
-                  <MultiPresetTextarea
-                    label="پیامدهای احتمالی (Consequences):"
-                    value={form.consequencesText}
-                    onChange={(val) => setForm({ ...form, consequencesText: val })}
-                    options={suggestionPools.consequences}
-                    currentCategory={form.category}
-                    rows={4}
-                    placeholder="از لیست بالا انتخاب کنید یا هر پیامد را در یک سطر بنویسید..."
+                  <label className="block font-medium text-slate-700 mb-1">نام فارسی *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.nameFa}
+                    onChange={(e) => setForm({ ...form, nameFa: e.target.value })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-slate-900 ${FOCUS_RING}`}
                   />
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  <MultiPresetTextarea
-                    label="اقدامات کنترلی موجود — SOP:"
-                    value={form.sopText}
-                    onChange={(val) => setForm({ ...form, sopText: val })}
-                    options={suggestionPools.sop}
-                    currentCategory={form.category}
-                    rows={3}
-                    placeholder="دستورالعمل‌ها و روش‌های اجرایی..."
-                  />
-
-                  <MultiPresetTextarea
-                    label="اقدامات کنترلی موجود — PPE:"
-                    value={form.ppeText}
-                    onChange={(val) => setForm({ ...form, ppeText: val })}
-                    options={suggestionPools.ppe}
-                    currentCategory={form.category}
-                    rows={3}
-                    placeholder="تجهیزات حفاظت فردی مورد نیاز..."
-                  />
-
-                  <MultiPresetTextarea
-                    label="سایر اقدامات کنترلی موجود:"
-                    value={form.otherControlsText}
-                    onChange={(val) => setForm({ ...form, otherControlsText: val })}
-                    options={suggestionPools.otherControls}
-                    currentCategory={form.category}
-                    rows={3}
-                    placeholder="تهویه، پایش محیطی، PM، آموزش..."
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">نام انگلیسی</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.nameEn}
+                    onChange={(e) => setForm({ ...form, nameEn: e.target.value })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg font-mono text-slate-800 ${FOCUS_RING}`}
                   />
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  <MultiPresetTextarea
-                    label="الزامات قانونی (Legal Requirements):"
-                    value={form.legalText}
-                    onChange={(val) => setForm({ ...form, legalText: val })}
-                    options={suggestionPools.legal}
-                    currentCategory={form.category}
-                    rows={3}
-                    placeholder="آیین‌نامه حفاظت و بهداشت کار، OEL..."
-                  />
-
-                  <MultiPresetTextarea
-                    label="پیشنهادات اصلاحی پیشنهادی (Recommendations):"
-                    value={form.recommendationsText}
-                    onChange={(val) => setForm({ ...form, recommendationsText: val })}
-                    options={suggestionPools.recommendations}
-                    currentCategory={form.category}
-                    rows={3}
-                    placeholder="راهکارهای مهندسی و اصلاحی پیشنهادی..."
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">شماره CAS</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.casNo}
+                    onChange={(e) => setForm({ ...form, casNo: e.target.value })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg font-mono text-slate-800 ${FOCUS_RING}`}
                   />
                 </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">واحد استاندارد</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.standardUnit}
+                    onChange={(e) => setForm({ ...form, standardUnit: e.target.value })}
+                    placeholder="ppm / mg/m³ / dB"
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg font-mono text-slate-800 ${FOCUS_RING}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">وضعیت OEL</label>
+                  <select
+                    value={form.oelStatus}
+                    onChange={(e) => setForm({ ...form, oelStatus: e.target.value as AgentOelStatus })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-slate-800 ${FOCUS_RING}`}
+                  >
+                    <option value="none">ندارد</option>
+                    <option value="provisional">موقت</option>
+                    <option value="conflict">متعارض</option>
+                    <option value="verified">تأییدشده</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">OEL TWA</label>
+                  <input
+                    type="number"
+                    step="any"
+                    dir="ltr"
+                    value={form.oelTwa}
+                    onChange={(e) => setForm({ ...form, oelTwa: e.target.value })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg font-mono ${FOCUS_RING}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">OEL STEL</label>
+                  <input
+                    type="number"
+                    step="any"
+                    dir="ltr"
+                    value={form.oelStel}
+                    onChange={(e) => setForm({ ...form, oelStel: e.target.value })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg font-mono ${FOCUS_RING}`}
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">OEL C (سقف)</label>
+                  <input
+                    type="number"
+                    step="any"
+                    dir="ltr"
+                    value={form.oelC}
+                    onChange={(e) => setForm({ ...form, oelC: e.target.value })}
+                    className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg font-mono ${FOCUS_RING}`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">نام‌های مترادف (هر خط یک مترادف)</label>
+                <textarea
+                  rows={3}
+                  value={form.aliasesText}
+                  onChange={(e) => setForm({ ...form, aliasesText: e.target.value })}
+                  placeholder="مثال: H2SO4&#10;اسید سولفوریک"
+                  className={`w-full p-2.5 bg-white border border-slate-300 rounded-lg text-slate-800 ${FOCUS_RING}`}
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">یادداشت بررسی کارشناسی / منبع</label>
+                <input
+                  type="text"
+                  value={form.reviewNote}
+                  onChange={(e) => setForm({ ...form, reviewNote: e.target.value })}
+                  className={`w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-slate-800 ${FOCUS_RING}`}
+                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                  className="h-9 px-4 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 cursor-pointer"
                 >
                   انصراف
                 </button>
                 <button
                   type="submit"
-                  disabled={isSaving}
-                  className="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-md disabled:opacity-60 cursor-pointer"
+                  disabled={isSaving || Boolean(duplicateWarning)}
+                  className={`h-9 px-5 rounded-lg bg-[#24476B] hover:bg-[#1B365D] text-white font-medium disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
                 >
-                  {isSaving ? 'در حال ذخیره...' : editingAgent ? 'ذخیره تغییرات در پایگاه داده' : 'ثبت عامل جدید'}
+                  {isSaving ? 'در حال ذخیره...' : editingItem ? 'ذخیره تغییرات' : 'ثبت در کاتالوگ واحد'}
                 </button>
               </div>
             </form>

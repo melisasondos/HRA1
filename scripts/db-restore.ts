@@ -13,8 +13,9 @@ import {
   withDbTransaction,
 } from '../src/db/index.ts';
 import { initLocalPostgresDatabase, waitForPendingPostgresSync } from '../src/db/postgresLocal.ts';
-import { ensureBookRagSchema } from '../src/services/bookIngestor.ts';
+import { ensureBookRagSchema, ensureRagTelemetrySchema } from '../src/services/bookIngestor.ts';
 import { ensureRelationalCohraSchema } from '../src/db/relationalCohraSync.ts';
+import { ensureUserManagementSchema } from '../src/server/userSchemaAndMigration.ts';
 import type { DatabaseBackupArchive } from './db-backup.ts';
 import type { SeedColumnMeta } from './db-export-seed.ts';
 
@@ -76,7 +77,9 @@ export async function restoreDatabaseFromBackupArchive(inputFilePath?: string): 
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureBookRagSchema();
+  await ensureRagTelemetrySchema();
   await ensureRelationalCohraSchema();
+  await ensureUserManagementSchema();
 
   let totalRowsRestored = 0;
 

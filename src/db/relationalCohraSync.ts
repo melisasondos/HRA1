@@ -1443,6 +1443,57 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_job_matching_queue_batch ON job_matching_review_queue(batch_id);
     `);
 
+    // 6n. Unified Agent Catalog (Stage 3 — Single Source of Truth)
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS agent_catalog (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL CHECK (category IN ('chemical', 'physical', 'ergonomic', 'biological', 'psychosocial')),
+        subcategory TEXT,
+        name_fa TEXT NOT NULL,
+        name_en TEXT,
+        cas_no TEXT,
+        standard_unit TEXT,
+        oel_twa NUMERIC(14, 4),
+        oel_stel NUMERIC(14, 4),
+        oel_c NUMERIC(14, 4),
+        oel_source_ref TEXT,
+        oel_status TEXT NOT NULL DEFAULT 'none' CHECK (oel_status IN ('verified', 'provisional', 'conflict', 'none')),
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        in_use BOOLEAN NOT NULL DEFAULT FALSE,
+        source TEXT NOT NULL DEFAULT 'data' CHECK (source IN ('data', 'book', 'legacy', 'manual')),
+        legacy_harmful_agent_id TEXT,
+        control_agent_key TEXT,
+        needs_expert_review BOOLEAN NOT NULL DEFAULT FALSE,
+        review_note TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_category ON agent_catalog(category);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_in_use ON agent_catalog(in_use);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_active ON agent_catalog(is_active);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_source ON agent_catalog(source);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_oel_status ON agent_catalog(oel_status);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_review ON agent_catalog(needs_expert_review);
+
+      CREATE TABLE IF NOT EXISTS agent_catalog_alias (
+        id SERIAL PRIMARY KEY,
+        alias_raw TEXT NOT NULL,
+        alias_norm TEXT NOT NULL,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        source TEXT NOT NULL DEFAULT 'data',
+        confidence NUMERIC(4, 3) NOT NULL DEFAULT 1.000,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_agent_catalog_alias_norm UNIQUE (alias_norm)
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_alias_agent_id ON agent_catalog_alias(agent_id);
+
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_risk_factor_results_agent_id ON risk_factor_results(agent_id);
+
+      ALTER TABLE exposure_activity_exposures ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_agent_id ON exposure_activity_exposures(agent_id);
+    `);
+
     // Self-heal PGlite catalog metadata if snapshot lost pg_attrdef / pg_index / pg_constraint rows or catalog indexes
     if (!isExternalPostgresConfigured()) {
       let seqCacheBroken = false;

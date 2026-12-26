@@ -30,15 +30,49 @@ function resolveAppRootDir(): string {
 export const APP_ROOT_DIR = resolveAppRootDir();
 export const DATA_DIR = path.join(APP_ROOT_DIR, 'data');
 
-function resolvePostgresLocalDir(): string {
-  const customDir = process.env.PGLITE_DATA_DIR?.trim();
-  if (customDir) {
-    return path.resolve(customDir);
-  }
+function getDefaultLivePostgresLocalDir(): string {
   if (fs.existsSync('/app/applet') || Boolean(process.env.K_SERVICE)) {
     return path.join(os.tmpdir(), 'petrohra_postgres_local');
   }
   return path.join(DATA_DIR, 'postgres_local');
+}
+
+export function resolvePostgresLocalDir(): string {
+  const customDir = process.env.PGLITE_DATA_DIR?.trim();
+  if (customDir) {
+    return path.resolve(customDir);
+  }
+  return path.resolve(getDefaultLivePostgresLocalDir());
+}
+
+export function isLivePostgresLocalDir(dirPath: string): boolean {
+  const resolved = path.resolve(dirPath);
+  const liveCandidates = new Set<string>([
+    path.resolve('/tmp/petrohra_postgres_local'),
+    path.resolve(os.tmpdir(), 'petrohra_postgres_local'),
+    path.resolve(DATA_DIR, 'postgres_local'),
+    path.resolve(getDefaultLivePostgresLocalDir()),
+  ]);
+  return liveCandidates.has(resolved);
+}
+
+/**
+ * Throws a clear Persian error if tests attempt to open the live PGlite directory
+ * or omit an explicit isolated PGLITE_DATA_DIR.
+ */
+export function assertIsolatedTestDatabase(contextLabel = 'آزمون'): void {
+  const customDir = process.env.PGLITE_DATA_DIR?.trim();
+  if (!customDir) {
+    throw new Error(
+      `حفاظ پایگاه داده (${contextLabel}): برای اجرای آزمون‌های دارای نوشتن در پایگاه داده، متغیر محیطی PGLITE_DATA_DIR باید روی یک پوشهٔ موقت جداگانه تنظیم شود؛ اجرای آزمون روی پایگاه دادهٔ زنده مجاز نیست.`
+    );
+  }
+  const resolved = path.resolve(customDir);
+  if (isLivePostgresLocalDir(resolved)) {
+    throw new Error(
+      `حفاظ پایگاه داده (${contextLabel}): مسیر PGLITE_DATA_DIR (${resolved}) به پایگاه دادهٔ زنده اشاره می‌کند. برای جلوگیری از تغییر دادهٔ زنده، یک پوشهٔ موقت جداگانه تعیین کنید.`
+    );
+  }
 }
 
 export const POSTGRES_LOCAL_DIR = resolvePostgresLocalDir();
@@ -98,7 +132,7 @@ export function getDatabaseDriverInfo(): {
   return {
     mode: 'pglite',
     engine: 'PostgreSQL 16 (Local Server Hard Drive - PGlite)',
-    storageLocation: POSTGRES_LOCAL_DIR,
+    storageLocation: resolvePostgresLocalDir(),
     usesDatabaseUrl: false,
   };
 }
@@ -124,17 +158,21 @@ export function getPgPool(): Pool {
 
 export function getPgliteClient(): PGlite {
   if (!global._pgliteClient) {
+    if (process.env.NODE_ENV === 'test') {
+      assertIsolatedTestDatabase('PGlite');
+    }
+    const activeDir = resolvePostgresLocalDir();
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (
-      fs.existsSync(POSTGRES_LOCAL_DIR) &&
-      (!fs.existsSync(path.join(POSTGRES_LOCAL_DIR, 'postgresql.conf')) ||
-        !fs.existsSync(path.join(POSTGRES_LOCAL_DIR, 'global')))
+      fs.existsSync(activeDir) &&
+      (!fs.existsSync(path.join(activeDir, 'postgresql.conf')) ||
+        !fs.existsSync(path.join(activeDir, 'global')))
     ) {
-      fs.rmSync(POSTGRES_LOCAL_DIR, { recursive: true, force: true });
+      fs.rmSync(activeDir, { recursive: true, force: true });
     }
-    const stalePidFile = path.join(POSTGRES_LOCAL_DIR, 'postmaster.pid');
+    const stalePidFile = path.join(activeDir, 'postmaster.pid');
     if (fs.existsSync(stalePidFile)) {
       try {
         fs.unlinkSync(stalePidFile);
@@ -142,15 +180,15 @@ export function getPgliteClient(): PGlite {
         // Ignore stale PID cleanup failure
       }
     }
-    if (!fs.existsSync(POSTGRES_LOCAL_DIR)) {
-      fs.mkdirSync(POSTGRES_LOCAL_DIR, { recursive: true });
+    if (!fs.existsSync(activeDir)) {
+      fs.mkdirSync(activeDir, { recursive: true });
     }
     try {
-      global._pgliteDirInode = Number(fs.statSync(POSTGRES_LOCAL_DIR).ino);
+      global._pgliteDirInode = Number(fs.statSync(activeDir).ino);
     } catch {
       global._pgliteDirInode = undefined;
     }
-    global._pgliteClient = new PGlite(POSTGRES_LOCAL_DIR, {
+    global._pgliteClient = new PGlite(activeDir, {
       extensions: { pg_trgm },
     });
     global._drizzleDbInstance = undefined;
@@ -279,10 +317,11 @@ export async function closeDbConnections(): Promise<void> {
     global._postgresPool = undefined;
   }
   if (global._pgliteClient) {
+    const activeDir = resolvePostgresLocalDir();
     let dirReplaced = false;
     try {
-      const currentIno = fs.existsSync(POSTGRES_LOCAL_DIR)
-        ? Number(fs.statSync(POSTGRES_LOCAL_DIR).ino)
+      const currentIno = fs.existsSync(activeDir)
+        ? Number(fs.statSync(activeDir).ino)
         : undefined;
       if (
         global._pgliteDirInode !== undefined &&
@@ -308,13 +347,14 @@ export async function resetCorruptedPgliteStorage(): Promise<PGlite> {
   }
 
   global._pgliteResetPromise = (async () => {
+    const activeDir = resolvePostgresLocalDir();
     if (global._pgliteClient) {
       await global._pgliteClient.close().catch(() => undefined);
       global._pgliteClient = undefined;
     }
     global._drizzleDbInstance = undefined;
-    if (fs.existsSync(POSTGRES_LOCAL_DIR)) {
-      fs.rmSync(POSTGRES_LOCAL_DIR, { recursive: true, force: true });
+    if (fs.existsSync(activeDir)) {
+      fs.rmSync(activeDir, { recursive: true, force: true });
     }
     const client = getPgliteClient();
     await client.waitReady;

@@ -65,6 +65,16 @@ import {
   updateUserAccount,
 } from './src/server/authService.ts';
 import {
+  AgentCatalogError,
+  createAgentCatalogItem,
+  findDuplicateCatalogAgent,
+  getAgentCatalogById,
+  listAgentCatalog,
+  listLegacyCompatibleHarmfulAgents,
+  setAgentCatalogActiveStatus,
+  updateAgentCatalogItem,
+} from './src/server/agentCatalogService.ts';
+import {
   centralMutationAuditMiddleware,
   queryAuditLogs,
   recordAuditEvent,
@@ -1997,13 +2007,162 @@ async function startServer() {
   // =========================================================================
   // 5-CATEGORY HARMFUL AGENTS REGISTRY API (عوامل زیان‌آور ۵ دسته کلی)
   // =========================================================================
-  app.get('/api/harmful-agents', requireModuleAccess('risks', 1), (_req: Request, res: Response) => {
+  app.get('/api/harmful-agents', requireModuleAccess('risks', 1), async (_req: Request, res: Response) => {
     try {
+      const unified = await listLegacyCompatibleHarmfulAgents();
+      if (unified.length > 0) {
+        res.json(unified);
+        return;
+      }
       res.json(localDb.getAllHarmfulAgents());
     } catch {
       res.status(500).json({ error: 'خطا در دریافت لیست عوامل زیان‌آور' });
     }
   });
+
+  // =========================================================================
+  // UNIFIED AGENT CATALOG API (Stage 3 — Single Source of Truth)
+  // No physical DELETE route exists; deactivation only via is_active = false.
+  // =========================================================================
+  app.get('/api/agent-catalog', requireModuleAccess('risks', 1), async (req: Request, res: Response) => {
+    try {
+      const inUseOnly = req.query.inUseOnly === 'true' || req.query.inUseOnly === '1';
+      const needsReviewOnly = req.query.needsReviewOnly === 'true' || req.query.needsReviewOnly === '1';
+      const includeInactive = req.query.includeInactive === 'true' || req.query.includeInactive === '1';
+      const result = await listAgentCatalog({
+        q: typeof req.query.q === 'string' ? req.query.q : undefined,
+        category: typeof req.query.category === 'string' ? req.query.category : undefined,
+        inUseOnly,
+        oelStatus: typeof req.query.oelStatus === 'string' ? req.query.oelStatus : undefined,
+        source: typeof req.query.source === 'string' ? req.query.source : undefined,
+        needsReviewOnly,
+        includeInactive,
+        page: req.query.page ? Number(req.query.page) : 1,
+        pageSize: req.query.pageSize ? Number(req.query.pageSize) : 50,
+      });
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'خطا در دریافت کاتالوگ واحد عوامل' });
+    }
+  });
+
+  app.get('/api/agent-catalog/check-duplicate', requireModuleAccess('oel_reference', 2), async (req: Request, res: Response) => {
+    try {
+      const nameFa = typeof req.query.nameFa === 'string' ? req.query.nameFa : '';
+      const nameEn = typeof req.query.nameEn === 'string' ? req.query.nameEn : undefined;
+      const casNo = typeof req.query.casNo === 'string' ? req.query.casNo : undefined;
+      const excludeId = typeof req.query.excludeId === 'string' ? req.query.excludeId : undefined;
+      const duplicate = await findDuplicateCatalogAgent({ nameFa, nameEn, casNo }, excludeId);
+      res.json({ duplicate });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'خطا در بررسی تکراری بودن عامل' });
+    }
+  });
+
+  app.get('/api/agent-catalog/:id', requireModuleAccess('risks', 1), async (req: Request, res: Response) => {
+    try {
+      const item = await getAgentCatalogById(req.params.id);
+      if (!item) {
+        res.status(404).json({ error: 'عامل موردنظر در کاتالوگ یافت نشد.' });
+        return;
+      }
+      res.json(item);
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'خطا در دریافت اطلاعات عامل' });
+    }
+  });
+
+  app.post(
+    '/api/agent-catalog',
+    requireModuleAccess('oel_reference', 2, 'نقش شما مجوز افزودن عامل به کاتالوگ واحد را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const ctx = req.authContext;
+        const canEditOel = Boolean(ctx?.isAdmin) || (ctx?.modulePermissions?.oel_reference ?? 0) >= 3;
+        const created = await createAgentCatalogItem(req.body || {}, {
+          roleKey: ctx?.roleKey || 'unknown',
+          username: ctx?.username || null,
+          canEditOel,
+        });
+        res.status(201).json({ success: true, item: created });
+      } catch (err: any) {
+        if (err instanceof AgentCatalogError) {
+          res.status(err.statusCode).json({ error: err.message, ...(err.details || {}) });
+          return;
+        }
+        res.status(400).json({ error: err?.message || 'خطا در ثبت عامل جدید در کاتالوگ' });
+      }
+    }
+  );
+
+  app.put(
+    '/api/agent-catalog/:id',
+    requireModuleAccess('oel_reference', 2, 'نقش شما مجوز ویرایش عامل در کاتالوگ واحد را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const ctx = req.authContext;
+        const canEditOel = Boolean(ctx?.isAdmin) || (ctx?.modulePermissions?.oel_reference ?? 0) >= 3;
+        const updated = await updateAgentCatalogItem(req.params.id, req.body || {}, {
+          roleKey: ctx?.roleKey || 'unknown',
+          username: ctx?.username || null,
+          canEditOel,
+        });
+        res.json({ success: true, item: updated });
+      } catch (err: any) {
+        if (err instanceof AgentCatalogError) {
+          res.status(err.statusCode).json({ error: err.message, ...(err.details || {}) });
+          return;
+        }
+        res.status(400).json({ error: err?.message || 'خطا در ویرایش عامل در کاتالوگ' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/agent-catalog/:id/deactivate',
+    requireModuleAccess('oel_reference', 2, 'نقش شما مجوز غیرفعال‌سازی عامل در کاتالوگ را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const ctx = req.authContext;
+        const updated = await setAgentCatalogActiveStatus(
+          req.params.id,
+          false,
+          { roleKey: ctx?.roleKey || 'unknown', username: ctx?.username || null },
+          typeof req.body?.reason === 'string' ? req.body.reason : undefined
+        );
+        res.json({ success: true, item: updated });
+      } catch (err: any) {
+        if (err instanceof AgentCatalogError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(400).json({ error: err?.message || 'خطا در غیرفعال‌سازی عامل' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/agent-catalog/:id/reactivate',
+    requireModuleAccess('oel_reference', 2, 'نقش شما مجوز فعال‌سازی مجدد عامل در کاتالوگ را ندارد.'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const ctx = req.authContext;
+        const updated = await setAgentCatalogActiveStatus(
+          req.params.id,
+          true,
+          { roleKey: ctx?.roleKey || 'unknown', username: ctx?.username || null },
+          typeof req.body?.reason === 'string' ? req.body.reason : undefined
+        );
+        res.json({ success: true, item: updated });
+      } catch (err: any) {
+        if (err instanceof AgentCatalogError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(400).json({ error: err?.message || 'خطا در فعال‌سازی مجدد عامل' });
+      }
+    }
+  );
 
   app.post(
     '/api/harmful-agents',

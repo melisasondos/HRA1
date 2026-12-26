@@ -31,6 +31,7 @@ import {
   HraWorkflowCase,
   OrganizationInfo
 } from '../types';
+import { fetchAgentCatalog } from '../services/agentCatalogApiService';
 
 interface OfficialCohraJobReportModalProps {
   isOpen: boolean;
@@ -397,6 +398,52 @@ export const OfficialCohraJobReportModal: React.FC<OfficialCohraJobReportModalPr
 
   // Section 2: Chemical Control Banding Table
   const [chemicals, setChemicals] = useState<ChemicalCbItem[]>(DEFAULT_CHEMICALS_55);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    fetchAgentCatalog({ category: 'chemical', inUseOnly: false, pageSize: 200 })
+      .then((res) => {
+        if (!active || !res.items?.length) return;
+        setChemicals((prev) => {
+          const existingNames = new Set(prev.map((c) => c.name.trim().toLowerCase()));
+          const additions: ChemicalCbItem[] = [];
+          let nextId = prev.reduce((max, c) => Math.max(max, c.id), 0) + 1;
+          for (const dto of res.items) {
+            const label = dto.nameEn ? `${dto.nameFa} (${dto.nameEn})` : dto.nameFa;
+            if (
+              existingNames.has(dto.nameFa.trim().toLowerCase()) ||
+              (dto.nameEn && existingNames.has(dto.nameEn.trim().toLowerCase())) ||
+              existingNames.has(label.trim().toLowerCase())
+            ) {
+              continue;
+            }
+            existingNames.add(label.trim().toLowerCase());
+            additions.push({
+              id: nextId++,
+              name: label,
+              hazardCode: dto.casNo ? `CAS: ${dto.casNo}` : '—',
+              boilingPoint: '—',
+              usageAmount: '—',
+              volatility: '—',
+              hr: 2,
+              er: 2,
+              initialScore: 2,
+              initialLevel: 'پایین',
+              recommendedControls: dto.reviewNote || 'کنترل مهندسی و استفاده از تجهیزات حفاظت فردی متناسب',
+              residualScore: 1,
+              residualLevel: 'ناچیز',
+              isAssessedForJob: dto.inUse
+            });
+          }
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   // Section 3: Ergonomic Hazards Data (Exact rows from PDF Page 3)
   const [ergonomicRows, setErgonomicRows] = useState<ErgonomicHazardRow[]>([

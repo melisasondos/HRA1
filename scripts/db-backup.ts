@@ -42,6 +42,8 @@ export const FULL_BACKUP_TABLE_ORDER: readonly string[] = [
   'exposure_units',
   'exposure_jobs',
   'exposure_job_activities',
+  'agent_catalog',
+  'agent_catalog_alias',
   'exposure_activity_exposures',
   'complex_alias',
   'unit_alias',

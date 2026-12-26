@@ -16,7 +16,7 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 
 import { INITIAL_ROLE_MATRIX, MODULE_KEYS, SYSTEM_ROLE_DEFINITIONS } from '../auth/rbacCatalog.ts';
-import { POSTGRES_LOCAL_DIR, closeDbConnections, executeSql } from '../db/index.ts';
+import { assertIsolatedTestDatabase, closeDbConnections, executeSql } from '../db/index.ts';
 import { initLocalPostgresDatabase } from '../db/postgresLocal.ts';
 import {
   generateOpaqueSessionToken,
@@ -115,6 +115,7 @@ describe('PetroHRA Stage 2 User Management & Security Suite', () => {
   const roleUserIds = new Map<string, number>();
 
   before(async () => {
+    assertIsolatedTestDatabase('userManagementStage2.test.ts');
     await initLocalPostgresDatabase();
     await ensureUserManagementSchema();
     // Seed two synthetic complexes for scope isolation tests
