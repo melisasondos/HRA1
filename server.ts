@@ -2024,7 +2024,7 @@ async function startServer() {
   // UNIFIED AGENT CATALOG API (Stage 3 — Single Source of Truth)
   // No physical DELETE route exists; deactivation only via is_active = false.
   // =========================================================================
-  app.get('/api/agent-catalog', requireModuleAccess('risks', 1), async (req: Request, res: Response) => {
+  app.get('/api/agent-catalog', requireModuleAccess('oel_reference', 1), async (req: Request, res: Response) => {
     try {
       const inUseOnly = req.query.inUseOnly === 'true' || req.query.inUseOnly === '1';
       const needsReviewOnly = req.query.needsReviewOnly === 'true' || req.query.needsReviewOnly === '1';
@@ -2059,7 +2059,7 @@ async function startServer() {
     }
   });
 
-  app.get('/api/agent-catalog/:id', requireModuleAccess('risks', 1), async (req: Request, res: Response) => {
+  app.get('/api/agent-catalog/:id', requireModuleAccess('oel_reference', 1), async (req: Request, res: Response) => {
     try {
       const item = await getAgentCatalogById(req.params.id);
       if (!item) {

@@ -48,6 +48,7 @@ import {
   type NavActionPayload,
 } from './utils/navigationCatalog';
 import {
+  clearInMemoryAuthToken,
   fetchCurrentUserApi,
   getStoredSession,
   logoutUser,
@@ -697,7 +698,20 @@ export default function App() {
             )}
 
             {activeTab === 'harmful-agents' && (
-              <HarmfulAgentsRegistryView />
+              <HarmfulAgentsRegistryView
+                onRequireLogin={() => {
+                  clearInMemoryAuthToken();
+                  setCurrentUser(null);
+                  setNavHistory([]);
+                  setDashboardCategory(null);
+                  setActiveTab('dashboard');
+                  setInitialSubMethod(undefined);
+                  setCompanies([]);
+                  setActiveCompany(null);
+                  setIdleWarningVisible(false);
+                  setSessionNotice('نشست شما منقضی شده است؛ لطفاً دوباره وارد شوید');
+                }}
+              />
             )}
 
             {activeTab === 'jha-analysis' && (

@@ -16,11 +16,16 @@ import {
   RotateCcw,
   ChevronRight,
   ChevronLeft,
-  BookOpen
+  BookOpen,
+  LogIn,
+  Lock
 } from 'lucide-react';
 import { FiveHazardCategory } from '../types';
 import { FIVE_CATEGORY_META } from '../db/jhaAndAgentsSeed';
 import {
+  AgentCatalogApiError,
+  FORBIDDEN_ACCESS_FA_MESSAGE,
+  SESSION_EXPIRED_FA_MESSAGE,
   checkDuplicateAgentCatalog,
   createAgentCatalogEntry,
   deactivateAgentCatalogEntry,
@@ -31,6 +36,7 @@ import {
   type AgentCatalogSource,
   type AgentOelStatus
 } from '../services/agentCatalogApiService';
+import { clearInMemoryAuthToken } from '../services/authService';
 import { toFaDigits } from '../utils/persianAndExport';
 import { PageHeader } from './PageHeader';
 
@@ -122,7 +128,98 @@ function parseOptionalNumber(raw: string): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-export const HarmfulAgentsRegistryView: React.FC = () => {
+export interface CatalogLoadErrorState {
+  kind: 'auth' | 'forbidden' | 'other';
+  message: string;
+}
+
+export function classifyCatalogLoadError(err: unknown): CatalogLoadErrorState {
+  if (err instanceof AgentCatalogApiError) {
+    if (err.status === 401 || err.code === 'UNAUTHORIZED' || err.code === 'SESSION_EXPIRED') {
+      return { kind: 'auth', message: SESSION_EXPIRED_FA_MESSAGE };
+    }
+    if (err.status === 403 || err.code === 'FORBIDDEN_MODULE_ACCESS') {
+      return { kind: 'forbidden', message: FORBIDDEN_ACCESS_FA_MESSAGE };
+    }
+    return { kind: 'other', message: err.message || 'خطا در دریافت کاتالوگ واحد عوامل' };
+  }
+  const raw = err instanceof Error ? err.message.trim() : '';
+  if (/unauthorized|session[_\s-]?expired|401/i.test(raw)) {
+    return { kind: 'auth', message: SESSION_EXPIRED_FA_MESSAGE };
+  }
+  if (/forbidden|403/i.test(raw)) {
+    return { kind: 'forbidden', message: FORBIDDEN_ACCESS_FA_MESSAGE };
+  }
+  return { kind: 'other', message: raw || 'خطا در دریافت کاتالوگ واحد عوامل' };
+}
+
+export interface AgentCatalogErrorPanelProps {
+  error: CatalogLoadErrorState;
+  onRequireLogin?: () => void;
+  onRetry?: () => void;
+}
+
+export const AgentCatalogErrorPanel: React.FC<AgentCatalogErrorPanelProps> = ({
+  error,
+  onRequireLogin,
+  onRetry
+}) => {
+  const Icon = error.kind === 'forbidden' ? Lock : AlertTriangle;
+  return (
+    <div
+      role="alert"
+      dir="rtl"
+      className={`rounded-[10px] p-8 sm:p-10 border text-center space-y-4 ${
+        error.kind === 'auth'
+          ? 'bg-amber-50 border-amber-200 text-amber-950'
+          : 'bg-rose-50 border-rose-200 text-rose-950'
+      }`}
+    >
+      <div
+        className={`w-11 h-11 rounded-full mx-auto flex items-center justify-center ${
+          error.kind === 'auth' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'
+        }`}
+      >
+        <Icon className="w-5 h-5" aria-hidden="true" />
+      </div>
+      <p className="text-sm font-medium leading-relaxed">{error.message}</p>
+      {error.kind === 'auth' && (
+        <button
+          type="button"
+          onClick={() => {
+            if (onRequireLogin) {
+              onRequireLogin();
+            } else {
+              clearInMemoryAuthToken();
+              if (typeof window !== 'undefined') window.location.reload();
+            }
+          }}
+          className={`h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-lg bg-[#24476B] hover:bg-[#1B365D] text-white text-xs font-medium cursor-pointer ${FOCUS_RING}`}
+        >
+          <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>ورود به سامانه</span>
+        </button>
+      )}
+      {error.kind === 'other' && onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className={`h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium cursor-pointer ${FOCUS_RING}`}
+        >
+          <span>تلاش مجدد</span>
+        </button>
+      )}
+    </div>
+  );
+};
+
+export interface HarmfulAgentsRegistryViewProps {
+  onRequireLogin?: () => void;
+}
+
+export const HarmfulAgentsRegistryView: React.FC<HarmfulAgentsRegistryViewProps> = ({
+  onRequireLogin
+}) => {
   const [items, setItems] = useState<AgentCatalogItemDto[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -135,7 +232,8 @@ export const HarmfulAgentsRegistryView: React.FC = () => {
   const [inUseOnly, setInUseOnly] = useState(true);
   const [includeInactive, setIncludeInactive] = useState(false);
 
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<CatalogLoadErrorState | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -161,6 +259,7 @@ export const HarmfulAgentsRegistryView: React.FC = () => {
 
   const loadCatalog = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const res = await fetchAgentCatalog({
         q: debouncedQuery,
@@ -174,8 +273,9 @@ export const HarmfulAgentsRegistryView: React.FC = () => {
       setTotal(res.total);
       setTotalPages(res.totalPages);
       setCountsByCategory(res.countsByCategory);
-    } catch (err: any) {
-      showToast(err.message || 'خطا در دریافت کاتالوگ واحد عوامل', 'error');
+    } catch (err: unknown) {
+      setItems([]);
+      setLoadError(classifyCatalogLoadError(err));
     } finally {
       setIsLoading(false);
     }
@@ -353,23 +453,33 @@ export const HarmfulAgentsRegistryView: React.FC = () => {
 
       <PageHeader
         title="عوامل زیان‌آور محیط کار"
-        countLabel={`${toFaDigits(total)} عامل`}
+        countLabel={!isLoading && !loadError ? `${toFaDigits(total)} عامل` : undefined}
         description="کاتالوگ واحد پنج دسته: شیمیایی، فیزیکی، ارگونومیک، بیولوژیکی و روانی-اجتماعی (بدون حذف فیزیکی)"
         action={
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className={`h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg bg-[#24476B] hover:bg-[#1B365D] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${FOCUS_RING}`}
-          >
-            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>ثبت عامل جدید</span>
-          </button>
+          !loadError ? (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className={`h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg bg-[#24476B] hover:bg-[#1B365D] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${FOCUS_RING}`}
+            >
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>ثبت عامل جدید</span>
+            </button>
+          ) : undefined
         }
       />
 
-      {/* Category Underline Tabs */}
-      <div className="space-y-4 min-w-0">
-        <div className="border-b border-slate-200 overflow-x-auto">
+      {loadError ? (
+        <AgentCatalogErrorPanel
+          error={loadError}
+          onRequireLogin={onRequireLogin}
+          onRetry={loadCatalog}
+        />
+      ) : (
+        <>
+          {/* Category Underline Tabs */}
+          <div className="space-y-4 min-w-0">
+            <div className="border-b border-slate-200 overflow-x-auto">
           <nav
             role="tablist"
             aria-label="دسته‌بندی عوامل زیان‌آور"
@@ -672,6 +782,8 @@ export const HarmfulAgentsRegistryView: React.FC = () => {
             <ChevronLeft className="w-4 h-4" />
           </button>
         </div>
+      )}
+        </>
       )}
 
       {/* Soft Deactivate / Reactivate Inline Confirmation */}

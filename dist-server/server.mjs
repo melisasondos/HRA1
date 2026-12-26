@@ -94771,7 +94771,7 @@ async function startServer() {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0639\u0648\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631" });
     }
   });
-  app.get("/api/agent-catalog", requireModuleAccess("risks", 1), async (req, res) => {
+  app.get("/api/agent-catalog", requireModuleAccess("oel_reference", 1), async (req, res) => {
     try {
       const inUseOnly = req.query.inUseOnly === "true" || req.query.inUseOnly === "1";
       const needsReviewOnly = req.query.needsReviewOnly === "true" || req.query.needsReviewOnly === "1";
@@ -94804,7 +94804,7 @@ async function startServer() {
       res.status(500).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0631\u0633\u06CC \u062A\u06A9\u0631\u0627\u0631\u06CC \u0628\u0648\u062F\u0646 \u0639\u0627\u0645\u0644" });
     }
   });
-  app.get("/api/agent-catalog/:id", requireModuleAccess("risks", 1), async (req, res) => {
+  app.get("/api/agent-catalog/:id", requireModuleAccess("oel_reference", 1), async (req, res) => {
     try {
       const item = await getAgentCatalogById(req.params.id);
       if (!item) {
