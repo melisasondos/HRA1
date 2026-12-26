@@ -46436,6 +46436,8 @@ var init_pg_trgm = __esm({
 var schema_exports = {};
 __export(schema_exports, {
   actionRiskLink: () => actionRiskLink,
+  agentCatalog: () => agentCatalog,
+  agentCatalogAlias: () => agentCatalogAlias,
   assessmentStatusEnum: () => assessmentStatusEnum,
   assessments: () => assessments,
   auditLog: () => auditLog,
@@ -46473,7 +46475,7 @@ __export(schema_exports, {
   users: () => users,
   workers: () => workers
 });
-var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue;
+var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue, agentCatalog, agentCatalogAlias;
 var init_schema2 = __esm({
   "src/db/schema.ts"() {
     init_pg_core();
@@ -46644,6 +46646,7 @@ var init_schema2 = __esm({
         activityId: text("activity_id").notNull().references(() => exposureJobActivities.id, { onDelete: "cascade" }),
         category: hazardCategoryEnum("category").notNull(),
         catalogKey: text("catalog_key"),
+        agentId: text("agent_id"),
         agentName: text("agent_name").notNull(),
         normalizedAgentName: text("normalized_agent_name").notNull(),
         unitOfMeasure: text("unit_of_measure"),
@@ -46668,6 +46671,7 @@ var init_schema2 = __esm({
         index("idx_exposure_act_exp_job_id").on(table.jobId),
         index("idx_exposure_act_exp_activity_id").on(table.activityId),
         index("idx_exposure_act_exp_unit_source").on(table.unitSource),
+        index("idx_exposure_act_exp_agent_id").on(table.agentId),
         uniqueIndex("uq_exposure_act_exp_upsert").on(
           table.jobId,
           table.activityId,
@@ -46720,6 +46724,7 @@ var init_schema2 = __esm({
         assessmentId: integer("assessment_id").notNull().references(() => riskAssessments.id, { onDelete: "cascade" }),
         category: hazardCategoryEnum("category").notNull(),
         factorKey: text("factor_key").notNull(),
+        agentId: text("agent_id"),
         factorName: text("factor_name").notNull(),
         measuredValue: numeric("measured_value", { precision: 14, scale: 4 }),
         measuredText: text("measured_text"),
@@ -46755,7 +46760,8 @@ var init_schema2 = __esm({
         uniqueIndex("uq_risk_factor_results_assessment_key").on(table.assessmentId, table.factorKey),
         index("idx_risk_factor_results_is_demo").on(table.isDemo),
         index("idx_risk_factor_results_is_superseded").on(table.isSuperseded),
-        index("idx_risk_factor_results_superseded_by").on(table.supersededBy)
+        index("idx_risk_factor_results_superseded_by").on(table.supersededBy),
+        index("idx_risk_factor_results_agent_id").on(table.agentId)
       ]
     );
     correctiveActions = pgTable(
@@ -47262,6 +47268,59 @@ var init_schema2 = __esm({
         index("idx_job_matching_queue_batch").on(table.batchId)
       ]
     );
+    agentCatalog = pgTable(
+      "agent_catalog",
+      {
+        id: text("id").primaryKey(),
+        category: text("category").notNull(),
+        // 'chemical' | 'physical' | 'ergonomic' | 'biological' | 'psychosocial'
+        subcategory: text("subcategory"),
+        nameFa: text("name_fa").notNull(),
+        nameEn: text("name_en"),
+        casNo: text("cas_no"),
+        standardUnit: text("standard_unit"),
+        oelTwa: numeric("oel_twa", { precision: 14, scale: 4 }),
+        oelStel: numeric("oel_stel", { precision: 14, scale: 4 }),
+        oelC: numeric("oel_c", { precision: 14, scale: 4 }),
+        oelSourceRef: text("oel_source_ref"),
+        oelStatus: text("oel_status").notNull().default("none"),
+        // 'verified' | 'provisional' | 'conflict' | 'none'
+        isActive: boolean("is_active").notNull().default(true),
+        inUse: boolean("in_use").notNull().default(false),
+        source: text("source").notNull().default("data"),
+        // 'data' | 'book' | 'legacy' | 'manual'
+        legacyHarmfulAgentId: text("legacy_harmful_agent_id"),
+        controlAgentKey: text("control_agent_key"),
+        needsExpertReview: boolean("needs_expert_review").notNull().default(false),
+        reviewNote: text("review_note"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        index("idx_agent_catalog_category").on(table.category),
+        index("idx_agent_catalog_in_use").on(table.inUse),
+        index("idx_agent_catalog_active").on(table.isActive),
+        index("idx_agent_catalog_source").on(table.source),
+        index("idx_agent_catalog_oel_status").on(table.oelStatus),
+        index("idx_agent_catalog_review").on(table.needsExpertReview)
+      ]
+    );
+    agentCatalogAlias = pgTable(
+      "agent_catalog_alias",
+      {
+        id: serial("id").primaryKey(),
+        aliasRaw: text("alias_raw").notNull(),
+        aliasNorm: text("alias_norm").notNull(),
+        agentId: text("agent_id").notNull().references(() => agentCatalog.id, { onDelete: "restrict" }),
+        source: text("source").notNull().default("data"),
+        confidence: numeric("confidence", { precision: 4, scale: 3 }).notNull().default("1.000"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_agent_catalog_alias_norm").on(table.aliasNorm),
+        index("idx_agent_catalog_alias_agent_id").on(table.agentId)
+      ]
+    );
   }
 });
 
@@ -47283,15 +47342,42 @@ function resolveAppRootDir() {
   }
   return process.cwd();
 }
+function getDefaultLivePostgresLocalDir() {
+  if (fs2.existsSync("/app/applet") || Boolean(process.env.K_SERVICE)) {
+    return path.join(os.tmpdir(), "petrohra_postgres_local");
+  }
+  return path.join(DATA_DIR, "postgres_local");
+}
 function resolvePostgresLocalDir() {
   const customDir = process.env.PGLITE_DATA_DIR?.trim();
   if (customDir) {
     return path.resolve(customDir);
   }
-  if (fs2.existsSync("/app/applet") || Boolean(process.env.K_SERVICE)) {
-    return path.join(os.tmpdir(), "petrohra_postgres_local");
+  return path.resolve(getDefaultLivePostgresLocalDir());
+}
+function isLivePostgresLocalDir(dirPath) {
+  const resolved = path.resolve(dirPath);
+  const liveCandidates = /* @__PURE__ */ new Set([
+    path.resolve("/tmp/petrohra_postgres_local"),
+    path.resolve(os.tmpdir(), "petrohra_postgres_local"),
+    path.resolve(DATA_DIR, "postgres_local"),
+    path.resolve(getDefaultLivePostgresLocalDir())
+  ]);
+  return liveCandidates.has(resolved);
+}
+function assertIsolatedTestDatabase(contextLabel = "\u0622\u0632\u0645\u0648\u0646") {
+  const customDir = process.env.PGLITE_DATA_DIR?.trim();
+  if (!customDir) {
+    throw new Error(
+      `\u062D\u0641\u0627\u0638 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 (${contextLabel}): \u0628\u0631\u0627\u06CC \u0627\u062C\u0631\u0627\u06CC \u0622\u0632\u0645\u0648\u0646\u200C\u0647\u0627\u06CC \u062F\u0627\u0631\u0627\u06CC \u0646\u0648\u0634\u062A\u0646 \u062F\u0631 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647\u060C \u0645\u062A\u063A\u06CC\u0631 \u0645\u062D\u06CC\u0637\u06CC PGLITE_DATA_DIR \u0628\u0627\u06CC\u062F \u0631\u0648\u06CC \u06CC\u06A9 \u067E\u0648\u0634\u0647\u0654 \u0645\u0648\u0642\u062A \u062C\u062F\u0627\u06AF\u0627\u0646\u0647 \u062A\u0646\u0638\u06CC\u0645 \u0634\u0648\u062F\u061B \u0627\u062C\u0631\u0627\u06CC \u0622\u0632\u0645\u0648\u0646 \u0631\u0648\u06CC \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647\u0654 \u0632\u0646\u062F\u0647 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A.`
+    );
   }
-  return path.join(DATA_DIR, "postgres_local");
+  const resolved = path.resolve(customDir);
+  if (isLivePostgresLocalDir(resolved)) {
+    throw new Error(
+      `\u062D\u0641\u0627\u0638 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 (${contextLabel}): \u0645\u0633\u06CC\u0631 PGLITE_DATA_DIR (${resolved}) \u0628\u0647 \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647\u0654 \u0632\u0646\u062F\u0647 \u0627\u0634\u0627\u0631\u0647 \u0645\u06CC\u200C\u06A9\u0646\u062F. \u0628\u0631\u0627\u06CC \u062C\u0644\u0648\u06AF\u06CC\u0631\u06CC \u0627\u0632 \u062A\u063A\u06CC\u06CC\u0631 \u062F\u0627\u062F\u0647\u0654 \u0632\u0646\u062F\u0647\u060C \u06CC\u06A9 \u067E\u0648\u0634\u0647\u0654 \u0645\u0648\u0642\u062A \u062C\u062F\u0627\u06AF\u0627\u0646\u0647 \u062A\u0639\u06CC\u06CC\u0646 \u06A9\u0646\u06CC\u062F.`
+    );
+  }
 }
 function isExternalPostgresConfigured() {
   return Boolean(process.env.DATABASE_URL?.trim());
@@ -47317,7 +47403,7 @@ function getDatabaseDriverInfo() {
   return {
     mode: "pglite",
     engine: "PostgreSQL 16 (Local Server Hard Drive - PGlite)",
-    storageLocation: POSTGRES_LOCAL_DIR,
+    storageLocation: resolvePostgresLocalDir(),
     usesDatabaseUrl: false
   };
 }
@@ -47340,28 +47426,32 @@ function getPgPool() {
 }
 function getPgliteClient() {
   if (!global._pgliteClient) {
+    if (process.env.NODE_ENV === "test") {
+      assertIsolatedTestDatabase("PGlite");
+    }
+    const activeDir = resolvePostgresLocalDir();
     if (!fs2.existsSync(DATA_DIR)) {
       fs2.mkdirSync(DATA_DIR, { recursive: true });
     }
-    if (fs2.existsSync(POSTGRES_LOCAL_DIR) && (!fs2.existsSync(path.join(POSTGRES_LOCAL_DIR, "postgresql.conf")) || !fs2.existsSync(path.join(POSTGRES_LOCAL_DIR, "global")))) {
-      fs2.rmSync(POSTGRES_LOCAL_DIR, { recursive: true, force: true });
+    if (fs2.existsSync(activeDir) && (!fs2.existsSync(path.join(activeDir, "postgresql.conf")) || !fs2.existsSync(path.join(activeDir, "global")))) {
+      fs2.rmSync(activeDir, { recursive: true, force: true });
     }
-    const stalePidFile = path.join(POSTGRES_LOCAL_DIR, "postmaster.pid");
+    const stalePidFile = path.join(activeDir, "postmaster.pid");
     if (fs2.existsSync(stalePidFile)) {
       try {
         fs2.unlinkSync(stalePidFile);
       } catch {
       }
     }
-    if (!fs2.existsSync(POSTGRES_LOCAL_DIR)) {
-      fs2.mkdirSync(POSTGRES_LOCAL_DIR, { recursive: true });
+    if (!fs2.existsSync(activeDir)) {
+      fs2.mkdirSync(activeDir, { recursive: true });
     }
     try {
-      global._pgliteDirInode = Number(fs2.statSync(POSTGRES_LOCAL_DIR).ino);
+      global._pgliteDirInode = Number(fs2.statSync(activeDir).ino);
     } catch {
       global._pgliteDirInode = void 0;
     }
-    global._pgliteClient = new Ye3(POSTGRES_LOCAL_DIR, {
+    global._pgliteClient = new Ye3(activeDir, {
       extensions: { pg_trgm: p5 }
     });
     global._drizzleDbInstance = void 0;
@@ -47457,9 +47547,10 @@ async function closeDbConnections() {
     global._postgresPool = void 0;
   }
   if (global._pgliteClient) {
+    const activeDir = resolvePostgresLocalDir();
     let dirReplaced = false;
     try {
-      const currentIno = fs2.existsSync(POSTGRES_LOCAL_DIR) ? Number(fs2.statSync(POSTGRES_LOCAL_DIR).ino) : void 0;
+      const currentIno = fs2.existsSync(activeDir) ? Number(fs2.statSync(activeDir).ino) : void 0;
       if (global._pgliteDirInode !== void 0 && currentIno !== global._pgliteDirInode) {
         dirReplaced = true;
       }
@@ -47479,13 +47570,14 @@ async function resetCorruptedPgliteStorage() {
     return global._pgliteResetPromise;
   }
   global._pgliteResetPromise = (async () => {
+    const activeDir = resolvePostgresLocalDir();
     if (global._pgliteClient) {
       await global._pgliteClient.close().catch(() => void 0);
       global._pgliteClient = void 0;
     }
     global._drizzleDbInstance = void 0;
-    if (fs2.existsSync(POSTGRES_LOCAL_DIR)) {
-      fs2.rmSync(POSTGRES_LOCAL_DIR, { recursive: true, force: true });
+    if (fs2.existsSync(activeDir)) {
+      fs2.rmSync(activeDir, { recursive: true, force: true });
     }
     const client = getPgliteClient();
     await client.waitReady;
@@ -52563,6 +52655,55 @@ async function ensureRelationalCohraSchema() {
       CREATE INDEX IF NOT EXISTS idx_job_matching_queue_profile_job ON job_matching_review_queue(profile_job_id);
       CREATE INDEX IF NOT EXISTS idx_job_matching_queue_batch ON job_matching_review_queue(batch_id);
     `);
+    await executeSql(`
+      CREATE TABLE IF NOT EXISTS agent_catalog (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL CHECK (category IN ('chemical', 'physical', 'ergonomic', 'biological', 'psychosocial')),
+        subcategory TEXT,
+        name_fa TEXT NOT NULL,
+        name_en TEXT,
+        cas_no TEXT,
+        standard_unit TEXT,
+        oel_twa NUMERIC(14, 4),
+        oel_stel NUMERIC(14, 4),
+        oel_c NUMERIC(14, 4),
+        oel_source_ref TEXT,
+        oel_status TEXT NOT NULL DEFAULT 'none' CHECK (oel_status IN ('verified', 'provisional', 'conflict', 'none')),
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        in_use BOOLEAN NOT NULL DEFAULT FALSE,
+        source TEXT NOT NULL DEFAULT 'data' CHECK (source IN ('data', 'book', 'legacy', 'manual')),
+        legacy_harmful_agent_id TEXT,
+        control_agent_key TEXT,
+        needs_expert_review BOOLEAN NOT NULL DEFAULT FALSE,
+        review_note TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_category ON agent_catalog(category);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_in_use ON agent_catalog(in_use);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_active ON agent_catalog(is_active);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_source ON agent_catalog(source);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_oel_status ON agent_catalog(oel_status);
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_review ON agent_catalog(needs_expert_review);
+
+      CREATE TABLE IF NOT EXISTS agent_catalog_alias (
+        id SERIAL PRIMARY KEY,
+        alias_raw TEXT NOT NULL,
+        alias_norm TEXT NOT NULL,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        source TEXT NOT NULL DEFAULT 'data',
+        confidence NUMERIC(4, 3) NOT NULL DEFAULT 1.000,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_agent_catalog_alias_norm UNIQUE (alias_norm)
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_catalog_alias_agent_id ON agent_catalog_alias(agent_id);
+
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_risk_factor_results_agent_id ON risk_factor_results(agent_id);
+
+      ALTER TABLE exposure_activity_exposures ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_agent_id ON exposure_activity_exposures(agent_id);
+    `);
     if (!isExternalPostgresConfigured()) {
       let seqCacheBroken = false;
       try {
@@ -55725,6 +55866,10 @@ async function ensureRagTelemetrySchema() {
   }
   return ragTelemetrySchemaPromise;
 }
+function resetRagTelemetrySchemaStateForTest() {
+  ragTelemetrySchemaReady = false;
+  ragTelemetrySchemaPromise = null;
+}
 function validateRagThresholds(input) {
   const uncertainMinScore = Number(input.uncertainMinScore);
   const foundMinScore = Number(input.foundMinScore);
@@ -57497,6 +57642,7 @@ async function seedDatabaseFromCompressedFiles(options) {
     global._drizzleDbInstance = void 0;
     resetPostgresInitStateForTest();
     resetRelationalSchemaReadyForTest();
+    resetRagTelemetrySchemaStateForTest();
   }
   await initLocalPostgresDatabase();
   await ensureBookRagSchema();
@@ -69918,6 +70064,701 @@ async function requireBiTokenAccess(req, res, next) {
   }
 }
 
+// src/server/agentCatalogService.ts
+init_db2();
+init_cohraExposureCatalog();
+init_relationalCohraSync();
+init_jobChangeHistoryService();
+var PERSIAN_DIGIT_MAP = {
+  "\u06F0": "0",
+  "\u06F1": "1",
+  "\u06F2": "2",
+  "\u06F3": "3",
+  "\u06F4": "4",
+  "\u06F5": "5",
+  "\u06F6": "6",
+  "\u06F7": "7",
+  "\u06F8": "8",
+  "\u06F9": "9",
+  "\u0660": "0",
+  "\u0661": "1",
+  "\u0662": "2",
+  "\u0663": "3",
+  "\u0664": "4",
+  "\u0665": "5",
+  "\u0666": "6",
+  "\u0667": "7",
+  "\u0668": "8",
+  "\u0669": "9"
+};
+function normalizeAgentName(raw) {
+  if (!raw) return "";
+  let s5 = String(raw);
+  s5 = s5.replace(/[\u064a\u0649\u06cc]/g, "\u06CC").replace(/[\u0643\u06a9]/g, "\u06A9");
+  s5 = s5.replace(/[۰-۹٠-٩]/g, (ch) => PERSIAN_DIGIT_MAP[ch] ?? ch);
+  s5 = s5.replace(/[\u200c\u200b\u00a0_]+/g, " ");
+  s5 = s5.trim();
+  const prefixMatch = s5.match(/^عوامل\s+زیان\s*آور\s+شیمیایی\s*\(([^)]+)\)\s*$/);
+  if (prefixMatch) {
+    s5 = prefixMatch[1];
+  }
+  s5 = s5.toLowerCase();
+  s5 = s5.replace(/\s*\(\s*/g, " (").replace(/\s*\)\s*/g, ") ");
+  s5 = s5.replace(/\s+/g, " ").trim();
+  s5 = s5.replace(/\(\s*\)/g, "").trim();
+  return s5;
+}
+function normalizeAgentCompactKey(raw) {
+  return normalizeAgentName(raw).replace(/[()[\]{},.;:/\\\-+]/g, "").replace(/\s+/g, "");
+}
+function isValidCategory(val) {
+  return val === "chemical" || val === "physical" || val === "ergonomic" || val === "biological" || val === "psychosocial";
+}
+var AMBIGUOUS_RAW_RULES = [
+  {
+    category: "psychosocial",
+    matchNorms: ["n"],
+    label: "\u062F\u0627\u062F\u0647 \u0646\u0627\u0645\u0639\u062A\u0628\u0631",
+    reason: "\u0645\u0642\u062F\u0627\u0631 \u0646\u0627\u0645\u0639\u062A\u0628\u0631/\u0646\u0648\u06CC\u0632 (\xABn\xBB) \u062F\u0631 \u062F\u0633\u062A\u0647\u0654 \u0631\u0648\u0627\u0646\u06CC-\u0627\u062C\u062A\u0645\u0627\u0639\u06CC\u061B \u062D\u0630\u0641 \u0646\u0634\u062F\u0647 \u0648 \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0631\u0631\u0633\u06CC \u06A9\u0627\u0631\u0634\u0646\u0627\u0633\u06CC \u0627\u0633\u062A."
+  },
+  {
+    category: "chemical",
+    matchNorms: [
+      normalizeAgentName("\u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632 \u0645\u0627\u0633\u06A9 ffp2 , \u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0627\u0632 \u062F\u0633\u062A\u06A9\u0634 \u0636\u062F \u0628\u0631\u0634_ \u0622\u0645\u0648\u0632\u0634 msds \u0628\u0647 \u067E\u0631\u0633\u0646\u0644")
+    ],
+    label: "\u062F\u0627\u062F\u0647 \u0646\u0627\u0645\u0639\u062A\u0628\u0631",
+    reason: "\u0645\u062A\u0646 \u0627\u0642\u062F\u0627\u0645 \u06A9\u0646\u062A\u0631\u0644\u06CC \u0628\u0647\u200C\u062C\u0627\u06CC \u0646\u0627\u0645 \u0639\u0627\u0645\u0644 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC \u062B\u0628\u062A \u0634\u062F\u0647 \u0627\u0633\u062A\u061B \u062D\u0630\u0641 \u0646\u0634\u062F\u0647 \u0648 \u0628\u0627 \u0628\u0631\u0686\u0633\u0628 \u062F\u0627\u062F\u0647 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u062F\u0631 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u0627\u0633\u062A."
+  },
+  {
+    category: "chemical",
+    matchNorms: [
+      normalizeAgentName("\u0622\u0628 \u0698\u0627\u0648\u0644 (\u06A9\u0644\u0631)"),
+      normalizeAgentName("\u0622\u0628 \u0698\u0627\u0648\u0644)(\u06A9\u0644\u0631)")
+    ],
+    label: "\u0645\u0648\u0631\u062F \u0645\u0628\u0647\u0645",
+    reason: "\u0622\u0628 \u0698\u0627\u0648\u0644 \u0647\u06CC\u067E\u0648\u06A9\u0644\u0631\u06CC\u062A \u0633\u062F\u06CC\u0645 (NaOCl) \u0627\u0633\u062A \u0646\u0647 \u06AF\u0627\u0632 \u06A9\u0644\u0631 (Cl2)\u061B \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0639\u06CC\u06CC\u0646 \u062F\u0642\u06CC\u0642 \u0639\u0627\u0645\u0644 \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633."
+  },
+  {
+    category: "chemical",
+    matchNorms: ["lmp"],
+    label: "\u0645\u0648\u0631\u062F \u0645\u0628\u0647\u0645",
+    reason: "\u0627\u062E\u062A\u0635\u0627\u0631 \xABLMP\xBB \u062F\u0631 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u062E\u0627\u0645 \u0645\u0628\u0647\u0645 \u0627\u0633\u062A \u0648 \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u062A\u0623\u06CC\u06CC\u062F \u0647\u0648\u06CC\u062A \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0627\u0633\u062A."
+  },
+  {
+    category: "chemical",
+    matchNorms: [normalizeAgentName("\u067E\u0648\u062F\u0631 \u0631\u062E\u0634\u0627")],
+    label: "\u0645\u0648\u0631\u062F \u0645\u0628\u0647\u0645",
+    reason: "\u0646\u0627\u0645 \u062A\u062C\u0627\u0631\u06CC/\u0645\u062E\u0644\u0648\u0637 \u067E\u0627\u06A9\u200C\u06A9\u0646\u0646\u062F\u0647 \u0628\u062F\u0648\u0646 \u062A\u0631\u06A9\u06CC\u0628 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC \u0645\u0634\u062E\u0635 \u062F\u0631 \u062F\u0627\u062F\u0647\u200C\u0647\u0627."
+  },
+  {
+    category: "chemical",
+    matchNorms: [normalizeAgentName("\u0634\u0648\u06CC\u0646\u062F\u0647 \u0647\u0627"), normalizeAgentName("\u0634\u0648\u06CC\u0646\u062F\u0647\u200C\u0647\u0627")],
+    label: "\u0645\u0648\u0631\u062F \u0645\u0628\u0647\u0645",
+    reason: "\u06AF\u0631\u0648\u0647 \u06A9\u0644\u06CC \u0634\u0648\u06CC\u0646\u062F\u0647\u200C\u0647\u0627 \u0628\u062F\u0648\u0646 \u0645\u0634\u062E\u0635 \u0628\u0648\u062F\u0646 \u0645\u0627\u062F\u0647\u0654 \u0645\u0624\u062B\u0631\u0647 (\u0627\u0633\u06CC\u062F\u06CC/\u0642\u0644\u06CC\u0627\u06CC\u06CC/\u062D\u0644\u0627\u0644)."
+  },
+  {
+    category: "chemical",
+    matchNorms: [normalizeAgentName("\u0622\u0628 \u0635\u0627\u0628\u0648\u0646"), normalizeAgentName("\u0622\u0628 \u0648 \u0635\u0627\u0628\u0648\u0646")],
+    label: "\u0645\u0648\u0631\u062F \u0645\u0628\u0647\u0645",
+    reason: "\u0645\u062E\u0644\u0648\u0637 \u063A\u06CC\u0631\u0645\u0634\u062E\u0635 \u0622\u0628 \u0648 \u0635\u0627\u0628\u0648\u0646 \u0628\u062F\u0648\u0646 \u06A9\u062F CAS \u06CC\u0627 \u0628\u0631\u06AF\u0647 MSDS."
+  },
+  {
+    category: "chemical",
+    matchNorms: [normalizeAgentName("\u0627\u0633\u067E\u0631\u06CC crc")],
+    label: "\u0645\u0648\u0631\u062F \u0645\u0628\u0647\u0645",
+    reason: "\u0646\u0627\u0645 \u062A\u062C\u0627\u0631\u06CC \xAB\u0627\u0633\u067E\u0631\u06CC CRC\xBB \u0686\u0646\u062F \u0645\u062D\u0635\u0648\u0644 \u0645\u062E\u062A\u0644\u0641 (\u0631\u0648\u0627\u0646\u200C\u06A9\u0646\u0646\u062F\u0647/\u062D\u0644\u0627\u0644/\u06A9\u0646\u062A\u0627\u06A9\u062A\u200C\u0634\u0648\u0631) \u062F\u0627\u0631\u062F."
+  },
+  {
+    category: "physical",
+    matchNorms: [normalizeAgentName("\u0627\u0631\u062A\u0639\u0627\u0634")],
+    label: "\u0645\u0648\u0631\u062F \u0645\u0628\u0647\u0645",
+    reason: "\u0627\u0631\u062A\u0639\u0627\u0634 \u0628\u062F\u0648\u0646 \u062A\u0641\u06A9\u06CC\u06A9 \u062A\u0645\u0627\u0645\u200C\u0628\u062F\u0646 (WBV) \u0627\u0632 \u062F\u0633\u062A\u200C\u0648\u0628\u0627\u0632\u0648 (HAV) \u062B\u0628\u062A \u0634\u062F\u0647 \u0627\u0633\u062A."
+  }
+];
+async function listAgentCatalog(filter = {}) {
+  await ensureRelationalCohraSchema();
+  const conditions = [];
+  const params = [];
+  if (!filter.includeInactive) {
+    conditions.push(`c.is_active = TRUE`);
+  }
+  if (filter.inUseOnly) {
+    conditions.push(`c.in_use = TRUE`);
+  }
+  if (filter.needsReviewOnly) {
+    conditions.push(`c.needs_expert_review = TRUE`);
+  }
+  if (filter.category && filter.category !== "all" && isValidCategory(filter.category)) {
+    params.push(filter.category);
+    conditions.push(`c.category = $${params.length}`);
+  }
+  if (filter.oelStatus && ["verified", "provisional", "conflict", "none"].includes(filter.oelStatus)) {
+    params.push(filter.oelStatus);
+    conditions.push(`c.oel_status = $${params.length}`);
+  }
+  if (filter.source && ["data", "book", "legacy", "manual"].includes(filter.source)) {
+    params.push(filter.source);
+    conditions.push(`c.source = $${params.length}`);
+  }
+  const q5 = (filter.q || "").trim();
+  if (q5) {
+    const qNorm = normalizeAgentName(q5);
+    params.push(`%${q5}%`);
+    const pRaw = `$${params.length}`;
+    params.push(`%${qNorm}%`);
+    const pNorm = `$${params.length}`;
+    conditions.push(`(
+      c.id ILIKE ${pRaw}
+      OR c.name_fa ILIKE ${pRaw}
+      OR COALESCE(c.name_en, '') ILIKE ${pRaw}
+      OR COALESCE(c.cas_no, '') ILIKE ${pRaw}
+      OR COALESCE(c.subcategory, '') ILIKE ${pRaw}
+      OR EXISTS (
+        SELECT 1 FROM agent_catalog_alias al
+        WHERE al.agent_id = c.id AND (al.alias_raw ILIKE ${pRaw} OR al.alias_norm ILIKE ${pNorm})
+      )
+    )`);
+  }
+  const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  const page = Math.max(1, Math.floor(Number(filter.page) || 1));
+  const pageSize = Math.min(200, Math.max(1, Math.floor(Number(filter.pageSize) || 50)));
+  const offset = (page - 1) * pageSize;
+  const [countRow] = await executeSql(
+    `SELECT COUNT(*)::int AS total FROM agent_catalog c ${whereSql};`,
+    params
+  );
+  const total = Number(countRow?.total ?? 0);
+  const listParams = [...params, pageSize, offset];
+  const rows = await executeSql(
+    `
+    SELECT
+      c.*,
+      (SELECT COUNT(*)::int FROM risk_factor_results r WHERE r.agent_id = c.id AND r.is_demo = FALSE AND r.is_superseded = FALSE) AS usage_risk_count,
+      (SELECT COUNT(*)::int FROM exposure_activity_exposures e WHERE e.agent_id = c.id) AS usage_exposure_count
+    FROM agent_catalog c
+    ${whereSql}
+    ORDER BY c.in_use DESC, c.category ASC, c.name_fa ASC
+    LIMIT $${params.length + 1} OFFSET $${params.length + 2};
+    `,
+    listParams
+  );
+  const ids = rows.map((r2) => r2.id);
+  const aliasMap = /* @__PURE__ */ new Map();
+  if (ids.length > 0) {
+    const aliasRows = await executeSql(
+      `SELECT id, agent_id, alias_raw, alias_norm, source, confidence FROM agent_catalog_alias WHERE agent_id = ANY($1) ORDER BY id;`,
+      [ids]
+    );
+    for (const a3 of aliasRows) {
+      const list = aliasMap.get(a3.agent_id) || [];
+      list.push({
+        id: Number(a3.id),
+        aliasRaw: a3.alias_raw,
+        aliasNorm: a3.alias_norm,
+        source: a3.source,
+        confidence: Number(a3.confidence)
+      });
+      aliasMap.set(a3.agent_id, list);
+    }
+  }
+  const summaryWhereParts = [];
+  if (!filter.includeInactive) summaryWhereParts.push("is_active = TRUE");
+  if (filter.inUseOnly) summaryWhereParts.push("in_use = TRUE");
+  const summaryWhere = summaryWhereParts.length > 0 ? `WHERE ${summaryWhereParts.join(" AND ")}` : "";
+  const catCounts = await executeSql(
+    `SELECT category, COUNT(*)::int AS cnt FROM agent_catalog ${summaryWhere} GROUP BY category;`
+  );
+  const srcCounts = await executeSql(
+    `SELECT source, COUNT(*)::int AS cnt FROM agent_catalog ${summaryWhere} GROUP BY source;`
+  );
+  const oelCounts = await executeSql(
+    `SELECT oel_status, COUNT(*)::int AS cnt FROM agent_catalog ${summaryWhere} GROUP BY oel_status;`
+  );
+  const countsByCategory = {};
+  for (const r2 of catCounts) countsByCategory[r2.category] = Number(r2.cnt);
+  const countsBySource = {};
+  for (const r2 of srcCounts) countsBySource[r2.source] = Number(r2.cnt);
+  const countsByOelStatus = {};
+  for (const r2 of oelCounts) countsByOelStatus[r2.oel_status] = Number(r2.cnt);
+  return {
+    items: rows.map((r2) => ({
+      id: r2.id,
+      category: r2.category,
+      subcategory: r2.subcategory,
+      nameFa: r2.name_fa,
+      nameEn: r2.name_en,
+      casNo: r2.cas_no,
+      standardUnit: r2.standard_unit,
+      oelTwa: r2.oel_twa !== null ? Number(r2.oel_twa) : null,
+      oelStel: r2.oel_stel !== null ? Number(r2.oel_stel) : null,
+      oelC: r2.oel_c !== null ? Number(r2.oel_c) : null,
+      oelSourceRef: r2.oel_source_ref,
+      oelStatus: r2.oel_status,
+      isActive: Boolean(r2.is_active),
+      inUse: Boolean(r2.in_use),
+      source: r2.source,
+      legacyHarmfulAgentId: r2.legacy_harmful_agent_id,
+      controlAgentKey: r2.control_agent_key,
+      needsExpertReview: Boolean(r2.needs_expert_review),
+      reviewNote: r2.review_note,
+      aliases: aliasMap.get(r2.id) || [],
+      usageRiskCount: Number(r2.usage_risk_count ?? 0),
+      usageExposureCount: Number(r2.usage_exposure_count ?? 0),
+      createdAt: String(r2.created_at),
+      updatedAt: String(r2.updated_at)
+    })),
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    countsByCategory,
+    countsBySource,
+    countsByOelStatus
+  };
+}
+async function getAgentCatalogById(id) {
+  await ensureRelationalCohraSchema();
+  const rows = await executeSql(
+    `
+    SELECT
+      c.*,
+      (SELECT COUNT(*)::int FROM risk_factor_results r WHERE r.agent_id = c.id AND r.is_demo = FALSE AND r.is_superseded = FALSE) AS usage_risk_count,
+      (SELECT COUNT(*)::int FROM exposure_activity_exposures e WHERE e.agent_id = c.id) AS usage_exposure_count
+    FROM agent_catalog c
+    WHERE c.id = $1;
+    `,
+    [id]
+  );
+  const r2 = rows[0];
+  if (!r2) return null;
+  const aliasRows = await executeSql(
+    `SELECT id, alias_raw, alias_norm, source, confidence FROM agent_catalog_alias WHERE agent_id = $1 ORDER BY id;`,
+    [id]
+  );
+  return {
+    id: r2.id,
+    category: r2.category,
+    subcategory: r2.subcategory,
+    nameFa: r2.name_fa,
+    nameEn: r2.name_en,
+    casNo: r2.cas_no,
+    standardUnit: r2.standard_unit,
+    oelTwa: r2.oel_twa !== null ? Number(r2.oel_twa) : null,
+    oelStel: r2.oel_stel !== null ? Number(r2.oel_stel) : null,
+    oelC: r2.oel_c !== null ? Number(r2.oel_c) : null,
+    oelSourceRef: r2.oel_source_ref,
+    oelStatus: r2.oel_status,
+    isActive: Boolean(r2.is_active),
+    inUse: Boolean(r2.in_use),
+    source: r2.source,
+    legacyHarmfulAgentId: r2.legacy_harmful_agent_id,
+    controlAgentKey: r2.control_agent_key,
+    needsExpertReview: Boolean(r2.needs_expert_review),
+    reviewNote: r2.review_note,
+    aliases: aliasRows.map((a3) => ({
+      id: Number(a3.id),
+      aliasRaw: a3.alias_raw,
+      aliasNorm: a3.alias_norm,
+      source: a3.source,
+      confidence: Number(a3.confidence)
+    })),
+    usageRiskCount: Number(r2.usage_risk_count ?? 0),
+    usageExposureCount: Number(r2.usage_exposure_count ?? 0),
+    createdAt: String(r2.created_at),
+    updatedAt: String(r2.updated_at)
+  };
+}
+async function findDuplicateCatalogAgent(input, excludeId) {
+  await ensureRelationalCohraSchema();
+  const candidates = [input.nameFa, input.nameEn || "", ...input.aliases || []].map((s5) => s5.trim()).filter(Boolean);
+  const norms = Array.from(new Set(candidates.map(normalizeAgentName).filter(Boolean)));
+  const compacts = Array.from(new Set(candidates.map(normalizeAgentCompactKey).filter(Boolean)));
+  if (input.casNo?.trim()) {
+    const casRows = await executeSql(
+      `SELECT id, name_fa, category FROM agent_catalog WHERE cas_no = $1 AND ($2::text IS NULL OR id <> $2) LIMIT 1;`,
+      [input.casNo.trim(), excludeId || null]
+    );
+    if (casRows[0]) {
+      return {
+        id: casRows[0].id,
+        nameFa: casRows[0].name_fa,
+        category: casRows[0].category,
+        matchedBy: `\u0634\u0645\u0627\u0631\u0647 CAS (${input.casNo.trim()})`
+      };
+    }
+  }
+  if (norms.length > 0) {
+    const aliasHits = await executeSql(
+      `
+      SELECT c.id, c.name_fa, c.category, a.alias_raw
+      FROM agent_catalog_alias a
+      JOIN agent_catalog c ON c.id = a.agent_id
+      WHERE a.alias_norm = ANY($1)
+        AND ($2::text IS NULL OR c.id <> $2)
+      LIMIT 1;
+      `,
+      [norms, excludeId || null]
+    );
+    if (aliasHits[0]) {
+      return {
+        id: aliasHits[0].id,
+        nameFa: aliasHits[0].name_fa,
+        category: aliasHits[0].category,
+        matchedBy: `\u0646\u0627\u0645/\u0645\u062A\u0631\u0627\u062F\u0641 \xAB${aliasHits[0].alias_raw}\xBB`
+      };
+    }
+  }
+  if (compacts.length > 0) {
+    const allAgents = await executeSql(
+      `SELECT id, name_fa, name_en, category FROM agent_catalog WHERE ($1::text IS NULL OR id <> $1);`,
+      [excludeId || null]
+    );
+    for (const a3 of allAgents) {
+      if (compacts.includes(normalizeAgentCompactKey(a3.name_fa)) || a3.name_en && compacts.includes(normalizeAgentCompactKey(a3.name_en))) {
+        return {
+          id: a3.id,
+          nameFa: a3.name_fa,
+          category: a3.category,
+          matchedBy: `\u0646\u0627\u0645 \u0645\u0634\u0627\u0628\u0647 \xAB${a3.name_fa}\xBB`
+        };
+      }
+    }
+    const allAliases = await executeSql(
+      `
+      SELECT a.agent_id, a.alias_raw, c.name_fa, c.category
+      FROM agent_catalog_alias a
+      JOIN agent_catalog c ON c.id = a.agent_id
+      WHERE ($1::text IS NULL OR c.id <> $1);
+      `,
+      [excludeId || null]
+    );
+    for (const al of allAliases) {
+      if (compacts.includes(normalizeAgentCompactKey(al.alias_raw))) {
+        return {
+          id: al.agent_id,
+          nameFa: al.name_fa,
+          category: al.category,
+          matchedBy: `\u0627\u0645\u0644\u0627\u06CC \u0645\u0634\u0627\u0628\u0647 \u0645\u062A\u0631\u0627\u062F\u0641 \xAB${al.alias_raw}\xBB`
+        };
+      }
+    }
+  }
+  return null;
+}
+var AgentCatalogError = class extends Error {
+  constructor(statusCode, message, details) {
+    super(message);
+    this.statusCode = statusCode;
+    this.details = details;
+  }
+};
+function generateManualAgentId(category, nameEn, nameFa) {
+  const prefixMap = {
+    chemical: "chem",
+    physical: "phys",
+    ergonomic: "erg",
+    biological: "bio",
+    psychosocial: "psy"
+  };
+  const baseSlug = (nameEn || nameFa || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
+  if (baseSlug) return `${prefixMap[category]}_${baseSlug}`;
+  return `${prefixMap[category]}_${Date.now().toString(36)}`;
+}
+async function createAgentCatalogItem(input, actor) {
+  if (!isValidCategory(input.category)) {
+    throw new AgentCatalogError(400, "\u062F\u0633\u062A\u0647\u0654 \u0639\u0627\u0645\u0644 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  const nameFa = (input.nameFa || "").trim();
+  if (!nameFa) {
+    throw new AgentCatalogError(400, "\u0646\u0627\u0645 \u0641\u0627\u0631\u0633\u06CC \u0639\u0627\u0645\u0644 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const wantsOel = input.oelTwa !== void 0 && input.oelTwa !== null || input.oelStel !== void 0 && input.oelStel !== null || input.oelC !== void 0 && input.oelC !== null || input.oelStatus !== void 0 && input.oelStatus !== "none";
+  if (wantsOel && !actor.canEditOel) {
+    throw new AgentCatalogError(
+      403,
+      "\u0628\u0631\u0627\u06CC \u062B\u0628\u062A \u06CC\u0627 \u062A\u063A\u06CC\u06CC\u0631 \u0645\u0642\u0627\u062F\u06CC\u0631 OEL \u0648 \u0648\u0636\u0639\u06CC\u062A \u0622\u0646\u060C \u0633\u0637\u062D \u062F\u0633\u062A\u0631\u0633\u06CC \u062D\u062F\u0627\u0642\u0644 \u06F3 \u062F\u0631 \u0645\u0627\u0698\u0648\u0644 oel_reference \u0644\u0627\u0632\u0645 \u0627\u0633\u062A."
+    );
+  }
+  const dup = await findDuplicateCatalogAgent({
+    nameFa,
+    nameEn: input.nameEn,
+    casNo: input.casNo,
+    aliases: input.aliases
+  });
+  if (dup) {
+    throw new AgentCatalogError(
+      409,
+      `\u0639\u0627\u0645\u0644 \u0645\u0634\u0627\u0628\u0647\u06CC \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0648\u062C\u0648\u062F \u062F\u0627\u0631\u062F: \xAB${dup.nameFa}\xBB (${dup.id}) \u2014 \u062A\u0637\u0627\u0628\u0642 \u0627\u0632 \u0637\u0631\u06CC\u0642 ${dup.matchedBy}`,
+      { duplicate: dup }
+    );
+  }
+  let newId = (input.id || "").trim() || generateManualAgentId(input.category, input.nameEn, nameFa);
+  if (!/^[a-z][a-z0-9_]{2,60}$/.test(newId)) {
+    newId = generateManualAgentId(input.category, input.nameEn, nameFa);
+  }
+  const exists2 = await executeSql(`SELECT id FROM agent_catalog WHERE id = $1;`, [newId]);
+  if (exists2[0]) {
+    newId = `${newId}_${Date.now().toString(36).slice(-4)}`;
+  }
+  const oelStatus = wantsOel && input.oelStatus && ["verified", "provisional", "conflict", "none"].includes(input.oelStatus) ? input.oelStatus : "none";
+  await withDbTransaction(async (run2) => {
+    await run2(
+      `
+      INSERT INTO agent_catalog (
+        id, category, subcategory, name_fa, name_en, cas_no, standard_unit,
+        oel_twa, oel_stel, oel_c, oel_source_ref, oel_status,
+        is_active, in_use, source, needs_expert_review, review_note
+      )
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,TRUE,FALSE,'manual',$13,$14);
+      `,
+      [
+        newId,
+        input.category,
+        input.subcategory?.trim() || null,
+        nameFa,
+        input.nameEn?.trim() || null,
+        input.casNo?.trim() || null,
+        input.standardUnit?.trim() || null,
+        wantsOel ? input.oelTwa ?? null : null,
+        wantsOel ? input.oelStel ?? null : null,
+        wantsOel ? input.oelC ?? null : null,
+        wantsOel ? input.oelSourceRef?.trim() || null : null,
+        oelStatus,
+        Boolean(input.needsExpertReview),
+        input.reviewNote?.trim() || null
+      ]
+    );
+    const aliasesToAdd = /* @__PURE__ */ new Set([nameFa]);
+    if (input.nameEn?.trim()) aliasesToAdd.add(input.nameEn.trim());
+    for (const al of input.aliases || []) {
+      if (al.trim()) aliasesToAdd.add(al.trim());
+    }
+    for (const raw of aliasesToAdd) {
+      const norm = normalizeAgentName(raw);
+      if (!norm) continue;
+      await run2(
+        `
+        INSERT INTO agent_catalog_alias (alias_raw, alias_norm, agent_id, source, confidence)
+        VALUES ($1,$2,$3,'manual',1.000)
+        ON CONFLICT (alias_norm) DO NOTHING;
+        `,
+        [raw, norm, newId]
+      );
+    }
+    await run2(
+      `
+      INSERT INTO audit_log (entity, entity_id, action, field_name, actor_role, before_json, after_json, reason, origin)
+      VALUES ('agent_catalog',$1,'create',NULL,$2,NULL,$3::jsonb,$4,'human');
+      `,
+      [
+        newId,
+        actor.roleKey,
+        JSON.stringify({
+          id: newId,
+          category: input.category,
+          nameFa,
+          nameEn: input.nameEn?.trim() || null,
+          casNo: input.casNo?.trim() || null,
+          oelStatus,
+          actorUsername: actor.username || null
+        }),
+        `\u0627\u0641\u0632\u0648\u062F\u0646 \u0639\u0627\u0645\u0644 \u062C\u062F\u06CC\u062F \xAB${nameFa}\xBB \u0628\u0647 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0648\u0627\u062D\u062F \u0639\u0648\u0627\u0645\u0644`
+      ]
+    );
+  });
+  return await getAgentCatalogById(newId);
+}
+async function updateAgentCatalogItem(id, input, actor) {
+  const before = await getAgentCatalogById(id);
+  if (!before) {
+    throw new AgentCatalogError(404, "\u0639\u0627\u0645\u0644 \u0645\u0648\u0631\u062F\u0646\u0638\u0631 \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const nextCategory = input.category ?? before.category;
+  if (!isValidCategory(nextCategory)) {
+    throw new AgentCatalogError(400, "\u062F\u0633\u062A\u0647\u0654 \u0639\u0627\u0645\u0644 \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.");
+  }
+  const nextNameFa = (input.nameFa ?? before.nameFa).trim();
+  if (!nextNameFa) {
+    throw new AgentCatalogError(400, "\u0646\u0627\u0645 \u0641\u0627\u0631\u0633\u06CC \u0639\u0627\u0645\u0644 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const oelFieldChanged = input.oelTwa !== void 0 && input.oelTwa !== before.oelTwa || input.oelStel !== void 0 && input.oelStel !== before.oelStel || input.oelC !== void 0 && input.oelC !== before.oelC || input.oelStatus !== void 0 && input.oelStatus !== before.oelStatus || input.oelSourceRef !== void 0 && (input.oelSourceRef || null) !== before.oelSourceRef;
+  if (oelFieldChanged && !actor.canEditOel) {
+    throw new AgentCatalogError(
+      403,
+      "\u0628\u0631\u0627\u06CC \u062A\u063A\u06CC\u06CC\u0631 \u0645\u0642\u0627\u062F\u06CC\u0631 OEL \u06CC\u0627 \u0648\u0636\u0639\u06CC\u062A OEL\u060C \u0633\u0637\u062D \u062F\u0633\u062A\u0631\u0633\u06CC \u062D\u062F\u0627\u0642\u0644 \u06F3 \u062F\u0631 \u0645\u0627\u0698\u0648\u0644 oel_reference \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A."
+    );
+  }
+  if (nextNameFa !== before.nameFa || input.nameEn !== void 0 && (input.nameEn?.trim() || null) !== before.nameEn || input.casNo !== void 0 && (input.casNo?.trim() || null) !== before.casNo) {
+    const dup = await findDuplicateCatalogAgent(
+      {
+        nameFa: nextNameFa,
+        nameEn: input.nameEn ?? before.nameEn,
+        casNo: input.casNo ?? before.casNo
+      },
+      id
+    );
+    if (dup) {
+      throw new AgentCatalogError(
+        409,
+        `\u0646\u0627\u0645 \u06CC\u0627 \u0645\u0634\u062E\u0635\u0627\u062A \u062A\u06A9\u0631\u0627\u0631\u06CC \u0628\u0627 \u0639\u0627\u0645\u0644 \xAB${dup.nameFa}\xBB (${dup.id}) \u2014 \u062A\u0637\u0627\u0628\u0642 \u0627\u0632 \u0637\u0631\u06CC\u0642 ${dup.matchedBy}`,
+        { duplicate: dup }
+      );
+    }
+  }
+  const nextOelTwa = input.oelTwa !== void 0 ? input.oelTwa : before.oelTwa;
+  const nextOelStel = input.oelStel !== void 0 ? input.oelStel : before.oelStel;
+  const nextOelC = input.oelC !== void 0 ? input.oelC : before.oelC;
+  const nextOelSourceRef = input.oelSourceRef !== void 0 ? input.oelSourceRef?.trim() || null : before.oelSourceRef;
+  const nextOelStatus = input.oelStatus && ["verified", "provisional", "conflict", "none"].includes(input.oelStatus) ? input.oelStatus : before.oelStatus;
+  await withDbTransaction(async (run2) => {
+    await run2(
+      `
+      UPDATE agent_catalog SET
+        category = $2,
+        subcategory = $3,
+        name_fa = $4,
+        name_en = $5,
+        cas_no = $6,
+        standard_unit = $7,
+        oel_twa = $8,
+        oel_stel = $9,
+        oel_c = $10,
+        oel_source_ref = $11,
+        oel_status = $12,
+        needs_expert_review = $13,
+        review_note = $14,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $1;
+      `,
+      [
+        id,
+        nextCategory,
+        input.subcategory !== void 0 ? input.subcategory?.trim() || null : before.subcategory,
+        nextNameFa,
+        input.nameEn !== void 0 ? input.nameEn?.trim() || null : before.nameEn,
+        input.casNo !== void 0 ? input.casNo?.trim() || null : before.casNo,
+        input.standardUnit !== void 0 ? input.standardUnit?.trim() || null : before.standardUnit,
+        nextOelTwa,
+        nextOelStel,
+        nextOelC,
+        nextOelSourceRef,
+        nextOelStatus,
+        input.needsExpertReview !== void 0 ? Boolean(input.needsExpertReview) : before.needsExpertReview,
+        input.reviewNote !== void 0 ? input.reviewNote?.trim() || null : before.reviewNote
+      ]
+    );
+    if (Array.isArray(input.aliases)) {
+      for (const raw of input.aliases) {
+        const trimmed = raw.trim();
+        const norm = normalizeAgentName(trimmed);
+        if (!norm) continue;
+        await run2(
+          `
+          INSERT INTO agent_catalog_alias (alias_raw, alias_norm, agent_id, source, confidence)
+          VALUES ($1,$2,$3,'manual',1.000)
+          ON CONFLICT (alias_norm) DO NOTHING;
+          `,
+          [trimmed, norm, id]
+        );
+      }
+    }
+    await run2(
+      `
+      INSERT INTO audit_log (entity, entity_id, action, field_name, actor_role, before_json, after_json, reason, origin)
+      VALUES ('agent_catalog',$1,'update',NULL,$2,$3::jsonb,$4::jsonb,$5,'human');
+      `,
+      [
+        id,
+        actor.roleKey,
+        JSON.stringify({
+          category: before.category,
+          nameFa: before.nameFa,
+          nameEn: before.nameEn,
+          casNo: before.casNo,
+          standardUnit: before.standardUnit,
+          oelTwa: before.oelTwa,
+          oelStel: before.oelStel,
+          oelC: before.oelC,
+          oelStatus: before.oelStatus,
+          oelSourceRef: before.oelSourceRef
+        }),
+        JSON.stringify({
+          category: nextCategory,
+          nameFa: nextNameFa,
+          nameEn: input.nameEn !== void 0 ? input.nameEn?.trim() || null : before.nameEn,
+          casNo: input.casNo !== void 0 ? input.casNo?.trim() || null : before.casNo,
+          standardUnit: input.standardUnit !== void 0 ? input.standardUnit?.trim() || null : before.standardUnit,
+          oelTwa: nextOelTwa,
+          oelStel: nextOelStel,
+          oelC: nextOelC,
+          oelStatus: nextOelStatus,
+          oelSourceRef: nextOelSourceRef,
+          actorUsername: actor.username || null
+        }),
+        `\u0648\u06CC\u0631\u0627\u06CC\u0634 \u0639\u0627\u0645\u0644 \xAB${nextNameFa}\xBB \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0648\u0627\u062D\u062F`
+      ]
+    );
+  });
+  return await getAgentCatalogById(id);
+}
+async function setAgentCatalogActiveStatus(id, isActive, actor, reason) {
+  const before = await getAgentCatalogById(id);
+  if (!before) {
+    throw new AgentCatalogError(404, "\u0639\u0627\u0645\u0644 \u0645\u0648\u0631\u062F\u0646\u0638\u0631 \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  await withDbTransaction(async (run2) => {
+    await run2(
+      `UPDATE agent_catalog SET is_active = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1;`,
+      [id, isActive]
+    );
+    await run2(
+      `
+      INSERT INTO audit_log (entity, entity_id, action, field_name, actor_role, before_json, after_json, reason, origin)
+      VALUES ('agent_catalog',$1,$2,'is_active',$3,$4::jsonb,$5::jsonb,$6,'human');
+      `,
+      [
+        id,
+        isActive ? "reactivate" : "deactivate",
+        actor.roleKey,
+        JSON.stringify({ isActive: before.isActive }),
+        JSON.stringify({ isActive, actorUsername: actor.username || null }),
+        reason || (isActive ? `\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0645\u062C\u062F\u062F \u0639\u0627\u0645\u0644 \xAB${before.nameFa}\xBB` : `\u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0639\u0627\u0645\u0644 \xAB${before.nameFa}\xBB (\u0628\u062F\u0648\u0646 \u062D\u0630\u0641 \u0641\u06CC\u0632\u06CC\u06A9\u06CC)`)
+      ]
+    );
+  });
+  return await getAgentCatalogById(id);
+}
+async function listLegacyCompatibleHarmfulAgents() {
+  await ensureRelationalCohraSchema();
+  const rows = await executeSql(`
+    SELECT id, name_fa, category, standard_unit, oel_twa, oel_status, source, in_use, review_note, legacy_harmful_agent_id
+    FROM agent_catalog
+    WHERE is_active = TRUE
+    ORDER BY in_use DESC, category ASC, name_fa ASC;
+  `);
+  const chapterMap = {
+    biological: 7,
+    physical: 8,
+    ergonomic: 9,
+    psychosocial: 10,
+    chemical: 11
+  };
+  return rows.map((r2) => ({
+    id: r2.legacy_harmful_agent_id || r2.id,
+    name: r2.name_fa,
+    category: r2.category,
+    unit: r2.standard_unit || "\u2014",
+    limitTwa: r2.oel_twa !== null ? String(Number(r2.oel_twa)) : "\u2014",
+    limitAl: "\u2014",
+    method: r2.oel_status === "verified" ? "OEL \u0631\u0633\u0645\u06CC" : r2.oel_status === "provisional" ? "\u0645\u0648\u0642\u062A (\u062F\u0627\u062F\u0647)" : r2.source === "book" ? "\u0645\u0631\u062C\u0639 \u06A9\u062A\u0627\u0628" : "COHRA",
+    chapter: chapterMap[r2.category],
+    description: r2.review_note || "",
+    inUse: Boolean(r2.in_use),
+    oelStatus: r2.oel_status,
+    source: r2.source
+  }));
+}
+
 // server.ts
 init_db2();
 init_postgresLocal();
@@ -79361,13 +80202,13 @@ var ORG_SUMMARY_DEFAULT_FILE_PATH = path8.join(
   APP_ROOT_DIR,
   "public/assets/aistudio/org-summary-import_a555e509.json"
 );
-var PERSIAN_DIGIT_MAP = "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9";
+var PERSIAN_DIGIT_MAP2 = "\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9";
 var ARABIC_DIGIT_MAP = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
 var COMPLEX_COMPACT_ALIASES = {
   "\u0633\u062A\u0627\u062F\u06CC\u0628\u0646\u062F\u0631\u0627\u0645\u0627\u0645": "CMP-HQ"
 };
 function normalizeOrgName(input) {
-  return String(input ?? "").replace(/[\u200c\u200f\u200e\ufeff]/g, " ").replace(/[يئ]/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[آأإ]/g, "\u0627").replace(/ة/g, "\u0647").replace(/[۰-۹]/g, (ch) => String(PERSIAN_DIGIT_MAP.indexOf(ch))).replace(/[٠-٩]/g, (ch) => String(ARABIC_DIGIT_MAP.indexOf(ch))).replace(/[-_./،,;؛()[\]]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  return String(input ?? "").replace(/[\u200c\u200f\u200e\ufeff]/g, " ").replace(/[يئ]/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[آأإ]/g, "\u0627").replace(/ة/g, "\u0647").replace(/[۰-۹]/g, (ch) => String(PERSIAN_DIGIT_MAP2.indexOf(ch))).replace(/[٠-٩]/g, (ch) => String(ARABIC_DIGIT_MAP.indexOf(ch))).replace(/[-_./،,;؛()[\]]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
 function compactOrgName(input) {
   return normalizeOrgName(input).replace(/\s+/g, "");
@@ -90751,7 +91592,9 @@ async function restoreDatabaseFromBackupArchive(inputFilePath) {
   await waitForPendingPostgresSync();
   await initLocalPostgresDatabase();
   await ensureBookRagSchema();
+  await ensureRagTelemetrySchema();
   await ensureRelationalCohraSchema();
+  await ensureUserManagementSchema();
   let totalRowsRestored = 0;
   await withDbTransaction(async (run2) => {
     const publicTables = await run2(
@@ -93916,13 +94759,151 @@ async function startServer() {
       }
     }
   );
-  app.get("/api/harmful-agents", requireModuleAccess("risks", 1), (_req, res) => {
+  app.get("/api/harmful-agents", requireModuleAccess("risks", 1), async (_req, res) => {
     try {
+      const unified = await listLegacyCompatibleHarmfulAgents();
+      if (unified.length > 0) {
+        res.json(unified);
+        return;
+      }
       res.json(localDb.getAllHarmfulAgents());
     } catch {
       res.status(500).json({ error: "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0644\u06CC\u0633\u062A \u0639\u0648\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631" });
     }
   });
+  app.get("/api/agent-catalog", requireModuleAccess("risks", 1), async (req, res) => {
+    try {
+      const inUseOnly = req.query.inUseOnly === "true" || req.query.inUseOnly === "1";
+      const needsReviewOnly = req.query.needsReviewOnly === "true" || req.query.needsReviewOnly === "1";
+      const includeInactive = req.query.includeInactive === "true" || req.query.includeInactive === "1";
+      const result = await listAgentCatalog({
+        q: typeof req.query.q === "string" ? req.query.q : void 0,
+        category: typeof req.query.category === "string" ? req.query.category : void 0,
+        inUseOnly,
+        oelStatus: typeof req.query.oelStatus === "string" ? req.query.oelStatus : void 0,
+        source: typeof req.query.source === "string" ? req.query.source : void 0,
+        needsReviewOnly,
+        includeInactive,
+        page: req.query.page ? Number(req.query.page) : 1,
+        pageSize: req.query.pageSize ? Number(req.query.pageSize) : 50
+      });
+      res.json(result);
+    } catch (err2) {
+      res.status(500).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0648\u0627\u062D\u062F \u0639\u0648\u0627\u0645\u0644" });
+    }
+  });
+  app.get("/api/agent-catalog/check-duplicate", requireModuleAccess("oel_reference", 2), async (req, res) => {
+    try {
+      const nameFa = typeof req.query.nameFa === "string" ? req.query.nameFa : "";
+      const nameEn = typeof req.query.nameEn === "string" ? req.query.nameEn : void 0;
+      const casNo = typeof req.query.casNo === "string" ? req.query.casNo : void 0;
+      const excludeId = typeof req.query.excludeId === "string" ? req.query.excludeId : void 0;
+      const duplicate = await findDuplicateCatalogAgent({ nameFa, nameEn, casNo }, excludeId);
+      res.json({ duplicate });
+    } catch (err2) {
+      res.status(500).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u0628\u0631\u0631\u0633\u06CC \u062A\u06A9\u0631\u0627\u0631\u06CC \u0628\u0648\u062F\u0646 \u0639\u0627\u0645\u0644" });
+    }
+  });
+  app.get("/api/agent-catalog/:id", requireModuleAccess("risks", 1), async (req, res) => {
+    try {
+      const item = await getAgentCatalogById(req.params.id);
+      if (!item) {
+        res.status(404).json({ error: "\u0639\u0627\u0645\u0644 \u0645\u0648\u0631\u062F\u0646\u0638\u0631 \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u06CC\u0627\u0641\u062A \u0646\u0634\u062F." });
+        return;
+      }
+      res.json(item);
+    } catch (err2) {
+      res.status(500).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0639\u0627\u0645\u0644" });
+    }
+  });
+  app.post(
+    "/api/agent-catalog",
+    requireModuleAccess("oel_reference", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0627\u0641\u0632\u0648\u062F\u0646 \u0639\u0627\u0645\u0644 \u0628\u0647 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const ctx = req.authContext;
+        const canEditOel = Boolean(ctx?.isAdmin) || (ctx?.modulePermissions?.oel_reference ?? 0) >= 3;
+        const created = await createAgentCatalogItem(req.body || {}, {
+          roleKey: ctx?.roleKey || "unknown",
+          username: ctx?.username || null,
+          canEditOel
+        });
+        res.status(201).json({ success: true, item: created });
+      } catch (err2) {
+        if (err2 instanceof AgentCatalogError) {
+          res.status(err2.statusCode).json({ error: err2.message, ...err2.details || {} });
+          return;
+        }
+        res.status(400).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u0639\u0627\u0645\u0644 \u062C\u062F\u06CC\u062F \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF" });
+      }
+    }
+  );
+  app.put(
+    "/api/agent-catalog/:id",
+    requireModuleAccess("oel_reference", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0639\u0627\u0645\u0644 \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0648\u0627\u062D\u062F \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const ctx = req.authContext;
+        const canEditOel = Boolean(ctx?.isAdmin) || (ctx?.modulePermissions?.oel_reference ?? 0) >= 3;
+        const updated = await updateAgentCatalogItem(req.params.id, req.body || {}, {
+          roleKey: ctx?.roleKey || "unknown",
+          username: ctx?.username || null,
+          canEditOel
+        });
+        res.json({ success: true, item: updated });
+      } catch (err2) {
+        if (err2 instanceof AgentCatalogError) {
+          res.status(err2.statusCode).json({ error: err2.message, ...err2.details || {} });
+          return;
+        }
+        res.status(400).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0639\u0627\u0645\u0644 \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF" });
+      }
+    }
+  );
+  app.post(
+    "/api/agent-catalog/:id/deactivate",
+    requireModuleAccess("oel_reference", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0639\u0627\u0645\u0644 \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const ctx = req.authContext;
+        const updated = await setAgentCatalogActiveStatus(
+          req.params.id,
+          false,
+          { roleKey: ctx?.roleKey || "unknown", username: ctx?.username || null },
+          typeof req.body?.reason === "string" ? req.body.reason : void 0
+        );
+        res.json({ success: true, item: updated });
+      } catch (err2) {
+        if (err2 instanceof AgentCatalogError) {
+          res.status(err2.statusCode).json({ error: err2.message });
+          return;
+        }
+        res.status(400).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0639\u0627\u0645\u0644" });
+      }
+    }
+  );
+  app.post(
+    "/api/agent-catalog/:id/reactivate",
+    requireModuleAccess("oel_reference", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0645\u062C\u062F\u062F \u0639\u0627\u0645\u0644 \u062F\u0631 \u06A9\u0627\u062A\u0627\u0644\u0648\u06AF \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),
+    async (req, res) => {
+      try {
+        const ctx = req.authContext;
+        const updated = await setAgentCatalogActiveStatus(
+          req.params.id,
+          true,
+          { roleKey: ctx?.roleKey || "unknown", username: ctx?.username || null },
+          typeof req.body?.reason === "string" ? req.body.reason : void 0
+        );
+        res.json({ success: true, item: updated });
+      } catch (err2) {
+        if (err2 instanceof AgentCatalogError) {
+          res.status(err2.statusCode).json({ error: err2.message });
+          return;
+        }
+        res.status(400).json({ error: err2?.message || "\u062E\u0637\u0627 \u062F\u0631 \u0641\u0639\u0627\u0644\u200C\u0633\u0627\u0632\u06CC \u0645\u062C\u062F\u062F \u0639\u0627\u0645\u0644" });
+      }
+    }
+  );
   app.post(
     "/api/harmful-agents",
     requireModuleAccess("risks", 2, "\u0646\u0642\u0634 \u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062B\u0628\u062A \u0639\u0627\u0645\u0644 \u0632\u06CC\u0627\u0646\u200C\u0622\u0648\u0631 \u0631\u0627 \u0646\u062F\u0627\u0631\u062F."),

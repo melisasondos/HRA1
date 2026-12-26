@@ -1628,6 +1628,11 @@ export async function ensureRagTelemetrySchema(): Promise<void> {
   return ragTelemetrySchemaPromise;
 }
 
+export function resetRagTelemetrySchemaStateForTest(): void {
+  ragTelemetrySchemaReady = false;
+  ragTelemetrySchemaPromise = null;
+}
+
 export function validateRagThresholds(input: {
   uncertainMinScore: unknown;
   foundMinScore: unknown;

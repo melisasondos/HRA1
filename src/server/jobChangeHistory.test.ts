@@ -15,6 +15,7 @@ import {
   assertIsolatedTestDatabase,
   closeDbConnections,
   executeSql,
+  resolvePostgresLocalDir,
   withDbTransaction,
 } from '../db/index.ts';
 import { initLocalPostgresDatabase } from '../db/postgresLocal.ts';
@@ -547,7 +548,7 @@ describe('Job Change History (Append-Only, ACID, Scoping, Seed Sanitization)', (
 
   it('9. Exported compressed seed contains job_change_history.json.gz with ZERO actor usernames/user_ids', async () => {
     const outSeedDir = path.join(tmpRoot, 'seed-out');
-    const manifest = await exportDatabaseToCompressedSeed(outSeedDir, POSTGRES_LOCAL_DIR);
+    const manifest = await exportDatabaseToCompressedSeed(outSeedDir, resolvePostgresLocalDir());
     const entry = manifest.tables.find((t) => t.table === 'job_change_history');
     assert.ok(entry, 'manifest must include job_change_history');
     const gzPath = path.join(outSeedDir, entry.file);

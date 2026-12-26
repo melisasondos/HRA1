@@ -15,7 +15,10 @@ import {
   initLocalPostgresDatabase,
   resetPostgresInitStateForTest,
 } from './postgresLocal.ts';
-import { ensureBookRagSchema } from '../services/bookIngestor.ts';
+import {
+  ensureBookRagSchema,
+  resetRagTelemetrySchemaStateForTest,
+} from '../services/bookIngestor.ts';
 import {
   ensureRelationalCohraSchema,
   resetRelationalSchemaReadyForTest,
@@ -105,6 +108,7 @@ export async function seedDatabaseFromCompressedFiles(options?: {
     global._drizzleDbInstance = undefined;
     resetPostgresInitStateForTest();
     resetRelationalSchemaReadyForTest();
+    resetRagTelemetrySchemaStateForTest();
   }
 
   await initLocalPostgresDatabase();

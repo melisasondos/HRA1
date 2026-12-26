@@ -8,10 +8,10 @@ import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import {
   APP_ROOT_DIR,
-  POSTGRES_LOCAL_DIR,
   closeDbConnections,
   executeSql,
   isExternalPostgresConfigured,
+  resolvePostgresLocalDir,
 } from '../src/db/index.ts';
 import type {
   SeedColumnMeta,
@@ -111,12 +111,13 @@ async function openBackupReader(): Promise<{
       cleanup: async () => closeDbConnections(),
     };
   }
-  if (!fs.existsSync(POSTGRES_LOCAL_DIR)) {
-    throw new Error(`پوشه‌ی پایگاه داده محلی در مسیر ${POSTGRES_LOCAL_DIR} وجود ندارد.`);
+  const localPgDir = resolvePostgresLocalDir();
+  if (!fs.existsSync(localPgDir)) {
+    throw new Error(`پوشه‌ی پایگاه داده محلی در مسیر ${localPgDir} وجود ندارد.`);
   }
   const tmpSnap = fs.mkdtempSync(path.join(os.tmpdir(), 'petrohra-backup-'));
   const snapPgDir = path.join(tmpSnap, 'pg');
-  fs.cpSync(POSTGRES_LOCAL_DIR, snapPgDir, { recursive: true });
+  fs.cpSync(localPgDir, snapPgDir, { recursive: true });
   const pidFile = path.join(snapPgDir, 'postmaster.pid');
   if (fs.existsSync(pidFile)) fs.rmSync(pidFile, { force: true });
 

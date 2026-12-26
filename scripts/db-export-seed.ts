@@ -8,10 +8,10 @@ import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import {
   DATA_DIR,
-  POSTGRES_LOCAL_DIR,
   closeDbConnections,
   executeSql,
   isExternalPostgresConfigured,
+  resolvePostgresLocalDir,
 } from '../src/db/index.ts';
 import { sanitizeJobChangeHistoryRowsForSeed } from '../src/server/jobChangeHistoryService.ts';
 
@@ -194,7 +194,7 @@ async function openExportQueryRunner(sourcePgDir?: string): Promise<{
     };
   }
 
-  const targetPgDir = sourcePgDir || POSTGRES_LOCAL_DIR;
+  const targetPgDir = sourcePgDir || resolvePostgresLocalDir();
   if (!fs.existsSync(targetPgDir)) {
     throw new Error(`پوشه‌ی پایگاه داده در مسیر ${targetPgDir} وجود ندارد.`);
   }

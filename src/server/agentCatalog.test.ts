@@ -12,12 +12,14 @@ delete process.env.PETROHRA_DEV_DEFAULT_ADMIN;
 
 import {
   assertIsolatedTestDatabase,
+  checkpointDatabase,
   closeDbConnections,
   executeSql,
 } from '../db/index.ts';
 import { seedDatabaseFromCompressedFiles } from '../../scripts/db-seed.ts';
 import { resetPostgresInitStateForTest } from '../db/postgresLocal.ts';
 import { resetRelationalSchemaReadyForTest } from '../db/relationalCohraSync.ts';
+import { resetRagTelemetrySchemaStateForTest } from '../services/bookIngestor.ts';
 import {
   SEED_DIR,
   SEED_TABLE_ALLOWLIST,
@@ -332,6 +334,7 @@ describe('Stage 3 Unified Agent Catalog (Schema, Migration, Linking, RBAC, Backu
     );
 
     // Full backup -> restore into empty temp DB
+    await checkpointDatabase();
     const backupFile = path.join(tmpRoot, 'test-backup.json.gz');
     const backupMeta = await createDatabaseBackupArchive(backupFile);
 
@@ -341,6 +344,7 @@ describe('Stage 3 Unified Agent Catalog (Schema, Migration, Linking, RBAC, Backu
     process.env.PGLITE_DATA_DIR = restoreDir;
     resetPostgresInitStateForTest();
     resetRelationalSchemaReadyForTest();
+    resetRagTelemetrySchemaStateForTest();
     try {
       const restoreReport = await restoreDatabaseFromBackupArchive(backupFile);
       assert.equal(restoreReport.totalRowsRestored, backupMeta.totalRows);
@@ -348,7 +352,7 @@ describe('Stage 3 Unified Agent Catalog (Schema, Migration, Linking, RBAC, Backu
       const [catAfterRestore] = await executeSql<{ cnt: number }>(
         `SELECT COUNT(*)::int AS cnt FROM agent_catalog;`
       );
-      assert.ok(Number(catAfterRestore?.cnt ?? 0) >= 170);
+      assert.equal(Number(catAfterRestore?.cnt ?? 0), firstReport.totalAgents + 1);
 
       // Export seed into temp dir and verify round-trip
       const tmpSeedDir = path.join(tmpRoot, 'seed_out');
@@ -356,8 +360,8 @@ describe('Stage 3 Unified Agent Catalog (Schema, Migration, Linking, RBAC, Backu
       const exported = await exportDatabaseToCompressedSeed(tmpSeedDir, restoreDir);
       const catEntry = exported.tables.find((t) => t.table === 'agent_catalog');
       const aliasEntry = exported.tables.find((t) => t.table === 'agent_catalog_alias');
-      assert.ok((catEntry?.rowCount ?? 0) >= 170);
-      assert.ok((aliasEntry?.rowCount ?? 0) >= 350);
+      assert.equal(catEntry?.rowCount, firstReport.totalAgents + 1);
+      assert.ok((aliasEntry?.rowCount ?? 0) >= firstReport.totalAliases);
 
       const reseedDir = path.join(tmpRoot, 'pg_reseed_test');
       const reseedReport = await seedDatabaseFromCompressedFiles({

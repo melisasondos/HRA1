@@ -1,10 +1,10 @@
 {
   "version": 2,
-  "createdAt": "2026-12-26T06:18:32.015Z",
-  "totalTables": 46,
-  "totalRows": 38453,
-  "totalCompressedBytes": 1840403,
-  "totalUncompressedBytes": 33783513,
+  "createdAt": "2026-12-26T13:17:13.670Z",
+  "totalTables": 48,
+  "totalRows": 39058,
+  "totalCompressedBytes": 1898219,
+  "totalUncompressedBytes": 34263508,
   "tables": [
     {
       "table": "companies",
@@ -320,7 +320,7 @@
       "table": "workflow_cases",
       "file": "workflow_cases.json.gz",
       "rowCount": 3,
-      "compressedBytes": 4558,
+      "compressedBytes": 4555,
       "uncompressedBytes": 14430,
       "columns": [
         {
@@ -537,7 +537,7 @@
       "table": "harmful_agents",
       "file": "harmful_agents.json.gz",
       "rowCount": 13,
-      "compressedBytes": 8978,
+      "compressedBytes": 8976,
       "uncompressedBytes": 32145,
       "columns": [
         {
@@ -647,7 +647,7 @@
       "table": "jha_forms",
       "file": "jha_forms.json.gz",
       "rowCount": 2,
-      "compressedBytes": 3345,
+      "compressedBytes": 3343,
       "uncompressedBytes": 11639,
       "columns": [
         {
@@ -1309,11 +1309,173 @@
       "serialColumns": []
     },
     {
+      "table": "agent_catalog",
+      "file": "agent_catalog.json.gz",
+      "rowCount": 170,
+      "compressedBytes": 7821,
+      "uncompressedBytes": 89290,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "category",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "subcategory",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name_en",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "cas_no",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "standard_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "oel_twa",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "oel_stel",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "oel_c",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "oel_source_ref",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "oel_status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "is_active",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "in_use",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "legacy_harmful_agent_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "control_agent_key",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "needs_expert_review",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "review_note",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": []
+    },
+    {
+      "table": "agent_catalog_alias",
+      "file": "agent_catalog_alias.json.gz",
+      "rowCount": 385,
+      "compressedBytes": 9650,
+      "uncompressedBytes": 76569,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "alias_raw",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "alias_norm",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "confidence",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
       "table": "exposure_activity_exposures",
       "file": "exposure_activity_exposures.json.gz",
       "rowCount": 6335,
-      "compressedBytes": 211411,
-      "uncompressedBytes": 6122833,
+      "compressedBytes": 229428,
+      "uncompressedBytes": 6267651,
       "columns": [
         {
           "columnName": "id",
@@ -1429,6 +1591,11 @@
           "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": []
@@ -1894,8 +2061,8 @@
       "table": "risk_factor_results",
       "file": "risk_factor_results.json.gz",
       "rowCount": 6027,
-      "compressedBytes": 168555,
-      "uncompressedBytes": 6153959,
+      "compressedBytes": 189194,
+      "uncompressedBytes": 6284717,
       "columns": [
         {
           "columnName": "id",
@@ -2056,6 +2223,11 @@
           "columnName": "created_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": [
@@ -2306,9 +2478,9 @@
     {
       "table": "corrective_actions",
       "file": "corrective_actions.json.gz",
-      "rowCount": 18,
-      "compressedBytes": 1368,
-      "uncompressedBytes": 21943,
+      "rowCount": 27,
+      "compressedBytes": 1636,
+      "uncompressedBytes": 32914,
       "columns": [
         {
           "columnName": "id",
@@ -2615,9 +2787,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 11198,
-      "compressedBytes": 245992,
-      "uncompressedBytes": 7977517,
+      "rowCount": 11219,
+      "compressedBytes": 246754,
+      "uncompressedBytes": 7990518,
       "columns": [
         {
           "columnName": "id",
@@ -2697,9 +2869,9 @@
     {
       "table": "job_change_history",
       "file": "job_change_history.json.gz",
-      "rowCount": 5475,
-      "compressedBytes": 138669,
-      "uncompressedBytes": 4146294,
+      "rowCount": 5495,
+      "compressedBytes": 139335,
+      "uncompressedBytes": 4160882,
       "columns": [
         {
           "columnName": "id",

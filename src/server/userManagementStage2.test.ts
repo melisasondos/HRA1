@@ -16,7 +16,7 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 
 import { INITIAL_ROLE_MATRIX, MODULE_KEYS, SYSTEM_ROLE_DEFINITIONS } from '../auth/rbacCatalog.ts';
-import { assertIsolatedTestDatabase, closeDbConnections, executeSql } from '../db/index.ts';
+import { assertIsolatedTestDatabase, closeDbConnections, executeSql, resolvePostgresLocalDir } from '../db/index.ts';
 import { initLocalPostgresDatabase } from '../db/postgresLocal.ts';
 import {
   generateOpaqueSessionToken,
@@ -488,7 +488,7 @@ describe('PetroHRA Stage 2 User Management & Security Suite', () => {
     assert.ok(SEED_TABLE_ALLOWLIST.includes('system_settings'), 'system_settings must stay in seed allowlist');
 
     // Run real export into isolated temp directory using current PGlite DB copy after closing
-    const activePgDir = POSTGRES_LOCAL_DIR;
+    const activePgDir = resolvePostgresLocalDir();
     const pgCopyDir = path.join(tmpRoot, 'pg-seed-copy');
     await closeDbConnections();
     fs.cpSync(activePgDir, pgCopyDir, { recursive: true });
