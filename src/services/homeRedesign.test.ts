@@ -147,7 +147,6 @@ test('mega-menu has 7 groups, covers all functional tabs uniquely, enforces RBAC
   // Every non-dashboard ActiveTab appears in one unique group
   const expectedTabs: ActiveTab[] = [
     'job-exposure-management',
-    'petrochem-cohra',
     'harmful-agents',
     'jha-analysis',
     'physical',

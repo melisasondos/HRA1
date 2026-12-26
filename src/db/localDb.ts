@@ -164,7 +164,6 @@ export const ALL_SECTIONS = [
   { id: 'dashboard', title: 'داشبورد فرماندهی', icon: 'LayoutDashboard', desc: 'مشاهده شاخص‌های کلیدی و خلاصه‌های مدیریتی' },
   { id: 'hra-flowchart', title: 'چرخه ارزیابی HRA و چارت سازمانی', icon: 'GitMerge', desc: 'اجرای گام‌به‌گام فلوچارت ارزیابی، مدیریت واحدها، مشاغل، فعالیت‌ها و گروه‌های مواجهه (SEG)' },
   { id: 'corrective-actions', title: 'اقدامات اصلاحی (کتاب مرجع)', icon: 'Wrench', desc: 'برنامه اقدامات اصلاحی بر اساس ۱۶ فصل کتاب دکتر جهانگیری' },
-  { id: 'petrochem-cohra', title: 'کاربرگ جامع COHRA', icon: 'FileText', desc: 'کاربرگ رسمی ۵ حیطه خطرات و محاسبه تراز ریسک' },
   { id: 'ergonomics', title: 'ارزیابی ارگونومی', icon: 'Activity', desc: 'معادله نایوش، REBA، RULA و QEC' },
   { id: 'chemical', title: 'ریسک شیمیایی', icon: 'FlaskConical', desc: 'مدل سرطان EPA IRIS، متد سنگاپور و COSHH' },
   { id: 'physical', title: 'ریسک فیزیکی', icon: 'Volume2', desc: 'صدای صنعتی، WBGT تنش حرارتی و ارتعاش' },
@@ -201,7 +200,7 @@ export const DEFAULT_ROLES = [
     key: 'hse_manager',
     title: 'رئیس امور HSE',
     description: 'مشاهده گزارش‌های کلان، فلوچارت فرآیندی، تصویب کارنامه‌های COHRA و اقدامات اصلاحی',
-    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'harmful-agents', 'jha-analysis', 'corrective-actions', 'petrochem-cohra', 'analytics', 'encyclopedia', 'comprehensive'],
+    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'harmful-agents', 'jha-analysis', 'corrective-actions', 'analytics', 'encyclopedia', 'comprehensive'],
     permissions: ['view_dashboard', 'approve_cohra', 'manage_corrective_actions', 'view_reports'],
     isSystem: true,
     createdAt: new Date().toISOString()
@@ -211,7 +210,7 @@ export const DEFAULT_ROLES = [
     key: 'occupational_hygienist',
     title: 'ارزیاب بهداشت حرفه‌ای',
     description: 'مدیریت پرونده‌های فلوچارت HRA، ثبت مشاغل و SEG، اندازه‌گیری و اجرای توصیه‌های هوش مصنوعی',
-    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'harmful-agents', 'jha-analysis', 'corrective-actions', 'petrochem-cohra', 'ergonomics', 'chemical', 'physical', 'biological', 'psychosocial', 'ai-modules', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'harmful-agents', 'jha-analysis', 'corrective-actions', 'ergonomics', 'chemical', 'physical', 'biological', 'psychosocial', 'ai-modules', 'encyclopedia'],
     permissions: ['create_assessment', 'edit_assessment', 'run_ai_models', 'view_workers'],
     isSystem: true,
     createdAt: new Date().toISOString()
@@ -221,7 +220,7 @@ export const DEFAULT_ROLES = [
     key: 'occupational_physician',
     title: 'پزشک معتمد طب کار',
     description: 'دسترسی به پرونده‌های بالینی، ادیومتری، اسپیرومتری و صدور گواهی تناسب ماده ۹۲',
-    allowedTabs: ['dashboard', 'hra-flowchart', 'occupational-health', 'petrochem-cohra', 'ai-modules', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'hra-flowchart', 'occupational-health', 'ai-modules', 'encyclopedia'],
     permissions: ['view_medical_dossier', 'edit_audiogram', 'issue_fitness_certificate'],
     isSystem: true,
     createdAt: new Date().toISOString()
@@ -231,7 +230,7 @@ export const DEFAULT_ROLES = [
     key: 'unit_supervisor',
     title: 'سرپرست واحد عملیاتی',
     description: 'مشاهده ارزیابی‌های ریسک و وضعیت اقدامات اصلاحی واحد تحت سرپرستی',
-    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'corrective-actions', 'petrochem-cohra', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'corrective-actions', 'encyclopedia'],
     permissions: ['view_unit_risks', 'confirm_controls'],
     isSystem: true,
     createdAt: new Date().toISOString()
@@ -241,7 +240,7 @@ export const DEFAULT_ROLES = [
     key: 'auditor',
     title: 'ممیز و بازرس ایمنی',
     description: 'بازرسی انطباق با استانداردها و مشاهده گزارش‌های ارزیابی ریسک',
-    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'corrective-actions', 'petrochem-cohra', 'analytics', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'hra-flowchart', 'job-exposure-management', 'corrective-actions', 'analytics', 'encyclopedia'],
     permissions: ['view_audit_reports', 'view_cohra'],
     isSystem: true,
     createdAt: new Date().toISOString()

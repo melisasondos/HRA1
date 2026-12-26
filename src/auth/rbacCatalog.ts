@@ -217,7 +217,6 @@ export const TAB_ACCESS_REQUIREMENTS: Record<string, TabRequirement> = {
   dashboard: { module: 'reports', minLevel: 1 },
   'hra-flowchart': { module: 'org_structure', minLevel: 1 },
   'corrective-actions': { module: 'risks', minLevel: 1 },
-  'petrochem-cohra': { module: 'risks', minLevel: 1 },
   ergonomics: { module: 'risks', minLevel: 1 },
   chemical: { module: 'risks', minLevel: 1 },
   physical: { module: 'risks', minLevel: 1 },

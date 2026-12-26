@@ -169,7 +169,7 @@ RWL = LC * HM * VM * DM * AM * FM * CM.
       title: 'ارزیابی جامع ریسک بهداشت شغلی (COHRA - Comprehensive OH Risk Assessment)',
       category: 'comprehensive',
       summary: 'روش تلفیقی ۵ دسته خطر بهداشت حرفه‌ای بر پایه شدت عواقب، احتمال و استقرار ماتریس ALARP.',
-      targetTab: 'petrochem-cohra',
+      targetTab: 'job-exposure-management',
       subMethod: 'cohra',
       content: `روش COHRA به عنوان متدولوژی رسمی پتروشیمی بندر امام (BIPC-PR-03-10) کلیه خطرات شیمیایی، فیزیکی، ارگونومی، بیولوژیکی و روانی را در قالب شناسنامه شغلی ثبت کرده و رتبه ریسک باقیمانده را پس از اعمال موانع دفاعی محاسبه می‌نماید.`
     },

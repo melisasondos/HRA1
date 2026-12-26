@@ -2,7 +2,6 @@ export type ActiveTab =
   | 'dashboard'
   | 'hra-flowchart'
   | 'corrective-actions'
-  | 'petrochem-cohra'
   | 'ergonomics'
   | 'chemical'
   | 'physical'

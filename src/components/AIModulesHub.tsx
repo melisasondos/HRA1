@@ -26,12 +26,11 @@ import {
 
 interface AIModulesHubProps {
   prefillData?: any;
-  onNavigateToCohra?: () => void;
 }
 
 type AITab = 'executive' | 'auto_cohra' | 'health_diagnosis' | 'cohort_simulator';
 
-export const AIModulesHub: React.FC<AIModulesHubProps> = ({ prefillData, onNavigateToCohra }) => {
+export const AIModulesHub: React.FC<AIModulesHubProps> = ({ prefillData }) => {
   const [activeAITab, setActiveAITab] = useState<AITab>('executive');
 
   // Executive Advisory State

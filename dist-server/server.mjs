@@ -64568,7 +64568,6 @@ var ALL_SECTIONS = [
   { id: "dashboard", title: "\u062F\u0627\u0634\u0628\u0648\u0631\u062F \u0641\u0631\u0645\u0627\u0646\u062F\u0647\u06CC", icon: "LayoutDashboard", desc: "\u0645\u0634\u0627\u0647\u062F\u0647 \u0634\u0627\u062E\u0635\u200C\u0647\u0627\u06CC \u06A9\u0644\u06CC\u062F\u06CC \u0648 \u062E\u0644\u0627\u0635\u0647\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC" },
   { id: "hra-flowchart", title: "\u0686\u0631\u062E\u0647 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC HRA \u0648 \u0686\u0627\u0631\u062A \u0633\u0627\u0632\u0645\u0627\u0646\u06CC", icon: "GitMerge", desc: "\u0627\u062C\u0631\u0627\u06CC \u06AF\u0627\u0645\u200C\u0628\u0647\u200C\u06AF\u0627\u0645 \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u060C \u0645\u062F\u06CC\u0631\u06CC\u062A \u0648\u0627\u062D\u062F\u0647\u0627\u060C \u0645\u0634\u0627\u063A\u0644\u060C \u0641\u0639\u0627\u0644\u06CC\u062A\u200C\u0647\u0627 \u0648 \u06AF\u0631\u0648\u0647\u200C\u0647\u0627\u06CC \u0645\u0648\u0627\u062C\u0647\u0647 (SEG)" },
   { id: "corrective-actions", title: "\u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC (\u06A9\u062A\u0627\u0628 \u0645\u0631\u062C\u0639)", icon: "Wrench", desc: "\u0628\u0631\u0646\u0627\u0645\u0647 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0628\u0631 \u0627\u0633\u0627\u0633 \u06F1\u06F6 \u0641\u0635\u0644 \u06A9\u062A\u0627\u0628 \u062F\u06A9\u062A\u0631 \u062C\u0647\u0627\u0646\u06AF\u06CC\u0631\u06CC" },
-  { id: "petrochem-cohra", title: "\u06A9\u0627\u0631\u0628\u0631\u06AF \u062C\u0627\u0645\u0639 COHRA", icon: "FileText", desc: "\u06A9\u0627\u0631\u0628\u0631\u06AF \u0631\u0633\u0645\u06CC \u06F5 \u062D\u06CC\u0637\u0647 \u062E\u0637\u0631\u0627\u062A \u0648 \u0645\u062D\u0627\u0633\u0628\u0647 \u062A\u0631\u0627\u0632 \u0631\u06CC\u0633\u06A9" },
   { id: "ergonomics", title: "\u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0627\u0631\u06AF\u0648\u0646\u0648\u0645\u06CC", icon: "Activity", desc: "\u0645\u0639\u0627\u062F\u0644\u0647 \u0646\u0627\u06CC\u0648\u0634\u060C REBA\u060C RULA \u0648 QEC" },
   { id: "chemical", title: "\u0631\u06CC\u0633\u06A9 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC", icon: "FlaskConical", desc: "\u0645\u062F\u0644 \u0633\u0631\u0637\u0627\u0646 EPA IRIS\u060C \u0645\u062A\u062F \u0633\u0646\u06AF\u0627\u067E\u0648\u0631 \u0648 COSHH" },
   { id: "physical", title: "\u0631\u06CC\u0633\u06A9 \u0641\u06CC\u0632\u06CC\u06A9\u06CC", icon: "Volume2", desc: "\u0635\u062F\u0627\u06CC \u0635\u0646\u0639\u062A\u06CC\u060C WBGT \u062A\u0646\u0634 \u062D\u0631\u0627\u0631\u062A\u06CC \u0648 \u0627\u0631\u062A\u0639\u0627\u0634" },
@@ -64602,7 +64601,7 @@ var DEFAULT_ROLES = [
     key: "hse_manager",
     title: "\u0631\u0626\u06CC\u0633 \u0627\u0645\u0648\u0631 HSE",
     description: "\u0645\u0634\u0627\u0647\u062F\u0647 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u06A9\u0644\u0627\u0646\u060C \u0641\u0644\u0648\u0686\u0627\u0631\u062A \u0641\u0631\u0622\u06CC\u0646\u062F\u06CC\u060C \u062A\u0635\u0648\u06CC\u0628 \u06A9\u0627\u0631\u0646\u0627\u0645\u0647\u200C\u0647\u0627\u06CC COHRA \u0648 \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC",
-    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "harmful-agents", "jha-analysis", "corrective-actions", "petrochem-cohra", "analytics", "encyclopedia", "comprehensive"],
+    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "harmful-agents", "jha-analysis", "corrective-actions", "analytics", "encyclopedia", "comprehensive"],
     permissions: ["view_dashboard", "approve_cohra", "manage_corrective_actions", "view_reports"],
     isSystem: true,
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -64612,7 +64611,7 @@ var DEFAULT_ROLES = [
     key: "occupational_hygienist",
     title: "\u0627\u0631\u0632\u06CC\u0627\u0628 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC",
     description: "\u0645\u062F\u06CC\u0631\u06CC\u062A \u067E\u0631\u0648\u0646\u062F\u0647\u200C\u0647\u0627\u06CC \u0641\u0644\u0648\u0686\u0627\u0631\u062A HRA\u060C \u062B\u0628\u062A \u0645\u0634\u0627\u063A\u0644 \u0648 SEG\u060C \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0648 \u0627\u062C\u0631\u0627\u06CC \u062A\u0648\u0635\u06CC\u0647\u200C\u0647\u0627\u06CC \u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC",
-    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "harmful-agents", "jha-analysis", "corrective-actions", "petrochem-cohra", "ergonomics", "chemical", "physical", "biological", "psychosocial", "ai-modules", "encyclopedia"],
+    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "harmful-agents", "jha-analysis", "corrective-actions", "ergonomics", "chemical", "physical", "biological", "psychosocial", "ai-modules", "encyclopedia"],
     permissions: ["create_assessment", "edit_assessment", "run_ai_models", "view_workers"],
     isSystem: true,
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -64622,7 +64621,7 @@ var DEFAULT_ROLES = [
     key: "occupational_physician",
     title: "\u067E\u0632\u0634\u06A9 \u0645\u0639\u062A\u0645\u062F \u0637\u0628 \u06A9\u0627\u0631",
     description: "\u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u067E\u0631\u0648\u0646\u062F\u0647\u200C\u0647\u0627\u06CC \u0628\u0627\u0644\u06CC\u0646\u06CC\u060C \u0627\u062F\u06CC\u0648\u0645\u062A\u0631\u06CC\u060C \u0627\u0633\u067E\u06CC\u0631\u0648\u0645\u062A\u0631\u06CC \u0648 \u0635\u062F\u0648\u0631 \u06AF\u0648\u0627\u0647\u06CC \u062A\u0646\u0627\u0633\u0628 \u0645\u0627\u062F\u0647 \u06F9\u06F2",
-    allowedTabs: ["dashboard", "hra-flowchart", "occupational-health", "petrochem-cohra", "ai-modules", "encyclopedia"],
+    allowedTabs: ["dashboard", "hra-flowchart", "occupational-health", "ai-modules", "encyclopedia"],
     permissions: ["view_medical_dossier", "edit_audiogram", "issue_fitness_certificate"],
     isSystem: true,
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -64632,7 +64631,7 @@ var DEFAULT_ROLES = [
     key: "unit_supervisor",
     title: "\u0633\u0631\u067E\u0631\u0633\u062A \u0648\u0627\u062D\u062F \u0639\u0645\u0644\u06CC\u0627\u062A\u06CC",
     description: "\u0645\u0634\u0627\u0647\u062F\u0647 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC\u200C\u0647\u0627\u06CC \u0631\u06CC\u0633\u06A9 \u0648 \u0648\u0636\u0639\u06CC\u062A \u0627\u0642\u062F\u0627\u0645\u0627\u062A \u0627\u0635\u0644\u0627\u062D\u06CC \u0648\u0627\u062D\u062F \u062A\u062D\u062A \u0633\u0631\u067E\u0631\u0633\u062A\u06CC",
-    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "corrective-actions", "petrochem-cohra", "encyclopedia"],
+    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "corrective-actions", "encyclopedia"],
     permissions: ["view_unit_risks", "confirm_controls"],
     isSystem: true,
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -64642,7 +64641,7 @@ var DEFAULT_ROLES = [
     key: "auditor",
     title: "\u0645\u0645\u06CC\u0632 \u0648 \u0628\u0627\u0632\u0631\u0633 \u0627\u06CC\u0645\u0646\u06CC",
     description: "\u0628\u0627\u0632\u0631\u0633\u06CC \u0627\u0646\u0637\u0628\u0627\u0642 \u0628\u0627 \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F\u0647\u0627 \u0648 \u0645\u0634\u0627\u0647\u062F\u0647 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0631\u06CC\u0633\u06A9",
-    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "corrective-actions", "petrochem-cohra", "analytics", "encyclopedia"],
+    allowedTabs: ["dashboard", "hra-flowchart", "job-exposure-management", "corrective-actions", "analytics", "encyclopedia"],
     permissions: ["view_audit_reports", "view_cohra"],
     isSystem: true,
     createdAt: (/* @__PURE__ */ new Date()).toISOString()
@@ -67901,7 +67900,6 @@ var TAB_ACCESS_REQUIREMENTS = {
   dashboard: { module: "reports", minLevel: 1 },
   "hra-flowchart": { module: "org_structure", minLevel: 1 },
   "corrective-actions": { module: "risks", minLevel: 1 },
-  "petrochem-cohra": { module: "risks", minLevel: 1 },
   ergonomics: { module: "risks", minLevel: 1 },
   chemical: { module: "risks", minLevel: 1 },
   physical: { module: "risks", minLevel: 1 },

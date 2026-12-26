@@ -15,7 +15,6 @@ import { PhysicalRiskHub } from './components/PhysicalRiskHub';
 import { PsychosocialHub } from './components/PsychosocialHub';
 import { BiologicalRiskHub } from './components/BiologicalRiskHub';
 import { ComprehensiveHub } from './components/ComprehensiveHub';
-import { PetrochemCohraWorksheet } from './components/PetrochemCohraWorksheet';
 import { OccupationalHealthHub } from './components/OccupationalHealthHub';
 import { AIModulesHub } from './components/AIModulesHub';
 import { AnalyticsDashboardView } from './components/AnalyticsDashboardView';
@@ -61,7 +60,6 @@ const TAB_TITLES: Record<string, string> = {
   'dashboard': 'داشبورد فرماندهی',
   'hra-flowchart': 'چرخه فلوچارت و ساختار سازمانی HRA',
   'corrective-actions': 'اقدامات اصلاحی (کتاب مرجع)',
-  'petrochem-cohra': 'کاربرگ رسمی پنج‌گانه COHRA',
   'ergonomics': 'ارزیابی ارگونومی (NIOSH / REBA)',
   'chemical': 'ارزیابی ریسک شیمیایی (MOM)',
   'physical': 'عوامل فیزیکی (صدا، گرما، ارتعاش)',
@@ -104,7 +102,6 @@ export default function App() {
   const [navHistory, setNavHistory] = useState<NavSnapshot[]>([]);
   const [records, setRecords] = useState<AssessmentRecord[]>([]);
   const [workers, setWorkers] = useState<WorkerRecord[]>([]);
-  const [preselectedWorkerForCohra, setPreselectedWorkerForCohra] = useState<WorkerRecord | null>(null);
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
   const [isDeploymentModalOpen, setIsDeploymentModalOpen] = useState(false);
   const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
@@ -669,18 +666,6 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'petrochem-cohra' && (
-              <PetrochemCohraWorksheet 
-                workers={workers}
-                preselectedWorker={preselectedWorkerForCohra}
-                isGlobalScope={Boolean(currentUser.allComplexes)}
-                onSaveRecord={(rec) => {
-                  const { id, createdAt, ...rest } = rec;
-                  handleSaveRecord(rest);
-                }} 
-              />
-            )}
-
             {activeTab === 'user-management' && (
               <UserManagementHub
                 currentUser={currentUser}
@@ -759,19 +744,12 @@ export default function App() {
                 records={records}
                 onOpenAICopilot={handleOpenAICopilot} 
                 onNavigateToCalculator={handleNavigateToCalculator}
-                onNavigateToCohraWithWorker={(w) => {
-                  setPreselectedWorkerForCohra(w);
-                  handleNavigateToCalculator('petrochem-cohra');
-                }}
               />
             )}
 
             {activeTab === 'ai-modules' && (
               <AIModulesHub 
                 prefillData={aiPrefill} 
-                onNavigateToCohra={() => {
-                  handleNavigateToCalculator('petrochem-cohra');
-                }}
               />
             )}
           </>

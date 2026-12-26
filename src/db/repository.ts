@@ -9,7 +9,6 @@ import bcrypt from 'bcryptjs';
 export const ALL_SECTIONS = [
   { id: 'dashboard', title: 'داشبورد فرماندهی', icon: 'LayoutDashboard', desc: 'مشاهده شاخص‌های کلیدی و خلاصه‌های مدیریتی' },
   { id: 'corrective-actions', title: 'اقدامات اصلاحی (کتاب مرجع)', icon: 'Wrench', desc: 'برنامه اقدامات اصلاحی بر اساس ۱۶ فصل کتاب دکتر جهانگیری' },
-  { id: 'petrochem-cohra', title: 'کاربرگ جامع COHRA', icon: 'FileText', desc: 'کاربرگ رسمی ۵ حیطه خطرات و محاسبه تراز ریسک' },
   { id: 'ergonomics', title: 'ارزیابی ارگونومی', icon: 'Activity', desc: 'معادله نایوش، REBA، RULA و QEC' },
   { id: 'chemical', title: 'ریسک شیمیایی', icon: 'FlaskConical', desc: 'مدل سرطان EPA IRIS، متد سنگاپور و COSHH' },
   { id: 'physical', title: 'ریسک فیزیکی', icon: 'Volume2', desc: 'صدای صنعتی، WBGT تنش حرارتی و ارتعاش' },
@@ -39,7 +38,7 @@ export const DEFAULT_ROLES = [
     key: 'hse_manager',
     title: 'رئیس امور HSE',
     description: 'مشاهده گزارش‌های کلان، تصویب کارنامه‌های COHRA و اقدامات اصلاحی',
-    allowedTabs: ['dashboard', 'corrective-actions', 'petrochem-cohra', 'analytics', 'encyclopedia', 'comprehensive'],
+    allowedTabs: ['dashboard', 'corrective-actions', 'analytics', 'encyclopedia', 'comprehensive'],
     permissions: ['view_dashboard', 'approve_cohra', 'manage_corrective_actions', 'view_reports'],
     isSystem: true
   },
@@ -47,7 +46,7 @@ export const DEFAULT_ROLES = [
     key: 'occupational_hygienist',
     title: 'ارزیاب بهداشت حرفه‌ای',
     description: 'ثبت و ارزیابی ریسک‌های شیمیایی، فیزیکی، ارگونومی، بیولوژیکی و هوش مصنوعی',
-    allowedTabs: ['dashboard', 'corrective-actions', 'petrochem-cohra', 'ergonomics', 'chemical', 'physical', 'biological', 'psychosocial', 'ai-modules', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'corrective-actions', 'ergonomics', 'chemical', 'physical', 'biological', 'psychosocial', 'ai-modules', 'encyclopedia'],
     permissions: ['create_assessment', 'edit_assessment', 'run_ai_models', 'view_workers'],
     isSystem: true
   },
@@ -55,7 +54,7 @@ export const DEFAULT_ROLES = [
     key: 'occupational_physician',
     title: 'پزشک معتمد طب کار',
     description: 'دسترسی به پرونده‌های بالینی، ادیومتری، اسپیرومتری و صدور گواهی تناسب ماده ۹۲',
-    allowedTabs: ['dashboard', 'occupational-health', 'petrochem-cohra', 'ai-modules', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'occupational-health', 'ai-modules', 'encyclopedia'],
     permissions: ['view_medical_dossier', 'edit_audiogram', 'issue_fitness_certificate'],
     isSystem: true
   },
@@ -63,7 +62,7 @@ export const DEFAULT_ROLES = [
     key: 'unit_supervisor',
     title: 'سرپرست واحد عملیاتی',
     description: 'مشاهده ارزیابی‌های ریسک و وضعیت اقدامات اصلاحی واحد تحت سرپرستی',
-    allowedTabs: ['dashboard', 'corrective-actions', 'petrochem-cohra', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'corrective-actions', 'encyclopedia'],
     permissions: ['view_unit_risks', 'confirm_controls'],
     isSystem: true
   },
@@ -71,7 +70,7 @@ export const DEFAULT_ROLES = [
     key: 'auditor',
     title: 'ممیز و بازرس ایمنی',
     description: 'بازرسی انطباق با استانداردها و مشاهده گزارش‌های ارزیابی ریسک',
-    allowedTabs: ['dashboard', 'corrective-actions', 'petrochem-cohra', 'analytics', 'encyclopedia'],
+    allowedTabs: ['dashboard', 'corrective-actions', 'analytics', 'encyclopedia'],
     permissions: ['view_audit_reports', 'view_cohra'],
     isSystem: true
   }

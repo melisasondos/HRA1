@@ -66,7 +66,6 @@ export const TAB_SHORT_TITLES: Record<ActiveTab, string> = {
   'harmful-agents': 'عوامل زیان‌آور ۵ دسته',
   'jha-analysis': 'فرم شناسایی خطرات JHA',
   'corrective-actions': 'اقدامات اصلاحی',
-  'petrochem-cohra': 'کاربرگ جامع COHRA',
   'occupational-health': 'طب کار و پایش سلامت',
   chemical: 'ریسک مواد شیمیایی',
   physical: 'عوامل فیزیکی',
@@ -94,14 +93,6 @@ export const MEGA_MENU_GROUPS: ReadonlyArray<NavGroupDefinition> = [
         requiredTab: 'job-exposure-management',
         groupId: 'exposure',
         action: { kind: 'tab', tab: 'job-exposure-management' },
-      },
-      {
-        id: 'exposure-cohra',
-        label: 'کاربرگ جامع خطرات پنج‌گانه COHRA',
-        moduleKey: 'petrochem-cohra',
-        requiredTab: 'petrochem-cohra',
-        groupId: 'exposure',
-        action: { kind: 'tab', tab: 'petrochem-cohra' },
       },
       {
         id: 'exposure-agents',

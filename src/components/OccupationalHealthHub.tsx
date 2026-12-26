@@ -27,14 +27,12 @@ interface OccupationalHealthHubProps {
   records: AssessmentRecord[];
   onOpenAICopilot: (prefill: any) => void;
   onNavigateToCalculator: (tab: any, subMethod?: string) => void;
-  onNavigateToCohraWithWorker: (worker: WorkerRecord) => void;
 }
 
 export const OccupationalHealthHub: React.FC<OccupationalHealthHubProps> = ({
   records,
   onOpenAICopilot,
-  onNavigateToCalculator,
-  onNavigateToCohraWithWorker
+  onNavigateToCalculator
 }) => {
   const [workers, setWorkers] = useState<WorkerRecord[]>([]);
   const [selectedWorkerId, setSelectedWorkerId] = useState<string>('W-1042');
@@ -215,14 +213,6 @@ export const OccupationalHealthHub: React.FC<OccupationalHealthHubProps> = ({
                     {selectedWorker.unit} • {selectedWorker.jobTitle} • سابقه: {selectedWorker.workYears} سال • سن: {selectedWorker.age} سال
                   </p>
                 </div>
-
-                <button
-                  onClick={() => onNavigateToCohraWithWorker(selectedWorker)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer"
-                >
-                  <span>ثبت در کاربرگ COHRA</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               {/* Audiogram Test Display */}
