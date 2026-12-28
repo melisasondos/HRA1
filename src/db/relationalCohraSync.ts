@@ -1494,6 +1494,158 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_agent_id ON exposure_activity_exposures(agent_id);
     `);
 
+    // 6o. OEL Edition 6 (1405) Additive Schema — Comparison Ed.5, Shift Rules, Measurements, Quarantine, Mapping
+    await executeSql(`
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS daily_hours_source TEXT
+        CHECK (daily_hours_source IS NULL OR daily_hours_source IN ('profile', 'weekly_only', 'missing'));
+
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS edition INTEGER NOT NULL DEFAULT 6;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS cas TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS name_fa TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS name_en TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_8h_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_8h_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS stel_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS stel_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS ceiling_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS ceiling_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS notations TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS skin BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS particulate_fraction TEXT
+        CHECK (particulate_fraction IS NULL OR particulate_fraction IN ('total', 'respirable', 'inhalable', 'thoracic'));
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS mw NUMERIC(10, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_method TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_page TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_note TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_status TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'expert_verified', 'rejected'));
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS verified_by_user_id INTEGER;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS import_batch_id TEXT;
+
+      CREATE INDEX IF NOT EXISTS idx_oel_official_agent_id ON oel_official(agent_id);
+      CREATE INDEX IF NOT EXISTS idx_oel_official_status ON oel_official(status);
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_oel_official_agent_edition_active
+        ON oel_official(agent_id, edition)
+        WHERE agent_id IS NOT NULL AND status <> 'rejected';
+
+      CREATE TABLE IF NOT EXISTS oel_official_ed5 (
+        id SERIAL PRIMARY KEY,
+        agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL,
+        edition INTEGER NOT NULL DEFAULT 5 CHECK (edition = 5),
+        edition_year TEXT NOT NULL DEFAULT '1400',
+        cas TEXT,
+        name_fa TEXT NOT NULL,
+        name_en TEXT,
+        twa_8h_value NUMERIC(14, 4),
+        twa_8h_unit TEXT,
+        stel_value NUMERIC(14, 4),
+        stel_unit TEXT,
+        ceiling_value NUMERIC(14, 4),
+        ceiling_unit TEXT,
+        notations TEXT,
+        skin BOOLEAN NOT NULL DEFAULT FALSE,
+        particulate_fraction TEXT CHECK (particulate_fraction IS NULL OR particulate_fraction IN ('total', 'respirable', 'inhalable', 'thoracic')),
+        mw NUMERIC(10, 4),
+        twa_12h_value NUMERIC(14, 4),
+        twa_12h_unit TEXT,
+        twa_12h_method TEXT,
+        source_page TEXT,
+        source_note TEXT,
+        source_status TEXT,
+        status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'expert_verified', 'rejected')),
+        import_batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      ALTER TABLE oel_official_ed5 ADD COLUMN IF NOT EXISTS source_status TEXT;
+      ALTER TABLE oel_official_ed5 ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'expert_verified', 'rejected'));
+      CREATE INDEX IF NOT EXISTS idx_oel_official_ed5_agent_id ON oel_official_ed5(agent_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_oel_official_ed5_agent_name
+        ON oel_official_ed5(COALESCE(agent_id, ''), name_fa);
+
+      CREATE TABLE IF NOT EXISTS oel_shift_rule (
+        id SERIAL PRIMARY KEY,
+        source_year INTEGER NOT NULL CHECK (source_year IN (1403, 1401, 1396)),
+        agent_class TEXT NOT NULL CHECK (agent_class IN ('chemical', 'noise', 'other', 'any')),
+        shift_hours TEXT NOT NULL,
+        method TEXT NOT NULL CHECK (method IN ('half_of_8h', 'exchange_rate_3db', 'none', 'as_reported')),
+        multiplier NUMERIC(10, 6),
+        evidence_ref TEXT,
+        expert_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+        confirmed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_oel_shift_rule_key UNIQUE (source_year, agent_class, shift_hours)
+      );
+
+      CREATE TABLE IF NOT EXISTS exposure_measurement (
+        id SERIAL PRIMARY KEY,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        complex_id TEXT NOT NULL REFERENCES exposure_complexes(id) ON DELETE RESTRICT,
+        unit_id TEXT REFERENCES exposure_units(id) ON DELETE SET NULL,
+        job_group TEXT NOT NULL DEFAULT '',
+        measurement_year INTEGER NOT NULL CHECK (measurement_year IN (1403, 1401, 1396)),
+        metric TEXT NOT NULL CHECK (metric IN ('TWA', 'STEL', 'ceiling', 'Leq', 'WBGT', 'other')),
+        value NUMERIC(16, 6),
+        censored_flag BOOLEAN NOT NULL DEFAULT FALSE,
+        censored_below NUMERIC(16, 6),
+        value_unit TEXT,
+        shift_hours NUMERIC(6, 2),
+        limit_used_in_report NUMERIC(16, 6),
+        limit_unit_in_report TEXT,
+        evaluation_in_report TEXT,
+        source_file TEXT NOT NULL DEFAULT '',
+        source_ref TEXT NOT NULL DEFAULT '',
+        notes TEXT,
+        import_batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_exp_meas_agent_complex_year
+        ON exposure_measurement(agent_id, complex_id, measurement_year);
+      CREATE INDEX IF NOT EXISTS idx_exp_meas_unit ON exposure_measurement(unit_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_exposure_measurement_natural
+        ON exposure_measurement(source_file, source_ref, agent_id, metric, job_group, measurement_year, complex_id);
+
+      CREATE TABLE IF NOT EXISTS profile_limit_quarantine (
+        id SERIAL PRIMARY KEY,
+        exposure_row_id TEXT NOT NULL REFERENCES exposure_activity_exposures(id) ON DELETE CASCADE,
+        agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL,
+        value TEXT,
+        unit TEXT,
+        issue TEXT NOT NULL CHECK (issue IN ('multi_limit', 'ppm_ge_100', 'non_numeric', 'no_limit', 'unitless')),
+        review_status TEXT NOT NULL DEFAULT 'needs_review' CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored')),
+        reviewer_note TEXT,
+        reviewed_by_user_id INTEGER,
+        reviewed_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_profile_limit_quarantine_row UNIQUE (exposure_row_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_agent ON profile_limit_quarantine(agent_id);
+      CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_issue ON profile_limit_quarantine(issue);
+      CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_status ON profile_limit_quarantine(review_status);
+
+      CREATE TABLE IF NOT EXISTS agent_oel_mapping (
+        id SERIAL PRIMARY KEY,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        oel_official_id INTEGER REFERENCES oel_official(id) ON DELETE SET NULL,
+        mapping_type TEXT NOT NULL CHECK (mapping_type IN ('exact', 'group', 'particulate_nos', 'none')),
+        note TEXT,
+        confirmed_by_expert BOOLEAN NOT NULL DEFAULT FALSE,
+        confirmed_by_user_id INTEGER,
+        confirmed_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_agent_oel_mapping_agent UNIQUE (agent_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_oel_mapping_type ON agent_oel_mapping(mapping_type);
+    `);
+
     // Self-heal PGlite catalog metadata if snapshot lost pg_attrdef / pg_index / pg_constraint rows or catalog indexes
     if (!isExternalPostgresConfigured()) {
       let seqCacheBroken = false;

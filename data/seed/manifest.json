@@ -1,10 +1,10 @@
 {
   "version": 2,
-  "createdAt": "2026-12-26T13:17:13.670Z",
-  "totalTables": 48,
-  "totalRows": 39058,
-  "totalCompressedBytes": 1898219,
-  "totalUncompressedBytes": 34263508,
+  "createdAt": "2026-12-28T12:55:44.923Z",
+  "totalTables": 53,
+  "totalRows": 45466,
+  "totalCompressedBytes": 2007877,
+  "totalUncompressedBytes": 36373346,
   "tables": [
     {
       "table": "companies",
@@ -501,9 +501,9 @@
     {
       "table": "system_settings",
       "file": "system_settings.json.gz",
-      "rowCount": 1,
-      "compressedBytes": 206,
-      "uncompressedBytes": 203,
+      "rowCount": 2,
+      "compressedBytes": 382,
+      "uncompressedBytes": 504,
       "columns": [
         {
           "columnName": "key",
@@ -1112,8 +1112,8 @@
       "table": "exposure_jobs",
       "file": "exposure_jobs.json.gz",
       "rowCount": 1323,
-      "compressedBytes": 37066,
-      "uncompressedBytes": 1233926,
+      "compressedBytes": 37830,
+      "uncompressedBytes": 1275275,
       "columns": [
         {
           "columnName": "id",
@@ -1229,6 +1229,11 @@
           "columnName": "updated_at",
           "udtName": "timestamptz",
           "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "daily_hours_source",
+          "udtName": "text",
+          "dataType": "text"
         }
       ],
       "serialColumns": []
@@ -1474,8 +1479,8 @@
       "table": "exposure_activity_exposures",
       "file": "exposure_activity_exposures.json.gz",
       "rowCount": 6335,
-      "compressedBytes": 229428,
-      "uncompressedBytes": 6267651,
+      "compressedBytes": 229403,
+      "uncompressedBytes": 6267641,
       "columns": [
         {
           "columnName": "id",
@@ -2478,9 +2483,9 @@
     {
       "table": "corrective_actions",
       "file": "corrective_actions.json.gz",
-      "rowCount": 27,
-      "compressedBytes": 1636,
-      "uncompressedBytes": 32914,
+      "rowCount": 33,
+      "compressedBytes": 1804,
+      "uncompressedBytes": 40228,
       "columns": [
         {
           "columnName": "id",
@@ -2787,9 +2792,9 @@
     {
       "table": "audit_log",
       "file": "audit_log.json.gz",
-      "rowCount": 11219,
-      "compressedBytes": 246754,
-      "uncompressedBytes": 7990518,
+      "rowCount": 11279,
+      "compressedBytes": 249430,
+      "uncompressedBytes": 8022853,
       "columns": [
         {
           "columnName": "id",
@@ -3215,9 +3220,9 @@
     {
       "table": "oel_official",
       "file": "oel_official.json.gz",
-      "rowCount": 0,
-      "compressedBytes": 22,
-      "uncompressedBytes": 2,
+      "rowCount": 13,
+      "compressedBytes": 1847,
+      "uncompressedBytes": 15922,
       "columns": [
         {
           "columnName": "id",
@@ -3286,6 +3291,571 @@
         },
         {
           "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "updated_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "edition",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "cas",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name_en",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "twa_8h_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "twa_8h_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "stel_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "stel_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "ceiling_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "ceiling_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "notations",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "skin",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "particulate_fraction",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "mw",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "twa_12h_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "twa_12h_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "twa_12h_method",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_page",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_note",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "verified_by_user_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "verified_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "import_batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "oel_official_ed5",
+      "file": "oel_official_ed5.json.gz",
+      "rowCount": 11,
+      "compressedBytes": 939,
+      "uncompressedBytes": 6734,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "edition",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "edition_year",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "cas",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name_fa",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "name_en",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "twa_8h_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "twa_8h_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "stel_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "stel_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "ceiling_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "ceiling_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "notations",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "skin",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "particulate_fraction",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "mw",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "twa_12h_value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "twa_12h_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "twa_12h_method",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_page",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_note",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "import_batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "oel_shift_rule",
+      "file": "oel_shift_rule.json.gz",
+      "rowCount": 4,
+      "compressedBytes": 552,
+      "uncompressedBytes": 1522,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "source_year",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "agent_class",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "shift_hours",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "method",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "multiplier",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "evidence_ref",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "expert_confirmed",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "confirmed_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "exposure_measurement",
+      "file": "exposure_measurement.json.gz",
+      "rowCount": 0,
+      "compressedBytes": 22,
+      "uncompressedBytes": 2,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "complex_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "job_group",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "measurement_year",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "metric",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "value",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "censored_flag",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "censored_below",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "value_unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "shift_hours",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "limit_used_in_report",
+          "udtName": "numeric",
+          "dataType": "numeric"
+        },
+        {
+          "columnName": "limit_unit_in_report",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "evaluation_in_report",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_file",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "source_ref",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "notes",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "import_batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "profile_limit_quarantine",
+      "file": "profile_limit_quarantine.json.gz",
+      "rowCount": 6285,
+      "compressedBytes": 101465,
+      "uncompressedBytes": 1992514,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "exposure_row_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "value",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "unit",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "issue",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "review_status",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "reviewer_note",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "reviewed_by_user_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "reviewed_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "batch_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "created_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        }
+      ],
+      "serialColumns": [
+        "id"
+      ]
+    },
+    {
+      "table": "agent_oel_mapping",
+      "file": "agent_oel_mapping.json.gz",
+      "rowCount": 28,
+      "compressedBytes": 1096,
+      "uncompressedBytes": 11857,
+      "columns": [
+        {
+          "columnName": "id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "agent_id",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "oel_official_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "mapping_type",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "note",
+          "udtName": "text",
+          "dataType": "text"
+        },
+        {
+          "columnName": "confirmed_by_expert",
+          "udtName": "bool",
+          "dataType": "boolean"
+        },
+        {
+          "columnName": "confirmed_by_user_id",
+          "udtName": "int4",
+          "dataType": "integer"
+        },
+        {
+          "columnName": "confirmed_at",
+          "udtName": "timestamptz",
+          "dataType": "timestamp with time zone"
+        },
+        {
+          "columnName": "batch_id",
           "udtName": "text",
           "dataType": "text"
         },

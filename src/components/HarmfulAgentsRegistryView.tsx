@@ -39,6 +39,12 @@ import {
 import { clearInMemoryAuthToken } from '../services/authService';
 import { toFaDigits } from '../utils/persianAndExport';
 import { PageHeader } from './PageHeader';
+import {
+  OelAgentDetailDrawer,
+  OelConflictsPanel,
+  OelEd5ComparisonPanel,
+  OelReviewQueuePanel
+} from './OelEd6Panels';
 
 const CATEGORY_ORDER: FiveHazardCategory[] = [
   'chemical',
@@ -243,6 +249,8 @@ export const HarmfulAgentsRegistryView: React.FC<HarmfulAgentsRegistryViewProps>
   const [isSaving, setIsSaving] = useState(false);
 
   const [pendingToggle, setPendingToggle] = useState<{ item: AgentCatalogItemDto; nextActive: boolean } | null>(null);
+  const [activeSubTab, setActiveSubTab] = useState<'catalog' | 'review-queue' | 'comparison' | 'conflicts'>('catalog');
+  const [selectedOelAgent, setSelectedOelAgent] = useState<{ id: string; nameFa: string } | null>(null);
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setStatusMessage({ text, type });
@@ -469,12 +477,54 @@ export const HarmfulAgentsRegistryView: React.FC<HarmfulAgentsRegistryViewProps>
         }
       />
 
+      {/* OEL Ed.6 Sub-navigation */}
+      {!loadError && (
+        <div className="border-b border-slate-200 overflow-x-auto">
+          <nav
+            aria-label="بخش‌های OEL ویرایش ششم"
+            className="flex items-center gap-5 sm:gap-6 min-w-max"
+          >
+            {([
+              { id: 'catalog', label: 'کاتالوگ عوامل' },
+              { id: 'review-queue', label: 'صف بررسی کارشناس' },
+              { id: 'comparison', label: 'مقایسه ویرایش ۵ و ۶' },
+              { id: 'conflicts', label: 'تعارض‌ها و بازارزیابی' },
+            ] as const).map((tab) => {
+              const active = activeSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveSubTab(tab.id)}
+                  className={`min-h-[40px] px-0.5 py-2 -mb-px border-b-2 text-[13px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${FOCUS_RING} ${
+                    active
+                      ? 'border-[#24476B] text-[#24476B] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 font-medium'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
+
       {loadError ? (
         <AgentCatalogErrorPanel
           error={loadError}
           onRequireLogin={onRequireLogin}
           onRetry={loadCatalog}
         />
+      ) : activeSubTab === 'review-queue' ? (
+        <OelReviewQueuePanel
+          onOpenAgent={(id, nameFa) => setSelectedOelAgent({ id, nameFa })}
+          onToast={showToast}
+        />
+      ) : activeSubTab === 'comparison' ? (
+        <OelEd5ComparisonPanel />
+      ) : activeSubTab === 'conflicts' ? (
+        <OelConflictsPanel onToast={showToast} />
       ) : (
         <>
           {/* Category Underline Tabs */}
@@ -744,12 +794,23 @@ export const HarmfulAgentsRegistryView: React.FC<HarmfulAgentsRegistryViewProps>
                   </div>
                 </div>
 
-                {item.aliases.length > 0 && (
-                  <div className="pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 truncate">
-                    <span className="text-slate-500">مترادف‌ها ({toFaDigits(item.aliases.length)}): </span>
-                    <span>{item.aliases.slice(0, 5).map((a) => a.aliasRaw).join('، ')}</span>
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                  <div className="text-slate-600 truncate min-w-0">
+                    {item.aliases.length > 0 && (
+                      <>
+                        <span className="text-slate-500">مترادف‌ها ({toFaDigits(item.aliases.length)}): </span>
+                        <span>{item.aliases.slice(0, 4).map((a) => a.aliasRaw).join('، ')}</span>
+                      </>
+                    )}
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOelAgent({ id: item.id, nameFa: item.nameFa })}
+                    className={`h-7 px-2.5 rounded-md border border-[#24476B]/30 bg-[#24476B]/[0.05] hover:bg-[#24476B] text-[#24476B] hover:text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${FOCUS_RING}`}
+                  >
+                    حد رسمی ویرایش ۶
+                  </button>
+                </div>
               </article>
             );
           })}
@@ -1007,6 +1068,14 @@ export const HarmfulAgentsRegistryView: React.FC<HarmfulAgentsRegistryViewProps>
             </form>
           </div>
         </div>
+      )}
+      {selectedOelAgent && (
+        <OelAgentDetailDrawer
+          agentId={selectedOelAgent.id}
+          agentNameFa={selectedOelAgent.nameFa}
+          onClose={() => setSelectedOelAgent(null)}
+          onToast={showToast}
+        />
       )}
     </div>
   );

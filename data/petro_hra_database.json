@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "lastUpdated": "2026-12-26T22:34:13.676Z",
+  "lastUpdated": "2026-12-28T20:22:16.692Z",
   "storageType": "LOCAL_SERVER_HARD_DRIVE",
   "roles": [
     {
@@ -5041,6 +5041,16 @@
       "isOfficial": false,
       "source": "شناسنامه",
       "createdAt": "2026-12-15T12:02:27.131Z"
+    },
+    {
+      "id": "UNT-SPT-021",
+      "complexId": "CMP-SPT",
+      "name": "برق و تهویه",
+      "isActive": true,
+      "mergedIntoUnitId": null,
+      "isOfficial": true,
+      "source": "رسمی",
+      "createdAt": "2026-12-28T20:21:45.022Z"
     }
   ],
   "exposureJobs": [

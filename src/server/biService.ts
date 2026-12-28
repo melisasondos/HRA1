@@ -5,7 +5,7 @@ import {
   parseFlexibleDateToGregorianAndJalali,
 } from '../db/jalaliDate.ts';
 
-export type BiDatasetKey = 'dim-org' | 'fact-risk' | 'fact-actions' | 'dim-date';
+export type BiDatasetKey = 'dim-org' | 'fact-risk' | 'fact-actions' | 'dim-date' | 'oel-official';
 export type BiOutputFormat = 'json' | 'csv';
 
 export class BiQueryValidationError extends Error {
@@ -28,6 +28,9 @@ interface BiViewDefinition {
   dateColumns: ReadonlySet<string>;
   timestampColumns: ReadonlySet<string>;
   numericColumns: ReadonlySet<string>;
+  fromSql?: string;
+  baseWhereSql?: string;
+  selectExpressions?: ReadonlyArray<string>;
 }
 
 const BI_DATASET_DEFINITIONS: Record<BiDatasetKey, BiViewDefinition> = {
@@ -221,6 +224,67 @@ const BI_DATASET_DEFINITIONS: Record<BiDatasetKey, BiViewDefinition> = {
       'jalali_season_number',
     ]),
   },
+  'oel-official': {
+    viewName: 'oel_official',
+    fileName: 'oel_official_ed6_verified',
+    fromSql: 'oel_official',
+    baseWhereSql: `edition = 6 AND status = 'expert_verified'`,
+    orderBy: 'COALESCE(name_fa, substance_name) ASC, id ASC',
+    columns: [
+      'id',
+      'agent_id',
+      'oel_edition',
+      'edition_year',
+      'cas',
+      'name_fa',
+      'name_en',
+      'twa_8h_value',
+      'twa_8h_unit',
+      'stel_value',
+      'stel_unit',
+      'ceiling_value',
+      'ceiling_unit',
+      'particulate_fraction',
+      'skin',
+      'notations',
+      'mw',
+      'status',
+      'verified_at',
+      'updated_at',
+    ],
+    selectExpressions: [
+      'id',
+      'agent_id',
+      'edition AS oel_edition',
+      'edition_year',
+      'cas',
+      'COALESCE(name_fa, substance_name) AS name_fa',
+      'COALESCE(name_en, original_name) AS name_en',
+      'twa_8h_value',
+      'twa_8h_unit',
+      'stel_value',
+      'stel_unit',
+      'ceiling_value',
+      'ceiling_unit',
+      'particulate_fraction',
+      'skin',
+      'notations',
+      'mw',
+      'status',
+      'verified_at',
+      'updated_at',
+    ],
+    dateColumns: new Set(),
+    timestampColumns: new Set(['verified_at', 'updated_at']),
+    numericColumns: new Set([
+      'id',
+      'oel_edition',
+      'twa_8h_value',
+      'stel_value',
+      'ceiling_value',
+      'mw',
+    ]),
+  },
 };
 
 export function resolveBiOutputFormat(
@@ -366,17 +430,21 @@ export async function fetchBiDataset(
   const def = BI_DATASET_DEFINITIONS[dataset];
   const updatedSince = parseUpdatedSinceParam(rawUpdatedSince);
 
-  const selectCols = def.columns.join(', ');
+  const selectCols = (def.selectExpressions || def.columns).join(', ');
   const params: SqlParam[] = [];
-  let whereClause = '';
-  if (updatedSince) {
-    whereClause = `WHERE updated_at >= $1::timestamptz`;
-    params.push(updatedSince);
+  const whereParts: string[] = [];
+  if (def.baseWhereSql) {
+    whereParts.push(`(${def.baseWhereSql})`);
   }
+  if (updatedSince) {
+    params.push(updatedSince);
+    whereParts.push(`updated_at >= $${params.length}::timestamptz`);
+  }
+  const whereClause = whereParts.length ? `WHERE ${whereParts.join(' AND ')}` : '';
 
   const sql = `
     SELECT ${selectCols}
-    FROM ${def.viewName}
+    FROM ${def.fromSql || def.viewName}
     ${whereClause}
     ORDER BY ${def.orderBy};
   `;

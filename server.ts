@@ -75,6 +75,22 @@ import {
   updateAgentCatalogItem,
 } from './src/server/agentCatalogService.ts';
 import {
+  createOfficialOel,
+  decideReviewQueueItem,
+  evaluateExposure,
+  getAgentOelBundle,
+  getNearLimitThreshold,
+  getOelEd6SummaryStats,
+  listConflicts,
+  listEd5VsEd6Comparison,
+  listOfficialOel,
+  listReviewQueue,
+  listShiftRules,
+  setNearLimitThreshold,
+  updateOfficialOel,
+  verifyOfficialOel,
+} from './src/server/oelEd6Service.ts';
+import {
   centralMutationAuditMiddleware,
   queryAuditLogs,
   recordAuditEvent,
@@ -3608,6 +3624,7 @@ async function startServer() {
   registerBiReadOnlyRoute('/api/bi/fact-risk', 'fact-risk');
   registerBiReadOnlyRoute('/api/bi/fact-actions', 'fact-actions');
   registerBiReadOnlyRoute('/api/bi/dim-date', 'dim-date');
+  registerBiReadOnlyRoute('/api/bi/oel-official', 'oel-official');
 
   app.all('/api/bi/*', requireBiTokenAccess, (_req: Request, res: Response) => {
     res.setHeader('Allow', 'GET');
@@ -3616,6 +3633,356 @@ async function startServer() {
       message: 'مسیرهای خروجی Power BI صرفاً به‌صورت فقط‌خواندنی (GET) فعال هستند.',
     });
   });
+
+  // =========================================================================
+  // OEL EDITION 6 (1405) API ROUTES — Strict RBAC & Server-Side Complex Scope
+  // =========================================================================
+  const buildOelActor = (req: AuthenticatedRequest) => ({
+    userId: req.authContext?.userId ?? null,
+    username: req.authContext?.username ?? null,
+    roleKey: req.authContext?.roleKey ?? null,
+  });
+
+  const requireOelEditorRole = (req: AuthenticatedRequest, res: Response, next: express.NextFunction) => {
+    const ctx = req.authContext;
+    if (!ctx) {
+      res.status(401).json({
+        error: 'UNAUTHORIZED',
+        message: 'برای دسترسی به این بخش باید وارد سامانه شوید.',
+      });
+      return;
+    }
+    if (ctx.isAdmin || ctx.roleKey === 'occupational_hygienist') {
+      next();
+      return;
+    }
+    res.status(403).json({
+      error: 'FORBIDDEN_ROLE',
+      message: 'ثبت یا ویرایش حدود رسمی OEL فقط برای مدیر ارشد و کارشناس بهداشت حرفه‌ای مجاز است.',
+    });
+  };
+
+  const requireOelHygienistVerifyRole = (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: express.NextFunction
+  ) => {
+    const ctx = req.authContext;
+    if (!ctx) {
+      res.status(401).json({
+        error: 'UNAUTHORIZED',
+        message: 'برای دسترسی به این بخش باید وارد سامانه شوید.',
+      });
+      return;
+    }
+    if (ctx.roleKey === 'occupational_hygienist') {
+      next();
+      return;
+    }
+    res.status(403).json({
+      error: 'FORBIDDEN_VERIFY_ROLE',
+      message: 'تأیید نهایی یا رد حد رسمی OEL صرفاً توسط کارشناس بهداشت حرفه‌ای (occupational_hygienist) مجاز است.',
+    });
+  };
+
+  const getAllowedComplexIdsOrNull = (ctx: AuthenticatedRequest['authContext']): string[] | null => {
+    if (!ctx || ctx.allComplexes) return null;
+    return Array.isArray(ctx.complexIds) ? ctx.complexIds : [];
+  };
+
+  app.get(
+    '/api/oel/official',
+    requireModuleAccess('oel_reference', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const items = await listOfficialOel({
+          status: typeof req.query.status === 'string' ? req.query.status : undefined,
+          q: typeof req.query.q === 'string' ? req.query.q : undefined,
+          edition: req.query.edition ? Number(req.query.edition) : undefined,
+        });
+        res.json({ items, total: items.length, oel_edition: 6 });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت حدود رسمی OEL';
+        res.status(500).json({ error: 'OEL_FETCH_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/oel/official/:agentId',
+    requireModuleAccess('oel_reference', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const agentId = String(req.params.agentId || '').trim();
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        const requestedComplexId =
+          typeof req.query.complexId === 'string' ? req.query.complexId.trim() : null;
+        if (requestedComplexId && allowed !== null && !allowed.includes(requestedComplexId)) {
+          res.status(403).json({
+            error: 'COMPLEX_SCOPE_FORBIDDEN',
+            message: 'شما مجوز دسترسی به داده‌های این مجتمع را ندارید.',
+          });
+          return;
+        }
+        const bundle = await getAgentOelBundle({
+          agentId,
+          complexId: requestedComplexId,
+          allowedComplexIds: allowed,
+        });
+        res.json(bundle);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت جزئیات OEL عامل';
+        res.status(500).json({ error: 'OEL_DETAIL_ERROR', message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/oel/official',
+    requireOelEditorRole,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const created = await createOfficialOel(req.body ?? {}, buildOelActor(req));
+        res.status(201).json(created);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ثبت حد رسمی OEL';
+        res.status(400).json({ error: 'OEL_CREATE_ERROR', message });
+      }
+    }
+  );
+
+  app.put(
+    '/api/oel/official/:id',
+    requireOelEditorRole,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+          res.status(400).json({ error: 'INVALID_ID', message: 'شناسه ردیف OEL نامعتبر است.' });
+          return;
+        }
+        const updated = await updateOfficialOel(id, req.body ?? {}, buildOelActor(req));
+        res.json(updated);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ویرایش حد رسمی OEL';
+        res.status(400).json({ error: 'OEL_UPDATE_ERROR', message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/oel/official/:id/verify',
+    requireOelHygienistVerifyRole,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+          res.status(400).json({ error: 'INVALID_ID', message: 'شناسه ردیف OEL نامعتبر است.' });
+          return;
+        }
+        const decisionRaw = String(req.body?.decision || 'expert_verified').trim();
+        const decision = decisionRaw === 'rejected' ? 'rejected' : 'expert_verified';
+        const note = typeof req.body?.note === 'string' ? req.body.note.trim() : null;
+        const verified = await verifyOfficialOel(id, decision, note, buildOelActor(req));
+        res.json(verified);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در تأیید نهایی OEL';
+        res.status(400).json({ error: 'OEL_VERIFY_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/exposure/resolve',
+    requireModuleAccess('oel_reference', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const agentId = String(req.query.agent_id ?? req.query.agentId ?? '').trim();
+        const complexId = String(req.query.complex_id ?? req.query.complexId ?? '').trim();
+        const unitId = typeof req.query.unit_id === 'string'
+          ? req.query.unit_id.trim()
+          : typeof req.query.unitId === 'string'
+            ? req.query.unitId.trim()
+            : null;
+        const jobGroup = typeof req.query.job_group === 'string'
+          ? req.query.job_group.trim()
+          : typeof req.query.jobGroup === 'string'
+            ? req.query.jobGroup.trim()
+            : null;
+        const jobId = typeof req.query.job_id === 'string'
+          ? req.query.job_id.trim()
+          : typeof req.query.jobId === 'string'
+            ? req.query.jobId.trim()
+            : null;
+
+        if (!agentId || !complexId) {
+          res.status(400).json({
+            error: 'MISSING_PARAMS',
+            message: 'پارامترهای agent_id و complex_id الزامی هستند.',
+          });
+          return;
+        }
+
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        if (allowed !== null && !allowed.includes(complexId)) {
+          res.status(403).json({
+            error: 'COMPLEX_SCOPE_FORBIDDEN',
+            message: 'شما مجوز دسترسی به اندازه‌گیری‌های این مجتمع را ندارید.',
+          });
+          return;
+        }
+
+        const result = await evaluateExposure({
+          agentId,
+          complexId,
+          unitId: unitId || null,
+          jobGroup: jobGroup || null,
+          jobId: jobId || null,
+        });
+        res.json(result);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ارزیابی مواجهه';
+        res.status(500).json({ error: 'EXPOSURE_RESOLVE_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/oel/review-queue',
+    requireModuleAccess('oel_reference', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        const queue = await listReviewQueue({
+          issue: typeof req.query.issue === 'string' ? req.query.issue : undefined,
+          reviewStatus: typeof req.query.status === 'string' ? req.query.status : undefined,
+          q: typeof req.query.q === 'string' ? req.query.q : undefined,
+          allowedComplexIds: allowed,
+        });
+        res.json(queue);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت صف بررسی کارشناس';
+        res.status(500).json({ error: 'OEL_QUEUE_ERROR', message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/oel/review-queue/:id/decision',
+    requireOelEditorRole,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        const decisionRaw = String(req.body?.decision || '').trim();
+        if (decisionRaw !== 'accepted_as_note' && decisionRaw !== 'ignored') {
+          res.status(400).json({
+            error: 'INVALID_DECISION',
+            message: 'تصمیم فقط می‌تواند accepted_as_note یا ignored باشد.',
+          });
+          return;
+        }
+        const reviewerNote = typeof req.body?.note === 'string' ? req.body.note.trim() : null;
+        const applyToAgentIssue = req.body?.applyToAgentIssue !== false;
+        const out = await decideReviewQueueItem(
+          id,
+          decisionRaw,
+          reviewerNote,
+          applyToAgentIssue,
+          buildOelActor(req)
+        );
+        res.json({ success: true, ...out });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در ثبت تصمیم صف بررسی';
+        res.status(400).json({ error: 'OEL_QUEUE_DECISION_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/oel/ed5-comparison',
+    requireModuleAccess('oel_reference', 1),
+    async (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const items = await listEd5VsEd6Comparison();
+        res.json({ items, total: items.length });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت مقایسه ویرایش ۵ و ۶';
+        res.status(500).json({ error: 'OEL_COMPARISON_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/oel/conflicts',
+    requireModuleAccess('oel_reference', 1),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        const data = await listConflicts(allowed);
+        res.json(data);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت تعارض‌های OEL و ER';
+        res.status(500).json({ error: 'OEL_CONFLICTS_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/oel/shift-rules',
+    requireModuleAccess('oel_reference', 1),
+    async (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const items = await listShiftRules();
+        res.json({ items });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت قواعد تعدیل شیفت';
+        res.status(500).json({ error: 'OEL_SHIFT_RULES_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/oel/settings',
+    requireModuleAccess('oel_reference', 1),
+    async (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const nearLimitThreshold = await getNearLimitThreshold();
+        res.json({ nearLimitThreshold });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت تنظیمات OEL';
+        res.status(500).json({ error: 'OEL_SETTINGS_ERROR', message });
+      }
+    }
+  );
+
+  app.put(
+    '/api/oel/settings',
+    requireOelEditorRole,
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const threshold = Number(req.body?.nearLimitThreshold);
+        const saved = await setNearLimitThreshold(threshold, buildOelActor(req));
+        res.json({ success: true, nearLimitThreshold: saved });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'مقدار آستانه نزدیک حد نامعتبر است.';
+        res.status(400).json({ error: 'OEL_SETTINGS_ERROR', message });
+      }
+    }
+  );
+
+  app.get(
+    '/api/oel/summary',
+    requireModuleAccess('oel_reference', 1),
+    async (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const stats = await getOelEd6SummaryStats();
+        res.json(stats);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'خطا در دریافت آمار OEL ویرایش ۶';
+        res.status(500).json({ error: 'OEL_SUMMARY_ERROR', message });
+      }
+    }
+  );
 
   // =========================================================================
   // ADMIN DEMO SEED / CLEAR ENDPOINTS (backup_restore Level 4)

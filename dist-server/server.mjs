@@ -46438,6 +46438,7 @@ __export(schema_exports, {
   actionRiskLink: () => actionRiskLink,
   agentCatalog: () => agentCatalog,
   agentCatalogAlias: () => agentCatalogAlias,
+  agentOelMapping: () => agentOelMapping,
   assessmentStatusEnum: () => assessmentStatusEnum,
   assessments: () => assessments,
   auditLog: () => auditLog,
@@ -46453,15 +46454,19 @@ __export(schema_exports, {
   exposureComplexes: () => exposureComplexes,
   exposureJobActivities: () => exposureJobActivities,
   exposureJobs: () => exposureJobs,
+  exposureMeasurement: () => exposureMeasurement,
   exposureUnits: () => exposureUnits,
   hazardCategoryEnum: () => hazardCategoryEnum,
   jobAlias: () => jobAlias,
   jobMatchingReviewQueue: () => jobMatchingReviewQueue,
   nioshReferenceTables: () => nioshReferenceTables,
   oelOfficial: () => oelOfficial,
+  oelOfficialEd5: () => oelOfficialEd5,
   oelReference: () => oelReference,
+  oelShiftRule: () => oelShiftRule,
   orgSummaryAssessment: () => orgSummaryAssessment,
   orgSummaryComplex: () => orgSummaryComplex,
+  profileLimitQuarantine: () => profileLimitQuarantine,
   ragQueryLogs: () => ragQueryLogs,
   ragSearchSettings: () => ragSearchSettings,
   referenceValues: () => referenceValues,
@@ -46475,7 +46480,7 @@ __export(schema_exports, {
   users: () => users,
   workers: () => workers
 });
-var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue, agentCatalog, agentCatalogAlias;
+var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, oelOfficialEd5, oelShiftRule, exposureMeasurement, profileLimitQuarantine, agentOelMapping, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue, agentCatalog, agentCatalogAlias;
 var init_schema2 = __esm({
   "src/db/schema.ts"() {
     init_pg_core();
@@ -46607,6 +46612,7 @@ var init_schema2 = __esm({
         source: text("source").notNull().default("\u0631\u0633\u0645\u06CC"),
         profileHeadcount: integer("profile_headcount"),
         headcountSource: text("headcount_source"),
+        dailyHoursSource: text("daily_hours_source"),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
       },
@@ -47149,16 +47155,168 @@ var init_schema2 = __esm({
         ceiling: numeric("ceiling", { precision: 14, scale: 4 }),
         unit: text("unit"),
         editionYear: text("edition_year"),
-        source: text("source").notNull().default("\u06A9\u062A\u0627\u0628 \u062C\u0647\u0627\u0646\u06AF\u06CC\u0631\u06CC"),
+        source: text("source").notNull().default("\u0648\u0632\u0627\u0631\u062A \u0628\u0647\u062F\u0627\u0634\u062A - \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u0634\u0645 (\u06F1\u06F4\u06F0\u06F5)"),
         bookPage: text("book_page"),
         bookTable: text("book_table"),
         notes: text("notes"),
+        // Additive Edition 6 (1405) columns
+        agentId: text("agent_id").references(() => agentCatalog.id, { onDelete: "set null" }),
+        edition: integer("edition").notNull().default(6),
+        cas: text("cas"),
+        nameFa: text("name_fa"),
+        nameEn: text("name_en"),
+        twa8hValue: numeric("twa_8h_value", { precision: 14, scale: 4 }),
+        twa8hUnit: text("twa_8h_unit"),
+        stelValue: numeric("stel_value", { precision: 14, scale: 4 }),
+        stelUnit: text("stel_unit"),
+        ceilingValue: numeric("ceiling_value", { precision: 14, scale: 4 }),
+        ceilingUnit: text("ceiling_unit"),
+        notations: text("notations"),
+        skin: boolean("skin").notNull().default(false),
+        particulateFraction: text("particulate_fraction"),
+        mw: numeric("mw", { precision: 10, scale: 4 }),
+        twa12hValue: numeric("twa_12h_value", { precision: 14, scale: 4 }),
+        twa12hUnit: text("twa_12h_unit"),
+        twa12hMethod: text("twa_12h_method"),
+        sourcePage: text("source_page"),
+        sourceNote: text("source_note"),
+        sourceStatus: text("source_status"),
+        status: text("status").notNull().default("draft"),
+        verifiedByUserId: integer("verified_by_user_id"),
+        verifiedAt: timestamp("verified_at", { withTimezone: true }),
+        importBatchId: text("import_batch_id"),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
       },
       (table) => [
         uniqueIndex("uq_oel_official_substance_name").on(table.substanceName),
-        index("idx_oel_official_cas_number").on(table.casNumber)
+        index("idx_oel_official_cas_number").on(table.casNumber),
+        index("idx_oel_official_agent_id").on(table.agentId),
+        index("idx_oel_official_status").on(table.status)
+      ]
+    );
+    oelOfficialEd5 = pgTable(
+      "oel_official_ed5",
+      {
+        id: serial("id").primaryKey(),
+        agentId: text("agent_id").references(() => agentCatalog.id, { onDelete: "set null" }),
+        edition: integer("edition").notNull().default(5),
+        editionYear: text("edition_year").notNull().default("1400"),
+        cas: text("cas"),
+        nameFa: text("name_fa").notNull(),
+        nameEn: text("name_en"),
+        twa8hValue: numeric("twa_8h_value", { precision: 14, scale: 4 }),
+        twa8hUnit: text("twa_8h_unit"),
+        stelValue: numeric("stel_value", { precision: 14, scale: 4 }),
+        stelUnit: text("stel_unit"),
+        ceilingValue: numeric("ceiling_value", { precision: 14, scale: 4 }),
+        ceilingUnit: text("ceiling_unit"),
+        notations: text("notations"),
+        skin: boolean("skin").notNull().default(false),
+        particulateFraction: text("particulate_fraction"),
+        mw: numeric("mw", { precision: 10, scale: 4 }),
+        twa12hValue: numeric("twa_12h_value", { precision: 14, scale: 4 }),
+        twa12hUnit: text("twa_12h_unit"),
+        twa12hMethod: text("twa_12h_method"),
+        sourcePage: text("source_page"),
+        sourceNote: text("source_note"),
+        sourceStatus: text("source_status"),
+        status: text("status").notNull().default("draft"),
+        importBatchId: text("import_batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        index("idx_oel_official_ed5_agent_id").on(table.agentId)
+      ]
+    );
+    oelShiftRule = pgTable(
+      "oel_shift_rule",
+      {
+        id: serial("id").primaryKey(),
+        sourceYear: integer("source_year").notNull(),
+        agentClass: text("agent_class").notNull(),
+        shiftHours: text("shift_hours").notNull(),
+        method: text("method").notNull(),
+        multiplier: numeric("multiplier", { precision: 10, scale: 6 }),
+        evidenceRef: text("evidence_ref"),
+        expertConfirmed: boolean("expert_confirmed").notNull().default(false),
+        confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_oel_shift_rule_key").on(table.sourceYear, table.agentClass, table.shiftHours)
+      ]
+    );
+    exposureMeasurement = pgTable(
+      "exposure_measurement",
+      {
+        id: serial("id").primaryKey(),
+        agentId: text("agent_id").notNull().references(() => agentCatalog.id, { onDelete: "restrict" }),
+        complexId: text("complex_id").notNull().references(() => exposureComplexes.id, { onDelete: "restrict" }),
+        unitId: text("unit_id").references(() => exposureUnits.id, { onDelete: "set null" }),
+        jobGroup: text("job_group").notNull().default(""),
+        measurementYear: integer("measurement_year").notNull(),
+        metric: text("metric").notNull(),
+        value: numeric("value", { precision: 16, scale: 6 }),
+        censoredFlag: boolean("censored_flag").notNull().default(false),
+        censoredBelow: numeric("censored_below", { precision: 16, scale: 6 }),
+        valueUnit: text("value_unit"),
+        shiftHours: numeric("shift_hours", { precision: 6, scale: 2 }),
+        limitUsedInReport: numeric("limit_used_in_report", { precision: 16, scale: 6 }),
+        limitUnitInReport: text("limit_unit_in_report"),
+        evaluationInReport: text("evaluation_in_report"),
+        sourceFile: text("source_file").notNull().default(""),
+        sourceRef: text("source_ref").notNull().default(""),
+        notes: text("notes"),
+        importBatchId: text("import_batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        index("idx_exp_meas_agent_complex_year").on(table.agentId, table.complexId, table.measurementYear),
+        index("idx_exp_meas_unit").on(table.unitId)
+      ]
+    );
+    profileLimitQuarantine = pgTable(
+      "profile_limit_quarantine",
+      {
+        id: serial("id").primaryKey(),
+        exposureRowId: text("exposure_row_id").notNull().references(() => exposureActivityExposures.id, { onDelete: "cascade" }),
+        agentId: text("agent_id").references(() => agentCatalog.id, { onDelete: "set null" }),
+        value: text("value"),
+        unit: text("unit"),
+        issue: text("issue").notNull(),
+        reviewStatus: text("review_status").notNull().default("needs_review"),
+        reviewerNote: text("reviewer_note"),
+        reviewedByUserId: integer("reviewed_by_user_id"),
+        reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_profile_limit_quarantine_row").on(table.exposureRowId),
+        index("idx_profile_limit_quarantine_agent").on(table.agentId),
+        index("idx_profile_limit_quarantine_issue").on(table.issue),
+        index("idx_profile_limit_quarantine_status").on(table.reviewStatus)
+      ]
+    );
+    agentOelMapping = pgTable(
+      "agent_oel_mapping",
+      {
+        id: serial("id").primaryKey(),
+        agentId: text("agent_id").notNull().references(() => agentCatalog.id, { onDelete: "restrict" }),
+        oelOfficialId: integer("oel_official_id").references(() => oelOfficial.id, { onDelete: "set null" }),
+        mappingType: text("mapping_type").notNull(),
+        note: text("note"),
+        confirmedByExpert: boolean("confirmed_by_expert").notNull().default(false),
+        confirmedByUserId: integer("confirmed_by_user_id"),
+        confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_agent_oel_mapping_agent").on(table.agentId),
+        index("idx_agent_oel_mapping_type").on(table.mappingType)
       ]
     );
     complexAlias = pgTable(
@@ -52703,6 +52861,156 @@ async function ensureRelationalCohraSchema() {
 
       ALTER TABLE exposure_activity_exposures ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
       CREATE INDEX IF NOT EXISTS idx_exposure_act_exp_agent_id ON exposure_activity_exposures(agent_id);
+    `);
+    await executeSql(`
+      ALTER TABLE exposure_jobs ADD COLUMN IF NOT EXISTS daily_hours_source TEXT
+        CHECK (daily_hours_source IS NULL OR daily_hours_source IN ('profile', 'weekly_only', 'missing'));
+
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS edition INTEGER NOT NULL DEFAULT 6;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS cas TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS name_fa TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS name_en TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_8h_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_8h_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS stel_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS stel_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS ceiling_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS ceiling_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS notations TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS skin BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS particulate_fraction TEXT
+        CHECK (particulate_fraction IS NULL OR particulate_fraction IN ('total', 'respirable', 'inhalable', 'thoracic'));
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS mw NUMERIC(10, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_method TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_page TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_note TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_status TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'expert_verified', 'rejected'));
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS verified_by_user_id INTEGER;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS import_batch_id TEXT;
+
+      CREATE INDEX IF NOT EXISTS idx_oel_official_agent_id ON oel_official(agent_id);
+      CREATE INDEX IF NOT EXISTS idx_oel_official_status ON oel_official(status);
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_oel_official_agent_edition_active
+        ON oel_official(agent_id, edition)
+        WHERE agent_id IS NOT NULL AND status <> 'rejected';
+
+      CREATE TABLE IF NOT EXISTS oel_official_ed5 (
+        id SERIAL PRIMARY KEY,
+        agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL,
+        edition INTEGER NOT NULL DEFAULT 5 CHECK (edition = 5),
+        edition_year TEXT NOT NULL DEFAULT '1400',
+        cas TEXT,
+        name_fa TEXT NOT NULL,
+        name_en TEXT,
+        twa_8h_value NUMERIC(14, 4),
+        twa_8h_unit TEXT,
+        stel_value NUMERIC(14, 4),
+        stel_unit TEXT,
+        ceiling_value NUMERIC(14, 4),
+        ceiling_unit TEXT,
+        notations TEXT,
+        skin BOOLEAN NOT NULL DEFAULT FALSE,
+        particulate_fraction TEXT CHECK (particulate_fraction IS NULL OR particulate_fraction IN ('total', 'respirable', 'inhalable', 'thoracic')),
+        mw NUMERIC(10, 4),
+        twa_12h_value NUMERIC(14, 4),
+        twa_12h_unit TEXT,
+        twa_12h_method TEXT,
+        source_page TEXT,
+        source_note TEXT,
+        source_status TEXT,
+        status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'expert_verified', 'rejected')),
+        import_batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      ALTER TABLE oel_official_ed5 ADD COLUMN IF NOT EXISTS source_status TEXT;
+      ALTER TABLE oel_official_ed5 ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'expert_verified', 'rejected'));
+      CREATE INDEX IF NOT EXISTS idx_oel_official_ed5_agent_id ON oel_official_ed5(agent_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_oel_official_ed5_agent_name
+        ON oel_official_ed5(COALESCE(agent_id, ''), name_fa);
+
+      CREATE TABLE IF NOT EXISTS oel_shift_rule (
+        id SERIAL PRIMARY KEY,
+        source_year INTEGER NOT NULL CHECK (source_year IN (1403, 1401, 1396)),
+        agent_class TEXT NOT NULL CHECK (agent_class IN ('chemical', 'noise', 'other', 'any')),
+        shift_hours TEXT NOT NULL,
+        method TEXT NOT NULL CHECK (method IN ('half_of_8h', 'exchange_rate_3db', 'none', 'as_reported')),
+        multiplier NUMERIC(10, 6),
+        evidence_ref TEXT,
+        expert_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+        confirmed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_oel_shift_rule_key UNIQUE (source_year, agent_class, shift_hours)
+      );
+
+      CREATE TABLE IF NOT EXISTS exposure_measurement (
+        id SERIAL PRIMARY KEY,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        complex_id TEXT NOT NULL REFERENCES exposure_complexes(id) ON DELETE RESTRICT,
+        unit_id TEXT REFERENCES exposure_units(id) ON DELETE SET NULL,
+        job_group TEXT NOT NULL DEFAULT '',
+        measurement_year INTEGER NOT NULL CHECK (measurement_year IN (1403, 1401, 1396)),
+        metric TEXT NOT NULL CHECK (metric IN ('TWA', 'STEL', 'ceiling', 'Leq', 'WBGT', 'other')),
+        value NUMERIC(16, 6),
+        censored_flag BOOLEAN NOT NULL DEFAULT FALSE,
+        censored_below NUMERIC(16, 6),
+        value_unit TEXT,
+        shift_hours NUMERIC(6, 2),
+        limit_used_in_report NUMERIC(16, 6),
+        limit_unit_in_report TEXT,
+        evaluation_in_report TEXT,
+        source_file TEXT NOT NULL DEFAULT '',
+        source_ref TEXT NOT NULL DEFAULT '',
+        notes TEXT,
+        import_batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_exp_meas_agent_complex_year
+        ON exposure_measurement(agent_id, complex_id, measurement_year);
+      CREATE INDEX IF NOT EXISTS idx_exp_meas_unit ON exposure_measurement(unit_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_exposure_measurement_natural
+        ON exposure_measurement(source_file, source_ref, agent_id, metric, job_group, measurement_year, complex_id);
+
+      CREATE TABLE IF NOT EXISTS profile_limit_quarantine (
+        id SERIAL PRIMARY KEY,
+        exposure_row_id TEXT NOT NULL REFERENCES exposure_activity_exposures(id) ON DELETE CASCADE,
+        agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL,
+        value TEXT,
+        unit TEXT,
+        issue TEXT NOT NULL CHECK (issue IN ('multi_limit', 'ppm_ge_100', 'non_numeric', 'no_limit', 'unitless')),
+        review_status TEXT NOT NULL DEFAULT 'needs_review' CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored')),
+        reviewer_note TEXT,
+        reviewed_by_user_id INTEGER,
+        reviewed_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_profile_limit_quarantine_row UNIQUE (exposure_row_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_agent ON profile_limit_quarantine(agent_id);
+      CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_issue ON profile_limit_quarantine(issue);
+      CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_status ON profile_limit_quarantine(review_status);
+
+      CREATE TABLE IF NOT EXISTS agent_oel_mapping (
+        id SERIAL PRIMARY KEY,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        oel_official_id INTEGER REFERENCES oel_official(id) ON DELETE SET NULL,
+        mapping_type TEXT NOT NULL CHECK (mapping_type IN ('exact', 'group', 'particulate_nos', 'none')),
+        note TEXT,
+        confirmed_by_expert BOOLEAN NOT NULL DEFAULT FALSE,
+        confirmed_by_user_id INTEGER,
+        confirmed_at TIMESTAMPTZ,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_agent_oel_mapping_agent UNIQUE (agent_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_oel_mapping_type ON agent_oel_mapping(mapping_type);
     `);
     if (!isExternalPostgresConfigured()) {
       let seqCacheBroken = false;
@@ -70759,6 +71067,1437 @@ async function listLegacyCompatibleHarmfulAgents() {
   }));
 }
 
+// src/server/oelEd6Service.ts
+init_db2();
+init_postgresLocal();
+var OEL_ED6_BATCH_ID = "oel-ed6-impl-20261228-044500";
+var OEL_NEAR_LIMIT_SETTING_KEY = "oel_near_limit_threshold";
+var DEFAULT_NEAR_LIMIT_THRESHOLD = 0.5;
+var MOLAR_VOLUME_25C = 24.45;
+var NOISE_DURATION_TABLE_ED6 = [
+  { durationHours: 24, durationLabelFa: "\u06F2\u06F4 \u0633\u0627\u0639\u062A", oelDba: 80, alDba: 77 },
+  { durationHours: 16, durationLabelFa: "\u06F1\u06F6 \u0633\u0627\u0639\u062A", oelDba: 82, alDba: 79 },
+  { durationHours: 10, durationLabelFa: "\u06F1\u06F0 \u0633\u0627\u0639\u062A (\u0645\u062B\u0627\u0644 \u06A9\u062A\u0627\u0628\u0686\u0647)", oelDba: 84, alDba: 81 },
+  { durationHours: 8, durationLabelFa: "\u06F8 \u0633\u0627\u0639\u062A", oelDba: 85, alDba: 82 },
+  { durationHours: 4, durationLabelFa: "\u06F4 \u0633\u0627\u0639\u062A", oelDba: 88, alDba: 85 },
+  { durationHours: 2, durationLabelFa: "\u06F2 \u0633\u0627\u0639\u062A", oelDba: 91, alDba: 88 },
+  { durationHours: 1, durationLabelFa: "\u06F1 \u0633\u0627\u0639\u062A", oelDba: 94, alDba: 91 },
+  { durationHours: 0.5, durationLabelFa: "\u06F3\u06F0 \u062F\u0642\u06CC\u0642\u0647", oelDba: 97, alDba: 94 },
+  { durationHours: 0.25, durationLabelFa: "\u06F1\u06F5 \u062F\u0642\u06CC\u0642\u0647", oelDba: 100, alDba: 97 }
+];
+function normalizeOelUnit(rawUnit) {
+  const raw = String(rawUnit ?? "").trim();
+  if (!raw) return { unit: null, particulateFraction: null, raw: "" };
+  const compact = raw.replace(/\u200c/g, " ").replace(/\s+/g, " ").trim();
+  const lower = compact.toLowerCase();
+  let particulateFraction = null;
+  if (/\(\s*r\s*\)|respirable|قابل\s*تنفس/.test(lower)) particulateFraction = "respirable";
+  else if (/\(\s*i\s*\)|inhalable|قابل\s*استنشاق/.test(lower)) particulateFraction = "inhalable";
+  else if (/\(\s*t\s*\)|thoracic|سینه\s*ای|توراسیک/.test(lower)) particulateFraction = "thoracic";
+  else if (/\btotal\b|\(\s*total\s*\)|کلی/.test(lower)) particulateFraction = "total";
+  if (/\bppm\b/.test(lower)) {
+    return { unit: "ppm", particulateFraction: null, raw };
+  }
+  if (/mg\s*\/\s*m[³3]|میلی\s*گرم\s*بر\s*متر\s*مکع?ب/.test(lower)) {
+    return { unit: "mg/m3", particulateFraction, raw };
+  }
+  if (/f\s*\/\s*ml|fiber|الیاف/.test(lower)) {
+    return { unit: "f/ml", particulateFraction, raw };
+  }
+  if (/dba|db\s*\(\s*a\s*\)|\bdb\b|دسی\s*بل/.test(lower)) {
+    return { unit: "dBA", particulateFraction: null, raw };
+  }
+  return { unit: null, particulateFraction, raw };
+}
+function convertOelUnit(value, fromUnitRaw, toUnitRaw, mw) {
+  const from = normalizeOelUnit(fromUnitRaw).unit;
+  const to = normalizeOelUnit(toUnitRaw).unit;
+  if (!from || !to) {
+    return {
+      ok: false,
+      value: null,
+      unit: to,
+      converted: false,
+      error: "\u062A\u0628\u062F\u06CC\u0644 \u0648\u0627\u062D\u062F \u0645\u0645\u06A9\u0646 \u0646\u06CC\u0633\u062A (\u0648\u0627\u062D\u062F \u0646\u0627\u0645\u0634\u062E\u0635 \u0627\u0633\u062A)"
+    };
+  }
+  if (from === to) {
+    return { ok: true, value, unit: to, converted: false };
+  }
+  const isPpmMgPair = from === "ppm" && to === "mg/m3" || from === "mg/m3" && to === "ppm";
+  if (!isPpmMgPair) {
+    return {
+      ok: false,
+      value: null,
+      unit: to,
+      converted: false,
+      error: `\u062A\u0628\u062F\u06CC\u0644 \u0648\u0627\u062D\u062F \u0645\u0645\u06A9\u0646 \u0646\u06CC\u0633\u062A (${from} \u0628\u0647 ${to})`
+    };
+  }
+  const mwNum = mw === null || mw === void 0 ? NaN : Number(mw);
+  if (!Number.isFinite(mwNum) || mwNum <= 0) {
+    return {
+      ok: false,
+      value: null,
+      unit: to,
+      converted: false,
+      error: "\u062A\u0628\u062F\u06CC\u0644 \u0648\u0627\u062D\u062F \u0645\u0645\u06A9\u0646 \u0646\u06CC\u0633\u062A (\u062C\u0631\u0645 \u0645\u0648\u0644\u06A9\u0648\u0644\u06CC MW \u062A\u0623\u06CC\u06CC\u062F \u0646\u0634\u062F\u0647 \u0627\u0633\u062A)"
+    };
+  }
+  const convertedVal = from === "ppm" ? value * mwNum / MOLAR_VOLUME_25C : value * MOLAR_VOLUME_25C / mwNum;
+  return {
+    ok: true,
+    value: Number(convertedVal.toFixed(4)),
+    unit: to,
+    converted: true
+  };
+}
+function computeNoiseLimitForShift(shiftHours) {
+  if (!Number.isFinite(shiftHours) || shiftHours <= 0) {
+    throw new Error("\u0645\u062F\u062A \u0634\u06CC\u0641\u062A \u0628\u0631\u0627\u06CC \u0645\u062D\u0627\u0633\u0628\u0647 \u062D\u062F \u0635\u062F\u0627 \u0628\u0627\u06CC\u062F \u0639\u062F\u062F \u0645\u062B\u0628\u062A \u0628\u0627\u0634\u062F.");
+  }
+  const delta = 3 * Math.log2(shiftHours / 8);
+  const oelExact = Number((85 - delta).toFixed(2));
+  const alExact = Number((82 - delta).toFixed(2));
+  return {
+    oelExact,
+    alExact,
+    oelRounded: Math.round(oelExact),
+    alRounded: Math.round(alExact)
+  };
+}
+function computeAdjustedLimit(params) {
+  const { baseLimit, metric, agentClass, shiftHours, dailyHoursSource, sourceYear } = params;
+  if (metric === "STEL" || metric === "ceiling") {
+    return {
+      adjustedLimit: baseLimit,
+      adjustedAl: null,
+      displayRoundedLimit: null,
+      displayRoundedAl: null,
+      method: "not_applicable",
+      ruleYear: sourceYear ?? null,
+      applied: false,
+      noteFa: "STEL \u0648 \u062D\u062F \u0633\u0642\u0641 (Ceiling) \u0647\u0631\u06AF\u0632 \u062A\u0639\u062F\u06CC\u0644 \u0634\u06CC\u0641\u062A \u0646\u0645\u06CC\u200C\u0634\u0648\u0646\u062F"
+    };
+  }
+  if (sourceYear === 1396) {
+    return {
+      adjustedLimit: baseLimit,
+      adjustedAl: agentClass === "noise" ? 82 : null,
+      displayRoundedLimit: agentClass === "noise" ? Math.round(baseLimit) : null,
+      displayRoundedAl: agentClass === "noise" ? 82 : null,
+      method: "none",
+      ruleYear: 1396,
+      applied: false,
+      noteFa: "\u062F\u0631 \u06AF\u0632\u0627\u0631\u0634 \u06F1\u06F3\u06F9\u06F6 \u062A\u0639\u062F\u06CC\u0644 \u0634\u06CC\u0641\u062A \u062B\u0628\u062A \u0646\u0634\u062F\u0647"
+    };
+  }
+  if (dailyHoursSource === "weekly_only" || dailyHoursSource === "missing" || shiftHours === null || shiftHours === void 0 || !Number.isFinite(Number(shiftHours)) || Number(shiftHours) <= 0) {
+    return {
+      adjustedLimit: null,
+      adjustedAl: null,
+      displayRoundedLimit: null,
+      displayRoundedAl: null,
+      method: "unknown_hours",
+      ruleYear: sourceYear ?? null,
+      applied: false,
+      noteFa: "\u0633\u0627\u0639\u062A \u06A9\u0627\u0631 \u0646\u0627\u0645\u0634\u062E\u0635 (\u0628\u062F\u0648\u0646 \u0627\u0633\u062A\u0646\u062A\u0627\u062C \u062E\u0648\u062F\u06A9\u0627\u0631 \u0627\u0632 \u0633\u0627\u0639\u062A \u0647\u0641\u062A\u06AF\u06CC)"
+    };
+  }
+  const hours = Number(shiftHours);
+  if (Math.abs(hours - 8) < 0.01) {
+    return {
+      adjustedLimit: baseLimit,
+      adjustedAl: agentClass === "noise" ? 82 : null,
+      displayRoundedLimit: agentClass === "noise" ? Math.round(baseLimit) : null,
+      displayRoundedAl: agentClass === "noise" ? 82 : null,
+      method: "none",
+      ruleYear: sourceYear ?? null,
+      applied: false,
+      noteFa: "\u0634\u06CC\u0641\u062A \u0627\u0633\u062A\u0627\u0646\u062F\u0627\u0631\u062F \u06F8 \u0633\u0627\u0639\u062A\u0647 (\u0628\u062F\u0648\u0646 \u0646\u06CC\u0627\u0632 \u0628\u0647 \u062A\u0639\u062F\u06CC\u0644)"
+    };
+  }
+  if (agentClass === "noise" && sourceYear === 1403) {
+    const noise = computeNoiseLimitForShift(hours);
+    return {
+      adjustedLimit: noise.oelExact,
+      adjustedAl: noise.alExact,
+      displayRoundedLimit: noise.oelRounded,
+      displayRoundedAl: noise.alRounded,
+      method: "exchange_rate_3db",
+      ruleYear: 1403,
+      applied: true,
+      noteFa: `\u0642\u0627\u0639\u062F\u0647 \u0646\u0631\u062E \u0645\u0628\u0627\u062F\u0644\u0647 \u06F3 \u062F\u0633\u06CC\u200C\u0628\u0644 (\u06AF\u0632\u0627\u0631\u0634 \u06F1\u06F4\u06F0\u06F3) \u0628\u0631\u0627\u06CC \u0634\u06CC\u0641\u062A ${hours} \u0633\u0627\u0639\u062A\u0647`
+    };
+  }
+  if (agentClass === "chemical" && (sourceYear === 1403 || sourceYear === 1401) && Math.abs(hours - 12) < 0.01) {
+    const adjusted = Number((baseLimit * 8 / 12).toFixed(4));
+    return {
+      adjustedLimit: adjusted,
+      adjustedAl: null,
+      displayRoundedLimit: null,
+      displayRoundedAl: null,
+      method: "half_of_8h",
+      ruleYear: sourceYear,
+      applied: true,
+      noteFa: `\u062A\u0639\u062F\u06CC\u0644 \u0634\u06CC\u0641\u062A \u06F1\u06F2 \u0633\u0627\u0639\u062A\u0647 \u0634\u06CC\u0645\u06CC\u0627\u06CC\u06CC (\u06AF\u0632\u0627\u0631\u0634 ${sourceYear}): OEL_ed6_TWA \xD7 8/12`
+    };
+  }
+  return {
+    adjustedLimit: baseLimit,
+    adjustedAl: null,
+    displayRoundedLimit: null,
+    displayRoundedAl: null,
+    method: "none",
+    ruleYear: sourceYear ?? null,
+    applied: false,
+    noteFa: `\u0642\u0627\u0639\u062F\u0647 \u062A\u0639\u062F\u06CC\u0644 \u062E\u0627\u0635\u06CC \u0628\u0631\u0627\u06CC \u0633\u0627\u0644 ${sourceYear ?? "\u0646\u0627\u0645\u0634\u062E\u0635"} \u0648 \u0634\u06CC\u0641\u062A ${hours} \u0633\u0627\u0639\u062A\u0647 \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A`
+  };
+}
+function numOrNull(val) {
+  if (val === null || val === void 0 || val === "") return null;
+  const n3 = Number(val);
+  return Number.isFinite(n3) ? n3 : null;
+}
+async function getNearLimitThreshold() {
+  try {
+    const rows = await executeSql(
+      `SELECT value_json FROM system_settings WHERE key = $1 LIMIT 1;`,
+      [OEL_NEAR_LIMIT_SETTING_KEY]
+    );
+    if (!rows.length) return DEFAULT_NEAR_LIMIT_THRESHOLD;
+    const raw = rows[0].value_json;
+    const val = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : Number(raw?.value);
+    if (Number.isFinite(val) && val > 0 && val < 1) return val;
+    return DEFAULT_NEAR_LIMIT_THRESHOLD;
+  } catch {
+    return DEFAULT_NEAR_LIMIT_THRESHOLD;
+  }
+}
+async function setNearLimitThreshold(threshold, actor) {
+  if (!Number.isFinite(threshold) || threshold <= 0 || threshold >= 1) {
+    throw new Error("\u0622\u0633\u062A\u0627\u0646\u0647 \u0646\u0632\u062F\u06CC\u06A9 \u062D\u062F \u0628\u0627\u06CC\u062F \u0639\u062F\u062F\u06CC \u0628\u06CC\u0646 \u06F0 \u0648 \u06F1 \u0628\u0627\u0634\u062F (\u0645\u062B\u0644\u0627\u064B \u06F0.\u06F5).");
+  }
+  const before = await getNearLimitThreshold();
+  await executeSql(
+    `
+    INSERT INTO system_settings (key, value_json, description, updated_at, updated_by)
+    VALUES ($1, $2::jsonb, $3, CURRENT_TIMESTAMP, $4)
+    ON CONFLICT (key) DO UPDATE SET
+      value_json = EXCLUDED.value_json,
+      updated_at = CURRENT_TIMESTAMP,
+      updated_by = EXCLUDED.updated_by;
+    `,
+    [
+      OEL_NEAR_LIMIT_SETTING_KEY,
+      JSON.stringify(threshold),
+      "\u0622\u0633\u062A\u0627\u0646\u0647 \u0646\u0633\u0628\u062A \u0645\u0648\u0627\u062C\u0647\u0647 \u0628\u0647 \u062D\u062F \u0645\u062C\u0627\u0632 \u0628\u0631\u0627\u06CC \u0628\u0631\u0686\u0633\u0628 \xAB\u0646\u0632\u062F\u06CC\u06A9 \u062D\u062F\xBB \u062F\u0631 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC OEL \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06F6",
+      actor.username || actor.roleKey || "system"
+    ]
+  );
+  await recordAuditEvent({
+    entity: "system_settings",
+    entityId: OEL_NEAR_LIMIT_SETTING_KEY,
+    action: "update",
+    fieldName: "value_json",
+    actor,
+    beforeJson: { threshold: before },
+    afterJson: { threshold },
+    reason: "\u062A\u0646\u0638\u06CC\u0645 \u0622\u0633\u062A\u0627\u0646\u0647 \xAB\u0646\u0632\u062F\u06CC\u06A9 \u062D\u062F\xBB \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC OEL \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06F6",
+    origin: "human"
+  });
+  return threshold;
+}
+var YEAR_PRIORITY = [
+  { year: 1403, fallbackLevel: 0 },
+  { year: 1401, fallbackLevel: 1 },
+  { year: 1396, fallbackLevel: 2 }
+];
+async function resolveMeasurement(params) {
+  await initLocalPostgresDatabase();
+  const { agentId, complexId, unitId, jobGroup } = params;
+  const cleanUnit = unitId ? String(unitId).trim() : null;
+  const cleanGroup = jobGroup ? String(jobGroup).trim() : null;
+  for (const { year, fallbackLevel } of YEAR_PRIORITY) {
+    if (cleanUnit || cleanGroup) {
+      const unitRows = await executeSql(
+        `
+        SELECT *
+        FROM exposure_measurement
+        WHERE agent_id = $1
+          AND complex_id = $2
+          AND measurement_year = $3
+          AND (
+            ($4::text IS NOT NULL AND unit_id = $4::text)
+            OR ($5::text IS NOT NULL AND BTRIM(job_group) <> '' AND LOWER(BTRIM(job_group)) = LOWER($5::text))
+          )
+        ORDER BY
+          CASE WHEN $4::text IS NOT NULL AND unit_id = $4::text THEN 0 ELSE 1 END,
+          id DESC
+        LIMIT 1;
+        `,
+        [agentId, complexId, year, cleanUnit, cleanGroup]
+      );
+      if (unitRows.length) {
+        const r2 = unitRows[0];
+        const isUnitMatch = Boolean(cleanUnit && r2.unit_id === cleanUnit);
+        return {
+          found: true,
+          labelFa: isUnitMatch ? `\u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0633\u0627\u0644 ${year} (\u0633\u0637\u062D \u0648\u0627\u062D\u062F)` : `\u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0633\u0627\u0644 ${year} (\u0633\u0637\u062D \u06AF\u0631\u0648\u0647 \u0634\u063A\u0644\u06CC)`,
+          fallbackLevel,
+          matchLevel: isUnitMatch ? "unit" : "job_group",
+          measurement: mapMeasurementRow(r2)
+        };
+      }
+    }
+    const complexRows = await executeSql(
+      `
+      SELECT *
+      FROM exposure_measurement
+      WHERE agent_id = $1
+        AND complex_id = $2
+        AND measurement_year = $3
+        AND unit_id IS NULL
+      ORDER BY
+        CASE WHEN BTRIM(COALESCE(job_group, '')) = '' THEN 0 ELSE 1 END,
+        id DESC
+      LIMIT 1;
+      `,
+      [agentId, complexId, year]
+    );
+    if (complexRows.length) {
+      return {
+        found: true,
+        labelFa: `\u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0633\u0627\u0644 ${year} (\u0633\u0637\u062D \u0645\u062C\u062A\u0645\u0639)`,
+        fallbackLevel,
+        matchLevel: "complex",
+        measurement: mapMeasurementRow(complexRows[0])
+      };
+    }
+  }
+  return {
+    found: false,
+    labelFa: "\u0628\u062F\u0648\u0646 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0631\u0633\u0645\u06CC",
+    fallbackLevel: null,
+    matchLevel: null,
+    measurement: null
+  };
+}
+function mapMeasurementRow(r2) {
+  return {
+    id: Number(r2.id),
+    agentId: String(r2.agent_id),
+    complexId: String(r2.complex_id),
+    unitId: r2.unit_id ? String(r2.unit_id) : null,
+    jobGroup: String(r2.job_group || ""),
+    measurementYear: Number(r2.measurement_year),
+    metric: String(r2.metric),
+    value: numOrNull(r2.value),
+    censoredFlag: Boolean(r2.censored_flag),
+    censoredBelow: numOrNull(r2.censored_below),
+    valueUnit: r2.value_unit ? String(r2.value_unit) : null,
+    shiftHours: numOrNull(r2.shift_hours),
+    limitUsedInReport: numOrNull(r2.limit_used_in_report),
+    limitUnitInReport: r2.limit_unit_in_report ? String(r2.limit_unit_in_report) : null,
+    evaluationInReport: r2.evaluation_in_report ? String(r2.evaluation_in_report) : null,
+    sourceFile: String(r2.source_file || ""),
+    sourceRef: String(r2.source_ref || "")
+  };
+}
+function suggestErFromRatio(ratio, threshold) {
+  if (ratio === null || !Number.isFinite(ratio)) return null;
+  if (ratio <= 0.1) return 1;
+  if (ratio <= threshold) return 2;
+  if (ratio <= 1) return 3;
+  if (ratio <= 2) return 4;
+  return 5;
+}
+async function evaluateExposure(params) {
+  await initLocalPostgresDatabase();
+  const nearLimitThreshold = await getNearLimitThreshold();
+  const mappingRows = await executeSql(
+    `SELECT mapping_type, note FROM agent_oel_mapping WHERE agent_id = $1 LIMIT 1;`,
+    [params.agentId]
+  );
+  if (mappingRows.length && mappingRows[0].mapping_type === "none") {
+    return {
+      oel_edition: 6,
+      status: "\u0645\u0627\u062F\u0647\u200C\u06CC \u0645\u0646\u0641\u0631\u062F \u0642\u0627\u0628\u0644 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0628\u0627 OEL \u0646\u06CC\u0633\u062A",
+      statusDetailFa: mappingRows[0].note || "\u0645\u0627\u062F\u0647\u200C\u06CC \u0645\u0646\u0641\u0631\u062F \u0642\u0627\u0628\u0644 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0628\u0627 OEL \u0646\u06CC\u0633\u062A",
+      ratio: null,
+      nearLimitThreshold,
+      exposure_year: null,
+      fallback_level: null,
+      match_level: null,
+      shift_hours: null,
+      adjusted_limit: null,
+      display_rounded_limit: null,
+      base_limit: null,
+      limit_unit: null,
+      shift_rule_year: null,
+      shift_rule_method: null,
+      shift_rule_note: null,
+      source_file: null,
+      censored_flag: false,
+      censored_below: null,
+      suggested_er: null,
+      officialOelId: null,
+      officialOelStatus: "missing"
+    };
+  }
+  const officialRows = await executeSql(
+    `
+    SELECT *
+    FROM oel_official
+    WHERE agent_id = $1 AND edition = 6 AND status <> 'rejected'
+    ORDER BY CASE WHEN status = 'expert_verified' THEN 0 ELSE 1 END, id DESC
+    LIMIT 1;
+    `,
+    [params.agentId]
+  );
+  const official = officialRows[0] || null;
+  const officialStatus = official ? String(official.status) : "missing";
+  const resolved = params.overrideMeasurement ? {
+    found: true,
+    labelFa: `\u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0633\u0627\u0644 ${params.overrideMeasurement.measurementYear}`,
+    measurement: params.overrideMeasurement,
+    fallbackLevel: params.overrideMeasurement.measurementYear === 1403 ? 0 : params.overrideMeasurement.measurementYear === 1401 ? 1 : 2,
+    matchLevel: params.overrideMeasurement.unitId ? "unit" : "complex"
+  } : await resolveMeasurement({
+    agentId: params.agentId,
+    complexId: params.complexId,
+    unitId: params.unitId,
+    jobGroup: params.jobGroup
+  });
+  const m7 = resolved.measurement;
+  if (!official || officialStatus !== "expert_verified") {
+    return {
+      oel_edition: 6,
+      status: "\u062D\u062F \u0631\u0633\u0645\u06CC \u062A\u0623\u06CC\u06CC\u062F\u0646\u0634\u062F\u0647",
+      statusDetailFa: officialStatus === "draft" ? "\u0631\u062F\u06CC\u0641 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u0634\u0645 \u062F\u0631 \u0648\u0636\u0639\u06CC\u062A \u067E\u06CC\u0634\u200C\u0646\u0648\u06CC\u0633 (draft) \u0627\u0633\u062A \u0648 \u062A\u0627 \u062A\u0623\u06CC\u06CC\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u062F\u0631 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0627\u0633\u062A\u0641\u0627\u062F\u0647 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F." : "\u062D\u062F \u0631\u0633\u0645\u06CC \u062A\u0623\u06CC\u06CC\u062F\u0634\u062F\u0647 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u0634\u0645 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0639\u0627\u0645\u0644 \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.",
+      ratio: null,
+      nearLimitThreshold,
+      exposure_year: m7?.measurementYear ?? null,
+      fallback_level: resolved.fallbackLevel,
+      match_level: resolved.matchLevel,
+      shift_hours: m7?.shiftHours ?? null,
+      adjusted_limit: null,
+      display_rounded_limit: null,
+      base_limit: null,
+      limit_unit: null,
+      shift_rule_year: m7?.measurementYear ?? null,
+      shift_rule_method: null,
+      shift_rule_note: null,
+      source_file: m7?.sourceFile ?? null,
+      censored_flag: m7?.censoredFlag ?? false,
+      censored_below: m7?.censoredBelow ?? null,
+      suggested_er: null,
+      officialOelId: official ? Number(official.id) : null,
+      officialOelStatus: officialStatus
+    };
+  }
+  if (!m7) {
+    return {
+      oel_edition: 6,
+      status: "\u0628\u062F\u0648\u0646 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0631\u0633\u0645\u06CC",
+      statusDetailFa: "\u062F\u0631 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u06F1\u06F4\u06F0\u06F3\u060C \u06F1\u06F4\u06F0\u06F1 \u0648 \u06F1\u06F3\u06F9\u06F6 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0631\u0633\u0645\u06CC \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0639\u0627\u0645\u0644 \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.",
+      ratio: null,
+      nearLimitThreshold,
+      exposure_year: null,
+      fallback_level: null,
+      match_level: null,
+      shift_hours: null,
+      adjusted_limit: null,
+      display_rounded_limit: null,
+      base_limit: numOrNull(official.twa_8h_value ?? official.stel_value ?? official.ceiling_value),
+      limit_unit: official.twa_8h_unit || official.stel_unit || official.ceiling_unit || null,
+      shift_rule_year: null,
+      shift_rule_method: null,
+      shift_rule_note: null,
+      source_file: null,
+      censored_flag: false,
+      censored_below: null,
+      suggested_er: null,
+      officialOelId: Number(official.id),
+      officialOelStatus: "expert_verified"
+    };
+  }
+  if (m7.censoredFlag) {
+    return {
+      oel_edition: 6,
+      status: "\u06A9\u0645\u062A\u0631 \u0627\u0632 \u062D\u062F \u062A\u0634\u062E\u06CC\u0635 (censored)",
+      statusDetailFa: m7.censoredBelow !== null ? `\u062A\u0634\u062E\u06CC\u0635 \u062F\u0627\u062F\u0647 \u0646\u0634\u062F / \u06A9\u0645\u062A\u0631 \u0627\u0632 ${m7.censoredBelow} ${m7.valueUnit || ""} (\u0628\u0647 \u0639\u062F\u062F \u062A\u0628\u062F\u06CC\u0644 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F)` : "\u062A\u0634\u062E\u06CC\u0635 \u062F\u0627\u062F\u0647 \u0646\u0634\u062F / \u06A9\u0645\u062A\u0631 \u0627\u0632 \u062D\u062F \u062A\u0634\u062E\u06CC\u0635 (\u0628\u0647 \u0639\u062F\u062F \u062A\u0628\u062F\u06CC\u0644 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F)",
+      ratio: null,
+      nearLimitThreshold,
+      exposure_year: m7.measurementYear,
+      fallback_level: resolved.fallbackLevel,
+      match_level: resolved.matchLevel,
+      shift_hours: m7.shiftHours,
+      adjusted_limit: null,
+      display_rounded_limit: null,
+      base_limit: null,
+      limit_unit: null,
+      shift_rule_year: m7.measurementYear,
+      shift_rule_method: null,
+      shift_rule_note: null,
+      source_file: m7.sourceFile,
+      censored_flag: true,
+      censored_below: m7.censoredBelow,
+      suggested_er: null,
+      officialOelId: Number(official.id),
+      officialOelStatus: "expert_verified"
+    };
+  }
+  const twaVal = numOrNull(official.twa_8h_value);
+  const stelVal = numOrNull(official.stel_value);
+  const ceilingVal = numOrNull(official.ceiling_value);
+  const isCeilingOnly = ceilingVal !== null && twaVal === null && stelVal === null;
+  let baseLimit = null;
+  let limitUnit = null;
+  if (m7.metric === "ceiling") {
+    baseLimit = ceilingVal;
+    limitUnit = official.ceiling_unit ? String(official.ceiling_unit) : null;
+  } else if (m7.metric === "STEL") {
+    baseLimit = stelVal;
+    limitUnit = official.stel_unit ? String(official.stel_unit) : null;
+  } else if (m7.metric === "TWA" || m7.metric === "Leq") {
+    if (isCeilingOnly) {
+      return {
+        oel_edition: 6,
+        status: "\u0634\u0627\u062E\u0635 \u0646\u0627\u0647\u0645\u062E\u0648\u0627\u0646 \u0628\u0627 \u0646\u0648\u0639 \u062D\u062F",
+        statusDetailFa: "\u0627\u06CC\u0646 \u0639\u0627\u0645\u0644 \u0641\u0642\u0637 \u062F\u0627\u0631\u0627\u06CC \u062D\u062F \u0633\u0642\u0641 (Ceiling) \u0627\u0633\u062A\u061B \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC TWA \u0628\u0644\u0646\u062F\u0645\u062F\u062A \u0628\u0627 \u062D\u062F \u0633\u0642\u0641 \u0645\u0642\u0627\u06CC\u0633\u0647 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F.",
+        ratio: null,
+        nearLimitThreshold,
+        exposure_year: m7.measurementYear,
+        fallback_level: resolved.fallbackLevel,
+        match_level: resolved.matchLevel,
+        shift_hours: m7.shiftHours,
+        adjusted_limit: null,
+        display_rounded_limit: null,
+        base_limit: ceilingVal,
+        limit_unit: official.ceiling_unit ? String(official.ceiling_unit) : null,
+        shift_rule_year: m7.measurementYear,
+        shift_rule_method: "not_applicable",
+        shift_rule_note: "\u0645\u0642\u0627\u06CC\u0633\u0647 TWA \u0628\u0627 \u062D\u062F \u0641\u0642\u0637\u200C\u0633\u0642\u0641 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A",
+        source_file: m7.sourceFile,
+        censored_flag: false,
+        censored_below: null,
+        suggested_er: null,
+        officialOelId: Number(official.id),
+        officialOelStatus: "expert_verified"
+      };
+    }
+    baseLimit = twaVal;
+    limitUnit = official.twa_8h_unit ? String(official.twa_8h_unit) : null;
+  }
+  if (baseLimit === null || m7.value === null) {
+    return {
+      oel_edition: 6,
+      status: "\u062F\u0627\u062F\u0647 \u0646\u0627\u06A9\u0627\u0641\u06CC",
+      statusDetailFa: baseLimit === null ? `\u062D\u062F \u0645\u062A\u0646\u0627\u0638\u0631 \u0628\u0631\u0627\u06CC \u0634\u0627\u062E\u0635 ${m7.metric} \u062F\u0631 \u0631\u062F\u06CC\u0641 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06F6 \u062A\u0639\u0631\u06CC\u0641 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.` : "\u0645\u0642\u062F\u0627\u0631 \u0639\u062F\u062F\u06CC \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0645\u0648\u062C\u0648\u062F \u0646\u06CC\u0633\u062A.",
+      ratio: null,
+      nearLimitThreshold,
+      exposure_year: m7.measurementYear,
+      fallback_level: resolved.fallbackLevel,
+      match_level: resolved.matchLevel,
+      shift_hours: m7.shiftHours,
+      adjusted_limit: null,
+      display_rounded_limit: null,
+      base_limit: baseLimit,
+      limit_unit: limitUnit,
+      shift_rule_year: m7.measurementYear,
+      shift_rule_method: null,
+      shift_rule_note: null,
+      source_file: m7.sourceFile,
+      censored_flag: false,
+      censored_below: null,
+      suggested_er: null,
+      officialOelId: Number(official.id),
+      officialOelStatus: "expert_verified"
+    };
+  }
+  const mw = numOrNull(official.mw);
+  const conv = convertOelUnit(m7.value, m7.valueUnit || limitUnit, limitUnit || m7.valueUnit, mw);
+  if (!conv.ok || conv.value === null) {
+    return {
+      oel_edition: 6,
+      status: "\u062A\u0628\u062F\u06CC\u0644 \u0648\u0627\u062D\u062F \u0645\u0645\u06A9\u0646 \u0646\u06CC\u0633\u062A",
+      statusDetailFa: conv.error || "\u062A\u0628\u062F\u06CC\u0644 \u0648\u0627\u062D\u062F \u0645\u0645\u06A9\u0646 \u0646\u06CC\u0633\u062A",
+      ratio: null,
+      nearLimitThreshold,
+      exposure_year: m7.measurementYear,
+      fallback_level: resolved.fallbackLevel,
+      match_level: resolved.matchLevel,
+      shift_hours: m7.shiftHours,
+      adjusted_limit: null,
+      display_rounded_limit: null,
+      base_limit: baseLimit,
+      limit_unit: limitUnit,
+      shift_rule_year: m7.measurementYear,
+      shift_rule_method: null,
+      shift_rule_note: null,
+      source_file: m7.sourceFile,
+      censored_flag: false,
+      censored_below: null,
+      suggested_er: null,
+      officialOelId: Number(official.id),
+      officialOelStatus: "expert_verified"
+    };
+  }
+  let shiftHours = m7.shiftHours;
+  let dailyHoursSource = m7.shiftHours !== null ? "profile" : null;
+  if (shiftHours === null && params.jobId) {
+    const jobRows = await executeSql(`SELECT daily_work_hours::text, daily_hours_source FROM exposure_jobs WHERE id = $1 LIMIT 1;`, [
+      params.jobId
+    ]);
+    if (jobRows.length) {
+      dailyHoursSource = jobRows[0].daily_hours_source || "missing";
+      if (dailyHoursSource === "profile") {
+        shiftHours = numOrNull(jobRows[0].daily_work_hours);
+      }
+    }
+  }
+  const isNoise = params.agentId === "phys_noise" || normalizeOelUnit(limitUnit).unit === "dBA";
+  const agentClass = isNoise ? "noise" : "chemical";
+  const adj = computeAdjustedLimit({
+    baseLimit,
+    metric: m7.metric,
+    agentClass,
+    shiftHours,
+    dailyHoursSource,
+    sourceYear: m7.measurementYear
+  });
+  if (adj.adjustedLimit === null || adj.adjustedLimit <= 0) {
+    return {
+      oel_edition: 6,
+      status: "\u062F\u0627\u062F\u0647 \u0646\u0627\u06A9\u0627\u0641\u06CC",
+      statusDetailFa: adj.noteFa,
+      ratio: null,
+      nearLimitThreshold,
+      exposure_year: m7.measurementYear,
+      fallback_level: resolved.fallbackLevel,
+      match_level: resolved.matchLevel,
+      shift_hours: shiftHours,
+      adjusted_limit: null,
+      display_rounded_limit: null,
+      base_limit: baseLimit,
+      limit_unit: limitUnit,
+      shift_rule_year: adj.ruleYear,
+      shift_rule_method: adj.method,
+      shift_rule_note: adj.noteFa,
+      source_file: m7.sourceFile,
+      censored_flag: false,
+      censored_below: null,
+      suggested_er: null,
+      officialOelId: Number(official.id),
+      officialOelStatus: "expert_verified"
+    };
+  }
+  const ratio = Number((conv.value / adj.adjustedLimit).toFixed(4));
+  const evalStatus = ratio <= nearLimitThreshold ? "\u0632\u06CC\u0631 \u062D\u062F" : ratio <= 1 ? "\u0646\u0632\u062F\u06CC\u06A9 \u062D\u062F" : "\u0628\u0627\u0644\u0627\u062A\u0631 \u0627\u0632 \u062D\u062F";
+  return {
+    oel_edition: 6,
+    status: evalStatus,
+    statusDetailFa: `${evalStatus} (\u0646\u0633\u0628\u062A ${ratio}\u060C \u0622\u0633\u062A\u0627\u0646\u0647 \u0646\u0632\u062F\u06CC\u06A9 \u062D\u062F ${nearLimitThreshold})`,
+    ratio,
+    nearLimitThreshold,
+    exposure_year: m7.measurementYear,
+    fallback_level: resolved.fallbackLevel,
+    match_level: resolved.matchLevel,
+    shift_hours: shiftHours,
+    adjusted_limit: adj.adjustedLimit,
+    display_rounded_limit: adj.displayRoundedLimit,
+    base_limit: baseLimit,
+    limit_unit: limitUnit,
+    shift_rule_year: adj.ruleYear,
+    shift_rule_method: adj.method,
+    shift_rule_note: adj.noteFa,
+    source_file: m7.sourceFile,
+    censored_flag: false,
+    censored_below: null,
+    suggested_er: suggestErFromRatio(ratio, nearLimitThreshold),
+    officialOelId: Number(official.id),
+    officialOelStatus: "expert_verified"
+  };
+}
+function mapOfficialOelRow(r2) {
+  return {
+    id: Number(r2.id),
+    agentId: r2.agent_id ? String(r2.agent_id) : null,
+    edition: Number(r2.edition || 6),
+    editionYear: r2.edition_year ? String(r2.edition_year) : "1405",
+    cas: r2.cas ? String(r2.cas) : r2.cas_number ? String(r2.cas_number) : null,
+    nameFa: String(r2.name_fa || r2.substance_name || ""),
+    nameEn: r2.name_en ? String(r2.name_en) : r2.original_name ? String(r2.original_name) : null,
+    twa8hValue: numOrNull(r2.twa_8h_value ?? r2.twa),
+    twa8hUnit: r2.twa_8h_unit ? String(r2.twa_8h_unit) : r2.unit ? String(r2.unit) : null,
+    stelValue: numOrNull(r2.stel_value ?? r2.stel),
+    stelUnit: r2.stel_unit ? String(r2.stel_unit) : null,
+    ceilingValue: numOrNull(r2.ceiling_value ?? r2.ceiling),
+    ceilingUnit: r2.ceiling_unit ? String(r2.ceiling_unit) : null,
+    notations: r2.notations ? String(r2.notations) : null,
+    skin: Boolean(r2.skin),
+    particulateFraction: r2.particulate_fraction || null,
+    mw: numOrNull(r2.mw),
+    twa12hValue: numOrNull(r2.twa_12h_value),
+    twa12hUnit: r2.twa_12h_unit ? String(r2.twa_12h_unit) : null,
+    twa12hMethod: r2.twa_12h_method ? String(r2.twa_12h_method) : null,
+    sourcePage: r2.source_page ? String(r2.source_page) : null,
+    sourceNote: r2.source_note ? String(r2.source_note) : r2.notes ? String(r2.notes) : null,
+    sourceStatus: r2.source_status ? String(r2.source_status) : null,
+    status: String(r2.status || "draft"),
+    verifiedByUserId: r2.verified_by_user_id !== null && r2.verified_by_user_id !== void 0 ? Number(r2.verified_by_user_id) : null,
+    verifiedAt: r2.verified_at ? new Date(String(r2.verified_at)).toISOString() : null,
+    importBatchId: r2.import_batch_id ? String(r2.import_batch_id) : null,
+    createdAt: r2.created_at ? new Date(String(r2.created_at)).toISOString() : ""
+  };
+}
+async function listOfficialOel(filters) {
+  await initLocalPostgresDatabase();
+  const where = [];
+  const params = [];
+  if (filters?.status && ["draft", "expert_verified", "rejected"].includes(filters.status)) {
+    params.push(filters.status);
+    where.push(`status = $${params.length}`);
+  }
+  if (filters?.edition) {
+    params.push(Number(filters.edition));
+    where.push(`edition = $${params.length}`);
+  }
+  if (filters?.q && filters.q.trim()) {
+    params.push(`%${filters.q.trim()}%`);
+    where.push(
+      `(COALESCE(name_fa, substance_name) ILIKE $${params.length} OR COALESCE(name_en, '') ILIKE $${params.length} OR COALESCE(cas, '') ILIKE $${params.length} OR COALESCE(agent_id, '') ILIKE $${params.length})`
+    );
+  }
+  const sql2 = `
+    SELECT *
+    FROM oel_official
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY
+      CASE status WHEN 'expert_verified' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END,
+      COALESCE(name_fa, substance_name) ASC;
+  `;
+  const rows = await executeSql(sql2, params);
+  return rows.map(mapOfficialOelRow);
+}
+async function createOfficialOel(payload, actor) {
+  await initLocalPostgresDatabase();
+  if (!payload.nameFa?.trim()) {
+    throw new Error("\u0646\u0627\u0645 \u0641\u0627\u0631\u0633\u06CC \u0645\u0627\u062F\u0647 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A.");
+  }
+  const hasAnyLimit = payload.twa8hValue !== null && payload.twa8hValue !== void 0 || payload.stelValue !== null && payload.stelValue !== void 0 || payload.ceilingValue !== null && payload.ceilingValue !== void 0;
+  if (!hasAnyLimit) {
+    throw new Error("\u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9\u06CC \u0627\u0632 \u0645\u0642\u0627\u062F\u06CC\u0631 TWA\u060C STEL \u06CC\u0627 \u0633\u0642\u0641 (Ceiling) \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0634\u0648\u062F.");
+  }
+  const baseName = payload.nameFa.trim();
+  const clash = await executeSql(
+    `SELECT id FROM oel_official WHERE substance_name = $1 LIMIT 1;`,
+    [baseName]
+  );
+  const substanceName = clash.length ? `${baseName} [ed6:${payload.agentId || Date.now()}]` : baseName;
+  const unitLegacy = payload.twa8hUnit || payload.stelUnit || payload.ceilingUnit || null;
+  const rows = await executeSql(
+    `
+    INSERT INTO oel_official (
+      substance_name, original_name, cas_number, twa, stel, ceiling, unit,
+      edition_year, source, notes,
+      agent_id, edition, cas, name_fa, name_en,
+      twa_8h_value, twa_8h_unit, stel_value, stel_unit,
+      ceiling_value, ceiling_unit, notations, skin, particulate_fraction, mw,
+      twa_12h_value, twa_12h_unit, twa_12h_method,
+      source_page, source_note, status, import_batch_id
+    )
+    VALUES (
+      $1, $2, $3, $4, $5, $6, $7,
+      '1405', '\u0648\u0632\u0627\u0631\u062A \u0628\u0647\u062F\u0627\u0634\u062A - \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u0634\u0645 (\u06F1\u06F4\u06F0\u06F5)', $8,
+      $9, 6, $3, $10, $2,
+      $4, $11, $5, $12,
+      $6, $13, $14, $15, $16, $17,
+      $18, $19, $20,
+      $21, $8, 'draft', $22
+    )
+    RETURNING *;
+    `,
+    [
+      substanceName,
+      payload.nameEn ?? null,
+      payload.cas ?? null,
+      payload.twa8hValue ?? null,
+      payload.stelValue ?? null,
+      payload.ceilingValue ?? null,
+      unitLegacy,
+      payload.sourceNote ?? null,
+      payload.agentId ?? null,
+      baseName,
+      payload.twa8hUnit ?? null,
+      payload.stelUnit ?? null,
+      payload.ceilingUnit ?? null,
+      payload.notations ?? null,
+      Boolean(payload.skin),
+      payload.particulateFraction ?? null,
+      payload.mw ?? null,
+      payload.twa12hValue ?? null,
+      payload.twa12hUnit ?? null,
+      payload.twa12hMethod ?? null,
+      payload.sourcePage ?? null,
+      payload.batchId ?? OEL_ED6_BATCH_ID
+    ]
+  );
+  const created = mapOfficialOelRow(rows[0]);
+  await recordAuditEvent({
+    entity: "oel_official",
+    entityId: String(created.id),
+    action: "insert",
+    actor,
+    afterJson: created,
+    reason: "\u062B\u0628\u062A \u067E\u06CC\u0634\u200C\u0646\u0648\u06CC\u0633 \u062D\u062F \u0631\u0633\u0645\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06F6 (\u06F1\u06F4\u06F0\u06F5)",
+    origin: "human",
+    batchId: payload.batchId ?? OEL_ED6_BATCH_ID
+  });
+  return created;
+}
+async function updateOfficialOel(id, payload, actor) {
+  await initLocalPostgresDatabase();
+  const prevRows = await executeSql(
+    `SELECT * FROM oel_official WHERE id = $1 LIMIT 1;`,
+    [id]
+  );
+  if (!prevRows.length) {
+    throw new Error("\u0631\u062F\u06CC\u0641 \u062D\u062F \u0631\u0633\u0645\u06CC OEL \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const before = mapOfficialOelRow(prevRows[0]);
+  const nextTwa = payload.twa8hValue !== void 0 ? payload.twa8hValue : before.twa8hValue;
+  const nextStel = payload.stelValue !== void 0 ? payload.stelValue : before.stelValue;
+  const nextCeiling = payload.ceilingValue !== void 0 ? payload.ceilingValue : before.ceilingValue;
+  if (nextTwa === null && nextStel === null && nextCeiling === null) {
+    throw new Error("\u062D\u062F\u0627\u0642\u0644 \u06CC\u06A9\u06CC \u0627\u0632 \u0645\u0642\u0627\u062F\u06CC\u0631 TWA\u060C STEL \u06CC\u0627 \u0633\u0642\u0641 (Ceiling) \u0628\u0627\u06CC\u062F \u067E\u0631 \u0628\u0627\u0634\u062F.");
+  }
+  const rows = await executeSql(
+    `
+    UPDATE oel_official SET
+      agent_id = COALESCE($2, agent_id),
+      cas = $3,
+      cas_number = $3,
+      name_fa = $4,
+      name_en = $5,
+      original_name = $5,
+      twa_8h_value = $6,
+      twa = $6,
+      twa_8h_unit = $7,
+      stel_value = $8,
+      stel = $8,
+      stel_unit = $9,
+      ceiling_value = $10,
+      ceiling = $10,
+      ceiling_unit = $11,
+      notations = $12,
+      skin = $13,
+      particulate_fraction = $14,
+      mw = $15,
+      twa_12h_value = $16,
+      twa_12h_unit = $17,
+      twa_12h_method = $18,
+      source_page = $19,
+      source_note = $20,
+      notes = $20,
+      status = 'draft',
+      verified_by_user_id = NULL,
+      verified_at = NULL,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = $1
+    RETURNING *;
+    `,
+    [
+      id,
+      payload.agentId !== void 0 ? payload.agentId : before.agentId,
+      payload.cas !== void 0 ? payload.cas : before.cas,
+      payload.nameFa !== void 0 ? payload.nameFa.trim() : before.nameFa,
+      payload.nameEn !== void 0 ? payload.nameEn : before.nameEn,
+      nextTwa,
+      payload.twa8hUnit !== void 0 ? payload.twa8hUnit : before.twa8hUnit,
+      nextStel,
+      payload.stelUnit !== void 0 ? payload.stelUnit : before.stelUnit,
+      nextCeiling,
+      payload.ceilingUnit !== void 0 ? payload.ceilingUnit : before.ceilingUnit,
+      payload.notations !== void 0 ? payload.notations : before.notations,
+      payload.skin !== void 0 ? Boolean(payload.skin) : before.skin,
+      payload.particulateFraction !== void 0 ? payload.particulateFraction : before.particulateFraction,
+      payload.mw !== void 0 ? payload.mw : before.mw,
+      payload.twa12hValue !== void 0 ? payload.twa12hValue : before.twa12hValue,
+      payload.twa12hUnit !== void 0 ? payload.twa12hUnit : before.twa12hUnit,
+      payload.twa12hMethod !== void 0 ? payload.twa12hMethod : before.twa12hMethod,
+      payload.sourcePage !== void 0 ? payload.sourcePage : before.sourcePage,
+      payload.sourceNote !== void 0 ? payload.sourceNote : before.sourceNote
+    ]
+  );
+  const after = mapOfficialOelRow(rows[0]);
+  await recordAuditEvent({
+    entity: "oel_official",
+    entityId: String(id),
+    action: "update",
+    actor,
+    beforeJson: before,
+    afterJson: after,
+    reason: "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u062D\u062F \u0631\u0633\u0645\u06CC OEL \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06F6 (\u0648\u0636\u0639\u06CC\u062A \u062C\u0647\u062A \u0628\u0627\u0632\u062A\u0623\u06CC\u06CC\u062F \u0628\u0647 draft \u0628\u0627\u0632\u06AF\u0631\u062F\u0627\u0646\u062F\u0647 \u0634\u062F)",
+    origin: "human"
+  });
+  return after;
+}
+async function verifyOfficialOel(id, decision, note, actor) {
+  await initLocalPostgresDatabase();
+  if (actor.roleKey !== "occupational_hygienist") {
+    throw new Error("\u062A\u0623\u06CC\u06CC\u062F \u06CC\u0627 \u0631\u062F \u0646\u0647\u0627\u06CC\u06CC \u062D\u062F \u0631\u0633\u0645\u06CC OEL \u0635\u0631\u0641\u0627\u064B \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC (occupational_hygienist) \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.");
+  }
+  const prevRows = await executeSql(
+    `SELECT * FROM oel_official WHERE id = $1 LIMIT 1;`,
+    [id]
+  );
+  if (!prevRows.length) {
+    throw new Error("\u0631\u062F\u06CC\u0641 \u062D\u062F \u0631\u0633\u0645\u06CC OEL \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const before = mapOfficialOelRow(prevRows[0]);
+  const rows = await executeSql(
+    `
+    UPDATE oel_official SET
+      status = $2,
+      verified_by_user_id = $3,
+      verified_at = CURRENT_TIMESTAMP,
+      source_note = COALESCE(NULLIF($4, ''), source_note),
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = $1
+    RETURNING *;
+    `,
+    [id, decision, actor.userId ?? null, note || ""]
+  );
+  const after = mapOfficialOelRow(rows[0]);
+  await recordAuditEvent({
+    entity: "oel_official",
+    entityId: String(id),
+    action: decision === "expert_verified" ? "expert_verify" : "expert_reject",
+    fieldName: "status",
+    actor,
+    beforeJson: { status: before.status, verifiedByUserId: before.verifiedByUserId },
+    afterJson: { status: after.status, verifiedByUserId: after.verifiedByUserId, verifiedAt: after.verifiedAt, note },
+    reason: note || (decision === "expert_verified" ? "\u062A\u0623\u06CC\u06CC\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u0634\u0645" : "\u0631\u062F \u06A9\u0627\u0631\u0634\u0646\u0627\u0633\u06CC \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0634\u0634\u0645"),
+    origin: "human"
+  });
+  return after;
+}
+async function getAgentOelBundle(params) {
+  await initLocalPostgresDatabase();
+  const { agentId, complexId, allowedComplexIds } = params;
+  const ed6Rows = await executeSql(
+    `SELECT * FROM oel_official WHERE agent_id = $1 AND edition = 6 ORDER BY CASE status WHEN 'expert_verified' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, id DESC;`,
+    [agentId]
+  );
+  const ed5Rows = await executeSql(
+    `SELECT * FROM oel_official_ed5 WHERE agent_id = $1 ORDER BY id DESC;`,
+    [agentId]
+  );
+  const mappingRows = await executeSql(
+    `SELECT * FROM agent_oel_mapping WHERE agent_id = $1 LIMIT 1;`,
+    [agentId]
+  );
+  const profileLimits = await executeSql(
+    `
+    SELECT
+      NULLIF(BTRIM(COALESCE(e.oel_limit, '')), '') AS raw_value,
+      NULLIF(BTRIM(COALESCE(e.unit_of_measure, '')), '') AS raw_unit,
+      COUNT(*)::text AS row_count
+    FROM exposure_activity_exposures e
+    JOIN exposure_jobs j ON j.id = e.job_id
+    WHERE e.agent_id = $1
+      ${allowedComplexIds !== null && allowedComplexIds !== void 0 ? `AND j.complex_id = ANY($2::text[])` : ""}
+    GROUP BY raw_value, raw_unit
+    ORDER BY COUNT(*) DESC
+    LIMIT 30;
+    `,
+    allowedComplexIds !== null && allowedComplexIds !== void 0 ? [agentId, allowedComplexIds] : [agentId]
+  );
+  let latestMeasurement = null;
+  if (complexId) {
+    latestMeasurement = await resolveMeasurement({ agentId, complexId });
+  } else {
+    const scopeSql = allowedComplexIds !== null && allowedComplexIds !== void 0 ? `AND m.complex_id = ANY($2::text[])` : "";
+    const scopeParams = allowedComplexIds !== null && allowedComplexIds !== void 0 ? [agentId, allowedComplexIds] : [agentId];
+    const mRows = await executeSql(
+      `
+      SELECT m.*
+      FROM exposure_measurement m
+      WHERE m.agent_id = $1 ${scopeSql}
+      ORDER BY m.measurement_year DESC, m.id DESC
+      LIMIT 1;
+      `,
+      scopeParams
+    );
+    if (mRows.length) {
+      const m7 = mapMeasurementRow(mRows[0]);
+      latestMeasurement = {
+        found: true,
+        labelFa: `\u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0633\u0627\u0644 ${m7.measurementYear}`,
+        fallbackLevel: m7.measurementYear === 1403 ? 0 : m7.measurementYear === 1401 ? 1 : 2,
+        matchLevel: m7.unitId ? "unit" : "complex",
+        measurement: m7
+      };
+    } else {
+      latestMeasurement = {
+        found: false,
+        labelFa: "\u0628\u062F\u0648\u0646 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC \u0631\u0633\u0645\u06CC",
+        fallbackLevel: null,
+        matchLevel: null,
+        measurement: null
+      };
+    }
+  }
+  let evaluation = null;
+  if (latestMeasurement?.measurement) {
+    evaluation = await evaluateExposure({
+      agentId,
+      complexId: latestMeasurement.measurement.complexId,
+      overrideMeasurement: latestMeasurement.measurement
+    });
+  } else {
+    evaluation = await evaluateExposure({
+      agentId,
+      complexId: complexId || ""
+    });
+  }
+  return {
+    agentId,
+    officialEd6: ed6Rows.map(mapOfficialOelRow),
+    comparisonEd5: ed5Rows.map((r2) => ({
+      id: Number(r2.id),
+      agentId: r2.agent_id ? String(r2.agent_id) : null,
+      edition: 5,
+      editionYear: String(r2.edition_year || "1400"),
+      nameFa: String(r2.name_fa),
+      nameEn: r2.name_en ? String(r2.name_en) : null,
+      twa8hValue: numOrNull(r2.twa_8h_value),
+      twa8hUnit: r2.twa_8h_unit ? String(r2.twa_8h_unit) : null,
+      stelValue: numOrNull(r2.stel_value),
+      stelUnit: r2.stel_unit ? String(r2.stel_unit) : null,
+      ceilingValue: numOrNull(r2.ceiling_value),
+      ceilingUnit: r2.ceiling_unit ? String(r2.ceiling_unit) : null,
+      sourceNote: r2.source_note ? String(r2.source_note) : null,
+      sourceStatus: r2.source_status ? String(r2.source_status) : null,
+      status: String(r2.status || "draft")
+    })),
+    mapping: mappingRows[0] ? {
+      id: Number(mappingRows[0].id),
+      agentId: String(mappingRows[0].agent_id),
+      oelOfficialId: mappingRows[0].oel_official_id ? Number(mappingRows[0].oel_official_id) : null,
+      mappingType: String(mappingRows[0].mapping_type),
+      note: mappingRows[0].note ? String(mappingRows[0].note) : null,
+      confirmedByExpert: Boolean(mappingRows[0].confirmed_by_expert)
+    } : null,
+    profileLimitsUnverified: profileLimits.map((p6) => ({
+      value: p6.raw_value || "\u2014",
+      unit: p6.raw_unit || null,
+      count: Number(p6.row_count),
+      labelFa: "\u062D\u062F \u062B\u0628\u062A\u200C\u0634\u062F\u0647 \u062F\u0631 \u0634\u0646\u0627\u0633\u0646\u0627\u0645\u0647 (\u062A\u0623\u06CC\u06CC\u062F\u0646\u0634\u062F\u0647)"
+    })),
+    latestMeasurement,
+    evaluation,
+    noiseTableEd6: agentId === "phys_noise" ? NOISE_DURATION_TABLE_ED6 : void 0
+  };
+}
+async function listEd5VsEd6Comparison() {
+  await initLocalPostgresDatabase();
+  const rows = await executeSql(`
+    SELECT
+      e5.agent_id,
+      COALESCE(a.name_fa, e5.name_fa) AS name_fa,
+      COALESCE(a.name_en, e5.name_en) AS name_en,
+      e5.twa_8h_value AS ed5_twa,
+      e5.twa_8h_unit AS ed5_twa_unit,
+      e5.stel_value AS ed5_stel,
+      e5.stel_unit AS ed5_stel_unit,
+      e5.ceiling_value AS ed5_ceiling,
+      e5.ceiling_unit AS ed5_ceiling_unit,
+      e5.source_note AS ed5_note,
+      e6.id AS ed6_id,
+      e6.twa_8h_value AS ed6_twa,
+      e6.twa_8h_unit AS ed6_twa_unit,
+      e6.stel_value AS ed6_stel,
+      e6.stel_unit AS ed6_stel_unit,
+      e6.ceiling_value AS ed6_ceiling,
+      e6.ceiling_unit AS ed6_ceiling_unit,
+      e6.status AS ed6_status,
+      e6.source_note AS ed6_note
+    FROM oel_official_ed5 e5
+    LEFT JOIN agent_catalog a ON a.id = e5.agent_id
+    LEFT JOIN LATERAL (
+      SELECT *
+      FROM oel_official o
+      WHERE o.agent_id = e5.agent_id AND o.edition = 6 AND o.status <> 'rejected'
+      ORDER BY CASE o.status WHEN 'expert_verified' THEN 0 ELSE 1 END, o.id DESC
+      LIMIT 1
+    ) e6 ON TRUE
+    ORDER BY COALESCE(a.name_fa, e5.name_fa) ASC;
+  `);
+  return rows.map((r2) => {
+    const ed5Twa = numOrNull(r2.ed5_twa);
+    const ed6Twa = numOrNull(r2.ed6_twa);
+    const ed5Stel = numOrNull(r2.ed5_stel);
+    const ed6Stel = numOrNull(r2.ed6_stel);
+    const ed5C = numOrNull(r2.ed5_ceiling);
+    const ed6C = numOrNull(r2.ed6_ceiling);
+    const changed = ed5Twa !== ed6Twa || ed5Stel !== ed6Stel || ed5C !== ed6C;
+    return {
+      agentId: r2.agent_id ? String(r2.agent_id) : null,
+      nameFa: String(r2.name_fa || ""),
+      nameEn: r2.name_en ? String(r2.name_en) : null,
+      ed5: {
+        twa: ed5Twa,
+        twaUnit: r2.ed5_twa_unit ? String(r2.ed5_twa_unit) : null,
+        stel: ed5Stel,
+        stelUnit: r2.ed5_stel_unit ? String(r2.ed5_stel_unit) : null,
+        ceiling: ed5C,
+        ceilingUnit: r2.ed5_ceiling_unit ? String(r2.ed5_ceiling_unit) : null,
+        note: r2.ed5_note ? String(r2.ed5_note) : null
+      },
+      ed6: {
+        id: r2.ed6_id ? Number(r2.ed6_id) : null,
+        twa: ed6Twa,
+        twaUnit: r2.ed6_twa_unit ? String(r2.ed6_twa_unit) : null,
+        stel: ed6Stel,
+        stelUnit: r2.ed6_stel_unit ? String(r2.ed6_stel_unit) : null,
+        ceiling: ed6C,
+        ceilingUnit: r2.ed6_ceiling_unit ? String(r2.ed6_ceiling_unit) : null,
+        status: r2.ed6_status ? String(r2.ed6_status) : "missing",
+        note: r2.ed6_note ? String(r2.ed6_note) : null
+      },
+      changed
+    };
+  });
+}
+async function listReviewQueue(filters) {
+  await initLocalPostgresDatabase();
+  const where = [];
+  const params = [];
+  if (filters?.issue && ["multi_limit", "ppm_ge_100", "non_numeric", "no_limit", "unitless"].includes(filters.issue)) {
+    params.push(filters.issue);
+    where.push(`q.issue = $${params.length}`);
+  }
+  if (filters?.reviewStatus && ["needs_review", "accepted_as_note", "ignored"].includes(filters.reviewStatus)) {
+    params.push(filters.reviewStatus);
+    where.push(`q.review_status = $${params.length}`);
+  }
+  if (filters?.q && filters.q.trim()) {
+    params.push(`%${filters.q.trim()}%`);
+    where.push(
+      `(COALESCE(a.name_fa, '') ILIKE $${params.length} OR COALESCE(q.value, '') ILIKE $${params.length} OR COALESCE(q.agent_id, '') ILIKE $${params.length})`
+    );
+  }
+  if (filters?.allowedComplexIds !== null && filters?.allowedComplexIds !== void 0) {
+    params.push(filters.allowedComplexIds);
+    where.push(`j.complex_id = ANY($${params.length}::text[])`);
+  }
+  const scopeJoin = `
+    LEFT JOIN agent_catalog a ON a.id = q.agent_id
+    LEFT JOIN exposure_activity_exposures e ON e.id = q.exposure_row_id
+    LEFT JOIN exposure_jobs j ON j.id = e.job_id
+    LEFT JOIN exposure_complexes c ON c.id = j.complex_id
+  `;
+  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const groupedRows = await executeSql(
+    `
+    SELECT
+      q.agent_id,
+      COALESCE(a.name_fa, '\u0628\u062F\u0648\u0646 \u0646\u06AF\u0627\u0634\u062A') AS agent_name_fa,
+      q.issue,
+      q.review_status,
+      COUNT(*)::text AS row_count,
+      MIN(q.id) AS sample_id,
+      ARRAY_REMOVE(ARRAY_AGG(DISTINCT COALESCE(q.value, '\u2014')), NULL) AS sample_values
+    FROM profile_limit_quarantine q
+    ${scopeJoin}
+    ${whereSql}
+    GROUP BY q.agent_id, a.name_fa, q.issue, q.review_status
+    ORDER BY COUNT(*) DESC, agent_name_fa ASC;
+    `,
+    params
+  );
+  const countRows = await executeSql(
+    `
+    SELECT q.issue, COUNT(DISTINCT COALESCE(q.agent_id, q.exposure_row_id))::text AS cnt
+    FROM profile_limit_quarantine q
+    ${scopeJoin}
+    ${filters?.allowedComplexIds !== null && filters?.allowedComplexIds !== void 0 ? `WHERE j.complex_id = ANY($1::text[])` : ""}
+    GROUP BY q.issue;
+    `,
+    filters?.allowedComplexIds !== null && filters?.allowedComplexIds !== void 0 ? [filters.allowedComplexIds] : []
+  );
+  const countsByIssue = {};
+  for (const r2 of countRows) countsByIssue[r2.issue] = Number(r2.cnt);
+  return {
+    items: groupedRows.map((r2) => ({
+      sampleId: Number(r2.sample_id),
+      agentId: r2.agent_id,
+      agentNameFa: r2.agent_name_fa || "\u0628\u062F\u0648\u0646 \u0646\u06AF\u0627\u0634\u062A",
+      issue: r2.issue,
+      reviewStatus: r2.review_status,
+      rowCount: Number(r2.row_count),
+      sampleValues: (r2.sample_values || []).slice(0, 6)
+    })),
+    countsByIssue,
+    totalGroups: groupedRows.length
+  };
+}
+async function decideReviewQueueItem(sampleId, decision, reviewerNote, applyToAgentIssue, actor) {
+  await initLocalPostgresDatabase();
+  const target = await executeSql(
+    `SELECT id, agent_id, issue FROM profile_limit_quarantine WHERE id = $1 LIMIT 1;`,
+    [sampleId]
+  );
+  if (!target.length) {
+    throw new Error("\u0622\u06CC\u062A\u0645 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u06CC\u0627\u0641\u062A \u0646\u0634\u062F.");
+  }
+  const { agent_id: agentId, issue } = target[0];
+  let updatedRows;
+  if (applyToAgentIssue && agentId) {
+    updatedRows = await executeSql(
+      `
+      UPDATE profile_limit_quarantine SET
+        review_status = $1,
+        reviewer_note = $2,
+        reviewed_by_user_id = $3,
+        reviewed_at = CURRENT_TIMESTAMP
+      WHERE agent_id = $4 AND issue = $5
+      RETURNING id;
+      `,
+      [decision, reviewerNote, actor.userId ?? null, agentId, issue]
+    );
+  } else {
+    updatedRows = await executeSql(
+      `
+      UPDATE profile_limit_quarantine SET
+        review_status = $1,
+        reviewer_note = $2,
+        reviewed_by_user_id = $3,
+        reviewed_at = CURRENT_TIMESTAMP
+      WHERE id = $4
+      RETURNING id;
+      `,
+      [decision, reviewerNote, actor.userId ?? null, sampleId]
+    );
+  }
+  await recordAuditEvent({
+    entity: "profile_limit_quarantine",
+    entityId: String(sampleId),
+    action: "expert_decision",
+    fieldName: "review_status",
+    actor,
+    afterJson: {
+      decision,
+      agentId,
+      issue,
+      applyToAgentIssue,
+      updatedCount: updatedRows.length,
+      reviewerNote
+    },
+    reason: reviewerNote || `\u062A\u0635\u0645\u06CC\u0645 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0631\u0648\u06CC \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC (${decision})`,
+    origin: "human"
+  });
+  return { updatedCount: updatedRows.length };
+}
+async function listShiftRules() {
+  await initLocalPostgresDatabase();
+  const rows = await executeSql(`
+    SELECT * FROM oel_shift_rule ORDER BY source_year DESC, agent_class ASC, shift_hours ASC;
+  `);
+  return rows.map((r2) => ({
+    id: Number(r2.id),
+    sourceYear: Number(r2.source_year),
+    agentClass: String(r2.agent_class),
+    shiftHours: String(r2.shift_hours),
+    method: String(r2.method),
+    multiplier: numOrNull(r2.multiplier),
+    evidenceRef: r2.evidence_ref ? String(r2.evidence_ref) : null,
+    expertConfirmed: Boolean(r2.expert_confirmed),
+    confirmedAt: r2.confirmed_at ? new Date(String(r2.confirmed_at)).toISOString() : null
+  }));
+}
+async function listConflicts(allowedComplexIds) {
+  await initLocalPostgresDatabase();
+  const scopeParams = [];
+  const measScopeSql = allowedComplexIds !== null && allowedComplexIds !== void 0 ? (() => {
+    scopeParams.push(allowedComplexIds);
+    return `AND m.complex_id = ANY($${scopeParams.length}::text[])`;
+  })() : "";
+  const measRows = await executeSql(
+    `
+    SELECT m.*, a.name_fa AS agent_name_fa, c.name AS complex_name
+    FROM exposure_measurement m
+    JOIN agent_catalog a ON a.id = m.agent_id
+    JOIN exposure_complexes c ON c.id = m.complex_id
+    WHERE 1=1 ${measScopeSql}
+    ORDER BY m.measurement_year DESC, m.id DESC
+    LIMIT 500;
+    `,
+    scopeParams
+  );
+  const reportVsEd6 = [];
+  for (const r2 of measRows) {
+    const m7 = mapMeasurementRow(r2);
+    const evalRes = await evaluateExposure({
+      agentId: m7.agentId,
+      complexId: m7.complexId,
+      overrideMeasurement: m7
+    });
+    const inRep = (m7.evaluationInReport || "").trim();
+    const isDiff = inRep && evalRes.status !== "\u062D\u062F \u0631\u0633\u0645\u06CC \u062A\u0623\u06CC\u06CC\u062F\u0646\u0634\u062F\u0647" && inRep !== evalRes.status && !inRep.includes(evalRes.status);
+    if (isDiff || m7.limitUsedInReport !== null && evalRes.adjusted_limit !== null && Math.abs(m7.limitUsedInReport - evalRes.adjusted_limit) > 1e-3) {
+      reportVsEd6.push({
+        measurementId: m7.id,
+        agentId: m7.agentId,
+        agentNameFa: String(r2.agent_name_fa || m7.agentId),
+        complexId: m7.complexId,
+        complexName: String(r2.complex_name || m7.complexId),
+        measurementYear: m7.measurementYear,
+        metric: m7.metric,
+        value: m7.value,
+        valueUnit: m7.valueUnit,
+        limitUsedInReport: m7.limitUsedInReport,
+        evaluationInReport: m7.evaluationInReport,
+        evaluationEd6: evalRes.status,
+        ratioEd6: evalRes.ratio,
+        adjustedLimitEd6: evalRes.adjusted_limit,
+        sourceFile: m7.sourceFile
+      });
+    }
+  }
+  const rfrParams = [];
+  const rfrScopeSql = allowedComplexIds !== null && allowedComplexIds !== void 0 ? (() => {
+    rfrParams.push(allowedComplexIds);
+    return `AND j.complex_id = ANY($${rfrParams.length}::text[])`;
+  })() : "";
+  const rfrRows = await executeSql(
+    `
+    SELECT
+      r.id AS rfr_id,
+      r.agent_id,
+      COALESCE(a.name_fa, r.factor_name) AS agent_name_fa,
+      j.id AS job_id,
+      j.title AS job_title,
+      j.complex_id,
+      c.name AS complex_name,
+      j.unit_id,
+      r.initial_er,
+      r.initial_hr,
+      r.initial_score::text
+    FROM risk_factor_results r
+    JOIN risk_assessments ra ON ra.id = r.assessment_id
+    JOIN exposure_jobs j ON j.id = ra.job_id
+    JOIN exposure_complexes c ON c.id = j.complex_id
+    JOIN oel_official o ON o.agent_id = r.agent_id AND o.edition = 6 AND o.status = 'expert_verified'
+    LEFT JOIN agent_catalog a ON a.id = r.agent_id
+    WHERE r.is_superseded = FALSE
+      AND r.agent_id IS NOT NULL
+      AND j.is_active = TRUE
+      ${rfrScopeSql}
+    LIMIT 300;
+    `,
+    rfrParams
+  );
+  const oelVsEr = [];
+  for (const r2 of rfrRows) {
+    const evalRes = await evaluateExposure({
+      agentId: r2.agent_id,
+      complexId: r2.complex_id,
+      unitId: r2.unit_id,
+      jobId: r2.job_id
+    });
+    if (evalRes.suggested_er === null || r2.initial_er === null) continue;
+    if (Math.abs(evalRes.suggested_er - r2.initial_er) >= 2) {
+      oelVsEr.push({
+        factorResultId: r2.rfr_id,
+        agentId: r2.agent_id,
+        agentNameFa: r2.agent_name_fa,
+        jobId: r2.job_id,
+        jobTitle: r2.job_title,
+        complexId: r2.complex_id,
+        complexName: r2.complex_name,
+        storedEr: r2.initial_er,
+        storedHr: r2.initial_hr,
+        storedScore: numOrNull(r2.initial_score),
+        suggestedEr: evalRes.suggested_er,
+        evaluationEd6: evalRes.status,
+        ratioEd6: evalRes.ratio
+      });
+    }
+  }
+  return { reportVsEd6, oelVsEr };
+}
+async function getOelEd6SummaryStats() {
+  await initLocalPostgresDatabase();
+  const [oelCounts, unmappedAgents, measCounts, dailyHoursCounts, quarantineCounts, nearLimit] = await Promise.all([
+    executeSql(
+      `SELECT status, COUNT(*)::text AS cnt FROM oel_official WHERE edition = 6 GROUP BY status;`
+    ),
+    executeSql(`
+        SELECT COUNT(*)::text AS cnt
+        FROM agent_catalog a
+        LEFT JOIN agent_oel_mapping m ON m.agent_id = a.id
+        WHERE m.id IS NULL;
+      `),
+    executeSql(`
+        SELECT measurement_year, complex_id, COUNT(*)::text AS cnt
+        FROM exposure_measurement
+        GROUP BY measurement_year, complex_id
+        ORDER BY measurement_year DESC, complex_id ASC;
+      `),
+    executeSql(`
+        SELECT COALESCE(daily_hours_source, 'null') AS src,
+               COUNT(*)::text AS total,
+               COUNT(*) FILTER (WHERE is_active = TRUE)::text AS active
+        FROM exposure_jobs
+        GROUP BY src;
+      `),
+    executeSql(`
+        SELECT issue, COUNT(*)::text AS rows, COUNT(DISTINCT agent_id)::text AS agents
+        FROM profile_limit_quarantine
+        GROUP BY issue;
+      `),
+    getNearLimitThreshold()
+  ]);
+  const ed5CountRows = await executeSql(
+    `SELECT COUNT(*)::text AS cnt FROM oel_official_ed5;`
+  );
+  const shiftRuleCountRows = await executeSql(
+    `SELECT COUNT(*)::text AS cnt FROM oel_shift_rule;`
+  );
+  const mappingByTypeRows = await executeSql(`
+    SELECT mapping_type, COUNT(*)::text AS cnt FROM agent_oel_mapping GROUP BY mapping_type;
+  `);
+  const byStatus = { draft: 0, expert_verified: 0, rejected: 0 };
+  for (const r2 of oelCounts) byStatus[r2.status] = Number(r2.cnt);
+  return {
+    oelEd6ByStatus: byStatus,
+    ed5ComparisonCount: Number(ed5CountRows[0]?.cnt || 0),
+    shiftRuleCount: Number(shiftRuleCountRows[0]?.cnt || 0),
+    unmappedCatalogAgents: Number(unmappedAgents[0]?.cnt || 0),
+    mappingsByType: Object.fromEntries(mappingByTypeRows.map((r2) => [r2.mapping_type, Number(r2.cnt)])),
+    measurementsByYearComplex: measCounts.map((r2) => ({
+      year: r2.measurement_year,
+      complexId: r2.complex_id,
+      count: Number(r2.cnt)
+    })),
+    dailyHoursSource: dailyHoursCounts.map((r2) => ({
+      source: r2.src,
+      total: Number(r2.total),
+      active: Number(r2.active)
+    })),
+    quarantineByIssue: quarantineCounts.map((r2) => ({
+      issue: r2.issue,
+      rows: Number(r2.rows),
+      distinctAgents: Number(r2.agents)
+    })),
+    nearLimitThreshold: nearLimit
+  };
+}
+
 // server.ts
 init_db2();
 init_postgresLocal();
@@ -78631,6 +80370,67 @@ var BI_DATASET_DEFINITIONS = {
       "jalali_day",
       "jalali_season_number"
     ])
+  },
+  "oel-official": {
+    viewName: "oel_official",
+    fileName: "oel_official_ed6_verified",
+    fromSql: "oel_official",
+    baseWhereSql: `edition = 6 AND status = 'expert_verified'`,
+    orderBy: "COALESCE(name_fa, substance_name) ASC, id ASC",
+    columns: [
+      "id",
+      "agent_id",
+      "oel_edition",
+      "edition_year",
+      "cas",
+      "name_fa",
+      "name_en",
+      "twa_8h_value",
+      "twa_8h_unit",
+      "stel_value",
+      "stel_unit",
+      "ceiling_value",
+      "ceiling_unit",
+      "particulate_fraction",
+      "skin",
+      "notations",
+      "mw",
+      "status",
+      "verified_at",
+      "updated_at"
+    ],
+    selectExpressions: [
+      "id",
+      "agent_id",
+      "edition AS oel_edition",
+      "edition_year",
+      "cas",
+      "COALESCE(name_fa, substance_name) AS name_fa",
+      "COALESCE(name_en, original_name) AS name_en",
+      "twa_8h_value",
+      "twa_8h_unit",
+      "stel_value",
+      "stel_unit",
+      "ceiling_value",
+      "ceiling_unit",
+      "particulate_fraction",
+      "skin",
+      "notations",
+      "mw",
+      "status",
+      "verified_at",
+      "updated_at"
+    ],
+    dateColumns: /* @__PURE__ */ new Set(),
+    timestampColumns: /* @__PURE__ */ new Set(["verified_at", "updated_at"]),
+    numericColumns: /* @__PURE__ */ new Set([
+      "id",
+      "oel_edition",
+      "twa_8h_value",
+      "stel_value",
+      "ceiling_value",
+      "mw"
+    ])
   }
 };
 function resolveBiOutputFormat(rawFormat, acceptHeader) {
@@ -78735,16 +80535,20 @@ async function fetchBiDataset(dataset, rawUpdatedSince) {
   await initLocalPostgresDatabase();
   const def = BI_DATASET_DEFINITIONS[dataset];
   const updatedSince = parseUpdatedSinceParam(rawUpdatedSince);
-  const selectCols = def.columns.join(", ");
+  const selectCols = (def.selectExpressions || def.columns).join(", ");
   const params = [];
-  let whereClause = "";
-  if (updatedSince) {
-    whereClause = `WHERE updated_at >= $1::timestamptz`;
-    params.push(updatedSince);
+  const whereParts = [];
+  if (def.baseWhereSql) {
+    whereParts.push(`(${def.baseWhereSql})`);
   }
+  if (updatedSince) {
+    params.push(updatedSince);
+    whereParts.push(`updated_at >= $${params.length}::timestamptz`);
+  }
+  const whereClause = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
   const sql2 = `
     SELECT ${selectCols}
-    FROM ${def.viewName}
+    FROM ${def.fromSql || def.viewName}
     ${whereClause}
     ORDER BY ${def.orderBy};
   `;
@@ -96199,6 +98003,7 @@ ${formatted}`
   registerBiReadOnlyRoute("/api/bi/fact-risk", "fact-risk");
   registerBiReadOnlyRoute("/api/bi/fact-actions", "fact-actions");
   registerBiReadOnlyRoute("/api/bi/dim-date", "dim-date");
+  registerBiReadOnlyRoute("/api/bi/oel-official", "oel-official");
   app.all("/api/bi/*", requireBiTokenAccess, (_req, res) => {
     res.setHeader("Allow", "GET");
     res.status(405).json({
@@ -96206,6 +98011,315 @@ ${formatted}`
       message: "\u0645\u0633\u06CC\u0631\u0647\u0627\u06CC \u062E\u0631\u0648\u062C\u06CC Power BI \u0635\u0631\u0641\u0627\u064B \u0628\u0647\u200C\u0635\u0648\u0631\u062A \u0641\u0642\u0637\u200C\u062E\u0648\u0627\u0646\u062F\u0646\u06CC (GET) \u0641\u0639\u0627\u0644 \u0647\u0633\u062A\u0646\u062F."
     });
   });
+  const buildOelActor = (req) => ({
+    userId: req.authContext?.userId ?? null,
+    username: req.authContext?.username ?? null,
+    roleKey: req.authContext?.roleKey ?? null
+  });
+  const requireOelEditorRole = (req, res, next) => {
+    const ctx = req.authContext;
+    if (!ctx) {
+      res.status(401).json({
+        error: "UNAUTHORIZED",
+        message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0633\u0627\u0645\u0627\u0646\u0647 \u0634\u0648\u06CC\u062F."
+      });
+      return;
+    }
+    if (ctx.isAdmin || ctx.roleKey === "occupational_hygienist") {
+      next();
+      return;
+    }
+    res.status(403).json({
+      error: "FORBIDDEN_ROLE",
+      message: "\u062B\u0628\u062A \u06CC\u0627 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062D\u062F\u0648\u062F \u0631\u0633\u0645\u06CC OEL \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0648 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."
+    });
+  };
+  const requireOelHygienistVerifyRole = (req, res, next) => {
+    const ctx = req.authContext;
+    if (!ctx) {
+      res.status(401).json({
+        error: "UNAUTHORIZED",
+        message: "\u0628\u0631\u0627\u06CC \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u06CC\u0646 \u0628\u062E\u0634 \u0628\u0627\u06CC\u062F \u0648\u0627\u0631\u062F \u0633\u0627\u0645\u0627\u0646\u0647 \u0634\u0648\u06CC\u062F."
+      });
+      return;
+    }
+    if (ctx.roleKey === "occupational_hygienist") {
+      next();
+      return;
+    }
+    res.status(403).json({
+      error: "FORBIDDEN_VERIFY_ROLE",
+      message: "\u062A\u0623\u06CC\u06CC\u062F \u0646\u0647\u0627\u06CC\u06CC \u06CC\u0627 \u0631\u062F \u062D\u062F \u0631\u0633\u0645\u06CC OEL \u0635\u0631\u0641\u0627\u064B \u062A\u0648\u0633\u0637 \u06A9\u0627\u0631\u0634\u0646\u0627\u0633 \u0628\u0647\u062F\u0627\u0634\u062A \u062D\u0631\u0641\u0647\u200C\u0627\u06CC (occupational_hygienist) \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."
+    });
+  };
+  const getAllowedComplexIdsOrNull = (ctx) => {
+    if (!ctx || ctx.allComplexes) return null;
+    return Array.isArray(ctx.complexIds) ? ctx.complexIds : [];
+  };
+  app.get(
+    "/api/oel/official",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const items = await listOfficialOel({
+          status: typeof req.query.status === "string" ? req.query.status : void 0,
+          q: typeof req.query.q === "string" ? req.query.q : void 0,
+          edition: req.query.edition ? Number(req.query.edition) : void 0
+        });
+        res.json({ items, total: items.length, oel_edition: 6 });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062D\u062F\u0648\u062F \u0631\u0633\u0645\u06CC OEL";
+        res.status(500).json({ error: "OEL_FETCH_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/oel/official/:agentId",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const agentId = String(req.params.agentId || "").trim();
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        const requestedComplexId = typeof req.query.complexId === "string" ? req.query.complexId.trim() : null;
+        if (requestedComplexId && allowed !== null && !allowed.includes(requestedComplexId)) {
+          res.status(403).json({
+            error: "COMPLEX_SCOPE_FORBIDDEN",
+            message: "\u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u062F\u0627\u062F\u0647\u200C\u0647\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u06CC\u062F."
+          });
+          return;
+        }
+        const bundle = await getAgentOelBundle({
+          agentId,
+          complexId: requestedComplexId,
+          allowedComplexIds: allowed
+        });
+        res.json(bundle);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062C\u0632\u0626\u06CC\u0627\u062A OEL \u0639\u0627\u0645\u0644";
+        res.status(500).json({ error: "OEL_DETAIL_ERROR", message });
+      }
+    }
+  );
+  app.post(
+    "/api/oel/official",
+    requireOelEditorRole,
+    async (req, res) => {
+      try {
+        const created = await createOfficialOel(req.body ?? {}, buildOelActor(req));
+        res.status(201).json(created);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u062D\u062F \u0631\u0633\u0645\u06CC OEL";
+        res.status(400).json({ error: "OEL_CREATE_ERROR", message });
+      }
+    }
+  );
+  app.put(
+    "/api/oel/official/:id",
+    requireOelEditorRole,
+    async (req, res) => {
+      try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+          res.status(400).json({ error: "INVALID_ID", message: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 OEL \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+          return;
+        }
+        const updated = await updateOfficialOel(id, req.body ?? {}, buildOelActor(req));
+        res.json(updated);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u062D\u062F \u0631\u0633\u0645\u06CC OEL";
+        res.status(400).json({ error: "OEL_UPDATE_ERROR", message });
+      }
+    }
+  );
+  app.post(
+    "/api/oel/official/:id/verify",
+    requireOelHygienistVerifyRole,
+    async (req, res) => {
+      try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+          res.status(400).json({ error: "INVALID_ID", message: "\u0634\u0646\u0627\u0633\u0647 \u0631\u062F\u06CC\u0641 OEL \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A." });
+          return;
+        }
+        const decisionRaw = String(req.body?.decision || "expert_verified").trim();
+        const decision = decisionRaw === "rejected" ? "rejected" : "expert_verified";
+        const note = typeof req.body?.note === "string" ? req.body.note.trim() : null;
+        const verified = await verifyOfficialOel(id, decision, note, buildOelActor(req));
+        res.json(verified);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062A\u0623\u06CC\u06CC\u062F \u0646\u0647\u0627\u06CC\u06CC OEL";
+        res.status(400).json({ error: "OEL_VERIFY_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/exposure/resolve",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const agentId = String(req.query.agent_id ?? req.query.agentId ?? "").trim();
+        const complexId = String(req.query.complex_id ?? req.query.complexId ?? "").trim();
+        const unitId = typeof req.query.unit_id === "string" ? req.query.unit_id.trim() : typeof req.query.unitId === "string" ? req.query.unitId.trim() : null;
+        const jobGroup = typeof req.query.job_group === "string" ? req.query.job_group.trim() : typeof req.query.jobGroup === "string" ? req.query.jobGroup.trim() : null;
+        const jobId = typeof req.query.job_id === "string" ? req.query.job_id.trim() : typeof req.query.jobId === "string" ? req.query.jobId.trim() : null;
+        if (!agentId || !complexId) {
+          res.status(400).json({
+            error: "MISSING_PARAMS",
+            message: "\u067E\u0627\u0631\u0627\u0645\u062A\u0631\u0647\u0627\u06CC agent_id \u0648 complex_id \u0627\u0644\u0632\u0627\u0645\u06CC \u0647\u0633\u062A\u0646\u062F."
+          });
+          return;
+        }
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        if (allowed !== null && !allowed.includes(complexId)) {
+          res.status(403).json({
+            error: "COMPLEX_SCOPE_FORBIDDEN",
+            message: "\u0634\u0645\u0627 \u0645\u062C\u0648\u0632 \u062F\u0633\u062A\u0631\u0633\u06CC \u0628\u0647 \u0627\u0646\u062F\u0627\u0632\u0647\u200C\u06AF\u06CC\u0631\u06CC\u200C\u0647\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062C\u062A\u0645\u0639 \u0631\u0627 \u0646\u062F\u0627\u0631\u06CC\u062F."
+          });
+          return;
+        }
+        const result = await evaluateExposure({
+          agentId,
+          complexId,
+          unitId: unitId || null,
+          jobGroup: jobGroup || null,
+          jobId: jobId || null
+        });
+        res.json(result);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u0627\u0631\u0632\u06CC\u0627\u0628\u06CC \u0645\u0648\u0627\u062C\u0647\u0647";
+        res.status(500).json({ error: "EXPOSURE_RESOLVE_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/oel/review-queue",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        const queue = await listReviewQueue({
+          issue: typeof req.query.issue === "string" ? req.query.issue : void 0,
+          reviewStatus: typeof req.query.status === "string" ? req.query.status : void 0,
+          q: typeof req.query.q === "string" ? req.query.q : void 0,
+          allowedComplexIds: allowed
+        });
+        res.json(queue);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0627\u0631\u0634\u0646\u0627\u0633";
+        res.status(500).json({ error: "OEL_QUEUE_ERROR", message });
+      }
+    }
+  );
+  app.post(
+    "/api/oel/review-queue/:id/decision",
+    requireOelEditorRole,
+    async (req, res) => {
+      try {
+        const id = Number(req.params.id);
+        const decisionRaw = String(req.body?.decision || "").trim();
+        if (decisionRaw !== "accepted_as_note" && decisionRaw !== "ignored") {
+          res.status(400).json({
+            error: "INVALID_DECISION",
+            message: "\u062A\u0635\u0645\u06CC\u0645 \u0641\u0642\u0637 \u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F accepted_as_note \u06CC\u0627 ignored \u0628\u0627\u0634\u062F."
+          });
+          return;
+        }
+        const reviewerNote = typeof req.body?.note === "string" ? req.body.note.trim() : null;
+        const applyToAgentIssue = req.body?.applyToAgentIssue !== false;
+        const out2 = await decideReviewQueueItem(
+          id,
+          decisionRaw,
+          reviewerNote,
+          applyToAgentIssue,
+          buildOelActor(req)
+        );
+        res.json({ success: true, ...out2 });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062B\u0628\u062A \u062A\u0635\u0645\u06CC\u0645 \u0635\u0641 \u0628\u0631\u0631\u0633\u06CC";
+        res.status(400).json({ error: "OEL_QUEUE_DECISION_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/oel/ed5-comparison",
+    requireModuleAccess("oel_reference", 1),
+    async (_req, res) => {
+      try {
+        const items = await listEd5VsEd6Comparison();
+        res.json({ items, total: items.length });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u0642\u0627\u06CC\u0633\u0647 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06F5 \u0648 \u06F6";
+        res.status(500).json({ error: "OEL_COMPARISON_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/oel/conflicts",
+    requireModuleAccess("oel_reference", 1),
+    async (req, res) => {
+      try {
+        const allowed = getAllowedComplexIdsOrNull(req.authContext);
+        const data = await listConflicts(allowed);
+        res.json(data);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062A\u0639\u0627\u0631\u0636\u200C\u0647\u0627\u06CC OEL \u0648 ER";
+        res.status(500).json({ error: "OEL_CONFLICTS_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/oel/shift-rules",
+    requireModuleAccess("oel_reference", 1),
+    async (_req, res) => {
+      try {
+        const items = await listShiftRules();
+        res.json({ items });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0642\u0648\u0627\u0639\u062F \u062A\u0639\u062F\u06CC\u0644 \u0634\u06CC\u0641\u062A";
+        res.status(500).json({ error: "OEL_SHIFT_RULES_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/oel/settings",
+    requireModuleAccess("oel_reference", 1),
+    async (_req, res) => {
+      try {
+        const nearLimitThreshold = await getNearLimitThreshold();
+        res.json({ nearLimitThreshold });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u062A\u0646\u0638\u06CC\u0645\u0627\u062A OEL";
+        res.status(500).json({ error: "OEL_SETTINGS_ERROR", message });
+      }
+    }
+  );
+  app.put(
+    "/api/oel/settings",
+    requireOelEditorRole,
+    async (req, res) => {
+      try {
+        const threshold = Number(req.body?.nearLimitThreshold);
+        const saved = await setNearLimitThreshold(threshold, buildOelActor(req));
+        res.json({ success: true, nearLimitThreshold: saved });
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u0645\u0642\u062F\u0627\u0631 \u0622\u0633\u062A\u0627\u0646\u0647 \u0646\u0632\u062F\u06CC\u06A9 \u062D\u062F \u0646\u0627\u0645\u0639\u062A\u0628\u0631 \u0627\u0633\u062A.";
+        res.status(400).json({ error: "OEL_SETTINGS_ERROR", message });
+      }
+    }
+  );
+  app.get(
+    "/api/oel/summary",
+    requireModuleAccess("oel_reference", 1),
+    async (_req, res) => {
+      try {
+        const stats = await getOelEd6SummaryStats();
+        res.json(stats);
+      } catch (err2) {
+        const message = err2 instanceof Error ? err2.message : "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0622\u0645\u0627\u0631 OEL \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06F6";
+        res.status(500).json({ error: "OEL_SUMMARY_ERROR", message });
+      }
+    }
+  );
   app.post(
     "/api/admin/demo-seed",
     requireModuleAccess("backup_restore", 4, "\u0627\u062C\u0631\u0627\u06CC \u0639\u0645\u0644\u06CC\u0627\u062A \u062F\u0627\u062F\u0647 \u0646\u0645\u0627\u06CC\u0634\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631 \u0627\u0631\u0634\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A."),

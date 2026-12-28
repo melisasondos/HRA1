@@ -173,6 +173,7 @@ export const exposureJobs = pgTable(
     source: text('source').notNull().default('رسمی'),
     profileHeadcount: integer('profile_headcount'),
     headcountSource: text('headcount_source'),
+    dailyHoursSource: text('daily_hours_source'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -788,16 +789,181 @@ export const oelOfficial = pgTable(
     ceiling: numeric('ceiling', { precision: 14, scale: 4 }),
     unit: text('unit'),
     editionYear: text('edition_year'),
-    source: text('source').notNull().default('کتاب جهانگیری'),
+    source: text('source').notNull().default('وزارت بهداشت - ویرایش ششم (۱۴۰۵)'),
     bookPage: text('book_page'),
     bookTable: text('book_table'),
     notes: text('notes'),
+    // Additive Edition 6 (1405) columns
+    agentId: text('agent_id').references(() => agentCatalog.id, { onDelete: 'set null' }),
+    edition: integer('edition').notNull().default(6),
+    cas: text('cas'),
+    nameFa: text('name_fa'),
+    nameEn: text('name_en'),
+    twa8hValue: numeric('twa_8h_value', { precision: 14, scale: 4 }),
+    twa8hUnit: text('twa_8h_unit'),
+    stelValue: numeric('stel_value', { precision: 14, scale: 4 }),
+    stelUnit: text('stel_unit'),
+    ceilingValue: numeric('ceiling_value', { precision: 14, scale: 4 }),
+    ceilingUnit: text('ceiling_unit'),
+    notations: text('notations'),
+    skin: boolean('skin').notNull().default(false),
+    particulateFraction: text('particulate_fraction'),
+    mw: numeric('mw', { precision: 10, scale: 4 }),
+    twa12hValue: numeric('twa_12h_value', { precision: 14, scale: 4 }),
+    twa12hUnit: text('twa_12h_unit'),
+    twa12hMethod: text('twa_12h_method'),
+    sourcePage: text('source_page'),
+    sourceNote: text('source_note'),
+    sourceStatus: text('source_status'),
+    status: text('status').notNull().default('draft'),
+    verifiedByUserId: integer('verified_by_user_id'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    importBatchId: text('import_batch_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex('uq_oel_official_substance_name').on(table.substanceName),
     index('idx_oel_official_cas_number').on(table.casNumber),
+    index('idx_oel_official_agent_id').on(table.agentId),
+    index('idx_oel_official_status').on(table.status),
+  ]
+);
+
+export const oelOfficialEd5 = pgTable(
+  'oel_official_ed5',
+  {
+    id: serial('id').primaryKey(),
+    agentId: text('agent_id').references(() => agentCatalog.id, { onDelete: 'set null' }),
+    edition: integer('edition').notNull().default(5),
+    editionYear: text('edition_year').notNull().default('1400'),
+    cas: text('cas'),
+    nameFa: text('name_fa').notNull(),
+    nameEn: text('name_en'),
+    twa8hValue: numeric('twa_8h_value', { precision: 14, scale: 4 }),
+    twa8hUnit: text('twa_8h_unit'),
+    stelValue: numeric('stel_value', { precision: 14, scale: 4 }),
+    stelUnit: text('stel_unit'),
+    ceilingValue: numeric('ceiling_value', { precision: 14, scale: 4 }),
+    ceilingUnit: text('ceiling_unit'),
+    notations: text('notations'),
+    skin: boolean('skin').notNull().default(false),
+    particulateFraction: text('particulate_fraction'),
+    mw: numeric('mw', { precision: 10, scale: 4 }),
+    twa12hValue: numeric('twa_12h_value', { precision: 14, scale: 4 }),
+    twa12hUnit: text('twa_12h_unit'),
+    twa12hMethod: text('twa_12h_method'),
+    sourcePage: text('source_page'),
+    sourceNote: text('source_note'),
+    sourceStatus: text('source_status'),
+    status: text('status').notNull().default('draft'),
+    importBatchId: text('import_batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_oel_official_ed5_agent_id').on(table.agentId),
+  ]
+);
+
+export const oelShiftRule = pgTable(
+  'oel_shift_rule',
+  {
+    id: serial('id').primaryKey(),
+    sourceYear: integer('source_year').notNull(),
+    agentClass: text('agent_class').notNull(),
+    shiftHours: text('shift_hours').notNull(),
+    method: text('method').notNull(),
+    multiplier: numeric('multiplier', { precision: 10, scale: 6 }),
+    evidenceRef: text('evidence_ref'),
+    expertConfirmed: boolean('expert_confirmed').notNull().default(false),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_oel_shift_rule_key').on(table.sourceYear, table.agentClass, table.shiftHours),
+  ]
+);
+
+export const exposureMeasurement = pgTable(
+  'exposure_measurement',
+  {
+    id: serial('id').primaryKey(),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => agentCatalog.id, { onDelete: 'restrict' }),
+    complexId: text('complex_id')
+      .notNull()
+      .references(() => exposureComplexes.id, { onDelete: 'restrict' }),
+    unitId: text('unit_id').references(() => exposureUnits.id, { onDelete: 'set null' }),
+    jobGroup: text('job_group').notNull().default(''),
+    measurementYear: integer('measurement_year').notNull(),
+    metric: text('metric').notNull(),
+    value: numeric('value', { precision: 16, scale: 6 }),
+    censoredFlag: boolean('censored_flag').notNull().default(false),
+    censoredBelow: numeric('censored_below', { precision: 16, scale: 6 }),
+    valueUnit: text('value_unit'),
+    shiftHours: numeric('shift_hours', { precision: 6, scale: 2 }),
+    limitUsedInReport: numeric('limit_used_in_report', { precision: 16, scale: 6 }),
+    limitUnitInReport: text('limit_unit_in_report'),
+    evaluationInReport: text('evaluation_in_report'),
+    sourceFile: text('source_file').notNull().default(''),
+    sourceRef: text('source_ref').notNull().default(''),
+    notes: text('notes'),
+    importBatchId: text('import_batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_exp_meas_agent_complex_year').on(table.agentId, table.complexId, table.measurementYear),
+    index('idx_exp_meas_unit').on(table.unitId),
+  ]
+);
+
+export const profileLimitQuarantine = pgTable(
+  'profile_limit_quarantine',
+  {
+    id: serial('id').primaryKey(),
+    exposureRowId: text('exposure_row_id')
+      .notNull()
+      .references(() => exposureActivityExposures.id, { onDelete: 'cascade' }),
+    agentId: text('agent_id').references(() => agentCatalog.id, { onDelete: 'set null' }),
+    value: text('value'),
+    unit: text('unit'),
+    issue: text('issue').notNull(),
+    reviewStatus: text('review_status').notNull().default('needs_review'),
+    reviewerNote: text('reviewer_note'),
+    reviewedByUserId: integer('reviewed_by_user_id'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_profile_limit_quarantine_row').on(table.exposureRowId),
+    index('idx_profile_limit_quarantine_agent').on(table.agentId),
+    index('idx_profile_limit_quarantine_issue').on(table.issue),
+    index('idx_profile_limit_quarantine_status').on(table.reviewStatus),
+  ]
+);
+
+export const agentOelMapping = pgTable(
+  'agent_oel_mapping',
+  {
+    id: serial('id').primaryKey(),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => agentCatalog.id, { onDelete: 'restrict' }),
+    oelOfficialId: integer('oel_official_id').references(() => oelOfficial.id, { onDelete: 'set null' }),
+    mappingType: text('mapping_type').notNull(),
+    note: text('note'),
+    confirmedByExpert: boolean('confirmed_by_expert').notNull().default(false),
+    confirmedByUserId: integer('confirmed_by_user_id'),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_agent_oel_mapping_agent').on(table.agentId),
+    index('idx_agent_oel_mapping_type').on(table.mappingType),
   ]
 );
 
