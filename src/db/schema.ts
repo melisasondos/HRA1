@@ -334,6 +334,7 @@ export const riskFactorResults = pgTable(
     sourceUnitName: text('source_unit_name'),
     isSuperseded: boolean('is_superseded').notNull().default(false),
     supersededBy: integer('superseded_by'),
+    oelEvalStatus: text('oel_eval_status'),
     isDemo: boolean('is_demo').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -813,6 +814,7 @@ export const oelOfficial = pgTable(
     twa12hUnit: text('twa_12h_unit'),
     twa12hMethod: text('twa_12h_method'),
     sourcePage: text('source_page'),
+    sourceRef: text('source_ref'),
     sourceNote: text('source_note'),
     sourceStatus: text('source_status'),
     status: text('status').notNull().default('draft'),
@@ -930,6 +932,7 @@ export const profileLimitQuarantine = pgTable(
     unit: text('unit'),
     issue: text('issue').notNull(),
     reviewStatus: text('review_status').notNull().default('needs_review'),
+    sourceLabel: text('source_label'),
     reviewerNote: text('reviewer_note'),
     reviewedByUserId: integer('reviewed_by_user_id'),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
@@ -1148,5 +1151,25 @@ export const agentCatalogAlias = pgTable(
   (table) => [
     uniqueIndex('uq_agent_catalog_alias_norm').on(table.aliasNorm),
     index('idx_agent_catalog_alias_agent_id').on(table.agentId),
+  ]
+);
+
+export const agentAlias = pgTable(
+  'agent_alias',
+  {
+    id: serial('id').primaryKey(),
+    rawName: text('raw_name').notNull(),
+    rawNameNorm: text('raw_name_norm').notNull(),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => agentCatalog.id, { onDelete: 'restrict' }),
+    note: text('note'),
+    isAssumption: boolean('is_assumption').notNull().default(false),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_agent_alias_raw_norm').on(table.rawNameNorm),
+    index('idx_agent_alias_agent_id').on(table.agentId),
   ]
 );

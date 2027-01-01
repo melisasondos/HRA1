@@ -46436,6 +46436,7 @@ var init_pg_trgm = __esm({
 var schema_exports = {};
 __export(schema_exports, {
   actionRiskLink: () => actionRiskLink,
+  agentAlias: () => agentAlias,
   agentCatalog: () => agentCatalog,
   agentCatalogAlias: () => agentCatalogAlias,
   agentOelMapping: () => agentOelMapping,
@@ -46480,7 +46481,7 @@ __export(schema_exports, {
   users: () => users,
   workers: () => workers
 });
-var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, oelOfficialEd5, oelShiftRule, exposureMeasurement, profileLimitQuarantine, agentOelMapping, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue, agentCatalog, agentCatalogAlias;
+var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, oelOfficialEd5, oelShiftRule, exposureMeasurement, profileLimitQuarantine, agentOelMapping, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue, agentCatalog, agentCatalogAlias, agentAlias;
 var init_schema2 = __esm({
   "src/db/schema.ts"() {
     init_pg_core();
@@ -46757,6 +46758,7 @@ var init_schema2 = __esm({
         sourceUnitName: text("source_unit_name"),
         isSuperseded: boolean("is_superseded").notNull().default(false),
         supersededBy: integer("superseded_by"),
+        oelEvalStatus: text("oel_eval_status"),
         isDemo: boolean("is_demo").notNull().default(false),
         createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
       },
@@ -47179,6 +47181,7 @@ var init_schema2 = __esm({
         twa12hUnit: text("twa_12h_unit"),
         twa12hMethod: text("twa_12h_method"),
         sourcePage: text("source_page"),
+        sourceRef: text("source_ref"),
         sourceNote: text("source_note"),
         sourceStatus: text("source_status"),
         status: text("status").notNull().default("draft"),
@@ -47286,6 +47289,7 @@ var init_schema2 = __esm({
         unit: text("unit"),
         issue: text("issue").notNull(),
         reviewStatus: text("review_status").notNull().default("needs_review"),
+        sourceLabel: text("source_label"),
         reviewerNote: text("reviewer_note"),
         reviewedByUserId: integer("reviewed_by_user_id"),
         reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
@@ -47477,6 +47481,23 @@ var init_schema2 = __esm({
       (table) => [
         uniqueIndex("uq_agent_catalog_alias_norm").on(table.aliasNorm),
         index("idx_agent_catalog_alias_agent_id").on(table.agentId)
+      ]
+    );
+    agentAlias = pgTable(
+      "agent_alias",
+      {
+        id: serial("id").primaryKey(),
+        rawName: text("raw_name").notNull(),
+        rawNameNorm: text("raw_name_norm").notNull(),
+        agentId: text("agent_id").notNull().references(() => agentCatalog.id, { onDelete: "restrict" }),
+        note: text("note"),
+        isAssumption: boolean("is_assumption").notNull().default(false),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_agent_alias_raw_norm").on(table.rawNameNorm),
+        index("idx_agent_alias_agent_id").on(table.agentId)
       ]
     );
   }
@@ -52856,7 +52877,21 @@ async function ensureRelationalCohraSchema() {
       );
       CREATE INDEX IF NOT EXISTS idx_agent_catalog_alias_agent_id ON agent_catalog_alias(agent_id);
 
+      CREATE TABLE IF NOT EXISTS agent_alias (
+        id SERIAL PRIMARY KEY,
+        raw_name TEXT NOT NULL,
+        raw_name_norm TEXT NOT NULL,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        note TEXT,
+        is_assumption BOOLEAN NOT NULL DEFAULT FALSE,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_agent_alias_raw_norm UNIQUE (raw_name_norm)
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_alias_agent_id ON agent_alias(agent_id);
+
       ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS oel_eval_status TEXT;
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_agent_id ON risk_factor_results(agent_id);
 
       ALTER TABLE exposure_activity_exposures ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
@@ -52886,6 +52921,7 @@ async function ensureRelationalCohraSchema() {
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_unit TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_method TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_page TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_ref TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_note TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_status TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'
@@ -52984,7 +53020,8 @@ async function ensureRelationalCohraSchema() {
         value TEXT,
         unit TEXT,
         issue TEXT NOT NULL CHECK (issue IN ('multi_limit', 'ppm_ge_100', 'non_numeric', 'no_limit', 'unitless')),
-        review_status TEXT NOT NULL DEFAULT 'needs_review' CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored')),
+        review_status TEXT NOT NULL DEFAULT 'needs_review' CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored', 'resolved')),
+        source_label TEXT,
         reviewer_note TEXT,
         reviewed_by_user_id INTEGER,
         reviewed_at TIMESTAMPTZ,
@@ -52992,6 +53029,40 @@ async function ensureRelationalCohraSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT uq_profile_limit_quarantine_row UNIQUE (exposure_row_id)
       );
+      ALTER TABLE profile_limit_quarantine ADD COLUMN IF NOT EXISTS source_label TEXT;
+      DO $$
+      DECLARE
+        cname TEXT;
+      BEGIN
+        FOR cname IN
+          SELECT con.conname
+          FROM pg_constraint con
+          JOIN pg_class rel ON rel.oid = con.conrelid
+          JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+          WHERE nsp.nspname = 'public'
+            AND rel.relname = 'profile_limit_quarantine'
+            AND con.contype = 'c'
+            AND pg_get_constraintdef(con.oid) LIKE '%review_status%'
+            AND pg_get_constraintdef(con.oid) NOT LIKE '%resolved%'
+        LOOP
+          EXECUTE format('ALTER TABLE public.profile_limit_quarantine DROP CONSTRAINT %I', cname);
+        END LOOP;
+        IF NOT EXISTS (
+          SELECT 1
+          FROM pg_constraint con
+          JOIN pg_class rel ON rel.oid = con.conrelid
+          JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+          WHERE nsp.nspname = 'public'
+            AND rel.relname = 'profile_limit_quarantine'
+            AND con.contype = 'c'
+            AND pg_get_constraintdef(con.oid) LIKE '%review_status%'
+            AND pg_get_constraintdef(con.oid) LIKE '%resolved%'
+        ) THEN
+          ALTER TABLE public.profile_limit_quarantine
+            ADD CONSTRAINT chk_profile_limit_quarantine_review_status
+            CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored', 'resolved'));
+        END IF;
+      END $$;
       CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_agent ON profile_limit_quarantine(agent_id);
       CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_issue ON profile_limit_quarantine(issue);
       CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_status ON profile_limit_quarantine(review_status);
@@ -72180,7 +72251,7 @@ async function listReviewQueue(filters) {
     params.push(filters.issue);
     where.push(`q.issue = $${params.length}`);
   }
-  if (filters?.reviewStatus && ["needs_review", "accepted_as_note", "ignored"].includes(filters.reviewStatus)) {
+  if (filters?.reviewStatus && ["needs_review", "accepted_as_note", "ignored", "resolved"].includes(filters.reviewStatus)) {
     params.push(filters.reviewStatus);
     where.push(`q.review_status = $${params.length}`);
   }
@@ -85734,8 +85805,14 @@ async function syncPostgresHierarchySnapshotToLocalJson() {
       ORDER BY created_at ASC, id ASC;
     `),
     executeSql(`
-      SELECT id, complex_id, unit_id, worker_count, is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source
-      FROM exposure_jobs;
+      SELECT
+        id, complex_id, unit_id, title, role_type, work_type,
+        worker_count, official_workers, contractor_workers, subcontractor_workers,
+        daily_work_hours, seg_group, exposure_duration_hours, existing_controls, exposure_notes,
+        is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source,
+        created_at, updated_at
+      FROM exposure_jobs
+      ORDER BY created_at ASC, id ASC;
     `)
   ]);
   const actSourceRows = await executeSql(`
@@ -85750,6 +85827,7 @@ async function syncPostgresHierarchySnapshotToLocalJson() {
   const current = localDb.getExposureHierarchy({ includeInactive: true });
   const existingComplexIds = new Set(current.complexes.map((c4) => c4.id));
   const existingUnitIds = new Set(current.units.map((u3) => u3.id));
+  const existingJobIds = new Set(current.jobs.map((j3) => j3.id));
   const activityPayloadsByPgJobId = /* @__PURE__ */ new Map();
   const mergedWorksheetByTargetJobId = /* @__PURE__ */ new Map();
   for (const j3 of current.jobs) {
@@ -85856,6 +85934,48 @@ async function syncPostgresHierarchySnapshotToLocalJson() {
     }
     return nextJob;
   });
+  for (const pg2 of jobRows) {
+    if (!existingJobIds.has(pg2.id)) {
+      const assignedActivities = activityPayloadsByPgJobId.get(pg2.id) ?? [];
+      const createdAtIso = pg2.created_at instanceof Date ? pg2.created_at.toISOString() : String(pg2.created_at);
+      const updatedAtIso = pg2.updated_at instanceof Date ? pg2.updated_at.toISOString() : String(pg2.updated_at);
+      const newJob = {
+        id: pg2.id,
+        complexId: pg2.complex_id,
+        unitId: pg2.unit_id,
+        title: pg2.title,
+        roleType: pg2.role_type || "\u0633\u0627\u06CC\u0631",
+        workType: pg2.work_type || "\u0639\u0645\u0644\u06CC\u0627\u062A\u06CC",
+        workerCount: Number(pg2.worker_count ?? 1),
+        segGroup: pg2.seg_group ?? "",
+        exposureDurationHours: pg2.exposure_duration_hours ?? "",
+        existingControls: pg2.existing_controls ?? "",
+        exposureNotes: pg2.exposure_notes ?? "",
+        activities: assignedActivities,
+        isActive: pg2.is_active,
+        mergedIntoJobId: pg2.merged_into_job_id,
+        isOfficial: pg2.is_official,
+        source: pg2.source,
+        profileHeadcount: pg2.profile_headcount,
+        headcountSource: pg2.headcount_source,
+        createdAt: createdAtIso,
+        updatedAt: updatedAtIso
+      };
+      if (pg2.official_workers !== null && pg2.official_workers !== void 0) {
+        newJob.officialWorkerCount = Number(pg2.official_workers);
+      }
+      if (pg2.contractor_workers !== null && pg2.contractor_workers !== void 0) {
+        newJob.contractorWorkerCount = Number(pg2.contractor_workers);
+      }
+      if (pg2.subcontractor_workers !== null && pg2.subcontractor_workers !== void 0) {
+        newJob.subcontractorWorkerCount = Number(pg2.subcontractor_workers);
+      }
+      if (pg2.daily_work_hours !== null && pg2.daily_work_hours !== void 0) {
+        newJob.dailyWorkHours = Number(pg2.daily_work_hours);
+      }
+      nextJobs.push(newJob);
+    }
+  }
   localDb.replaceExposureHierarchyInJsonOnly({
     complexes: nextComplexes,
     units: nextUnits,

@@ -1487,7 +1487,21 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       );
       CREATE INDEX IF NOT EXISTS idx_agent_catalog_alias_agent_id ON agent_catalog_alias(agent_id);
 
+      CREATE TABLE IF NOT EXISTS agent_alias (
+        id SERIAL PRIMARY KEY,
+        raw_name TEXT NOT NULL,
+        raw_name_norm TEXT NOT NULL,
+        agent_id TEXT NOT NULL REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        note TEXT,
+        is_assumption BOOLEAN NOT NULL DEFAULT FALSE,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_agent_alias_raw_norm UNIQUE (raw_name_norm)
+      );
+      CREATE INDEX IF NOT EXISTS idx_agent_alias_agent_id ON agent_alias(agent_id);
+
       ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
+      ALTER TABLE risk_factor_results ADD COLUMN IF NOT EXISTS oel_eval_status TEXT;
       CREATE INDEX IF NOT EXISTS idx_risk_factor_results_agent_id ON risk_factor_results(agent_id);
 
       ALTER TABLE exposure_activity_exposures ADD COLUMN IF NOT EXISTS agent_id TEXT REFERENCES agent_catalog(id) ON DELETE SET NULL;
@@ -1519,6 +1533,7 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_unit TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS twa_12h_method TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_page TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_ref TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_note TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS source_status TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'draft'
@@ -1617,7 +1632,8 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         value TEXT,
         unit TEXT,
         issue TEXT NOT NULL CHECK (issue IN ('multi_limit', 'ppm_ge_100', 'non_numeric', 'no_limit', 'unitless')),
-        review_status TEXT NOT NULL DEFAULT 'needs_review' CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored')),
+        review_status TEXT NOT NULL DEFAULT 'needs_review' CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored', 'resolved')),
+        source_label TEXT,
         reviewer_note TEXT,
         reviewed_by_user_id INTEGER,
         reviewed_at TIMESTAMPTZ,
@@ -1625,6 +1641,40 @@ export async function ensureRelationalCohraSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT uq_profile_limit_quarantine_row UNIQUE (exposure_row_id)
       );
+      ALTER TABLE profile_limit_quarantine ADD COLUMN IF NOT EXISTS source_label TEXT;
+      DO $$
+      DECLARE
+        cname TEXT;
+      BEGIN
+        FOR cname IN
+          SELECT con.conname
+          FROM pg_constraint con
+          JOIN pg_class rel ON rel.oid = con.conrelid
+          JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+          WHERE nsp.nspname = 'public'
+            AND rel.relname = 'profile_limit_quarantine'
+            AND con.contype = 'c'
+            AND pg_get_constraintdef(con.oid) LIKE '%review_status%'
+            AND pg_get_constraintdef(con.oid) NOT LIKE '%resolved%'
+        LOOP
+          EXECUTE format('ALTER TABLE public.profile_limit_quarantine DROP CONSTRAINT %I', cname);
+        END LOOP;
+        IF NOT EXISTS (
+          SELECT 1
+          FROM pg_constraint con
+          JOIN pg_class rel ON rel.oid = con.conrelid
+          JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+          WHERE nsp.nspname = 'public'
+            AND rel.relname = 'profile_limit_quarantine'
+            AND con.contype = 'c'
+            AND pg_get_constraintdef(con.oid) LIKE '%review_status%'
+            AND pg_get_constraintdef(con.oid) LIKE '%resolved%'
+        ) THEN
+          ALTER TABLE public.profile_limit_quarantine
+            ADD CONSTRAINT chk_profile_limit_quarantine_review_status
+            CHECK (review_status IN ('needs_review', 'accepted_as_note', 'ignored', 'resolved'));
+        END IF;
+      END $$;
       CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_agent ON profile_limit_quarantine(agent_id);
       CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_issue ON profile_limit_quarantine(issue);
       CREATE INDEX IF NOT EXISTS idx_profile_limit_quarantine_status ON profile_limit_quarantine(review_status);

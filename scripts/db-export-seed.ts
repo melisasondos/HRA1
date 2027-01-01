@@ -41,6 +41,7 @@ export const SEED_TABLE_ALLOWLIST: readonly string[] = [
   'exposure_job_activities',
   'agent_catalog',
   'agent_catalog_alias',
+  'agent_alias',
   'exposure_activity_exposures',
   'complex_alias',
   'unit_alias',

@@ -1,8 +1,10 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { closeDbConnections, executeSql } from '../src/db/index.ts';
+import { localDb } from '../src/db/localDb.ts';
 import { initLocalPostgresDatabase } from '../src/db/postgresLocal.ts';
 import { recordAuditEvent, type AuditActor } from '../src/server/auditLogService.ts';
+import { syncPostgresHierarchySnapshotToLocalJson } from '../src/server/orgDeduplicationService.ts';
 
 export const ADD_UNIT_BARGH_TAHVIE_BATCH_ID = 'add-unit-bargh-tahvie-20261229';
 export const TARGET_COMPLEX_ID = 'CMP-SPT';
@@ -712,6 +714,10 @@ export async function applyAddUnitBarghTahvie(options?: {
       osaInserted++;
       auditEntriesCreated++;
     }
+  }
+
+  if (localDb.isInitialized()) {
+    await syncPostgresHierarchySnapshotToLocalJson();
   }
 
   const totalsAfter = await readCounts();

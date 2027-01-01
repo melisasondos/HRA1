@@ -453,6 +453,7 @@ export const OelReviewQueuePanel: React.FC<{
             className={`h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs ${FOCUS_RING}`}
           >
             <option value="needs_review">نیازمند بررسی</option>
+            <option value="resolved">حل‌شده (حد ویرایش ۶ اعمال شد)</option>
             <option value="accepted_as_note">پذیرفته‌شده به‌عنوان یادداشت</option>
             <option value="ignored">نادیده‌گرفته‌شده</option>
             <option value="all">همه وضعیت‌ها</option>
@@ -507,20 +508,28 @@ export const OelReviewQueuePanel: React.FC<{
                   </td>
                   <td className="py-2.5 px-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleDecision(item.sampleId, 'accepted_as_note')}
-                        className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] text-slate-800 cursor-pointer"
-                      >
-                        پذیرش به‌عنوان یادداشت
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDecision(item.sampleId, 'ignored')}
-                        className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-rose-50 text-[11px] text-slate-700 hover:text-rose-800 cursor-pointer"
-                      >
-                        نادیده
-                      </button>
+                      {item.reviewStatus === 'resolved' ? (
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px]">
+                          حل‌شده (ثبت‌شده در شناسنامه، مبنا نیست)
+                        </span>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleDecision(item.sampleId, 'accepted_as_note')}
+                            className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] text-slate-800 cursor-pointer"
+                          >
+                            پذیرش به‌عنوان یادداشت
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDecision(item.sampleId, 'ignored')}
+                            className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-rose-50 text-[11px] text-slate-700 hover:text-rose-800 cursor-pointer"
+                          >
+                            نادیده
+                          </button>
+                        </>
+                      )}
                       {item.agentId && (
                         <button
                           type="button"

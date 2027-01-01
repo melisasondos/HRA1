@@ -800,16 +800,35 @@ export async function syncPostgresHierarchySnapshotToLocalJson(): Promise<void> 
       id: string;
       complex_id: string;
       unit_id: string;
+      title: string;
+      role_type: string;
+      work_type: string;
       worker_count: number;
+      official_workers: number | null;
+      contractor_workers: number | null;
+      subcontractor_workers: number | null;
+      daily_work_hours: number | null;
+      seg_group: string;
+      exposure_duration_hours: string;
+      existing_controls: string;
+      exposure_notes: string;
       is_active: boolean;
       merged_into_job_id: string | null;
       is_official: boolean;
       source: string;
       profile_headcount: number | null;
       headcount_source: string | null;
+      created_at: string | Date;
+      updated_at: string | Date;
     }>(`
-      SELECT id, complex_id, unit_id, worker_count, is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source
-      FROM exposure_jobs;
+      SELECT
+        id, complex_id, unit_id, title, role_type, work_type,
+        worker_count, official_workers, contractor_workers, subcontractor_workers,
+        daily_work_hours, seg_group, exposure_duration_hours, existing_controls, exposure_notes,
+        is_active, merged_into_job_id, is_official, source, profile_headcount, headcount_source,
+        created_at, updated_at
+      FROM exposure_jobs
+      ORDER BY created_at ASC, id ASC;
     `),
   ]);
 
@@ -831,6 +850,7 @@ export async function syncPostgresHierarchySnapshotToLocalJson(): Promise<void> 
   const current = localDb.getExposureHierarchy({ includeInactive: true });
   const existingComplexIds = new Set(current.complexes.map((c) => c.id));
   const existingUnitIds = new Set(current.units.map((u) => u.id));
+  const existingJobIds = new Set(current.jobs.map((j) => j.id));
 
   // Index all existing activity payloads by activity id and assign to current Postgres job_id
   const activityPayloadsByPgJobId = new Map<string, NonNullable<ExposureJobItem['activities']>>();
@@ -961,6 +981,51 @@ export async function syncPostgresHierarchySnapshotToLocalJson(): Promise<void> 
       }
       return nextJob;
     });
+
+  for (const pg of jobRows) {
+    if (!existingJobIds.has(pg.id)) {
+      const assignedActivities = activityPayloadsByPgJobId.get(pg.id) ?? [];
+      const createdAtIso =
+        pg.created_at instanceof Date ? pg.created_at.toISOString() : String(pg.created_at);
+      const updatedAtIso =
+        pg.updated_at instanceof Date ? pg.updated_at.toISOString() : String(pg.updated_at);
+      const newJob: ExposureJobItem = {
+        id: pg.id,
+        complexId: pg.complex_id,
+        unitId: pg.unit_id,
+        title: pg.title,
+        roleType: pg.role_type || 'سایر',
+        workType: pg.work_type || 'عملیاتی',
+        workerCount: Number(pg.worker_count ?? 1),
+        segGroup: pg.seg_group ?? '',
+        exposureDurationHours: pg.exposure_duration_hours ?? '',
+        existingControls: pg.existing_controls ?? '',
+        exposureNotes: pg.exposure_notes ?? '',
+        activities: assignedActivities,
+        isActive: pg.is_active,
+        mergedIntoJobId: pg.merged_into_job_id,
+        isOfficial: pg.is_official,
+        source: pg.source,
+        profileHeadcount: pg.profile_headcount,
+        headcountSource: pg.headcount_source,
+        createdAt: createdAtIso,
+        updatedAt: updatedAtIso,
+      };
+      if (pg.official_workers !== null && pg.official_workers !== undefined) {
+        newJob.officialWorkerCount = Number(pg.official_workers);
+      }
+      if (pg.contractor_workers !== null && pg.contractor_workers !== undefined) {
+        newJob.contractorWorkerCount = Number(pg.contractor_workers);
+      }
+      if (pg.subcontractor_workers !== null && pg.subcontractor_workers !== undefined) {
+        newJob.subcontractorWorkerCount = Number(pg.subcontractor_workers);
+      }
+      if (pg.daily_work_hours !== null && pg.daily_work_hours !== undefined) {
+        newJob.dailyWorkHours = Number(pg.daily_work_hours);
+      }
+      nextJobs.push(newJob);
+    }
+  }
 
   localDb.replaceExposureHierarchyInJsonOnly({
     complexes: nextComplexes,

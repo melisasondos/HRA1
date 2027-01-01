@@ -7,7 +7,7 @@ export type QuarantineIssue =
   | 'non_numeric'
   | 'no_limit'
   | 'unitless';
-export type QuarantineReviewStatus = 'needs_review' | 'accepted_as_note' | 'ignored';
+export type QuarantineReviewStatus = 'needs_review' | 'accepted_as_note' | 'ignored' | 'resolved';
 
 export interface OfficialOelDto {
   id: number;

@@ -18,7 +18,7 @@ export type QuarantineIssue =
   | 'non_numeric'
   | 'no_limit'
   | 'unitless';
-export type QuarantineReviewStatus = 'needs_review' | 'accepted_as_note' | 'ignored';
+export type QuarantineReviewStatus = 'needs_review' | 'accepted_as_note' | 'ignored' | 'resolved';
 export type AgentOelMappingType = 'exact' | 'group' | 'particulate_nos' | 'none';
 export type MeasurementMetric = 'TWA' | 'STEL' | 'ceiling' | 'Leq' | 'WBGT' | 'other';
 export type MeasurementYear = 1403 | 1401 | 1396;
@@ -2472,7 +2472,7 @@ export async function listReviewQueue(filters?: {
   }
   if (
     filters?.reviewStatus &&
-    ['needs_review', 'accepted_as_note', 'ignored'].includes(filters.reviewStatus)
+    ['needs_review', 'accepted_as_note', 'ignored', 'resolved'].includes(filters.reviewStatus)
   ) {
     params.push(filters.reviewStatus);
     where.push(`q.review_status = $${params.length}`);
