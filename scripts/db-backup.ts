@@ -68,6 +68,7 @@ export const FULL_BACKUP_TABLE_ORDER: readonly string[] = [
   'oel_official',
   'oel_official_ed5',
   'oel_shift_rule',
+  'heat_stress_limit',
   'exposure_measurement',
   'profile_limit_quarantine',
   'agent_oel_mapping',

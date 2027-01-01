@@ -806,6 +806,8 @@ export const oelOfficial = pgTable(
     stelUnit: text('stel_unit'),
     ceilingValue: numeric('ceiling_value', { precision: 14, scale: 4 }),
     ceilingUnit: text('ceiling_unit'),
+    actionLimitValue: numeric('action_limit_value', { precision: 14, scale: 4 }),
+    actionLimitUnit: text('action_limit_unit'),
     notations: text('notations'),
     skin: boolean('skin').notNull().default(false),
     particulateFraction: text('particulate_fraction'),
@@ -883,6 +885,34 @@ export const oelShiftRule = pgTable(
   },
   (table) => [
     uniqueIndex('uq_oel_shift_rule_key').on(table.sourceYear, table.agentClass, table.shiftHours),
+  ]
+);
+
+export const heatStressLimit = pgTable(
+  'heat_stress_limit',
+  {
+    id: serial('id').primaryKey(),
+    agentCode: text('agent_code')
+      .notNull()
+      .default('phys_heat')
+      .references(() => agentCatalog.id, { onDelete: 'restrict' }),
+    workloadClass: text('workload_class').notNull(),
+    workRestPattern: text('work_rest_pattern').notNull(),
+    actionLimitC: numeric('action_limit_c', { precision: 6, scale: 2 }),
+    oelC: numeric('oel_c', { precision: 6, scale: 2 }),
+    unit: text('unit').notNull().default('°C WBGT مؤثر'),
+    sourceRef: text('source_ref').notNull(),
+    note: text('note'),
+    batchId: text('batch_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_heat_stress_limit_key').on(
+      table.agentCode,
+      table.workloadClass,
+      table.workRestPattern
+    ),
+    index('idx_heat_stress_limit_agent_code').on(table.agentCode),
   ]
 );
 

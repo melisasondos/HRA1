@@ -46458,6 +46458,7 @@ __export(schema_exports, {
   exposureMeasurement: () => exposureMeasurement,
   exposureUnits: () => exposureUnits,
   hazardCategoryEnum: () => hazardCategoryEnum,
+  heatStressLimit: () => heatStressLimit,
   jobAlias: () => jobAlias,
   jobMatchingReviewQueue: () => jobMatchingReviewQueue,
   nioshReferenceTables: () => nioshReferenceTables,
@@ -46481,7 +46482,7 @@ __export(schema_exports, {
   users: () => users,
   workers: () => workers
 });
-var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, oelOfficialEd5, oelShiftRule, exposureMeasurement, profileLimitQuarantine, agentOelMapping, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue, agentCatalog, agentCatalogAlias, agentAlias;
+var assessmentStatusEnum, hazardCategoryEnum, correctiveActionStatusEnum, roles, users, workers, assessments, exposureComplexes, exposureUnits, exposureJobs, exposureJobActivities, exposureActivityExposures, riskLevels, riskAssessments, riskFactorResults, correctiveActions, controlRule, actionRiskLink, residualRisk, auditLog, dimDate, biApiTokens, bookChapters, bookChunks, referenceValues, nioshReferenceTables, ragSearchSettings, ragQueryLogs, orgSummaryComplex, orgSummaryAssessment, oelReference, oelOfficial, oelOfficialEd5, oelShiftRule, heatStressLimit, exposureMeasurement, profileLimitQuarantine, agentOelMapping, complexAlias, unitAlias, jobAlias, unitMappingReviewQueue, jobMatchingReviewQueue, agentCatalog, agentCatalogAlias, agentAlias;
 var init_schema2 = __esm({
   "src/db/schema.ts"() {
     init_pg_core();
@@ -47173,6 +47174,8 @@ var init_schema2 = __esm({
         stelUnit: text("stel_unit"),
         ceilingValue: numeric("ceiling_value", { precision: 14, scale: 4 }),
         ceilingUnit: text("ceiling_unit"),
+        actionLimitValue: numeric("action_limit_value", { precision: 14, scale: 4 }),
+        actionLimitUnit: text("action_limit_unit"),
         notations: text("notations"),
         skin: boolean("skin").notNull().default(false),
         particulateFraction: text("particulate_fraction"),
@@ -47248,6 +47251,30 @@ var init_schema2 = __esm({
       },
       (table) => [
         uniqueIndex("uq_oel_shift_rule_key").on(table.sourceYear, table.agentClass, table.shiftHours)
+      ]
+    );
+    heatStressLimit = pgTable(
+      "heat_stress_limit",
+      {
+        id: serial("id").primaryKey(),
+        agentCode: text("agent_code").notNull().default("phys_heat").references(() => agentCatalog.id, { onDelete: "restrict" }),
+        workloadClass: text("workload_class").notNull(),
+        workRestPattern: text("work_rest_pattern").notNull(),
+        actionLimitC: numeric("action_limit_c", { precision: 6, scale: 2 }),
+        oelC: numeric("oel_c", { precision: 6, scale: 2 }),
+        unit: text("unit").notNull().default("\xB0C WBGT \u0645\u0624\u062B\u0631"),
+        sourceRef: text("source_ref").notNull(),
+        note: text("note"),
+        batchId: text("batch_id"),
+        createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+      },
+      (table) => [
+        uniqueIndex("uq_heat_stress_limit_key").on(
+          table.agentCode,
+          table.workloadClass,
+          table.workRestPattern
+        ),
+        index("idx_heat_stress_limit_agent_code").on(table.agentCode)
       ]
     );
     exposureMeasurement = pgTable(
@@ -52912,6 +52939,8 @@ async function ensureRelationalCohraSchema() {
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS stel_unit TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS ceiling_value NUMERIC(14, 4);
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS ceiling_unit TEXT;
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS action_limit_value NUMERIC(14, 4);
+      ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS action_limit_unit TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS notations TEXT;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS skin BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE oel_official ADD COLUMN IF NOT EXISTS particulate_fraction TEXT
@@ -52984,6 +53013,22 @@ async function ensureRelationalCohraSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT uq_oel_shift_rule_key UNIQUE (source_year, agent_class, shift_hours)
       );
+
+      CREATE TABLE IF NOT EXISTS heat_stress_limit (
+        id SERIAL PRIMARY KEY,
+        agent_code TEXT NOT NULL DEFAULT 'phys_heat' REFERENCES agent_catalog(id) ON DELETE RESTRICT,
+        workload_class TEXT NOT NULL,
+        work_rest_pattern TEXT NOT NULL,
+        action_limit_c NUMERIC(6, 2),
+        oel_c NUMERIC(6, 2),
+        unit TEXT NOT NULL DEFAULT '\xB0C WBGT \u0645\u0624\u062B\u0631',
+        source_ref TEXT NOT NULL,
+        note TEXT,
+        batch_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_heat_stress_limit_key UNIQUE (agent_code, workload_class, work_rest_pattern)
+      );
+      CREATE INDEX IF NOT EXISTS idx_heat_stress_limit_agent_code ON heat_stress_limit(agent_code);
 
       CREATE TABLE IF NOT EXISTS exposure_measurement (
         id SERIAL PRIMARY KEY,
