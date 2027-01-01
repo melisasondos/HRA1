@@ -2523,17 +2523,41 @@ export async function listReviewQueue(filters?: {
     params
   );
 
+  const countWhere: string[] = [];
+  const countParams: Array<string | string[]> = [];
+
+  if (
+    filters?.reviewStatus &&
+    ['needs_review', 'accepted_as_note', 'ignored', 'resolved'].includes(filters.reviewStatus)
+  ) {
+    countParams.push(filters.reviewStatus);
+    countWhere.push(`q.review_status = $${countParams.length}`);
+  }
+  if (filters?.q && filters.q.trim()) {
+    countParams.push(`%${filters.q.trim()}%`);
+    countWhere.push(
+      `(COALESCE(a.name_fa, '') ILIKE $${countParams.length} OR COALESCE(q.value, '') ILIKE $${countParams.length} OR COALESCE(q.agent_id, '') ILIKE $${countParams.length})`
+    );
+  }
+  if (filters?.allowedComplexIds !== null && filters?.allowedComplexIds !== undefined) {
+    countParams.push(filters.allowedComplexIds);
+    countWhere.push(`j.complex_id = ANY($${countParams.length}::text[])`);
+  }
+  const countWhereSql = countWhere.length ? `WHERE ${countWhere.join(' AND ')}` : '';
+
   const countRows = await executeSql<{ issue: string; cnt: string }>(
     `
-    SELECT q.issue, COUNT(DISTINCT COALESCE(q.agent_id, q.exposure_row_id))::text AS cnt
-    FROM profile_limit_quarantine q
-    ${scopeJoin}
-    ${filters?.allowedComplexIds !== null && filters?.allowedComplexIds !== undefined ? `WHERE j.complex_id = ANY($1::text[])` : ''}
-    GROUP BY q.issue;
+    SELECT g.issue, COUNT(*)::text AS cnt
+    FROM (
+      SELECT q.agent_id, a.name_fa, q.issue, q.review_status
+      FROM profile_limit_quarantine q
+      ${scopeJoin}
+      ${countWhereSql}
+      GROUP BY q.agent_id, a.name_fa, q.issue, q.review_status
+    ) g
+    GROUP BY g.issue;
     `,
-    filters?.allowedComplexIds !== null && filters?.allowedComplexIds !== undefined
-      ? [filters.allowedComplexIds]
-      : []
+    countParams
   );
 
   const countsByIssue: Record<string, number> = {};
